@@ -322,6 +322,15 @@ public sealed interface ComposeIntent {
     public data class ReplacePhoto(val id: Long, val picture: ListingPicture) : ComposeIntent
 
     /**
+     * The small copy an edited photo is drawn by is ready.
+     *
+     * @property id the photo.
+     * @property picture the picture it is a copy of; a photo that was edited again meanwhile does not take it.
+     * @property preview the copy, as the app's image loader draws it.
+     */
+    public data class PreviewPhoto(val id: Long, val picture: ListingPicture, val preview: String) : ComposeIntent
+
+    /**
      * Stores a failed photo again.
      *
      * @property id the photo.

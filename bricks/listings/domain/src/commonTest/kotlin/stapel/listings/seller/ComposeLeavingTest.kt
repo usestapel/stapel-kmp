@@ -301,6 +301,27 @@ class ComposeLeavingTest {
     }
 
     @Test
+    fun anEditedPhotoHoldsPublishingFromTheMomentItIsReplaced() = runTest {
+        val f = SellerFixture(this, form = PLAIN)
+        val p = compose(f)
+        fill(p)
+        val photo = p.state.value.photos.single()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>().also { f.uploader.gates["b.jpg"] = it }
+        val edited = ListingPicture(picture("b.jpg").source)
+        send(p, ComposeIntent.ReplacePhoto(photo.id, edited), ComposeIntent.Publish)
+        assertEquals(0 to 0, f.count(SellerOps.CREATE) to f.count(SellerOps.PUBLISH))
+        // The copy it is drawn by comes later, and only to the picture it is of.
+        send(p, ComposeIntent.PreviewPhoto(photo.id, picture("c.jpg"), "preview/c"))
+        assertNull(p.state.value.photos.single().preview)
+        send(p, ComposeIntent.PreviewPhoto(photo.id, edited, "preview/b"))
+        assertEquals("preview/b", p.state.value.photos.single().preview)
+        gate.complete(Unit)
+        runCurrent()
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf("stored/b.jpg"), f.drafts.getValue(100).imagesDraft)
+    }
+
+    @Test
     fun aGatesOwnWriteIsNotThePublication() = runTest {
         // The app's gate touches the listing before it is published; the publication itself never arrives.
         lateinit var f: SellerFixture

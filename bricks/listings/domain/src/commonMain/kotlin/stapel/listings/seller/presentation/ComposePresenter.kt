@@ -183,6 +183,7 @@ public class ComposePresenter(
                 reduce { copy(photosRefused = over) }
             }
             is ComposeIntent.ReplacePhoto -> photos?.replace(intent.id, intent.picture)
+            is ComposeIntent.PreviewPhoto -> photos?.preview(intent.id, intent.picture, intent.preview)
             is ComposeIntent.RetryPhoto -> photos?.retry(intent.id)
             is ComposeIntent.RemovePhoto -> photos?.remove(intent.id)
             is ComposeIntent.MovePhoto -> photos?.move(intent.id, intent.by)

@@ -280,15 +280,18 @@ class SellerScreensTest {
         press("stapel.image_editor.rotate.right")
         press(ImageEditorTags.DONE)
         press(ImageConfirmTags.PRIMARY)
-        // The editor is gone before the edited picture is ready; the picture arrives all the same.
+        // The edited picture takes the pick's place as the editor closes, so nothing can publish the pick meanwhile.
         waitUntil(timeoutMillis = 5_000) { !exists(SellerTestTags.PHOTO_EDITOR) }
-        assertTrue(intents.none { it is ComposeIntent.ReplacePhoto })
-        renderer.preview.complete(Unit)
-        waitUntil(timeoutMillis = 5_000) { intents.any { it is ComposeIntent.ReplacePhoto } }
         val replaced = intents.filterIsInstance<ComposeIntent.ReplacePhoto>().single()
         assertEquals(4L to "edited-p.jpg", replaced.id to replaced.picture.source.fileName)
         assertEquals(1, replaced.picture.edited?.edit?.quarterTurns)
-        assertTrue(replaced.picture.pristine === picked && replaced.picture.preview.orEmpty().startsWith("data:image/png;base64,"))
+        assertTrue(replaced.picture.pristine === picked && replaced.picture.preview == null)
+        // The small copy it is drawn by follows when it is ready.
+        assertTrue(intents.none { it is ComposeIntent.PreviewPhoto })
+        renderer.preview.complete(Unit)
+        waitUntil(timeoutMillis = 5_000) { intents.any { it is ComposeIntent.PreviewPhoto } }
+        val drawn = intents.filterIsInstance<ComposeIntent.PreviewPhoto>().single()
+        assertTrue(drawn.id == 4L && drawn.picture === replaced.picture && drawn.preview.startsWith("data:image/png;base64,"))
     }
 
     @Test

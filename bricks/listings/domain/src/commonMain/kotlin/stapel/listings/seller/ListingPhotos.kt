@@ -139,14 +139,20 @@ public class ListingPhotos internal constructor(
         return (pictures.size - room).coerceAtLeast(0)
     }
 
-    /** Puts [picture] in the place of the photo [id] (an edit) and stores it from the start; the stored one stays shown until then. */
+    /**
+     * Puts [picture] in the place of the photo [id] (an edit) and stores it from the start. The photo is on its way
+     * from this moment on. Without a preview of its own it is drawn by the stored one until [preview] brings one.
+     */
     public fun replace(id: Long, picture: ListingPicture) {
         if (state.value.none { it.id == id }) return
         runners.remove(id)?.cancel()
         if (id !in makers) makers[id] = account.current()
-        state.update { list -> list.map { if (it.id == id) it.copy(preview = picture.preview ?: it.preview, phase = PhotoPhase.Preparing, picture = picture) else it } }
+        state.update { list -> list.map { if (it.id == id) it.copy(preview = picture.preview, phase = PhotoPhase.Preparing, picture = picture) else it } }
         start(id, picture)
     }
+
+    /** Draws the photo [id] by [preview], when [picture] is still what it is made from. Nothing is stored again. */
+    public fun preview(id: Long, picture: ListingPicture, preview: String): Unit = publish(id) { if (it.picture === picture) it.copy(preview = preview) else it }
 
     /** Stores a failed photo again; nothing when it has not failed or cannot be retried. */
     public fun retry(id: Long) {

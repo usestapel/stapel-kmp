@@ -70,8 +70,8 @@ private const val PREVIEW_EDGE = 480
 
 /**
  * The photos of the form: the tiles in the listing's order, each with its menu, and the button that opens the
- * app's picker. A photo is edited over the whole window, from the pick as it was picked; the edited picture is made
- * ready in [exports], which outlives the editor.
+ * app's picker. A photo is edited over the whole window, from the pick as it was picked. The edited picture takes the
+ * pick's place at once; the small copy it is drawn by is made in [exports], which outlives the editor, and follows.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -191,10 +191,10 @@ private fun PhotoEditor(id: Long, picture: ListingPicture, renderer: ImageEditRe
                         onClose()
                         val changed = if (stored == null) !result.edit.isEmpty else result.edit != stored
                         if (changed) {
-                            exports.launch {
-                                val next = if (result.edit.isEmpty) pristine else ListingPicture(result.image, editedPreview(result, renderer), ListingPictureEdit(pristine, result.edit))
-                                onIntent(ComposeIntent.ReplacePhoto(id, next))
-                            }
+                            val next = if (result.edit.isEmpty) pristine else ListingPicture(result.image, edited = ListingPictureEdit(pristine, result.edit))
+                            // From this moment the listing waits for the edited photo: the one before it is not published.
+                            onIntent(ComposeIntent.ReplacePhoto(id, next))
+                            if (next !== pristine) exports.launch { editedPreview(result, renderer)?.let { onIntent(ComposeIntent.PreviewPhoto(id, next, it)) } }
                         }
                     },
                     onCancel = onClose,

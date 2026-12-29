@@ -91,6 +91,8 @@ class ListingPhotosTest {
         val edited = ListingPicture(picture("a-edited.jpg").source, "preview/edited", ListingPictureEdit(original, ImageEdit(PixelSize(4, 3))))
         photos.replace(id, edited)
         runCurrent()
+        // The unedited picture is not shown for the edited one.
+        assertEquals("preview/edited", photos.items.value.single().preview)
         // Still the listing's photo while the edit is on its way.
         assertEquals(listOf("stored/a.jpg"), photos.items.value.stored)
         assertEquals(false, photos.items.value.settled)

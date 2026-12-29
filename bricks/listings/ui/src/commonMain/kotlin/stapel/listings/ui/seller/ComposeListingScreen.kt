@@ -81,7 +81,7 @@ public fun ComposeListingScreen(
     measure: PaneMeasure = PaneMeasure.Reading,
 ) {
     val ready = state.offer != null && !state.loading && !state.signInRequired && state.loadError == null
-    // An edited photo is exported after its editor has closed: that work belongs to the form, not to the overlay.
+    // The small copy of an edited photo is made after its editor has closed: that work is the form's, not the overlay's.
     val exports = rememberCoroutineScope()
     StapelPage(
         modifier.testTag(SellerTestTags.COMPOSE),
