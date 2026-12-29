@@ -196,7 +196,7 @@ public interface PushController {
  * @property registeredFingerprint fingerprint of the token last registered, null when none.
  * @property registeredAccount the account it was registered for.
  * @property installationOptedOut push was turned off on this installation before the choice was kept per
- *   account (an earlier store format): nothing is reported and nothing is offered until the first account
+ *   account (an earlier store format), or on the device this one was restored from ([PushStore.rememberTurnedOff]): nothing is reported and nothing is offered until the first account
  *   that signs in takes it over as its own opt-out, or [PushController.enable] turns push on.
  * @property refusedTimeZone the time zone the registry last refused as malformed; left out of reports while
  *   it is fresh (seven days, the same app version).
@@ -251,6 +251,13 @@ public interface PushStore {
     }
 
     /**
+     * Remembers where a device backup carries it that push was turned off or refused on a device of this app
+     * ([off] true), or turned on again (false): one boolean that names nobody. A new device that gets it from a backup
+     * starts with [PushRecord.installationOptedOut]. By default nothing: the record has no backup to leave out.
+     */
+    public suspend fun rememberTurnedOff(off: Boolean) {}
+
+    /**
      * Emits when another process changed the stored record (the browser's tabs share one), never for this
      * process's own [save]; the controller then reads it again. Empty by default: one process owns the store.
      */
@@ -264,10 +271,18 @@ public class InMemoryPushStore(initial: PushRecord = PushRecord()) : PushStore {
     public var record: PushRecord = initial
         private set
 
+    /** The last [rememberTurnedOff]. */
+    public var turnedOff: Boolean = false
+        private set
+
     override suspend fun load(): PushRecord = record
 
     override suspend fun save(record: PushRecord) {
         this.record = record
+    }
+
+    override suspend fun rememberTurnedOff(off: Boolean) {
+        turnedOff = off
     }
 }
 

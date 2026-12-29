@@ -25,3 +25,5 @@ public actual fun platformInstallationIdentity(
         },
     )
 }
+
+internal actual suspend fun moveEarlierInstallationIds(platform: PlatformContext, dispatchers: StapelDispatchers): Unit = Unit

@@ -6,6 +6,8 @@
   `desktopDataDirectory(appId)` (JVM: macOS Application Support, Windows `%LOCALAPPDATA%`, XDG data home),
   the directory `cacheRoomModule()` uses on desktop, named by the bound `StapelEnvironment.client.appId`;
   `RoomCacheOptions.ioContext` is required (the app's IO dispatcher; no ambient default, gate G-R1).
+- **On the device:** the root is `stapel-runtime`'s device-only directory (Android, iOS), in no backup: [docs/device-storage.md](../../docs/device-storage.md)
+  (`IosBackupTest`).
 - **Seams:** `RoomCacheOptions.driver` (plug an encrypting/system `SQLiteDriver`; default bundled),
   `ioContext`, `onDiscarded` (metric hook for destructive recreation).
 - **Invariants:**

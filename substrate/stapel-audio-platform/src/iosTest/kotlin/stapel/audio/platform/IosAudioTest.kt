@@ -8,9 +8,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSDate
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSThread
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
 import stapel.audio.AudioFailure
@@ -30,6 +34,7 @@ import stapel.testing.FakeAppLifecycle
 import stapel.testing.SequentialIdGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -127,6 +132,33 @@ class IosAudioTest {
         val dirs = audioDirectories(object : PlatformContext {})
         assertTrue(dirs.recordings.endsWith("/Application Support/stapel-audio"), dirs.recordings)
         assertTrue(dirs.downloads.endsWith("/Caches/stapel-audio"), dirs.downloads)
+    }
+
+    /** False for what a backup leaves out: an item marked itself or inside a marked directory, up to [root]. */
+    private fun inBackup(path: String, root: String): Boolean = generateSequence(path) { it.substringBeforeLast('/') }.takeWhile { it.startsWith(root) }.none {
+        NSURL.fileURLWithPath(it).resourceValuesForKeys(listOf(NSURLIsExcludedFromBackupKey), null)?.get(NSURLIsExcludedFromBackupKey) == true
+    }
+
+    @Test
+    fun recordingsStayOutOfTheBackupThoseMadeBeforeAndThoseMadeLater() = runBlocking {
+        val manager = NSFileManager.defaultManager
+        val root = "${NSHomeDirectory()}/Library/Application Support/stapel-audio"
+        manager.removeItemAtPath(root, null)
+        try {
+            // What an earlier build left: an unmarked root with an account's unsent recording.
+            val before = AudioStorage.files(root).folder("account-alice").run { create("voice-1.m4a").also { write(it, byteArrayOf(1)) } }
+            assertTrue(inBackup(before.id, root), "the test's own premise")
+            val recordings = audioStorages(object : PlatformContext {}).recordings
+            assertFalse(inBackup(root, root), "the root is in the backup")
+            assertFalse(inBackup(before.id, root), "a recording made before is in the backup")
+            assertEquals(1, recordings.length(before), "the recording is still there")
+            val later = recordings.folder("account-bob").run { create("voice-2.m4a").also { write(it, byteArrayOf(1, 2)) } }
+            assertFalse(inBackup(later.id.substringBeforeLast('/'), root), "an account's folder made later is in the backup")
+            assertFalse(inBackup(later.id, root), "a recording made later is in the backup")
+        } finally {
+            manager.removeItemAtPath(root, null)
+        }
+        Unit
     }
 
     @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)

@@ -76,6 +76,11 @@ abstract interface stapel.runtime/Connectivity { // stapel.runtime/Connectivity|
     abstract fun reportUnreachable() // stapel.runtime/Connectivity.reportUnreachable|reportUnreachable(){}[0]
 }
 
+abstract interface stapel.runtime/DeviceOnlyStore { // stapel.runtime/DeviceOnlyStore|null[0]
+    abstract suspend fun read(kotlin/String): kotlin/String? // stapel.runtime/DeviceOnlyStore.read|read(kotlin.String){}[0]
+    abstract suspend fun write(kotlin/String, kotlin/String?) // stapel.runtime/DeviceOnlyStore.write|write(kotlin.String;kotlin.String?){}[0]
+}
+
 abstract interface stapel.runtime/LocalePreference { // stapel.runtime/LocalePreference|null[0]
     abstract val chosen // stapel.runtime/LocalePreference.chosen|{}chosen[0]
         abstract fun <get-chosen>(): kotlinx.coroutines.flow/StateFlow<stapel.result.text/LocaleTag?> // stapel.runtime/LocalePreference.chosen.<get-chosen>|<get-chosen>(){}[0]
@@ -308,3 +313,9 @@ abstract fun interface stapel.runtime/Cancellable { // stapel.runtime/Cancellabl
 
 // Targets: [ios]
 final fun <#A: kotlin/Any> (kotlinx.coroutines.flow/Flow<#A>).stapel.runtime/watch(kotlinx.coroutines/CoroutineScope, kotlin/Function1<#A, kotlin/Unit>): stapel.runtime/Cancellable // stapel.runtime/watch|watch@kotlinx.coroutines.flow.Flow<0:0>(kotlinx.coroutines.CoroutineScope;kotlin.Function1<0:0,kotlin.Unit>){0§<kotlin.Any>}[0]
+
+// Targets: [ios]
+final fun stapel.runtime/deviceOnlyDirectory(kotlin/String): kotlin/String // stapel.runtime/deviceOnlyDirectory|deviceOnlyDirectory(kotlin.String){}[0]
+
+// Targets: [ios]
+final fun stapel.runtime/deviceOnlyStore(stapel.runtime/PlatformContext, stapel.runtime/StapelDispatchers, kotlin/String): stapel.runtime/DeviceOnlyStore // stapel.runtime/deviceOnlyStore|deviceOnlyStore(stapel.runtime.PlatformContext;stapel.runtime.StapelDispatchers;kotlin.String){}[0]

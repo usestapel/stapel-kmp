@@ -1,25 +1,30 @@
 package stapel.session.di
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.koin.core.module.Module
 import org.koin.core.qualifier.Qualifier
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import stapel.config.StapelEnvironment
 import stapel.di.GraphCheck
 import stapel.di.SessionScopeHandle
 import stapel.di.StapelQualifiers
 import stapel.di.bindSessionScope
 import stapel.di.contribute
-import stapel.config.StapelEnvironment
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionMode
 import stapel.network.SessionSupport
 import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
 import stapel.runtime.NoopLogger
+import stapel.runtime.PlatformContext
+import stapel.runtime.StapelDispatchers
 import stapel.runtime.StapelLogger
 import stapel.runtime.StapelTelemetry
+import stapel.runtime.warn
 import stapel.session.LogoutHook
 import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
@@ -27,6 +32,7 @@ import stapel.session.SessionHint
 import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.session.TokenRefresher
+import stapel.session.moveEarlierInstallationIds
 import stapel.session.platformSessionHint
 import stapel.session.vault.TokenVault
 import stapel.session.vault.TokenVaultConfig
@@ -50,7 +56,7 @@ public object SessionQualifiers {
  * transport for it), the platform [SessionHint], [SessionManager] (with every contributed [LogoutHook] registered), the [RequestAuthenticator]
  * that turns bearer auth on in `networkModule()` (declared as [SessionSupport.Sessions]), the [ActiveAccount], the platform
  * [TokenVault] and the Koin [SessionScopeHandle] (a session scope per generation, closed when the
- * session ends). Needs `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's
+ * session ends). At start it takes the installation id an earlier build left in iOS's `NSUserDefaults` out of device backups. Needs `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's
  * module provides it); without one, `stapelKoin` fails at start saying so.
  */
 public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVaultConfig = TokenVaultConfig()): Module = module {
@@ -76,6 +82,16 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
             config = config.copy(mode = get<SessionMode>()),
         ).also { manager -> getAll<LogoutHook>().forEach { manager.registerLogoutHook(it) } }
     }
+    single(createdAtStart = true) {
+        InstallationIdMove().also {
+            val platform = getOrNull<PlatformContext>()
+            val dispatchers = getOrNull<StapelDispatchers>()
+            val logger = getOrNull<StapelLogger>() ?: NoopLogger
+            if (platform != null && dispatchers != null) {
+                get<CoroutineScope>(StapelQualifiers.AppScope).launch { moveInstallationIds(platform, dispatchers, logger) }
+            }
+        }
+    }
     single<RequestAuthenticator> { get<SessionManager>().authenticator }
     single<ActiveAccount> {
         val sessions = get<SessionManager>()
@@ -100,6 +116,20 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
             }
         }
         getKoin().bindSessionScope(generations, get(StapelQualifiers.AppScope))
+    }
+}
+
+/** Marks that the move of the installation ids was started. */
+private class InstallationIdMove
+
+private suspend fun moveInstallationIds(platform: PlatformContext, dispatchers: StapelDispatchers, logger: StapelLogger) {
+    try {
+        moveEarlierInstallationIds(platform, dispatchers)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Before the first unlock the store is unreadable: the first deviceId() after it, or the next start, moves the id.
+        logger.warn("stapel.session", e) { "installation id not moved yet" }
     }
 }
 
