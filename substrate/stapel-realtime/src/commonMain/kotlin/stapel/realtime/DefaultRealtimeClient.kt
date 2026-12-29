@@ -29,7 +29,9 @@ import stapel.network.CredentialTarget
 import stapel.network.ExpectedAccountServices
 import stapel.network.IdentityVerdict
 import stapel.network.RefreshVerdict
+import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
+import stapel.runtime.error
 import stapel.wire.sameAccount
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Duration
@@ -211,7 +213,7 @@ internal class DefaultRealtimeClient(
          * The socket did not open, or was closed over the account it named. Under a cookie session that may be because
          * the cookies are another account's, and a browser is not told: the session is asked before the next attempt.
          */
-        class Doubtful(val reason: String?, val mismatch: Boolean = false) : Outcome
+        class Doubtful(val reason: String?, val mismatch: Boolean = false, val unanswered: Boolean = false) : Outcome
 
         /** The credential was renewed ahead of its expiry: reconnect at once with the new one. */
         object Renew : Outcome
@@ -254,8 +256,8 @@ internal class DefaultRealtimeClient(
         /** The credential of the current attempt: a refresh is asked for it, so another session's never answers it. */
         private var attemptCredential: SessionCredential? = null
 
-        /** The account a cookie session subscribed as; where nobody was known then, the one of its first credential. */
-        private var maker: String? = deps.authenticator.caller()?.accountId
+        /** The account that subscribed; where nobody was known then, the one of its first credential. */
+        private var maker: String? = deps.authenticator.caller()?.accountId?.ifBlank { null }
 
         /** Where the socket may open; null = outside the app's origins, refused before any handshake. */
         private val target: CredentialTarget? = deps.origins.target(url)?.takeIf { it.isSocket }
@@ -280,18 +282,19 @@ internal class DefaultRealtimeClient(
                 val named = namesAccount(deps.authenticator.credential().also(::subscribedAs))
                 // Whether the service is told may have been asked: the credential is read after that.
                 val credential = deps.authenticator.credential().also(::subscribedAs)
-                if (maker != null && !sameAccount(credential?.accountId, maker)) {
-                    // The subscription is the first account's: it does not come back under another one's cookies, nor
-                    // signed out, when the browser may still attach somebody's.
+                if (!mayOpenWith(credential)) {
                     renewing = false
                     refuseAndWait(RealtimeRefusal.Session, null)
                     continue
                 }
+                // This attempt is what an earlier wake asked for; one after an eviction asks for the attempt after this.
+                if (!evicted) wake.tryReceive()
                 attemptCredential = credential
                 // The stamp names the credential to the single-flight refresh; for a bearer it is the token.
                 val token = credential?.stamp
                 val bearer = (credential as? SessionCredential.Bearer)?.token
-                val outcome = when (val opened = deps.transport.open(SocketRequest(if (named) addressed(target, credential) else target, bearer))) {
+                val outcome = when (val opened = handshake(SocketRequest(if (named) addressed(target, credential) else target, bearer))) {
+                    null -> Outcome.Refuse(RealtimeRefusal.Protocol, null)
                     is SocketOpen.Opened -> session(opened.socket, token)
                     is SocketOpen.Rejected ->
                         // Under a cookie session a mismatch is a 403 as well: whose it is comes first.
@@ -300,7 +303,7 @@ internal class DefaultRealtimeClient(
                         } else {
                             Outcome.Doubtful("http_${opened.status}")
                         }
-                    is SocketOpen.Failed -> Outcome.Doubtful(null)
+                    is SocketOpen.Failed -> Outcome.Doubtful(null, unanswered = true)
                 }
                 renewing = outcome === Outcome.Renew
                 when (outcome) {
@@ -313,8 +316,32 @@ internal class DefaultRealtimeClient(
             }
         }
 
+        /** Null: the transport threw, so it cannot make this handshake at all; a failed one is [SocketOpen.Failed]. */
+        private suspend fun handshake(request: SocketRequest): SocketOpen? = try {
+            deps.transport.open(request)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            deps.logger.error(TAG, e) { "no socket for a stream of ${stream.substringBefore(':')}: the transport cannot open this request" }
+            null
+        }
+
         private fun subscribedAs(credential: SessionCredential?) {
-            if (maker == null && credential is SessionCredential.Cookies) maker = credential.accountId
+            if (maker == null) maker = credential?.accountId?.ifBlank { null }
+        }
+
+        /**
+         * Whether a socket may go out with [credential]. A browser attaches its cookies to every handshake, so one without
+         * the credential that was due is authenticated as whoever those cookies are of, and the server cannot tell.
+         */
+        @Suppress("StapelSessionFallback") // compared with, never fallen back to
+        private fun mayOpenWith(credential: SessionCredential?): Boolean = when {
+            // The app declared that it has no sessions: no credential is due.
+            deps.authenticator === RequestAuthenticator.None -> true
+            // The subscription is the first account's: it does not come back as another one, nor signed out.
+            maker != null -> sameAccount(credential?.accountId, maker)
+            // A bearer that names no account is sent; cookies of nobody known, or no session at all, are not.
+            else -> credential is SessionCredential.Bearer
         }
 
         private var evicted = false
@@ -325,13 +352,22 @@ internal class DefaultRealtimeClient(
 
         /** The session became another account's or nobody's: an open socket of the former one ends now. */
         fun evict() {
-            val opened = maker ?: return
-            if (sameAccount(deps.authenticator.caller()?.accountId, opened)) return
+            val opened = maker
+            if (opened == null) {
+                // Refused for want of an account: the first one that is named is this subscription's.
+                if (deps.authenticator.caller()?.accountId != null) wake.trySend(Unit)
+                return
+            }
+            if (sameAccount(deps.authenticator.caller()?.accountId, opened)) {
+                // Back: what its absence refused, or is about to refuse, is tried again; [mayOpenWith] decides as whom.
+                if (evicted || statusState.value.refusal == RealtimeRefusal.Session) wake.trySend(Unit)
+                return
+            }
             evicted = true
             events?.trySend(SocketEvent.Closed(null, null))
         }
 
-        /** The cookie session this attempt was made in is another account's or nobody's now: the socket is the former one's. */
+        /** The session this attempt was made in is another account's or nobody's now: the socket is the former one's. */
         private fun overtaken(): Boolean {
             if (evicted) return true
             val opened = maker ?: return false
@@ -356,7 +392,9 @@ internal class DefaultRealtimeClient(
         private suspend fun reidentify(outcome: Outcome.Doubtful, refused: SessionCredential?) {
             if (refused !is SessionCredential.Cookies) {
                 // A bearer is whose it is: there is nobody to ask.
-                if (outcome.mismatch) refuseAndWait(RealtimeRefusal.Session, null) else backoff(outcome.reason)
+                if (outcome.mismatch) return refuseAndWait(RealtimeRefusal.Session, null)
+                backoff(outcome.reason)
+                if (outcome.unanswered && refused is SessionCredential.Bearer) renewStale(refused)
                 return
             }
             // 4409 is said about cookies the server read: they are another account's now, whatever the answer turns out to be.
@@ -384,6 +422,35 @@ internal class DefaultRealtimeClient(
             }
         }
 
+        /**
+         * A browser reports a refused handshake as any failed connection, so an expired bearer would be offered for ever: one
+         * at its expiry is refreshed before the next attempt. One question per backoff; without a verdict nobody is signed out.
+         */
+        private suspend fun renewStale(offered: SessionCredential.Bearer) {
+            val expiry = deps.credentialExpiry.expiresAt(offered.token) ?: return
+            while (expiry - now() <= config.renewBeforeExpiry) {
+                when (askRefresh(offered, offered.token)) {
+                    is RefreshVerdict.Refreshed -> return
+                    RefreshVerdict.SessionEnded, RefreshVerdict.NoSession -> return refuseAndWait(RealtimeRefusal.Session, null)
+                    RefreshVerdict.Unavailable, is RefreshVerdict.Deferred -> {
+                        // Still valid for a moment: it may be tried.
+                        if (expiry > now()) return
+                        backoff(null)
+                    }
+                }
+            }
+        }
+
+        private suspend fun askRefresh(credential: SessionCredential?, token: String?): RefreshVerdict {
+            refreshesInFlight += 1
+            publish()
+            return try {
+                credential?.let { deps.authenticator.refresh(it) } ?: deps.authenticator.refresh(token)
+            } finally {
+                refreshesInFlight -= 1
+            }
+        }
+
         private suspend fun backoff(reason: String?, state: StreamState = StreamState.Reconnecting) {
             attempt += 1
             setStatus { it.copy(state = state, attempt = attempt, reason = reason) }
@@ -407,15 +474,8 @@ internal class DefaultRealtimeClient(
                 return
             }
             refreshArmed = false
-            refreshesInFlight += 1
             setStatus { it.copy(state = StreamState.Reconnecting) }
-            publish()
-            val verdict = try {
-                attemptCredential?.let { deps.authenticator.refresh(it) } ?: deps.authenticator.refresh(outcome.failedToken)
-            } finally {
-                refreshesInFlight -= 1
-            }
-            when (verdict) {
+            when (askRefresh(attemptCredential, outcome.failedToken)) {
                 // One immediate retry with the fresh credential: no backoff, a person is looking at the screen.
                 is RefreshVerdict.Refreshed -> publish()
                 // No verdict (network, 5xx, 429): not evidence the credential is dead. Back off and keep it armed.
@@ -638,5 +698,7 @@ internal class DefaultRealtimeClient(
     private companion object {
         /** The largest share of a credential's remaining life spent before renewing it (rule 8). */
         const val RENEW_SHARE: Double = 0.25
+
+        const val TAG: String = "stapel.realtime"
     }
 }

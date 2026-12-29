@@ -10,6 +10,9 @@ import stapel.network.ExpectedAccount
 import stapel.network.ExpectedAccountServices
 import stapel.network.CredentialOrigins
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCredential
+import stapel.runtime.NoopLogger
+import stapel.runtime.StapelLogger
 import stapel.network.resolveUrl
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -55,6 +58,16 @@ import kotlin.time.Instant
  *    answer; only "the same account" brings it back. Such a stream is never reopened as another account, and an open
  *    socket is closed when the session becomes another account's or nobody's
  *    ([RequestAuthenticator.identityChanges]); its owner subscribes anew. A bearer session has nobody to ask: 4409 refuses, everything else is rules 5 and 6.
+ * 10. No socket goes out without the credential that is due, because a browser attaches its cookies to every handshake and the
+ *    server would take it for whoever those are of. While a bearer session has no token, or a cookie session no known account,
+ *    there is no handshake and the stream is [StreamState.Refused] with [RealtimeRefusal.Session]. A cookie subscription made
+ *    before anybody was known opens by itself as the first account that is named, and one refused because its account left
+ *    once that account is back ([RequestAuthenticator.identityChanges]); every other one after [reconnect]. A subscription is
+ *    the first account's that was named, with bearers too ([SessionCredential.Bearer.accountId]): a credential of another one
+ *    is as none. Only [RequestAuthenticator.None] (an app without sessions) opens sockets without a credential.
+ * 11. A failed handshake whose bearer is at its expiry ([RealtimeConfig.renewBeforeExpiry]) is followed by a refresh before the
+ *    next attempt: a browser does not say that the server refused it. One refresh per backoff; without a verdict an expired
+ *    bearer is not offered again and nobody is signed out.
  *
  * Credential channel: the session's [RequestAuthenticator.credential]. A bearer travels as the
  * `Authorization: Bearer <token>` handshake header on Android, iOS and desktop (core's channel 1: never
@@ -166,7 +179,10 @@ public enum class StreamState {
 
 /** Why a stream will not come back on its own. */
 public enum class RealtimeRefusal {
-    /** The credential is dead (4401 after a refresh, or the session ended). The person signs in again. */
+    /**
+     * The credential is dead (4401 after a refresh, or the session ended), or nobody is known to be signed in, and then no
+     * handshake was made (rule 10). The person signs in again.
+     */
     Session,
 
     /**
@@ -184,7 +200,10 @@ public enum class RealtimeRefusal {
     /** Rights withdrawn mid-socket (`kick`, 4410). */
     Revoked,
 
-    /** The server could not read what this client sent (4400), its account id included: a defect to report, not to retry. */
+    /**
+     * The server could not read what this client sent (4400), its account id included, or the transport threw instead of
+     * opening (nothing was sent; the log says why): a defect to report, not to retry.
+     */
     Protocol,
 
     /** The URL is not a socket URL of the app's own origins ([RealtimeDependencies.origins]); nothing was sent. */
@@ -275,7 +294,7 @@ public data class RealtimeDegradation(
  * @property reconnectingLongAfter time down, after having been open, before it is named.
  * @property renewBeforeExpiry how long before the socket's credential expires it is renewed (rule 8),
  *   capped at a quarter of the time the credential had left when the socket opened; [Duration.ZERO]
- *   turns renewal off.
+ *   turns renewal off. After a failed handshake a bearer this close to its expiry is refreshed (rule 11).
  * @property expectedAccountParameter the query parameter that names the session's account when a socket is opened,
  *   so that a server can refuse one that authenticated as another ([CloseCodes.ACCOUNT_MISMATCH]). Sent to the
  *   services [RealtimeDependencies.expectedAccount] says; null sends none.
@@ -307,6 +326,7 @@ public data class RealtimeConfig(
  * @property expectedAccount which services are told the account ([RealtimeConfig.expectedAccountParameter]): the instance
  *   the app's transport has, so that a service's sockets and its writes follow one switch. A stream's service is the first
  *   segment of its key (`chat:conv:7` is `chat`'s). Null tells none.
+ * @property logger is told, as an error, of a transport that threw ([RealtimeRefusal.Protocol]).
  */
 public class RealtimeDependencies(
     public val transport: RealtimeTransport,
@@ -317,7 +337,21 @@ public class RealtimeDependencies(
     public val random: Random,
     public val credentialExpiry: CredentialExpiry = CredentialExpiry.Jwt,
     public val expectedAccount: ExpectedAccountServices? = null,
-)
+    public val logger: StapelLogger = NoopLogger,
+) {
+    /** The constructor without a logger, for code compiled against it. */
+    @Deprecated("Binary compatibility only.", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        transport: RealtimeTransport,
+        authenticator: RequestAuthenticator,
+        origins: CredentialOrigins,
+        scope: CoroutineScope,
+        clock: Clock,
+        random: Random,
+        credentialExpiry: CredentialExpiry = CredentialExpiry.Jwt,
+        expectedAccount: ExpectedAccountServices? = null,
+    ) : this(transport, authenticator, origins, scope, clock, random, credentialExpiry, expectedAccount, NoopLogger)
+}
 
 /** Creates a realtime client. Plain function: usable without a DI container. */
 public fun RealtimeClient(deps: RealtimeDependencies, config: RealtimeConfig = RealtimeConfig()): RealtimeClient =
