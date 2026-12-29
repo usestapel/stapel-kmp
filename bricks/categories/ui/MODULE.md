@@ -29,7 +29,7 @@
   ```
 - **`CategoryImages`:** an icon reference is opaque. The default draws addresses and drops the rest; an app
   passes a resolver that knows its media layout.
-- **Width** (`LocalCategoriesMeasure`; one meaning in the catalogue, search and listings bricks): how wide the default
+- **Width** (`LocalCategoriesMeasure`): how wide the default
   pages may grow, a `PaneMeasure`. The subtree's local decides when it is not null; null, the default, leaves it to what
   the brick was given (`measure`), and without the brick to `PaneMeasure.Reading`. It bounds the page, the host's feed
   with it. `PaneMeasure.Full` fills the window.

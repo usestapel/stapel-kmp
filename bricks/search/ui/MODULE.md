@@ -15,7 +15,7 @@
 - **Numbers:** money is grouped and carries its currency's sign (the code when there is none here); the currency of
   the price range is the one the rows share. Any other number is grouped from five digits: four may be a year.
 - **`SearchImages`:** a picture reference is opaque. The default draws addresses and drops the rest.
-- **Width** (`LocalSearchMeasure`; one meaning in the catalogue, search and listings bricks): how wide the default
+- **Width** (`LocalSearchMeasure`): how wide the default
   page may grow, a `PaneMeasure`. The subtree's local decides when it is not null; null, the default, leaves it to what
   the brick was given (`measure`), and without the brick to `PaneMeasure.Wide`. It bounds the page; a `SearchFeed` is as
   wide as the host's page. `PaneMeasure.Full` fills the window.

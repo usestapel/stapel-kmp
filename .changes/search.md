@@ -27,9 +27,6 @@ The search brick: a search with its results, filters and suggestions.
 - search, search-ui: `SearchBox`, a search field with suggestions for a host's own page; it opens the search page and
   never moves what is under it (`SearchBoxPresenter`).
 - search-ui: a row of chips fades out at an edge with more behind it.
-- search-ui: `SearchBrick(measure)` (`LocalSearchMeasure`, `SearchScreen(measure)`): how wide the search page may grow;
-  `PaneMeasure.Wide` as before, `PaneMeasure.Full` for the whole window.
-- search-ui: `LocalSearchMeasure` is nullable and means what the measure locals of the catalogue and listings bricks mean:
-  the subtree's word when not null, else what `SearchBrick(measure)` was given, else `PaneMeasure.Wide`. Before, the
-  brick's word stood over a subtree's on the brick's page. A host that read `LocalSearchMeasure.current` adds its own
-  default: `LocalSearchMeasure.current ?: PaneMeasure.Wide`.
+- search-ui: `SearchBrick(measure)` (`LocalSearchMeasure` for a subtree, `SearchScreen(measure)`): how wide the search
+  page may grow; `PaneMeasure.Wide` by default, `PaneMeasure.Full` for the whole window. The subtree's word stands over
+  the brick's when not null.
