@@ -40,9 +40,16 @@
   at once. Nothing a seller writes is recorded.
 - **Seams left to the app** (`ComposeSlots`): the category picker (`CategoryPicker` of `stapel-categories-ui` fits;
   without one the form asks for the id as text, a stand-in), the place control (without one, a line of text and no
-  coordinates; this library asks no location), the contact step (without one, none). Pictures are picked by the
+  coordinates; this library asks no location), the contact step (without one, none). **Where a place is owed** (the
+  app's `SellerConfig.place = Required`, the deployment's `placeRequired`, or a server that refused a listing for
+  its place) the server takes a point on the map, which only the app's control can give: without `ComposeSlots.place`
+  the form shows no text field for the place, says that a place cannot be picked in this app, and does not offer
+  publishing. An app that sells on a deployment that asks for places must supply the control. Pictures are picked by the
   app's `LocalStapelImagePicker` and edited by its `ImageEditRenderer` (`LocalListingsImageEditRenderer`, which the
   brick takes from the graph); without them the form offers no adding, or no editing.
+- **An edited photo** is made ready in a scope of the form, not of the editor's overlay, so it replaces the pick
+  after the editor has closed. A field's name, help, options and units go through the app's strings where the server
+  names them by key. A listing off the board has "Done" in place of "Publish".
 - **After publishing** the listing's page takes the form's place (`navigator.replace`): the answer of a form that was
   left meanwhile moves nothing. A host's `onPublished` that must land wherever the reader is asks
   `navigator.unbound`; so does whatever its `signIn` does once the person is signed in. The form itself follows the
