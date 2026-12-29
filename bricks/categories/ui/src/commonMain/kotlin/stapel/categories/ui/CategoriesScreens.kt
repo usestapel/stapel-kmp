@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
 import stapel.categories.model.Category
 import stapel.categories.model.CategoryEntry
 import stapel.categories.presentation.CategoryIntent
@@ -91,13 +92,14 @@ public interface CategoriesScreens {
 
 /** This library's screens. */
 public object DefaultCategoriesScreens : CategoriesScreens {
-    /** [CatalogScreen], as wide as [LocalCategoriesMeasure] or `di.CategoriesBrick` lets it grow. */
+    /** [CatalogScreen], as wide as [LocalCategoriesMeasure] or `di.CategoriesBrick` lets it grow, with what the brick puts under the tiles. */
     @Composable
     override fun Catalog(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onOpen: (Category) -> Unit) {
-        CatalogScreen(state, onIntent, onOpen, measure = LocalCategoriesMeasure.current ?: LocalBrickMeasure.current)
+        val pages = LocalBrickPages.current
+        CatalogScreen(state, onIntent, onOpen, measure = LocalCategoriesMeasure.current ?: pages.measure, below = pages.belowCatalog)
     }
 
-    /** [CategoryScreen], as wide as [LocalCategoriesMeasure] or `di.CategoriesBrick` lets it grow. */
+    /** [CategoryScreen], as wide as [LocalCategoriesMeasure] or `di.CategoriesBrick` lets it grow, with what the brick puts under the tiles. */
     @Composable
     override fun Category(
         state: CategoryState,
@@ -106,7 +108,8 @@ public object DefaultCategoriesScreens : CategoriesScreens {
         onCatalog: () -> Unit,
         feed: CategoryFeedSlot?,
     ) {
-        CategoryScreen(state, onIntent, onOpen, onCatalog, feed, measure = LocalCategoriesMeasure.current ?: LocalBrickMeasure.current)
+        val pages = LocalBrickPages.current
+        CategoryScreen(state, onIntent, onOpen, onCatalog, feed, measure = LocalCategoriesMeasure.current ?: pages.measure, below = pages.belowCategory)
     }
 }
 
@@ -119,8 +122,16 @@ public val LocalCategoriesScreens: ProvidableCompositionLocal<CategoriesScreens>
  */
 public val LocalCategoriesMeasure: ProvidableCompositionLocal<PaneMeasure?> = staticCompositionLocalOf { null }
 
-/** How wide the brick was told its pages may grow, on the brick's pages; [LocalCategoriesMeasure] of a subtree stands over it. */
-internal val LocalBrickMeasure = staticCompositionLocalOf { PaneMeasure.Reading }
+/** What `di.CategoriesBrick` was told about its own pages; [LocalCategoriesMeasure] of a subtree stands over [measure]. */
+internal class BrickPages(
+    val measure: PaneMeasure = PaneMeasure.Reading,
+    val minTileWidth: Dp = TileMinWidth,
+    val belowCatalog: (@Composable () -> Unit)? = null,
+    val belowCategory: (@Composable (Category) -> Unit)? = null,
+)
+
+/** The [BrickPages] on the brick's pages, the defaults elsewhere. */
+internal val LocalBrickPages = staticCompositionLocalOf { BrickPages() }
 
 /** Stable test tags of the default screens. */
 public object CategoriesTestTags {
