@@ -140,7 +140,8 @@ public fun DialogIconDisc(icon: DialogIcon, modifier: Modifier = Modifier) {
  * [DialogSpec.actions] laid out by [DialogSpec.actionsLayout] ([drawnActions]): a row at the end, or a
  * column of full-width buttons. A row the buttons do not fit in at their full label width (a narrow screen, a
  * large font, long words) becomes that column, the main action on top. [button] draws one action through the
- * skin. Draws nothing without actions.
+ * skin; one that subcomposes (`BoxWithConstraints`) throws in a row, which asks for its intrinsic width. Draws nothing without
+ * actions.
  */
 @Composable
 public fun DialogActions(spec: DialogSpec, button: @Composable (ButtonSpec, Modifier) -> Unit) {

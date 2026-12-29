@@ -39,6 +39,8 @@ import kotlin.time.Duration.Companion.seconds
  */
 public actual fun platformRealtimeTransport(): RealtimeTransport = DarwinRealtimeTransport()
 
+internal actual val handshakeCarriesHeaders: Boolean = true
+
 /**
  * The outcome of a handshake that ended before the socket opened: the task's HTTP response, when the
  * server answered one, is a refused upgrade ([SocketOpen.Rejected]); no response is no answer

@@ -11,7 +11,10 @@ import stapel.network.CredentialTarget
  * can wrap it. The platform implementation is [platformRealtimeTransport] (Ktor).
  */
 public interface RealtimeTransport {
-    /** Opens one WebSocket for [request]; never throws for a refused or failed handshake. */
+    /**
+     * Opens one WebSocket for [request]; never throws for a refused or failed handshake. An exception says that this transport
+     * cannot make it at all: the stream ends with [RealtimeRefusal.Protocol].
+     */
     public suspend fun open(request: SocketRequest): SocketOpen
 }
 
@@ -20,7 +23,7 @@ public interface RealtimeTransport {
  * neither a bearer nor the browser's ambient cookies go to another origin. The transport decides how [bearer] travels: a native transport sends the
  * `Authorization: Bearer` header (core's channel 1), the browser transport the `["bearer", <token>]`
  * `Sec-WebSocket-Protocol` pair (channel 2; a page cannot set a header on a WebSocket). Null = no bearer:
- * an anonymous socket, or a cookie session ([stapel.network.SessionMode.HttpOnlyCookies]), whose httpOnly
+ * a socket of an app without sessions, or a cookie session ([stapel.network.SessionMode.HttpOnlyCookies]), whose httpOnly
  * cookies the browser attaches to the handshake itself (channel 4, admitted by the backend's origin gate).
  *
  * @param target where the socket opens (`CredentialOrigins.target(url)`), a `ws://` / `wss://` URL.

@@ -9,6 +9,7 @@ import stapel.chat.api.model.ParticipantResponseRole
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.withContext
@@ -160,7 +161,11 @@ internal class Fixture(
     recordings: AudioStorage? = null,
     sendPictures: Boolean = true,
     sendVoice: Boolean = true,
+    session: RequestAuthenticator = Auth,
 ) {
+    /** The session's state, which says that [viewer] may answer differently. */
+    val viewerChanges = MutableSharedFlow<Unit>()
+
     /** Every call in order: the operation and the workspace it names, by itself or as the one selected. */
     val sentAs = mutableListOf<Pair<String, String?>>()
 
@@ -192,14 +197,14 @@ internal class Fixture(
         lag = by
     }
     val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, storeFactory = stores, workspaces = workspaces))
-    val realtime = RealtimeClient(RealtimeDependencies(server, Auth, CredentialOrigins(setOf("https://api.test")), scope.backgroundScope, clock, Random(3)))
+    val realtime = RealtimeClient(RealtimeDependencies(server, session, CredentialOrigins(setOf("https://api.test")), scope.backgroundScope, clock, Random(3)))
     private var nextId = 0
 
     /** The selected workspace (stapel-network's `ActiveWorkspace`), read by the chat on every use. */
     var workspace: String? = null
     val chat = StapelChat(
         ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled) { op, named, account -> sentBy += op to account; sentAs += op to (if (named != null) named.id else workspace) }), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, recordings, lifecycle = lifecycle, connectivity = connectivity),
-        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }, sendPictures = sendPictures, sendVoice = sendVoice),
+        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }, viewerChanges = viewerChanges, sendPictures = sendPictures, sendVoice = sendVoice),
     )
 
     suspend fun signIn() {
