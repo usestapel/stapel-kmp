@@ -217,15 +217,18 @@ private fun ScreenScope.PeoplePicking(directory: ChatPeopleDirectory, account: I
         onDone()
     }
     val state by presenter.collectState()
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     NavBackInterceptor(enabled = true, onBack = close)
     DisableSwipeBack(true)
     presenter.CollectEffects { effect ->
         when (effect) {
-            is PeoplePickerEffect.Opened -> if (!left) {
-                close()
-                openThread(navigator, panes, effect.conversationId)
-            }
+            is PeoplePickerEffect.Opened -> if (!left) opened = effect.conversationId
         }
+    }
+    OnceInFront(opened) { conversationId ->
+        opened = null
+        close()
+        openThread(navigator, panes, conversationId)
     }
     LocalChatScreens.current.PeoplePicker(state, presenter::dispatch, close)
 }
@@ -236,14 +239,32 @@ private fun ScreenScope.DirectOpening(userId: String, messageId: String?) {
     val panes = LocalPaneLayout.current
     val presenter = rememberPresenter<DirectOpenPresenter>(userId)
     val state by presenter.collectState()
-    val twoPane by rememberUpdatedState(panes.twoPane)
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     presenter.CollectEffects { effect ->
         when (effect) {
-            is DirectOpenEffect.Opened -> navigator.replace(ChatRoute(effect.conversationId, messageId = messageId), twoPane)
+            is DirectOpenEffect.Opened -> opened = effect.conversationId
         }
+    }
+    OnceInFront(opened) { conversationId ->
+        opened = null
+        navigator.replace(ChatRoute(conversationId, messageId = messageId), panes.twoPane)
     }
     val onBack: (() -> Unit)? = if (panes.showsBack) ({ navigator.back() }) else null
     LocalChatScreens.current.DirectOpen(state, presenter::dispatch, onBack)
+}
+
+/**
+ * Calls [open] with [conversationId] as soon as this screen is in front: the server can answer while a dialog
+ * covers it, and what it asks of the navigator then is dropped. [open] forgets the id.
+ */
+@Composable
+private fun ScreenScope.OnceInFront(conversationId: String?, open: (String) -> Unit) {
+    val stack by navigator.state.collectAsState()
+    val twoPane = LocalPaneLayout.current.twoPane
+    val latest by rememberUpdatedState(open)
+    LaunchedEffect(conversationId, stack, twoPane) {
+        if (conversationId != null && navigator.isInFront) latest(conversationId)
+    }
 }
 
 /**

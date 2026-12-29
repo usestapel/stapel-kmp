@@ -231,6 +231,7 @@ public final class stapel/search/ui/di/SearchBrick : stapel/app/di/StapelBrick {
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function2;Lstapel/search/ui/SearchCardSlot;Lstapel/search/ui/SearchImages;Lstapel/search/ui/SearchScreens;Lstapel/search/ui/SearchCategoryNames;Lstapel/ui/PaneMeasure;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lstapel/search/ui/SearchCardSlot;Lstapel/search/ui/SearchImages;Lstapel/search/ui/SearchScreens;Lstapel/search/ui/SearchCategoryNames;Lstapel/ui/PaneMeasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

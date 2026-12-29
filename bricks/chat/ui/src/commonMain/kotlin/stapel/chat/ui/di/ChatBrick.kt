@@ -3,6 +3,7 @@ package stapel.chat.ui.di
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import org.koin.core.module.Module
+import stapel.app.di.BrickAxis
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
 import stapel.chat.StapelChat
@@ -66,6 +67,12 @@ import kotlin.time.Clock
  * @param directoryOf builds, from the app's graph when it composes, the directory the people picker finds
  *   people in; null = the list offers no "New message" (links to a person and `StapelChat.openDirect` work
  *   without it).
+ * @param sendPictures pictures can be sent (also needs an upload queue or a `MediaUploader`, and the server's
+ *   `attachments`). False: no attach button, and the presenter refuses a picture; received ones are shown.
+ * @param sendVoice voice messages can be recorded and sent (also needs a recorder, a `MediaUploader`, and the
+ *   server's `attachments`). False: no voice button, the microphone is never asked for, and the presenter refuses
+ *   a recording; received ones play through the bound `AudioPlayers`. MODULE.md: how to ship without the
+ *   microphone permission.
  *
  * Voice messages need the app's `AudioRecorder` and `AudioPlayers` (stapel-audio-platform's
  * `audioModule()`) and a `MediaUploader` (stapel-cdn's `cdnModule()`) in the graph; without a recorder
@@ -85,6 +92,7 @@ import kotlin.time.Clock
  * one whose `ChatConfig.socketBaseUrl` names that host, passes `realtime = null`, and installs
  * `realtimeModule(origins = apiOrigins(environment, extraOrigins = setOf("https://rt.example.com")))`
  * (stapel-realtime). `realtimeModule(origins = …)` alone only admits an origin; it moves no socket.
+ * A replaced [StapelChat] carries [sendPictures] and [sendVoice] in its own `ChatConfig`.
  */
 public class ChatBrick(
     private val people: ChatPeople = ChatPeople.None,
@@ -96,6 +104,8 @@ public class ChatBrick(
     private val onOpenSettings: (() -> Unit)? = null,
     private val peopleOf: ((BrickContext) -> ChatPeople)? = null,
     private val directoryOf: ((BrickContext) -> ChatPeopleDirectory)? = null,
+    private val sendPictures: Boolean = true,
+    private val sendVoice: Boolean = true,
 ) : StapelBrick {
     /** `chat`, the backend library key. */
     override val key: String = "chat"
@@ -106,8 +116,15 @@ public class ChatBrick(
     /** The contract's English texts and the Russian catalog ([chatErrorCatalogs]). */
     override val errorCatalogs: List<ErrorCatalog> = chatErrorCatalogs()
 
-    /** `realtimeModule(realtime)` (unless null) and `chatModule(pageSize)`. */
-    override fun modules(): List<Module> = listOfNotNull(realtime?.let { realtimeModule(it) }, chatModule(pageSize))
+    /** `sendPictures` and `sendVoice`, on by default. */
+    override val axes: List<BrickAxis> = listOf(
+        BrickAxis("sendPictures", default = true, value = sendPictures),
+        BrickAxis("sendVoice", default = true, value = sendVoice),
+    )
+
+    /** `realtimeModule(realtime)` (unless null) and `chatModule(pageSize, sendPictures, sendVoice)`. */
+    override fun modules(): List<Module> =
+        listOfNotNull(realtime?.let { realtimeModule(it) }, chatModule(pageSize, sendPictures, sendVoice))
 
     /** `chat.conversations` over the app's [StapelChat], drawn through [screens]. */
     override fun navigation(context: BrickContext): NavContribution = chatNavContribution(StapelBuildInfo.VERSION) { route ->
@@ -116,7 +133,8 @@ public class ChatBrick(
         val zones = remember(context) { context.koin.get<TimeZoneProvider>() }
         val audio = remember(context) {
             ChatAudio(
-                recorder = context.koin.getOrNull<AudioRecorder>() ?: AudioRecorder.None,
+                // Playing what others sent never depends on the recorder.
+                recorder = (if (sendVoice) context.koin.getOrNull<AudioRecorder>() else null) ?: AudioRecorder.None,
                 players = context.koin.getOrNull<AudioPlayers>() ?: AudioPlayers.None,
                 maxDuration = maxVoiceDuration,
                 onOpenSettings = onOpenSettings,
@@ -124,8 +142,12 @@ public class ChatBrick(
             )
         }
         val uploads = remember(context) {
-            context.koin.getOrNull<ChatUploadsFactory>()
-                ?: context.koin.getOrNull<MediaUploader>()?.let { ChatUploadsFactory.over(it, context.koin.get<ActiveAccount>()) }
+            if (!sendPictures) {
+                null
+            } else {
+                context.koin.getOrNull<ChatUploadsFactory>()
+                    ?: context.koin.getOrNull<MediaUploader>()?.let { ChatUploadsFactory.over(it, context.koin.get<ActiveAccount>()) }
+            }
         }
         val renderer = remember(context) { context.koin.getOrNull<ImageEditRenderer>() }
         val names = remember(context) { peopleOf?.invoke(context) ?: people }

@@ -68,6 +68,27 @@ class ConsumerDefectsTest {
     }
 
     @Test
+    fun aFailedFirstLoadKeepsTheConversationTheListHolds() = runTest {
+        val fx = Fixture(this).apply { signIn() }
+        fx.threadAnswers()
+        fx.api.on(Ops.LIST) { FakeAnswer.Value(PaginatedConversationResponseList(listOf(conversation().copy(title = "Garage")), hasNext = false, hasPrev = false, count = 1)) }
+        backgroundScope.launch { fx.chat.inbox.conversations(ConversationFilter.None).collect {} }
+        runCurrent()
+        fx.api.on(Ops.GET) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        val presenter = ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope))
+        runCurrent()
+        val failed = presenter.state.value.thread
+        assertNotNull(failed.error)
+        assertFalse(failed.shown, "the list's row is a title, not a loaded thread")
+        assertEquals("Garage", failed.conversation?.title)
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation().copy(title = "Garage 2")) }
+        presenter.dispatch(ThreadIntent.Reload)
+        runCurrent()
+        assertTrue(presenter.state.value.thread.shown)
+        assertEquals("Garage 2", presenter.state.value.thread.conversation?.title, "the thread's own row wins")
+    }
+
+    @Test
     fun aTextOverTheBodyLimitIsKeptAndNotSent() = runTest {
         val fx = Fixture(this).apply { signIn() }
         fx.threadAnswers()

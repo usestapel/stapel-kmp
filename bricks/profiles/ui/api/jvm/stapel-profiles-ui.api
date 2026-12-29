@@ -410,6 +410,7 @@ public final class stapel/profiles/ui/di/ProfilesBrick : stapel/app/di/StapelBri
 	public fun <init> ()V
 	public fun <init> (Lstapel/profiles/di/AvatarUpload;Lstapel/profiles/ui/AvatarPicker;Lstapel/profiles/ui/ProfilesScreens;Z)V
 	public synthetic fun <init> (Lstapel/profiles/di/AvatarUpload;Lstapel/profiles/ui/AvatarPicker;Lstapel/profiles/ui/ProfilesScreens;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

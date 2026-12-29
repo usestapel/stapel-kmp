@@ -51,19 +51,44 @@
   its screen was left does nothing. Not so for a list-pane screen with a detail open in two panes: its first
   `back()` closes the detail beside it, the list is still in front, and a second fast call is applied too,
   closing the list when there is a screen under it.
-  - Dropped: `navigate` / `tryNavigate`, `back`, `backTo`, `backWithResult` (nothing popped, nothing
-    delivered) and `finishFlow()` / `finishFlowWithResult()` without a flow once the screen has left every
-    stack. Without a flow they finish the asking screen's own flow, also with another screen above it. With
-    a flow they are never dropped: the flow says what closes. `replace`, `replaceAll`, `selectTab` and
-    `open` are not dropped.
+  - What a screen's navigator does with each member:
+
+    | `Navigator` member | `NavCommand` | Asked by a screen no longer in front |
+    |---|---|---|
+    | `navigate`, `tryNavigate` | `Push` (carries `from`) | dropped |
+    | `replace` | `Replace` | dropped: it would replace the next screen |
+    | `replaceAll` | `ReplaceAll` | dropped: it would close the next screen |
+    | `selectTab` | `SelectTab` | dropped: it closes what is above the tab host |
+    | `open` | `OpenStack` | applied: a link (a tapped push) names where to go from anywhere; it closes a dialog or sheet on top |
+    | `back`, `backTo` | `Back`, `BackTo` | dropped, false |
+    | `backWithResult` | `Back` | dropped, nothing delivered |
+    | `finishFlow()`, `finishFlowWithResult(key, value)` | `FinishFlow` | finishes that screen's own flow while the screen is on any stack, also under another screen; dropped once it has left every stack |
+    | `finishFlow(flow)`, `finishFlowWithResult(key, value, flow)` | `FinishFlow` | applied: the name says what closes |
+    | `state`, `results`, `isInFront`, `unbound`, `linkTarget`, `lastRefusal` | none | change nothing |
+    | `dispatch` | any | applied as given; only `Push.from` is checked |
+    | none | `AuthChanged`, `StartOver` | the session's and the app's, never a screen's: sign-in, its return to the kept target and sign-out are never dropped |
+
+  - In two panes `replace` from the list pane beside an open detail always acts as with `twoPane = true`: the
+    detail pane's stack goes, whatever `route` is (a push keeps the detail under a cover, dialog, sheet or
+    another list screen; `replace` does not). From the detail's top screen it replaces the detail as asked, from
+    a detail screen under another one it is dropped.
+  - An answer that has to land although something may cover its screen (a dialog, a sheet) is kept until
+    `navigator.isInFront`, read again as `navigator.state` changes; it goes away with the screen.
+  - A push tapped at a cold start: hand its link to `StapelApp.openUrl` or `navigator.open`, never to a screen's
+    `navigate` or `replaceAll`. The link waits for the session (and for sign-in), and a dialog or sheet asked for
+    while it waits opens over it, not instead of it (`NavigatorOriginTest`, `StapelAppTest`).
+  - A callback that runs after sign-in or after a workspace switch asks through `navigator.unbound`: by then
+    `AuthChanged` has removed the sign-in screen's entry, and `StartOver` has given every tab a new one.
   - A screen acts regardless with `navigator.unbound`: `navigator.unbound.navigate(route)`,
     `navigator.unbound.back()`. It lands as a request with no origin (in two panes a push replaces the
     detail). It works from a `ScreenScope` without a cast, and on a test's own `Navigator` it is that
     navigator.
-  - Never dropped: anything with no origin (shell, toolbar arrow, drawer, platform back, the back gesture,
+  - Never dropped: a named flow, `open`, and anything with no origin (shell, toolbar arrow, drawer, platform back, the back gesture,
     web history, links, `dispatch`).
   - To know: `tryNavigate` returns false for a dropped or refused push; `back`, `backTo`, `finishFlow*`
-    return false; `dispatch` returns `NavReduction.dropped`. A drop leaves `lastRefusal` as it was and is
+    return false; `dispatch` returns `NavReduction.dropped`. A false `back` has two reasons, and `isInFront`
+    tells them apart: `if (!navigator.back() && navigator.isInFront) closeApp()` (`NavigatorOriginTest`) closes
+    only when there is nothing to pop. A drop leaves `lastRefusal` as it was and is
     one `stapel.navigation` line in the navigator's `StapelLogger` (the route's type, no arguments).
 - **Replace** (`NavCommand.Replace(route, twoPane)`, `Navigator.replace`): a NEW entry (new uid: fresh
   saved state and presenter owner) in one reduction — `Push(singleTop)` keeps the entry instead. On a

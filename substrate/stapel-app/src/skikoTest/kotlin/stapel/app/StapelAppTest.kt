@@ -27,11 +27,14 @@ import stapel.app.di.StapelBrick
 import stapel.app.di.stapelApp
 import stapel.cache.session.CacheSessionBinding
 import stapel.i18n.I18nBundle
+import stapel.navigation.DeepLinkConfig
 import stapel.navigation.DestinationId
 import stapel.navigation.NavAuthState
 import stapel.navigation.NavIcons
 import stapel.navigation.PathCodec
+import stapel.navigation.Presentation
 import stapel.navigation.Route
+import stapel.navigation.RouteAddress
 import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.navContribution
 import stapel.navigation.StapelNavigator
@@ -67,6 +70,12 @@ private data object LoginRoute : Route
 
 @Serializable
 private data object PowerRoute : Route
+
+@Serializable
+private data class ParcelRoute(val id: String) : Route
+
+@Serializable
+private data object OfferRoute : Route
 
 /** A minimal brick: a refresher for the session, a home and a sign-in screen, one top-bar embed, a bundle. */
 private class DemoBrick(
@@ -251,6 +260,50 @@ class StapelAppTest {
             setContent { StapelAppContent(app) }
             awaitUntil(10_000) { bolt.key in asked.value }
             assertEquals(setOf("bolt"), asked.value, "the shell drew the app's destination with the app's glyph")
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun aPushTappedAtColdStartOpensUnderTheAppsOfferSheetAndALaterTapReplacesIt() = runComposeUiTest {
+        val brick = DemoBrick()
+        brick.auth.value = NavAuthState.Unresolved
+        val own = { _: BrickContext ->
+            navContribution("app:own", "0") {
+                destination<ParcelRoute>(
+                    id = "app.parcel", path = "parcels/:id", labelKey = "app.parcel", icon = NavIcons.Cart,
+                    codec = PathCodec({ p, _ -> p["id"]?.let(::ParcelRoute) }, { RouteAddress(path = mapOf("id" to it.id)) }),
+                    menuVisibleDefault = false, order = 2,
+                ) { StapelText("parcel ${it.id}", Modifier.testTag("app.parcel.${it.id}")) }
+                destination<OfferRoute>(
+                    id = "app.offer", path = "offer", labelKey = "app.offer", icon = NavIcons.Apps, codec = PathCodec.constant(OfferRoute),
+                    menuVisibleDefault = false, order = 3, presentation = Presentation.Sheet,
+                ) { StapelText("turn on notifications?", Modifier.testTag("app.offer")) }
+            }
+        }
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            logger(RecordingLogger())
+            bricks(brick)
+            screens(own)
+            navigation(deepLinks = DeepLinkConfig(schemes = setOf("demo"), hosts = setOf("demo.example")))
+            overrides(memoryVault)
+            global(false)
+        }
+        fun shows(tag: String) = onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        try {
+            assertTrue(app.openUrl("demo://app/parcels/7"), "the tap that started the process, before any content")
+            setContent { StapelAppContent(app) }
+            waitForIdle()
+            val navigator = assertNotNull(app.navigator.value)
+            runOnIdle { navigator.navigate(OfferRoute) }
+            brick.auth.value = NavAuthState.Member
+            awaitUntil(10_000) { shows("app.offer") }
+            assertEquals(listOf(HomeRoute, ParcelRoute("7"), OfferRoute), navigator.state.value.visible.map { it.route })
+            runOnIdle { assertTrue(app.openUrl("demo://app/parcels/8")) }
+            awaitUntil(10_000) { shows("app.parcel.8") && !shows("app.offer") }
+            assertEquals(listOf(HomeRoute, ParcelRoute("8")), navigator.state.value.visible.map { it.route })
         } finally {
             app.close()
         }

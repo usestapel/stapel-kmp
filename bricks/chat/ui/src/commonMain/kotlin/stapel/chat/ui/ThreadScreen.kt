@@ -165,7 +165,9 @@ public fun ThreadScreen(
     val thread = state.thread
     val conversation = thread.conversation
     val typing = typingLine(state)
-    val subtitle = transportWord(thread.stream, state.realtime) ?: typing ?: presenceLine(conversation, state.viewer, clock)
+    val subtitle = transportWord(thread.stream, state.realtime) ?: typing
+        // Before the first load the row is the list's: it names the conversation, its presence may be old.
+        ?: if (thread.shown) presenceLine(conversation, state.viewer, clock) else null
     var viewing by remember { mutableStateOf<String?>(null) }
     val pictures = remember(state.items, state.localPictures) { threadPictures(state.items, state.localPictures) }
     val title = conversationTitle(conversation, state.viewer)

@@ -170,6 +170,7 @@ public final class stapel/categories/ui/di/CategoriesBrick : stapel/app/di/Stape
 	public fun <init> ()V
 	public fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;Lstapel/ui/PaneMeasure;)V
 	public synthetic fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;Lstapel/ui/PaneMeasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

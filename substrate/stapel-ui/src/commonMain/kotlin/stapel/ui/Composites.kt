@@ -32,7 +32,8 @@ import kotlin.coroutines.resume
 
 /**
  * An error as a banner: the sentence and detail line come from [LocalStapelErrorText]'s ladder in the
- * current locale; a retry action when [retry] is given.
+ * current locale; a retry action when [retry] is given. The detail is the technical line (`HTTP 502 · <request id>`):
+ * [showDetail] false hides it here, [LocalStapelErrorDetail] for a whole subtree.
  */
 @Composable
 public fun ErrorState(
@@ -41,6 +42,7 @@ public fun ErrorState(
     retry: TrackedAction? = null,
     onDismiss: (() -> Unit)? = null,
     testTag: String? = null,
+    showDetail: Boolean = LocalStapelErrorDetail.current,
 ) {
     val strings = LocalStapelStrings.current
     val locale by strings.locale.collectAsState()
@@ -49,7 +51,7 @@ public fun ErrorState(
         tone = StapelTone.Error,
         message = text.message,
         modifier = modifier,
-        detail = text.detail,
+        detail = text.detail.takeIf { showDetail },
         action = retry?.let { ButtonSpec(stapelString(CoreUiStrings.Retry), it.onAction, variant = ButtonVariant.Secondary, event = it.event) },
         onDismiss = onDismiss,
         testTag = testTag,

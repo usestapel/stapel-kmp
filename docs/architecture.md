@@ -174,7 +174,9 @@ this way, by coordinates only, is `samples/shop-mobile`.
   ships (from the committed `nav-manifest.json`).
 - `nav-manifest.json` per brick UI library (`exportNavManifest`, drift gate
   `checkNavManifest`, parity gate `checkNavParity` against the digest-pinned
-  stapel-tools `composition-registry.json` in `gradle/composition/`).
+  stapel-tools `composition-registry.json` in `gradle/composition/`). A brick with
+  on/off switches lists them under `axes`: the descriptor's constructor parameter
+  and its default (`StapelBrick.axes`).
 - `substrate/stapel-shell/shell-templates.json` for the shell templates.
 - Published for the generated build: `stapel-bom`, `stapel-catalog` (a Gradle
   version catalog with every stapel coordinate plus the toolchain pins),

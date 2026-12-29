@@ -29,7 +29,6 @@ import platform.AVFAudio.AVNumberOfChannelsKey
 import platform.AVFAudio.AVSampleRateKey
 import platform.AVFAudio.setActive
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
-import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
@@ -41,9 +40,9 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 import platform.darwin.NSObject
 import stapel.audio.AudioFailure
+import stapel.audio.AudioFileFormat
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
-import stapel.audio.AudioFileFormat
 import stapel.audio.Interruption
 import stapel.audio.engine.AudioFocus
 import stapel.audio.engine.AudioFocusLease
@@ -53,7 +52,9 @@ import stapel.audio.engine.PlayerEngineEvents
 import stapel.audio.engine.PlayerEngineFactory
 import stapel.audio.engine.PlayerEngineOpen
 import stapel.audio.engine.RecorderEngine
+import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
+import stapel.runtime.sdkDeviceOnlyDirectory
 import kotlin.math.pow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -64,13 +65,14 @@ public actual fun audioStorages(platform: PlatformContext): AudioStorages = audi
     AudioStorages(AudioStorage.files(it.recordings), AudioStorage.files(it.downloads))
 }
 
+@OptIn(InternalStapelApi::class)
 internal fun audioDirectories(platform: PlatformContext): AudioDirectories = AudioDirectories(
-    recordings = "${userDirectory(NSApplicationSupportDirectory)}/stapel-audio",
-    downloads = "${userDirectory(NSCachesDirectory)}/stapel-audio",
+    recordings = sdkDeviceOnlyDirectory("stapel-audio"),
+    downloads = "${cachesDirectory()}/stapel-audio",
 )
 
-private fun userDirectory(directory: ULong): String {
-    val url = NSFileManager.defaultManager.URLsForDirectory(directory, NSUserDomainMask).firstOrNull() as? NSURL
+private fun cachesDirectory(): String {
+    val url = NSFileManager.defaultManager.URLsForDirectory(NSCachesDirectory, NSUserDomainMask).firstOrNull() as? NSURL
     return url?.path ?: NSTemporaryDirectory().removeSuffix("/")
 }
 

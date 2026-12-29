@@ -100,10 +100,10 @@ public object ChatErrorTextsRu : ErrorCatalog {
         "error.423.verification_locked" to "Слишком много неудачных попыток — подтверждение заблокировано",
         "error.429.rate_limit" to "Слишком много попыток. Повторите попытку через {retry_after_display} ({retry_after} с, около {retry_after_minutes} мин).",
         "error.429.too_many_requests" to "Слишком много запросов. Пожалуйста, повторите попытку позже.",
-        "error.500.internal" to "Что-то пошло не так",
+        "error.500.internal" to "На нашей стороне произошла ошибка. Попробуйте ещё раз через минуту.",
         "error.503.chat_access_unavailable" to "Сейчас не удаётся проверить доступ к разговору. Попробуйте ещё раз.",
         "error.503.chat_attachment_unavailable" to "Вложение временно недоступно. Попробуйте ещё раз.",
         "error.503.chat_blocks_unavailable" to "Отправка временно недоступна. Попробуйте ещё раз.",
-        "error.503.mandate_unavailable" to "Не удалось проверить доступ к рабочему пространству",
+        "error.503.mandate_unavailable" to "Не удалось проверить доступ к рабочему пространству. Попробуйте ещё раз через минуту.",
     )
 }

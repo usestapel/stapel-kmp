@@ -58,7 +58,8 @@ public sealed interface ThreadItem {
  *   saves the edit instead of sending a new message.
  * @property viewer the signed-in account id (who "you" are in the participants), or null.
  * @property realtime the transport's aggregate state, for the degradation line (never a polling fallback).
- * @property canAttach pictures can be staged: an upload queue is wired, the server has said that it takes
+ * @property canAttach pictures can be staged: the app sends pictures ([stapel.chat.ChatConfig.sendPictures]), an
+ *   upload queue is wired, the server has said that it takes
  *   attachments (until it has, nothing is offered) and no edit is in progress.
  * @property staged the pictures staged above the composer, in the order a send carries them.
  * @property localPictures what this device drew for pictures it sent, by stored reference: a pending
@@ -67,8 +68,8 @@ public sealed interface ThreadItem {
  *   the thread opened (newer than the viewer's read marker as it stood then), or null when nothing was
  *   unread. The marker is taken once, from the first shown snapshot with the conversation, so reading
  *   the thread does not move this landing point; history paged in later can only lower it.
- * @property canRecord voice messages can be sent from this composer: the chat has a media uploader
- *   ([StapelChat.canSendVoice]), the server has said that it takes attachments and no edit is in progress.
+ * @property canRecord voice messages can be sent from this composer: the app sends them and the chat has a media
+ *   uploader ([StapelChat.canSendVoice]), the server has said that it takes attachments and no edit is in progress.
  *   Whether the device can record is the UI's
  *   question (the app's recorder).
  * @property voiceDraft a finished recording held in the composer (one that ended by itself: an
@@ -324,7 +325,7 @@ public sealed interface ThreadEffect {
  * new account's screen needs a presenter of its own.
  *
  * @param uploads builds the composer's upload queue in the presenter's scope; null = pictures cannot
- *   be attached ([ThreadViewState.canAttach] stays false).
+ *   be attached ([ThreadViewState.canAttach] stays false). Not used when the app sends no pictures.
  */
 public class ThreadPresenter(
     private val chat: StapelChat,
@@ -340,7 +341,7 @@ public class ThreadPresenter(
     context,
 ) {
     private val thread: ChatThread = chat.thread(conversationId)
-    private val queue: ChatUploads? = uploads?.create(context.scope)
+    private val queue: ChatUploads? = uploads?.takeIf { chat.config.sendPictures }?.create(context.scope)
     private var draftBeforeEdit: String = ""
     private var readAtOpen: Long? = null
 

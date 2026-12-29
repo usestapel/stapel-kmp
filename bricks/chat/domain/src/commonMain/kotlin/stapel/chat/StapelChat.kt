@@ -88,6 +88,10 @@ import kotlin.time.Duration.Companion.seconds
  *   binds one): the conversation lists are cached per workspace, so a switch never shows the previous one's rooms.
  * @property viewerChanges emits when [viewer] may answer differently (`chatModule()` passes the session's state), so that
  *   [StapelChat.unsent] follows a sign-out at once. Without it, it follows with the next change of the cache or a draft.
+ * @property sendPictures the composer sends pictures (where the upload queue and the server allow them). False: none can
+ *   be attached, whatever is bound; received ones are shown as before.
+ * @property sendVoice voice messages can be recorded and sent (where the uploader, the recorder and the server allow
+ *   them). False: none, whatever is bound; received ones are shown and played as before.
  */
 public class ChatConfig(
     public val socketBaseUrl: () -> String,
@@ -96,6 +100,8 @@ public class ChatConfig(
     public val inboxPath: String = ChatWire.Sockets.INBOX_PATH,
     public val workspace: () -> String? = { null },
     public val viewerChanges: Flow<*> = emptyFlow<Unit>(),
+    public val sendPictures: Boolean = true,
+    public val sendVoice: Boolean = true,
 )
 
 /**
@@ -150,8 +156,8 @@ public class StapelChat(
     /** The signed-in account id, or null. */
     public val viewer: String? get() = config.viewer()
 
-    /** Whether voice messages can be sent: a media uploader is bound ([ChatDependencies.media]). */
-    public val canSendVoice: Boolean get() = deps.media != null
+    /** Whether voice messages can be sent: the app has them on ([ChatConfig.sendVoice]) and a media uploader is bound ([ChatDependencies.media]). */
+    public val canSendVoice: Boolean get() = config.sendVoice && deps.media != null
 
     /** Try the sockets again now (the action beside a refused or degraded indicator). */
     public fun reconnect(): Unit = deps.realtime.reconnect()
