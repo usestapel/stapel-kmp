@@ -85,7 +85,14 @@ public class CacheSessionBinding(
         if (!attempt { cache.setAccount(account) }) reopenLater(account)
         if (!settledOnce) {
             settledOnce = true
-            attempt { cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account, keepLocal = true)) }
+            // The session of the last run ended at this start, and nobody chose it: unsent entries wait for their account.
+            val refused = (state as? SessionState.Unauthenticated)?.cause == SessionEnd.Expired && session.keepsUnsent(SessionEnd.Expired)
+            val target = when {
+                account != null -> WipeTarget.AllAccountsExcept(account, keepLocal = true)
+                refused -> WipeTarget.AllAccountsExcept(NOBODY, keepLocal = true)
+                else -> WipeTarget.AllAccounts
+            }
+            attempt { cache.wipe(target) }
         }
     }
 
@@ -164,6 +171,9 @@ public class CacheSessionBinding(
     }
 
     private companion object {
+        /** No account has this id: every partition is another one's. */
+        const val NOBODY = "stapel:nobody"
+
         /** Longer than a store waits for the calls that keep a partition from being deleted. */
         val REOPEN_AFTER = 3.seconds
     }

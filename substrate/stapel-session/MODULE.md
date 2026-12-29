@@ -103,6 +103,11 @@ its transport for, and the platform `SessionHint` (the page's readable `stapel_a
 - States: `Initializing` → `Authenticated` / `Anonymous` (found), `Unauthenticated(null)` (a definite "nobody", no
   `SessionEvent.Ended`), or `Undetermined` (no verdict). `Undetermined` is asked again after 2, 5, 15, 30, then every
   60 s, at once when the network returns or the app comes to the front; a request made meanwhile does not wait.
+  After 5 answers in a row that asking again cannot change (`RefreshOutcome.Transient.repeatable`,
+  `CookieStatus.Unknown.repeatable`: false) only `recheck()` asks. The session stays unknown: no end, nothing deleted.
+- A refresh refused with `RefreshOutcome.Rejected(unasked = true)` (the page may never renew) ends the session and keeps
+  what the account had not sent; a start that is refused so settles `Unauthenticated` with the cause.
+- A refusal is logged with its code and the page's origin, never with a token or a cookie.
 - `recheck()` asks now, whatever the hint says, also inside a deferred write's `deliver { }`: the question is the session's, not a call of that account. A session found late is announced as `SessionEvent.Discovered`.
 - A refused refresh while `cookieStatus()` says the access cookie is valid keeps the session until that expires,
   without further proactive refreshes, and then asks again.

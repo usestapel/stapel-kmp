@@ -174,6 +174,7 @@ public fun interface BadgeSource {
  *   on Android, iOS and desktop.
  * @property wideLayout what a wide window shows: a list beside its detail (default), one full-width
  *   screen, or the side panel beside the two panes.
+ * @property waiting drawn while [auth] is unresolved instead of the shell's spinner, which it is given; null: the spinner.
  */
 public class ShellConfig(
     public val contributions: List<NavContribution>,
@@ -189,6 +190,7 @@ public class ShellConfig(
     public val action: ShellAction? = null,
     public val webHistory: WebHistory? = null,
     public val wideLayout: WideLayout = WideLayout.ListDetail,
+    public val waiting: (@Composable (spinner: @Composable () -> Unit) -> Unit)? = null,
 )
 
 /**

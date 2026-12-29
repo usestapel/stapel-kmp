@@ -121,7 +121,11 @@ private sealed interface CookieFinding {
     /** The server's definite "nobody". */
     data object Nobody : CookieFinding
 
-    data object NoVerdict : CookieFinding
+    /** [repeatable] false: the server answered, and asking again changes nothing. */
+    class NoVerdict(val repeatable: Boolean) : CookieFinding
+
+    /** The server will never renew the session of this page ([RefreshOutcome.Rejected.unasked]). */
+    class Refused(val cause: SessionEnd) : CookieFinding
 }
 
 internal class DefaultSessionManager(
@@ -173,6 +177,10 @@ internal class DefaultSessionManager(
     @Volatile
     private var endedGuest = false
 
+    /** The server ended it for a reason nobody chose ([RefreshOutcome.Rejected.unasked]). */
+    @Volatile
+    private var unasked = false
+
     /** Completes when the running teardown's hooks finished or were cut off; [adopt] waits for it. */
     private var teardownJob: Job? = null
 
@@ -185,6 +193,10 @@ internal class DefaultSessionManager(
 
     /** One question about the cookies at a time ([attempt], [recheck]). */
     private val checkLock = Mutex()
+
+    /** Rule 11: answers in a row that asking again cannot change, and whether [retryUntilDetermined] runs. Guarded by [checkLock]. */
+    private var refusals = 0
+    private var retrying = false
 
     /** Rule 15: how many times the person came back, and which of those the cookies were asked about since. */
     private val returnsSeen = MutableStateFlow(0L)
@@ -201,8 +213,10 @@ internal class DefaultSessionManager(
             restored = true
             if (cookies) {
                 watchReturns()
-                checkLock.withLock { attempt(force = false) }
-                if (mutableState.value == SessionState.Undetermined) deps.scope.launch { retryUntilDetermined() }
+                checkLock.withLock {
+                    attempt(force = false)
+                    keepAsking()
+                }
                 return
             }
             var read = readVault()
@@ -249,21 +263,22 @@ internal class DefaultSessionManager(
         val refreshFirst = hinted || config.cookieProbe == CookieProbe.Always
         val insist = force || legacy != null
         var finding = when {
-            refreshFirst -> refreshThenStatus()
+            refreshFirst -> refreshThenStatus(hinted)
             insist || config.cookieProbe == CookieProbe.HintThenStatus -> statusThenRefresh(insist)
             else -> CookieFinding.Nobody
         }
-        if (legacy != null && finding != CookieFinding.NoVerdict) {
+        if (legacy != null && finding !is CookieFinding.NoVerdict) {
             // Deleted before it is sent: a page closed meanwhile must not send a rotated token again.
             clearLegacy()
             if (finding == CookieFinding.Nobody && lock.withLock { epoch } == asked) {
                 finding = when (val outcome = askRefresh { refresher.refresh(legacy) }) {
                     is RefreshOutcome.Rotated -> sessionOf(outcome.tokens)
                     is RefreshOutcome.Rejected -> CookieFinding.Nobody
-                    is RefreshOutcome.Transient -> CookieFinding.NoVerdict
+                    is RefreshOutcome.Transient -> CookieFinding.NoVerdict(outcome.repeatable)
                 }
             }
         }
+        refusals = if ((finding as? CookieFinding.NoVerdict)?.repeatable == false) refusals + 1 else 0
         val found = adoptLock.withLock { lock.withLock {
             if (epoch != asked || current != null || ending) return
             when (finding) {
@@ -272,7 +287,16 @@ internal class DefaultSessionManager(
                     if (!mutableState.value.settled) mutableState.value = SessionState.Unauthenticated(null)
                     null
                 }
-                CookieFinding.NoVerdict -> {
+                is CookieFinding.Refused -> {
+                    // No event, as for "nobody"; the state says why, and what the account had not sent is kept.
+                    if (!mutableState.value.settled) {
+                        unasked = true
+                        endedGuest = false
+                        mutableState.value = SessionState.Unauthenticated(finding.cause)
+                    }
+                    null
+                }
+                is CookieFinding.NoVerdict -> {
                     if (!mutableState.value.settled) mutableState.value = SessionState.Undetermined
                     null
                 }
@@ -285,29 +309,33 @@ internal class DefaultSessionManager(
     private val SessionState.settled: Boolean
         get() = this != SessionState.Initializing && this != SessionState.Undetermined
 
-    private suspend fun refreshThenStatus(): CookieFinding = when (val outcome = askRefresh { refresher.refreshCookies() }) {
+    /** [hinted]: something says there was a session, so a page that may not renew it owes the person a reason. */
+    private suspend fun refreshThenStatus(hinted: Boolean): CookieFinding = when (val outcome = askRefresh { refresher.refreshCookies() }) {
         is RefreshOutcome.Rotated -> sessionOf(outcome.tokens)
-        is RefreshOutcome.Transient -> CookieFinding.NoVerdict
+        is RefreshOutcome.Transient -> CookieFinding.NoVerdict(outcome.repeatable)
         is RefreshOutcome.Rejected -> when (val status = askStatus()) {
-            is CookieStatus.Live -> if (status.accessValid) sessionOf(status, renewable = false) else CookieFinding.Nobody
-            is CookieStatus.Unknown -> CookieFinding.NoVerdict
-            CookieStatus.SignedOut, null -> CookieFinding.Nobody
+            is CookieStatus.Live -> if (status.accessValid) sessionOf(status, renewable = false) else outcome.finding()
+            is CookieStatus.Unknown -> CookieFinding.NoVerdict(status.repeatable)
+            CookieStatus.SignedOut, null -> if (hinted) outcome.finding() else CookieFinding.Nobody
         }
     }
+
+    private fun RefreshOutcome.Rejected.finding(): CookieFinding = if (unasked) CookieFinding.Refused(cause) else CookieFinding.Nobody
 
     /** [insist]: a refresher without a status call is asked to refresh instead of answering "nobody" unasked. */
     private suspend fun statusThenRefresh(insist: Boolean): CookieFinding = when (val status = askStatus()) {
         is CookieStatus.Live -> identify(status)
-        is CookieStatus.Unknown -> CookieFinding.NoVerdict
+        is CookieStatus.Unknown -> CookieFinding.NoVerdict(status.repeatable)
         CookieStatus.SignedOut -> CookieFinding.Nobody
-        null -> if (insist) refreshThenStatus() else CookieFinding.Nobody
+        null -> if (insist) refreshThenStatus(hinted = false) else CookieFinding.Nobody
     }
 
     /** A live answer names little; a refresh brings the claims, and its refusal leaves the access cookie. */
     private suspend fun identify(status: CookieStatus.Live): CookieFinding = when (val outcome = askRefresh { refresher.refreshCookies() }) {
         is RefreshOutcome.Rotated -> sessionOf(outcome.tokens)
-        is RefreshOutcome.Rejected -> if (status.accessValid) sessionOf(status, renewable = false) else CookieFinding.Nobody
-        is RefreshOutcome.Transient -> if (status.accessValid) sessionOf(status, renewable = true) else CookieFinding.NoVerdict
+        is RefreshOutcome.Rejected -> if (status.accessValid) sessionOf(status, renewable = false) else outcome.finding()
+        is RefreshOutcome.Transient ->
+            if (status.accessValid) sessionOf(status, renewable = true) else CookieFinding.NoVerdict(outcome.repeatable)
     }
 
     private fun sessionOf(pair: TokenPair) = CookieFinding.Session(
@@ -329,9 +357,23 @@ internal class DefaultSessionManager(
         } catch (e: Exception) {
             RefreshOutcome.Transient(e::class.simpleName)
         }
-        if (outcome is RefreshOutcome.Transient) deps.logger.info(TAG) { "refresh reached no verdict: ${outcome.detail}" }
+        note(outcome)
         return outcome
     }
+
+    /** The error code and the page's origin are what tells a misconfigured deployment; nothing of the credential is named. */
+    private fun note(outcome: RefreshOutcome) = when (outcome) {
+        is RefreshOutcome.Rotated -> Unit
+        is RefreshOutcome.Rejected -> deps.logger.warn(TAG) { "refresh refused: ${outcome.code} (${place()})" }
+        is RefreshOutcome.Transient ->
+            if (outcome.repeatable) {
+                deps.logger.info(TAG) { "refresh reached no verdict: ${outcome.detail}" }
+            } else {
+                deps.logger.warn(TAG) { "refresh reached no verdict, and asking again will not change it: ${outcome.detail} (${place()})" }
+            }
+    }
+
+    private fun place(): String = pageOrigin()?.let { "page $it" } ?: "no page"
 
     private suspend fun askStatus(): CookieStatus? {
         val status = try {
@@ -345,12 +387,25 @@ internal class DefaultSessionManager(
         return status
     }
 
+    /** Rule 11. Starts the retries when there is no verdict and asking again may bring one. Under [checkLock]. */
+    private fun keepAsking() {
+        if (retrying || !askingHelps()) return
+        retrying = true
+        deps.scope.launch { retryUntilDetermined() }
+    }
+
+    private fun askingHelps() = mutableState.value == SessionState.Undetermined && refusals < MAX_REFUSALS
+
     private suspend fun retryUntilDetermined() {
         var step = 0
-        while (mutableState.value == SessionState.Undetermined) {
+        while (true) {
             pauseOrWake(step++)
             checkLock.withLock {
-                if (mutableState.value == SessionState.Undetermined) attempt(force = true, late = true)
+                if (askingHelps()) attempt(force = true, late = true)
+                if (!askingHelps()) {
+                    retrying = false
+                    return
+                }
             }
         }
     }
@@ -419,7 +474,12 @@ internal class DefaultSessionManager(
 
     private suspend fun askNow() = checkLock.withLock {
         val live = lock.withLock { current }
-        if (live == null) attempt(force = true, late = true) else recheckLive(live)
+        if (live != null) {
+            recheckLive(live)
+        } else {
+            attempt(force = true, late = true)
+            keepAsking()
+        }
     }
 
     /**
@@ -434,8 +494,8 @@ internal class DefaultSessionManager(
                 // Whoever the refresh finds, the cookies are not this account's: the session does not go on under them.
                 when (val found = identify(status)) {
                     is CookieFinding.Session -> switchAccount(live, found.named(status.accountId))
-                    CookieFinding.NoVerdict -> switchAccount(live, sessionOf(status, renewable = true))
-                    CookieFinding.Nobody -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live)
+                    is CookieFinding.NoVerdict -> switchAccount(live, sessionOf(status, renewable = true))
+                    is CookieFinding.Refused, CookieFinding.Nobody -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live)
                 }
                 false
             }
@@ -663,6 +723,7 @@ internal class DefaultSessionManager(
             } catch (e: Exception) {
                 RefreshOutcome.Transient(e::class.simpleName)
             }
+            note(outcome)
             return when (outcome) {
                 is RefreshOutcome.Rotated -> {
                     if (pair == null) {
@@ -707,12 +768,11 @@ internal class DefaultSessionManager(
                         )
                     }
                     // Rule 6a: a sign-out is under way; it ends the session as Logout right after.
-                    if (!lock.withLock { leaving }) teardown(outcome.cause, explicit = false, expected = session)
+                    if (!lock.withLock { leaving }) teardown(outcome.cause, explicit = false, expected = session, unasked = outcome.unasked)
                     RefreshVerdict.SessionEnded
                 }
                 is RefreshOutcome.Transient -> {
                     if (pair != null) lock.withLock { if (current === session) persist(StoredSession(pair, session.kind)) }
-                    deps.logger.info(TAG) { "refresh reached no verdict: ${outcome.detail}" }
                     mutableEvents.tryEmit(SessionEvent.RefreshUnavailable)
                     outcome.answer?.let { RefreshVerdict.Deferred(it) } ?: RefreshVerdict.Unavailable
                 }
@@ -808,7 +868,9 @@ internal class DefaultSessionManager(
         }
     }
 
-    override fun keepsUnsent(cause: SessionEnd): Boolean = !discarding && when (cause) {
+    override fun keepsUnsent(cause: SessionEnd): Boolean = !discarding && (unasked && !endedGuest || keeps(cause))
+
+    private fun keeps(cause: SessionEnd): Boolean = when (cause) {
         SessionEnd.AccountChanged -> true
         SessionEnd.Expired -> !cookies && !endedGuest
         // Rule 17: the vault refused the pair of the same account. Elsewhere this end is the app's own word (sessionLost).
@@ -874,6 +936,7 @@ internal class DefaultSessionManager(
         session: Long? = null,
         next: Successor? = null,
         member: String? = null,
+        unasked: Boolean = false,
     ): Boolean {
         val finished = Job()
         val ended = lock.withLock {
@@ -886,6 +949,7 @@ internal class DefaultSessionManager(
                 else -> {
                     ending = true
                     discarding = live.generation in departing
+                    this.unasked = unasked
                     endedGuest = live.kind == SessionKind.Anonymous && (member == null || !sameAccount(live.accountId, member))
                     current = null
                     epoch++
@@ -1077,6 +1141,9 @@ private val SAME_RETURN = 300.milliseconds
 
 /** How long a sign-in waits for the word whose the cookies are. */
 private val IDENTITY_PATIENCE = 3.seconds
+
+/** Rule 11: how many answers in a row that asking again cannot change end the retries. */
+private const val MAX_REFUSALS = 5
 
 /** The pauses between questions without a verdict (rule 11); the last one repeats. */
 private val RETRY_BACKOFF = listOf(2.seconds, 5.seconds, 15.seconds, 30.seconds, 60.seconds)

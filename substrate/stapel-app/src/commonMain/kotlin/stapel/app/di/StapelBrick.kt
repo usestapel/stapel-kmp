@@ -1,5 +1,6 @@
 package stapel.app.di
 
+import androidx.compose.runtime.Composable
 import kotlinx.coroutines.CoroutineScope
 import org.koin.core.Koin
 import org.koin.core.module.Module
@@ -89,4 +90,10 @@ public interface BrickSession : NavAuthSource {
 
     /** Connects the app's navigator once it exists (e.g. to bring the user back after an expired session). */
     public fun attach(navigator: StapelNavigator) {}
+
+    /**
+     * Drawn in the shell while [authState] is unresolved, in place of the shell's `spinner`, which it is given: a session that
+     * could not be opened has something to say. Null: the spinner.
+     */
+    public val waiting: (@Composable (spinner: @Composable () -> Unit) -> Unit)? get() = null
 }

@@ -9,3 +9,8 @@ private external fun hasCookie(name: String): Boolean
 public actual fun platformSessionHint(): SessionHint = SessionHint { hasCookie(AUTH_HINT_COOKIE) }
 
 internal actual val inBrowser: Boolean = true
+
+@JsFun("() => { try { return globalThis.location ? globalThis.location.origin : null; } catch (e) { return null; } }")
+private external fun locationOrigin(): String?
+
+internal actual fun pageOrigin(): String? = locationOrigin()

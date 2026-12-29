@@ -75,6 +75,12 @@ public object AuthUiEvents : EventCatalog("auth") {
     /** The sign-in methods were asked for again after they failed to load. */
     public val MethodsRetried: StapelEvent = event("auth.methods.retried", "Loading the sign-in methods was retried")
 
+    /** The session that could not be opened at start was asked about again. */
+    public val SessionReopened: StapelEvent = event("auth.session.reopened", "Opening the session was retried by hand")
+
+    /** The sign-in form was opened although the session at start could not be. */
+    public val UnopenedSkipped: StapelEvent = event("auth.session.unopened_skipped", "Signing in was chosen over a session that did not open")
+
     /** One other session was signed out (confirmed). */
     public val SessionRevoked: StapelEvent = event(
         "auth.session.revoked",

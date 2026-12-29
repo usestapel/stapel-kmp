@@ -24,6 +24,7 @@ import stapel.auth.ui.SessionsState
 import stapel.auth.ui.SignInMethod
 import stapel.auth.ui.SignInScreen
 import stapel.auth.ui.SignInState
+import stapel.auth.ui.UnopenedSession
 import stapel.auth.ui.SignInStep
 import stapel.auth.ui.SignInVariant
 import stapel.auth.ui.SignOutConfirmDialog
@@ -84,6 +85,7 @@ private fun signIn(state: SignInState): @Composable StoryScope.() -> Unit = { Si
 private val authStories: List<Story> = listOf(
     auth("sign_in.loading", "Sign-in, capabilities loading", "Sign-in", listOf("SignIn"), signIn(SignInState(three, loading = true))),
     auth("sign_in.load_failed", "Sign-in, capabilities failed", "Sign-in", listOf("SignIn"), signIn(SignInState(three, loadError = refusal("error.500.internal", 500)))),
+    auth("sign_in.unopened", "The session could not be opened", "Sign-in", listOf("SignIn"), withRtl, signIn(SignInState(three, unopened = UnopenedSession()))),
     auth("sign_in.no_methods", "Sign-in, no method this app can complete", "Sign-in", listOf("SignIn"), signIn(SignInState(MethodZones(emptyList())))),
     auth("sign_in.email", "Method chooser, e-mail", "Sign-in", listOf("SignIn"), withRtl, signIn(SignInState(three, guest = GuestEntry(), canRegister = true))),
     auth("sign_in.phone", "Method chooser, phone", "Sign-in", listOf("SignIn"), signIn(SignInState(three, selected = SignInMethod.Phone))),

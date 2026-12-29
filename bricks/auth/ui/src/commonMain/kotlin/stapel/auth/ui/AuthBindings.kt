@@ -213,6 +213,11 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
     val scope = rememberCoroutineScope()
     val setPassword = rememberPresenter<SetPasswordPresenter>()
     var noticeDismissed by rememberSaveable { mutableStateOf(false) }
+    // The next end has a reason of its own to tell, on a screen that stayed.
+    LaunchedEffect(authState is AuthState.SignedOut) { if (authState !is AuthState.SignedOut) noticeDismissed = false }
+    var signInAnyway by rememberSaveable { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    val unopened = UnopenedSession(asking).takeIf { authState == AuthState.Undetermined && !signInAnyway }
 
     val removed by auth.removedCredentials.pending.collectAsState()
     val passwordRemoved = RemovedCredential.Password in removed
@@ -276,10 +281,11 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             .takeIf { ready?.zones?.guestAvailable == true && authState !is AuthState.Guest },
         notice = notice,
         loading = chooserState == MethodChooserState.Loading,
-        // No verdict on the session yet: "try again", never the form of a visitor.
+        // No verdict on the session yet: "try again", never the form of a visitor unless the person asks for it.
         loadError = (chooserState as? MethodChooserState.Failed)?.error
-            ?: AuthError.of(TransportFailure.ConnectionFailed()).takeIf { authState == AuthState.Undetermined },
+            ?: AuthError.of(TransportFailure.ConnectionFailed()).takeIf { unopened != null },
         step = step,
+        unopened = unopened,
     )
     val onEvent: (SignInEvent) -> Unit = { event ->
         when (event) {
@@ -312,8 +318,18 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             SignInEvent.DismissNotice -> noticeDismissed = true
             SignInEvent.Retry -> {
                 chooser.dispatch(MethodChooserIntent.Refresh)
-                if (authState == AuthState.Undetermined) scope.launch { auth.session.recheck() }
+                if (unopened != null && !asking) {
+                    asking = true
+                    scope.launch {
+                        try {
+                            auth.session.recheck()
+                        } finally {
+                            asking = false
+                        }
+                    }
+                }
             }
+            SignInEvent.SignInAnyway -> signInAnyway = true
         }
     }
     val screens = LocalAuthScreens.current
@@ -488,7 +504,7 @@ private fun PendingAccountNotice(auth: StapelAuth) {
     LocalAuthScreens.current.AccountNotice(AccountNoticeState(notice), { auth.acknowledge(notice) }, null)
 }
 
-private fun StapelAuth.hasNotice(): Boolean = RemovedCredential.Password in removedCredentials.pending.value || releasedContact.pending.value
+internal fun StapelAuth.hasNotice(): Boolean = RemovedCredential.Password in removedCredentials.pending.value || releasedContact.pending.value
 
 private fun StapelAuth.acknowledge(notice: AccountNotice) {
     when (notice) {

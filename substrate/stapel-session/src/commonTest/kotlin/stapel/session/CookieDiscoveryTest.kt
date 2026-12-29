@@ -14,6 +14,7 @@ import stapel.network.SessionMode
 import stapel.runtime.AppPhase
 import stapel.runtime.NetworkStatus
 import stapel.session.vault.StoredSession
+import stapel.testing.RecordingLogger
 import stapel.testing.FakeAppLifecycle
 import stapel.testing.FakeConnectivity
 import stapel.testing.virtualTimeClock
@@ -22,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -40,6 +42,7 @@ class CookieDiscoveryTest {
         val clock = scope.virtualTimeClock()
         val connectivity = FakeConnectivity()
         val lifecycle = FakeAppLifecycle()
+        val logger = RecordingLogger()
 
         /** Every call in order, with the virtual second it was made at. */
         val calls = mutableListOf<String>()
@@ -53,7 +56,7 @@ class CookieDiscoveryTest {
         val manager = SessionManager(
             SessionDependencies(
                 RecordingVault(), scope.backgroundScope, clock, connectivity,
-                hint = SessionHint { hinted }, lifecycle = lifecycle, legacyVault = legacy,
+                hint = SessionHint { hinted }, lifecycle = lifecycle, legacyVault = legacy, logger = logger,
             ),
             object : TokenRefresher {
                 override suspend fun refresh(current: TokenPair): RefreshOutcome {
@@ -125,6 +128,72 @@ class CookieDiscoveryTest {
         val asked = h.calls.size
         advanceTimeBy(5.minutes)
         assertEquals(asked, h.calls.size, "no question after the verdict")
+    }
+
+    /** An answer that asking again cannot change is asked for five times, by whatever call it came; the person asks from then on. */
+    @Test
+    fun aStartThatIsRefusedForGoodStopsAskingAndEndsNobody() = runTest {
+        for (byStatus in listOf(false, true)) {
+            val h = Harness(this, hinted = !byStatus)
+            h.refresh = { RefreshOutcome.Transient("error.404.not_found", repeatable = false) }
+            h.status = { CookieStatus.Unknown("error.404.not_found", repeatable = false) }
+            h.manager.restore()
+            advanceTimeBy(60.minutes)
+            h.lifecycle.set(AppPhase.Background)
+            h.lifecycle.set(AppPhase.Foreground)
+            advanceTimeBy(60.minutes)
+            assertEquals(listOf(0L, 2, 7, 22, 52), h.times.map { it - h.times.first() }, "status=$byStatus")
+            assertEquals<SessionState>(SessionState.Undetermined, h.manager.state.value)
+            assertEquals(emptyList(), h.ended)
+            assertEquals(emptyList(), h.events)
+
+            // "Try again": one question; the retries are back as soon as asking again may help.
+            assertEquals<SessionState>(SessionState.Undetermined, h.manager.recheck())
+            advanceTimeBy(60.minutes)
+            assertEquals(6, h.calls.size)
+            h.refresh = { RefreshOutcome.Transient("503") }
+            h.status = { CookieStatus.Unknown("503") }
+            h.manager.recheck()
+            h.refresh = { h.rotated("u1") }
+            h.status = { h.live("u1", access = 5.minutes) }
+            advanceTimeBy(3.seconds)
+            assertEquals<SessionState>(SessionState.Authenticated(1, "u1"), h.manager.state.value)
+        }
+    }
+
+    /** Only answers in a row count: a server that is down in between is not a refusal. */
+    @Test
+    fun aRefusalAmongFailuresDoesNotStopTheQuestions() = runTest {
+        val h = Harness(this, hinted = true)
+        h.refresh = { RefreshOutcome.Transient("x", repeatable = h.calls.size % 4 == 0) }
+        h.manager.restore()
+        advanceTimeBy(30.minutes)
+        assertTrue(h.calls.size > 25, "${h.calls.size}")
+    }
+
+    /** The page may never renew: the start says so once, and asks nothing more. A visitor hears nothing of it. */
+    @Test
+    fun aStartThePageMayNotRenewSaysWhyAndKeepsWhatWasNotSent() = runTest {
+        for ((hinted, probe) in listOf(true to CookieProbe.HintThenStatus, false to CookieProbe.Always)) {
+            val h = Harness(this, hinted = hinted, config = SessionConfig(mode = SessionMode.HttpOnlyCookies, cookieProbe = probe))
+            h.refresh = { RefreshOutcome.Rejected(SessionEnd.Expired, "origin", unasked = true) }
+            h.manager.restore()
+            advanceTimeBy(60.minutes)
+            assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Expired.takeIf { hinted }), h.manager.state.value)
+            assertEquals(hinted, h.manager.keepsUnsent(SessionEnd.Expired))
+            assertEquals(listOf("refresh", "status"), h.calls)
+        }
+    }
+
+    /** The log names the code and the page, and nothing of the credential. */
+    @Test
+    fun aRefusalIsLoggedWithItsCodeAndThePage() = runTest {
+        val h = Harness(this).signedIn("u1", life = 1.minutes)
+        h.refresh = { RefreshOutcome.Rejected(SessionEnd.Expired, "error.403.some_code", unasked = true) }
+        h.manager.refresh()
+        val line = h.logger.records.single { "error.403.some_code" in it.message }.message
+        assertTrue((pageOrigin()?.let { "page $it" } ?: "no page") in line, line)
+        assertFalse(h.logger.contains("refresh-u1") || h.logger.contains("h."), "${h.logger.records}")
     }
 
     @Test

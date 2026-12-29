@@ -53,10 +53,13 @@ import kotlin.time.Duration.Companion.seconds
  *    (a definite "nobody" settles signed out quietly, without [SessionEvent.Ended]); rules 2–7 hold as
  *    above (rule 5's marker is the browser's: the cookie is stored before the answer reaches the app).
  * 11. A cookie probe without a verdict settles [SessionState.Undetermined] and is repeated after 2, 5, 15, 30 and
- *    then every 60 seconds, at once when the network returns or the app comes to the foreground.
+ *    then every 60 seconds, at once when the network returns or the app comes to the foreground. After 5 answers in a
+ *    row that asking again cannot change ([RefreshOutcome.Transient.repeatable], [CookieStatus.Unknown.repeatable]) it is
+ *    repeated only by [recheck]. The state stays [SessionState.Undetermined]: nobody is signed out and nothing is deleted.
  * 12. A refused cookie refresh ends the session only when [TokenRefresher.cookieStatus] does not say that the
  *    access cookie is still valid; while it is, the session goes on without refreshing and is re-checked when
- *    that cookie expires.
+ *    that cookie expires. A start that finds the page may never renew ([RefreshOutcome.Rejected.unasked]) settles
+ *    [SessionState.Unauthenticated] with the refusal's cause.
  * 13. A cookie answer that names another account ends this account's session ([SessionEnd.AccountChanged], the
  *    logout hooks included) and adopts the other one under a new generation. Every answer that names an account is
  *    compared (ids without regard to letter case): a refresh, the status call, [recheck], rule 15 and a write the
@@ -152,7 +155,8 @@ public interface SessionManager {
      * Asked in a [LogoutHook]: whether what the ending account has not sent yet stays on the device for the account to sign in
      * again. The cache, the chat's outbox and its recordings follow it; a hook of yours that deletes unsent work should ask too.
      *
-     * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]) and, with
+     * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]), when the server refused the
+     * refresh for a reason that is no sign-out ([RefreshOutcome.Rejected.unasked]) and, with
      * [SessionMode.BearerTokens], when a member's session expired, or ended in a browser because the vault refused the pair of
      * a new sign-in as the same account ([SessionEnd.StorageLost], rule 17): nobody signed out in any of these. It says no for a
      * sign-out, for one under way ([signingOut]), for a guest's expiry (a guest cannot come back) and for every other end.

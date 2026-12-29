@@ -95,6 +95,7 @@ public fun StapelAppContent(app: StapelApp, modifier: Modifier = Modifier, onNav
                     webHistory = app.webHistory,
                     wideLayout = app.wideLayout,
                     capabilities = app.capabilities,
+                    waiting = app.session?.waiting,
                     label = { key -> stapelString(StringKey(key)) },
                 )
             }
