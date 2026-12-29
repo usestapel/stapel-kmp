@@ -49,6 +49,9 @@ import kotlin.time.Duration.Companion.seconds
  * form: when another account signs in the form starts over, empty. A session that ends takes nothing away: the
  * form asks to sign in, saves nothing meanwhile, and goes on as it was when the same account is back.
  *
+ * A form for a new listing is done with one listing when it is published or closed: it starts over, empty, so
+ * that whoever comes back to it writes another listing and not over the last.
+ *
  * @param address the id of the listing to edit, as the address spells it; null, or anything that is not an id,
  *   starts a new one.
  */
@@ -181,6 +184,17 @@ public class ComposePresenter(
         suggested = emptyMap()
         stored = emptyMap()
         reduce { ComposeState(address = address, edition = edition + 1) }
+    }
+
+    /** The form for a new listing begins another one, for the same seller. */
+    private fun renew() {
+        if (editing != null) return
+        val who = maker
+        val account = owner
+        startOver()
+        maker = who
+        owner = account
+        if (who != null) launch(LOAD) { begin() } else reduce { copy(loading = false, signInRequired = true) }
     }
 
     private suspend fun begin() {
@@ -365,6 +379,7 @@ public class ComposePresenter(
             // The form is left once the save answered, or after a wait: the save itself goes on to its answer.
             withTimeoutOrNull(CLOSE_WAIT) { persist() }
             emit(ComposeEffect.Closed)
+            renew()
         }
     }
 
@@ -394,6 +409,7 @@ public class ComposePresenter(
                 is PublishResult.Done -> {
                     reduce { copy(publishing = false, status = result.status) }
                     emit(ComposeEffect.Published(result.id, result.status))
+                    renew()
                 }
                 is PublishResult.Refused -> reduce {
                     val shownOn = result.issues.firstOrNull()?.let { stepOf(it) }

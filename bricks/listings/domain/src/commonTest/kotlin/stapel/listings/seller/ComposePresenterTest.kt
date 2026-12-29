@@ -171,12 +171,15 @@ class ComposePresenterTest {
         val effects = effects(p)
         fill(p)
         rest()
-        send(p, ComposeIntent.GoTo(ComposeStep.Finish), ComposeIntent.Close)
+        send(p, ComposeIntent.GoTo(ComposeStep.Finish), ComposeIntent.GoTo(ComposeStep.Describe))
         assertEquals(0, f.fake.calls.size)
-        assertEquals(listOf<ComposeEffect>(ComposeEffect.Closed), effects)
         send(p, ComposeIntent.Publish)
         assertEquals(listOf(SellerOps.CREATE, SellerOps.PUBLISH), f.fake.calls.map { it.first })
-        assertEquals(ComposeEffect.Published(100, ListingStatus.Pending), effects.last())
+        assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+        // Leaving a form nothing of which was saved saves nothing either.
+        send(p, ComposeIntent.SetTitle("Chair"), ComposeIntent.Close)
+        assertEquals(2, f.fake.calls.size)
+        assertEquals(ComposeEffect.Closed, effects.last())
     }
 
     @Test
@@ -517,6 +520,36 @@ class ComposePresenterTest {
         send(fresh, ComposeIntent.SetTitle("Chair"))
         rest()
         assertEquals("USD", (f.bodies(SellerOps.CREATE).single() as ListingDraftRequest).currency)
+    }
+
+    @Test
+    fun aFormForANewListingStartsOverOnceItsListingIsPublishedOrLeft() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        val effects = effects(p)
+        fill(p)
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+        // The form stays where it is (a tab keeps it): it holds nothing of the published listing.
+        var s = p.state.value
+        assertEquals(DraftContent() to null, s.content to s.draftId)
+        assertEquals(Triple(null, false, emptyList<ComposePhoto>()), Triple(s.status, s.live, s.photos))
+        assertEquals(false to ComposeStep.Photos, s.loading to s.step)
+        // The next listing written there is another listing.
+        send(p, ComposeIntent.AddPhotos(listOf(picture("b.jpg"))), ComposeIntent.SetTitle("Chair"), ComposeIntent.SetDescription("Sits well."), ComposeIntent.PickCategory("12", "Lamps"), ComposeIntent.SetPrice("9"))
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf(100, 101), f.submissions)
+        assertEquals("Desk lamp" to "Chair", f.drafts.getValue(100).titleDraft to f.drafts.getValue(101).titleDraft)
+        // A form that is closed keeps its draft on the server and starts over too.
+        send(p, ComposeIntent.SetTitle("Table"))
+        rest()
+        send(p, ComposeIntent.Close)
+        assertEquals(ComposeEffect.Closed, effects.last())
+        assertEquals("Table" to DraftContent(), f.drafts.getValue(102).titleDraft to p.state.value.content)
+        // A listing opened for editing stays the listing it is.
+        val edit = compose(f, "102")
+        send(edit, ComposeIntent.Close)
+        assertEquals(102, edit.state.value.draftId)
     }
 
     @Test
