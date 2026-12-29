@@ -643,6 +643,69 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun theAssistantIsAskedOnlyAboutAPhotoTheSellerAdds() = runTest {
+        val asked = mutableListOf<AssistRequest>()
+        val assistant = ListingAssistant { request ->
+            asked += request
+            flow { emit(AssistUpdate.Suggestion(title = "Brass lamp")) }
+        }
+        val f = SellerFixture(this, config = SellerConfig(assistance = true, place = FieldRule.Off), assistant = assistant, form = SIMPLE)
+        // A listing on the board is opened: nothing asks the assistant, and nothing of the listing changes.
+        f.draft(7, category = "12", title = "", description = "Works.", price = "45.00", images = listOf("stored/a", "stored/b"), status = ListingStatusEnum.Published)
+        val p = compose(f, "7")
+        rest()
+        assertEquals(AssistState.Idle to "", p.state.value.assist to p.state.value.content.title)
+        // Writing, moving a photo, taking one out, saving: none of it does either.
+        send(p, ComposeIntent.SetDescription("Works well."), ComposeIntent.MovePhoto(p.state.value.photos.first().id, 1))
+        rest()
+        send(p, ComposeIntent.RemovePhoto(p.state.value.photos.first().id))
+        rest()
+        assertEquals(2, f.count(SellerOps.PATCH))
+        // Publishing saves and publishes, and asks nobody.
+        send(p, ComposeIntent.SetTitle("Lamp"), ComposeIntent.Publish)
+        rest()
+        assertEquals(listOf(7), f.submissions)
+        assertEquals(emptyList(), asked)
+        // The same listing opened again in another form: still nobody.
+        val again = compose(f, "7")
+        rest()
+        send(again, ComposeIntent.SetDescription("Works."))
+        rest()
+        assertEquals(emptyList(), asked)
+        // A photo the seller adds is what asks it, once the photo is stored.
+        send(again, ComposeIntent.AddPhotos(listOf(picture("c.jpg"))))
+        rest()
+        assertEquals(listOf(listOf("stored/a", "stored/c.jpg")), asked.map { it.photos })
+        // And it is not asked about that photo twice.
+        send(again, ComposeIntent.SetDescription("Works well again."))
+        rest()
+        assertEquals(1, asked.size)
+        // The seller may ask.
+        send(again, ComposeIntent.AssistAgain)
+        assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun aNewPhotoPublishedBeforeTheFormRestedAsksNoAssistant() = runTest {
+        val asked = mutableListOf<AssistRequest>()
+        val assistant = ListingAssistant { request ->
+            asked += request
+            flow { emit(AssistUpdate.Suggestion(title = "Brass lamp")) }
+        }
+        val f = SellerFixture(this, config = SellerConfig(assistance = true, place = FieldRule.Off), assistant = assistant, form = SIMPLE)
+        val p = compose(f)
+        fill(p)
+        send(p, ComposeIntent.Publish)
+        rest()
+        assertEquals(listOf(100), f.submissions)
+        assertEquals(emptyList(), asked)
+        assertEquals("Desk lamp", f.drafts.getValue(100).titleDraft)
+        // Without drafts there is no saved listing to ask about: the assistant is not offered at all.
+        val plain = SellerFixture(this, config = SellerConfig(assistance = true, drafts = false, place = FieldRule.Off), assistant = assistant, form = SIMPLE)
+        assertEquals(AssistState.Off, compose(plain).state.value.assist)
+    }
+
+    @Test
     fun anAssistantThatFailsIsNotAskedAgainUntilTheSellerAsks() = runTest {
         var asked = 0
         val assistant = ListingAssistant { _ ->

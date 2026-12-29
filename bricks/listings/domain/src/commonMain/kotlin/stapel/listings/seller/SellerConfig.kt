@@ -142,7 +142,8 @@ internal fun offerOf(config: SellerConfig, capabilities: SellerCapabilities, upl
         maxPhotos = maxPhotos,
         photoRequired = maxPhotos > 0 && (capabilities.photoRequired ?: config.photos.required),
         photoEdit = config.photos.edit,
-        assistance = config.assistance && capabilities.assistance && assistant,
+        // The assistant is asked about a saved draft: without drafts there is none to ask about.
+        assistance = config.assistance && capabilities.assistance && assistant && config.drafts && capabilities.drafts,
         price = config.price,
         place = if (config.place != FieldRule.Off && capabilities.placeRequired == true) FieldRule.Required else config.place,
         contacts = if (capabilities.contacts) config.contacts else FieldRule.Off,

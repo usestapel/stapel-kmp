@@ -75,7 +75,9 @@ public class ComposePresenter(
 
     /** The parts the seller wrote: an assistant leaves them alone. */
     private val written = HashSet<String>()
-    private var assistedFor: String? = null
+
+    /** The photos an assistant was asked about already, and the ones the listing came with: neither asks it by itself. */
+    private val shown = HashSet<String>()
     private var suggested: Map<String, JsonObject> = emptyMap()
 
     /** The answers as the opened listing holds them: a field without a control here sends its own back untouched. */
@@ -153,9 +155,8 @@ public class ComposePresenter(
                 reduce { copy(assist = if (assist == AssistState.Off) assist else AssistState.OptedOut) }
             }
             ComposeIntent.AssistAgain -> {
-                assistedFor = null
                 reduce { copy(assist = if (assist == AssistState.Off) assist else AssistState.Idle) }
-                assist()
+                assist(asked = true)
             }
             ComposeIntent.DismissNotices -> reduce { copy(dropped = 0, photosRefused = 0, block = null, publishError = null) }
             ComposeIntent.Close -> close()
@@ -173,7 +174,7 @@ public class ComposePresenter(
         saved = null
         savedAnswers = false
         written.clear()
-        assistedFor = null
+        shown.clear()
         suggested = emptyMap()
         stored = emptyMap()
         reduce { ComposeState(address = address, edition = edition + 1) }
@@ -195,6 +196,8 @@ public class ComposePresenter(
                     saved = draft.content
                     savedAnswers = true
                     stored = draft.stored
+                    // Opening a listing asks no assistant: only a photo the seller adds from here on does.
+                    shown += draft.content.photos
                     reduce { copy(draftId = draft.id, status = draft.status, content = draft.content, edition = edition + 1) }
                     photos?.adopt(draft.content.photos)
                     draft.content.categoryId?.let { fields(it) }
@@ -328,7 +331,8 @@ public class ComposePresenter(
                 saved = content
                 savedAnswers = schema != null
                 reduce { copy(draftId = answer.value.id, status = answer.value.status, save = SaveState.Saved) }
-                assist()
+                // The save publishing makes is not the seller adding a photo.
+                if (!force) assist()
                 Written(draft = answer.value)
             }
             is StapelResult.Err -> Written(error = answer.error).also { reduce { copy(save = SaveState.Failed(answer.error)) } }
@@ -413,15 +417,19 @@ public class ComposePresenter(
     }
 
     /**
-     * Asks the assistant, once per set of stored photos; a failure is not retried here, and nothing the seller or
-     * the assistant writes asks it again.
+     * Asks the assistant about the photos, when the seller has added one it was not asked about yet, or [asked]
+     * for it. Opening a listing, taking a photo out, moving one, writing, saving and publishing never ask it; a
+     * failure is not retried here.
      */
-    private fun assist() {
+    private fun assist(asked: Boolean = false) {
         val s = state.value
         val assistant = seller.assistant ?: return
         if (s.assist == AssistState.Off || s.assist == AssistState.OptedOut || s.assist == AssistState.Working) return
+        if (s.publishing || s.signInRequired) return
         val id = s.draftId ?: return
         if (s.content.photos.isEmpty() || !s.photos.settled) return
+        if (!asked && s.content.photos.all { it in shown }) return
+        shown += s.content.photos
         val request = AssistRequest(
             draftId = id,
             photos = s.content.photos,
@@ -430,10 +438,6 @@ public class ComposePresenter(
             categoryId = s.content.categoryId.takeIf { CATEGORY in written },
             sellerFilled = written.filter { it.startsWith(ANSWER) }.mapTo(HashSet()) { it.removePrefix(ANSWER) },
         )
-        // What the seller writes goes along as context and never starts a paid call by itself: only the photos do.
-        val input = request.photos.joinToString("\n")
-        if (input == assistedFor) return
-        assistedFor = input
         reduce { copy(assist = AssistState.Working) }
         launch(ASSIST) {
             var failure: StapelError? = null
