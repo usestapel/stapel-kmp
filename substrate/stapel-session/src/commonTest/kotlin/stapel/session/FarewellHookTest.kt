@@ -18,7 +18,7 @@ class FarewellHookTest {
     private class Harness(
         scope: TestScope,
         answer: suspend (TokenPair) -> RefreshOutcome = { RefreshOutcome.Rotated(pair("B")) },
-        config: SessionConfig = SessionConfig(),
+        config: SessionConfig = Bearer,
     ) {
         val vault = RecordingVault(StoredSession(pair("A"), SessionKind.Authenticated))
         val refresher = ScriptedRefresher(answer)
@@ -57,7 +57,7 @@ class FarewellHookTest {
 
     @Test
     fun allHooksShareOneBudgetAndASlowHookIsCutOff() = runTest {
-        val h = Harness(this, config = SessionConfig(farewellTimeout = 3.seconds))
+        val h = Harness(this, config = Bearer.copy(farewellTimeout = 3.seconds))
         h.manager.restore()
         var cancelled = false
         val fast = CompletableDeferred<Unit>()

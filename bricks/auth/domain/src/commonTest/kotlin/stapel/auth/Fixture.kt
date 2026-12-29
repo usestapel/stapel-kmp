@@ -15,14 +15,17 @@ import stapel.auth.platform.AuthPlatform
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
 import stapel.mvi.PresenterContext
+import stapel.network.SessionMode
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
 import stapel.result.ErrorParams
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionManager
 import stapel.session.TokenRefresher
 import stapel.session.vault.InMemoryTokenVault
+import stapel.session.vault.TokenVault
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.virtualTimeClock
@@ -117,12 +120,12 @@ internal class Fixture(
     platform: AuthPlatform = AuthPlatform(),
     refresher: TokenRefresher = TokenRefresher { RefreshOutcome.Transient("not scripted") },
     deviceId: suspend () -> String? = { "device-0123456789abcdef" },
+    val vault: TokenVault = InMemoryTokenVault(),
 ) {
     val clock: Clock = scope.virtualTimeClock()
     val transport = FakeApiTransport()
     val api = AuthApiClient(transport)
-    val vault = InMemoryTokenVault()
-    val sessions: SessionManager = SessionManager(SessionDependencies(vault, scope.backgroundScope, clock), refresher)
+    val sessions: SessionManager = SessionManager(SessionDependencies(vault, scope.backgroundScope, clock), refresher, SessionConfig(mode = SessionMode.BearerTokens))
     val cache: StapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock))
     val auth = StapelAuth(api, sessions, cache, scope.backgroundScope, config, platform, deviceId = deviceId, clock = clock)
     val context = PresenterContext(scope.backgroundScope)

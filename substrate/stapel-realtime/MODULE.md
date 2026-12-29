@@ -73,9 +73,8 @@ every platform (`mayOpenWith` in `DefaultRealtimeClient`):
   parameter, and only a service that checks it would refuse. With a known one it is sent as before.
 - An authenticator of your own that answers "no credential" is a session without one. An app without sessions binds `None`.
 - **The standard web wiring is cookie mode**: `platformClientInfo()` says `ClientPlatform.Web` and `sessionModule()` takes
-  `SessionMode.HttpOnlyCookies` for it. A web app is in bearer mode when the host sets `SessionConfig(mode = BearerTokens)`,
-  and also when it creates `SessionManager(…)` without a mode, builds its own `ClientInfo` with another platform, or uses
-  `sessionModule()` without an environment. Set `mode = HttpOnlyCookies` in those three.
+  `SessionMode.HttpOnlyCookies` in every browser. A web app is in bearer mode only when the host sets
+  `SessionConfig(mode = BearerTokens)` and binds a `TokenVault` of its own (`stapel-session`).
 - `KtorRealtimeTransport` puts the bearer in a header, which a page cannot send: in a browser `open` throws for a request with
   a bearer, and the stream is `Refused(Protocol)` with the reason in the log. `platformRealtimeTransport()` carries it. Any
   exception of a transport ends the stream that way: a handshake that failed is an answer (`SocketOpen.Failed`), not a throw.

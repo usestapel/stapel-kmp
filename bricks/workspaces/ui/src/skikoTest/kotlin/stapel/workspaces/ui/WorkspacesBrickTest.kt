@@ -25,10 +25,12 @@ import stapel.navigation.RouteAddress
 import stapel.navigation.StapelNavigator
 import stapel.navigation.compose.navContribution
 import stapel.navigation.resolveNav
+import stapel.network.SessionMode
 import stapel.runtime.PlatformContext
 import stapel.network.HttpTransport
 import stapel.network.WireOutcome
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.TokenPair
@@ -83,6 +85,7 @@ class WorkspacesBrickTest {
         canCreate: () -> Boolean = { false },
     ): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
+        session(SessionConfig(mode = SessionMode.BearerTokens))
         bricks(brick)
         overrides(module {
             single<TokenVault> { InMemoryTokenVault() }

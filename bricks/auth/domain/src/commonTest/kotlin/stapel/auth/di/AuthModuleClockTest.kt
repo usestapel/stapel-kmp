@@ -9,8 +9,10 @@ import stapel.cache.ManagedStapelCache
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
 import stapel.di.StapelQualifiers
+import stapel.network.SessionMode
 import stapel.network.di.NetworkQualifiers
 import stapel.session.InstallationIdentity
+import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionManager
 import stapel.session.TokenRefresher
@@ -34,7 +36,7 @@ class AuthModuleClockTest {
             single<CoroutineScope>(StapelQualifiers.AppScope) { scope }
             single<ApiTransport> { FakeApiTransport() }
             single<ApiTransport>(NetworkQualifiers.Bare) { FakeApiTransport() }
-            single<SessionManager> { SessionManager(SessionDependencies(InMemoryTokenVault(), scope, clock), get<TokenRefresher>()) }
+            single<SessionManager> { SessionManager(SessionDependencies(InMemoryTokenVault(), scope, clock), get<TokenRefresher>(), SessionConfig(mode = SessionMode.BearerTokens)) }
             single<ManagedStapelCache> { StapelCache(StapelCacheConfig(json = WireJson, scope = scope, clock = clock)) }
         }
         val identity = module { single<InstallationIdentity> { object : InstallationIdentity { override suspend fun deviceId() = "device" } } }

@@ -144,6 +144,7 @@ class AuthBrickTest {
 
     private fun app(vararg bricks: StapelBrick, vault: () -> TokenVault = { InMemoryTokenVault() }) = stapelApp(PlatformContext()) {
         environment(testEnvironment())
+        session(SessionConfig(mode = SessionMode.BearerTokens))
         bricks(*bricks)
         overrides(offline(vault))
         global(false)
@@ -360,6 +361,7 @@ class AuthBrickTest {
         }
         val app = stapelApp(PlatformContext()) {
             environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
             bricks(AuthBrick(), other)
             overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
             global(false)
@@ -438,6 +440,7 @@ class AuthBrickTest {
         val api = passwordRemovingApi()
         val app = stapelApp(PlatformContext()) {
             environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
             bricks(AuthBrick(), HostHomeBrick)
             overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
             global(false)
@@ -464,6 +467,7 @@ class AuthBrickTest {
         val api = passwordRemovingApi()
         val app = stapelApp(PlatformContext()) {
             environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
             bricks(AuthBrick())
             overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
             global(false)
@@ -490,6 +494,7 @@ class AuthBrickTest {
 
     private fun noticeApp(api: FakeApiTransport, vararg bricks: StapelBrick) = stapelApp(PlatformContext()) {
         environment(testEnvironment())
+        session(SessionConfig(mode = SessionMode.BearerTokens))
         bricks(AuthBrick(), *bricks)
         overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
         global(false)

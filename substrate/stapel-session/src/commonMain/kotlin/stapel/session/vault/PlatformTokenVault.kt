@@ -19,6 +19,7 @@ import stapel.runtime.StapelDispatchers
  *   against other OS users only — **anything running as the same user can read it**. There is no
  *   encryption with a key stored next to the file, because that would be decoration. An app that
  *   needs more supplies its own [TokenVault].
+ * - **Web**: none. The vault refuses every write, and a sign-in over it fails (rule 17 of `SessionManager`).
  */
 public expect fun platformTokenVault(
     platform: PlatformContext,

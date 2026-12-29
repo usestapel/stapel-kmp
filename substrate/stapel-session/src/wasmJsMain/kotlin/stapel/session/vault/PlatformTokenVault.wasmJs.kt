@@ -8,8 +8,9 @@ import stapel.runtime.StapelDispatchers
  * is readable by every script of the origin. The web session lives in the backend's httpOnly cookies
  * (`SessionMode.HttpOnlyCookies`, the web default), which never touches a vault. This vault holds nothing:
  * [TokenVault.read] answers [VaultRead.Empty] and [TokenVault.write] throws [UnsupportedOperationException],
- * so a graph that forces `SessionMode.BearerTokens` on the web fails its sign-in loudly instead of leaving
- * tokens where scripts can read them.
+ * so a graph that forces `SessionMode.BearerTokens` on the web without a [TokenVault] of its own fails every sign-in
+ * (`SessionState.Unauthenticated(SessionEnd.StorageLost)` and an error in the log), and keeps the pair nowhere, page
+ * memory included.
  */
 public actual fun platformTokenVault(
     platform: PlatformContext,

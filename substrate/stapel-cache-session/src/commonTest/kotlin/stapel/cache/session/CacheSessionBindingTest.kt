@@ -76,6 +76,7 @@ class CacheSessionBindingTest {
             clock = clock,
         ),
         refresher = { RefreshOutcome.Transient("offline in tests") },
+        config = stapel.session.SessionConfig(mode = stapel.network.SessionMode.BearerTokens),
     )
 
     private fun cache(scope: CoroutineScope, factory: stapel.cache.CacheStoreFactory): ManagedStapelCache =

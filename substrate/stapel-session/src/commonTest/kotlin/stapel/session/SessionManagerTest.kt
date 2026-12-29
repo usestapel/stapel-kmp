@@ -1,5 +1,6 @@
 package stapel.session
 
+import stapel.network.SessionMode
 import stapel.testing.FakeConnectivity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,7 +31,7 @@ class SessionManagerTest {
         scope: TestScope,
         initial: StoredSession? = StoredSession(pair("A"), SessionKind.Authenticated),
         answer: suspend (TokenPair) -> RefreshOutcome = { RefreshOutcome.Rotated(pair("B")) },
-        config: SessionConfig = SessionConfig(),
+        config: SessionConfig = Bearer,
     ) {
         val clock = FakeClock()
         val vault = RecordingVault(initial)
@@ -64,6 +65,24 @@ class SessionManagerTest {
         h.manager.restore()
         assertEquals(SessionState.Unauthenticated(null), h.manager.state.value)
         assertNull(h.manager.accessToken())
+    }
+
+    /** Off the web a refused first write is no reason to refuse the person: the session lives until the process ends. */
+    @Test
+    fun aRefusedFirstWriteKeepsTheSessionInMemoryExceptInABrowser() = runTest {
+        val h = Harness(this, initial = null)
+        h.vault.refuseWriteOf = "access-A"
+        h.manager.restore()
+        h.manager.adopt(pair("A"), SessionKind.Authenticated)
+        assertEquals(if (inBrowser) null else "access-A", h.manager.accessToken())
+    }
+
+    @Test
+    fun withoutAModeTheFactoryIsBearerExceptInABrowser() = runTest {
+        val made = runCatching {
+            SessionManager(SessionDependencies(RecordingVault(), backgroundScope, FakeClock()), ScriptedRefresher { RefreshOutcome.Transient() }).mode
+        }
+        assertEquals(if (inBrowser) null else SessionMode.BearerTokens, made.getOrNull())
     }
 
     // Rule 8 ---------------------------------------------------------------------------------
@@ -217,7 +236,7 @@ class SessionManagerTest {
     @Test
     fun youngMarkerOnStartIsWaitedOutOnceAndReRead() = runTest {
         val clock = FakeClock()
-        val h = Harness(this, config = SessionConfig(rotationHandoffWindow = 3.seconds))
+        val h = Harness(this, config = Bearer.copy(rotationHandoffWindow = 3.seconds))
         h.clock.set(clock.now())
         h.vault.record = StoredSession(pair("A"), SessionKind.Authenticated, rotationStartedAt = clock.now() - 1.seconds)
         val restore = async { h.manager.restore() }

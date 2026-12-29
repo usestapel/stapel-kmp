@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import stapel.i18n.StapelStrings
+import stapel.network.SessionMode
 import stapel.push.InMemoryPushOfferStore
 import stapel.push.InMemoryPushStore
 import stapel.push.ProviderAvailability
@@ -43,6 +44,7 @@ import stapel.pwa.StapelPwa
 import stapel.pwa.WebPushSubscription
 import stapel.runtime.Analytics
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionKind
 import stapel.session.SessionManager
@@ -131,6 +133,7 @@ class PushOfferHostTest {
         val sessions = SessionManager(
             SessionDependencies(InMemoryTokenVault(StoredSession(tokensOf("alice"), SessionKind.Authenticated)), scope, FixedClock),
             { RefreshOutcome.Transient("offline") },
+            SessionConfig(mode = SessionMode.BearerTokens),
         )
         lateinit var offers: PushOffers
 

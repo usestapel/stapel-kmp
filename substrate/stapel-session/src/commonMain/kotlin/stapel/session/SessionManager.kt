@@ -76,6 +76,11 @@ import kotlin.time.Duration.Companion.seconds
  *    names no account, ends nothing. With cookies, when another account is the current one or the person was away since the
  *    last session ended, one status call (3 s at most) asks whose the cookies are first: if another tab's sign-in came
  *    last, its account is the session, not the one of the pair. A caller reads [state] for who that is.
+ * 17. In a browser a bearer session exists only where the host chose it: [SessionConfig.mode] must be named, and the
+ *    [TokenVault] must be the host's own, since the platform's refuses every write there. A vault that refuses the pair of an
+ *    [adopt] in a browser fails it: nothing is kept in memory and the state is [SessionState.Unauthenticated] with
+ *    [SessionEnd.StorageLost]. A live session it was made over ends too. On the other platforms such a session goes on in
+ *    memory until the process ends, and so does a browser session whose refreshed pair the host's vault refuses.
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -103,7 +108,8 @@ public interface SessionManager {
 
     /**
      * Adopts a freshly issued pair (sign-in, guest, QR, deep link): persists, then publishes a new generation. A live session
-     * of another account is ended first (rule 16). Not cancellable once it began.
+     * of another account is ended first (rule 16). Not cancellable once it began. In a browser it can fail: the state is then
+     * [SessionState.Unauthenticated] with [SessionEnd.StorageLost] (rule 17).
      */
     public suspend fun adopt(tokens: TokenPair, kind: SessionKind)
 
@@ -240,8 +246,8 @@ public data class SessionConfig(
     val logoutHookTimeout: Duration = 3.seconds,
     /**
      * Where the credential lives; null = the platform's ([SessionMode.defaultFor], resolved by
-     * `sessionModule()` from the environment's client platform). The plain [SessionManager] factory reads
-     * null as [SessionMode.BearerTokens].
+     * `sessionModule()` from the environment's client platform; in a browser always [SessionMode.HttpOnlyCookies]). The
+     * plain [SessionManager] factory reads null as [SessionMode.BearerTokens], and in a browser refuses it.
      */
     val mode: SessionMode? = null,
     /** When a cookie session looks for its cookies at start ([SessionMode.HttpOnlyCookies] only). */
@@ -253,12 +259,20 @@ public data class SessionConfig(
     val returnProbePause: Duration = 2.seconds,
 )
 
-/** Creates the session manager. Plain function: usable without a DI container. */
+/**
+ * Creates the session manager. Plain function: usable without a DI container.
+ *
+ * @throws IllegalArgumentException in a browser when [SessionConfig.mode] is null: a page never gets a bearer session
+ *   nobody asked for.
+ */
 public fun SessionManager(
     deps: SessionDependencies,
     refresher: TokenRefresher,
     config: SessionConfig = SessionConfig(),
-): SessionManager = DefaultSessionManager(deps, refresher, config)
+): SessionManager {
+    require(config.mode != null || !inBrowser) { "SessionManager(...) needs a session mode here. $BROWSER_SESSION_CHOICES" }
+    return DefaultSessionManager(deps, refresher, config)
+}
 
 /**
  * Largest share of an access token's lifetime the proactive window may cover: the token is used

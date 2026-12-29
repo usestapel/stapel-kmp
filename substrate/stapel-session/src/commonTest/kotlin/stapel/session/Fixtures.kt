@@ -1,6 +1,7 @@
 package stapel.session
 
 import kotlinx.coroutines.CompletableDeferred
+import stapel.network.SessionMode
 import stapel.runtime.SessionTelemetryEvent
 import stapel.runtime.StapelTelemetry
 import stapel.session.vault.StoredSession
@@ -26,6 +27,9 @@ internal fun jwt(name: String, iat: Instant, exp: Instant): String {
         .encode("{\"user_id\":\"$name\",\"iat\":${iat.epochSeconds},\"exp\":${exp.epochSeconds}}".encodeToByteArray())
     return "eyJhbGciOiJIUzI1NiJ9.$payload.sig-$name"
 }
+
+/** The bearer mode, named: a browser takes no session without a mode. */
+internal val Bearer = SessionConfig(mode = SessionMode.BearerTokens)
 
 internal fun pair(name: String, exp: Instant? = null) =
     TokenPair(if (exp == null) "access-$name" else jwt(name, exp), "refresh-$name")
