@@ -55,6 +55,14 @@ import kotlin.time.Instant
  *    answer; only "the same account" brings it back. Such a stream is never reopened as another account, and an open
  *    socket is closed when the session becomes another account's or nobody's
  *    ([RequestAuthenticator.identityChanges]); its owner subscribes anew. A bearer session has nobody to ask: 4409 refuses, everything else is rules 5 and 6.
+ * 10. No socket goes out without the credential that is due, because a browser attaches its cookies to every handshake and the
+ *    server would take it for whoever those are of. While a bearer session has no token, or a cookie session no known account,
+ *    there is no handshake and the stream is [StreamState.Refused] with [RealtimeRefusal.Session]. A cookie subscription made
+ *    before anybody was known opens by itself as the first account that is named; every other one after [reconnect]. Only
+ *    [RequestAuthenticator.None] (an app without sessions) opens sockets without a credential.
+ * 11. A failed handshake whose bearer is at its expiry ([RealtimeConfig.renewBeforeExpiry]) is followed by a refresh before the
+ *    next attempt: a browser does not say that the server refused it. One refresh per backoff; without a verdict an expired
+ *    bearer is not offered again and nobody is signed out.
  *
  * Credential channel: the session's [RequestAuthenticator.credential]. A bearer travels as the
  * `Authorization: Bearer <token>` handshake header on Android, iOS and desktop (core's channel 1: never
@@ -166,7 +174,10 @@ public enum class StreamState {
 
 /** Why a stream will not come back on its own. */
 public enum class RealtimeRefusal {
-    /** The credential is dead (4401 after a refresh, or the session ended). The person signs in again. */
+    /**
+     * The credential is dead (4401 after a refresh, or the session ended), or nobody is known to be signed in, and then no
+     * handshake was made (rule 10). The person signs in again.
+     */
     Session,
 
     /**
@@ -275,7 +286,7 @@ public data class RealtimeDegradation(
  * @property reconnectingLongAfter time down, after having been open, before it is named.
  * @property renewBeforeExpiry how long before the socket's credential expires it is renewed (rule 8),
  *   capped at a quarter of the time the credential had left when the socket opened; [Duration.ZERO]
- *   turns renewal off.
+ *   turns renewal off. After a failed handshake a bearer this close to its expiry is refreshed (rule 11).
  * @property expectedAccountParameter the query parameter that names the session's account when a socket is opened,
  *   so that a server can refuse one that authenticated as another ([CloseCodes.ACCOUNT_MISMATCH]). Sent to the
  *   services [RealtimeDependencies.expectedAccount] says; null sends none.

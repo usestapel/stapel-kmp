@@ -122,14 +122,14 @@ class TransportFactsTest {
             val conv = a.directWith(b)
             val target = url(a.baseUrl, conv.socketPath!!)
 
-            // No credential at all: one refresh is asked for, there is no session, so the stream ends Session.
+            // No credential at all: no handshake is made and nothing is refreshed, the stream ends Session.
             val none = FixedAuthenticator(null)
             val noneClient = client(none, a)
             val s1 = noneClient.subscribe(conv.streamKey!!, target) {}
             val st1 = s1.status.await { it.state == StreamState.Refused }
             fact("no credential → $st1 after ${none.refreshes} refresh(es)")
             assertEquals(RealtimeRefusal.Session, st1.refusal)
-            assertEquals(1, none.refreshes)
+            assertEquals(0, none.refreshes)
             noneClient.close()
 
             // A credential the server will not take: one refresh, the same answer, then HandshakeRefused.

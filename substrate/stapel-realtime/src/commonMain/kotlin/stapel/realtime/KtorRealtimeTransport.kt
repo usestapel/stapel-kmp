@@ -17,12 +17,19 @@ import kotlinx.coroutines.CancellationException
  * without its HTTP status and is reported as [SocketOpen.Failed] (retried with backoff, never refreshed):
  * on iOS prefer [platformRealtimeTransport]. A redirected handshake is not followed: it is [SocketOpen.Rejected]
  * with its status.
+ *
+ * In a browser it carries a cookie session only. A page cannot set the `Authorization` header on a socket, so a bearer would be
+ * dropped without a word and the handshake authenticated by the browser's cookies: [open] throws [IllegalStateException]
+ * for a request with one. Use [platformRealtimeTransport] there.
  */
 public class KtorRealtimeTransport(client: HttpClient) : RealtimeTransport {
     /** The same engine and plugins, redirects off: a redirected handshake would carry the credential along. */
     private val client: HttpClient = client.config { followRedirects = false }
 
     override suspend fun open(request: SocketRequest): SocketOpen {
+        check(request.bearer == null || handshakeCarriesHeaders) {
+            "KtorRealtimeTransport cannot send a bearer from a browser: use platformRealtimeTransport()"
+        }
         val session = try {
             client.webSocketSession(request.url) {
                 request.authorization?.let { (name, value) -> headers.append(name, value) }
@@ -36,6 +43,9 @@ public class KtorRealtimeTransport(client: HttpClient) : RealtimeTransport {
         return SocketOpen.Opened(KtorSocket(session))
     }
 }
+
+/** Whether a socket of this platform can carry a request header; false in a browser. */
+internal expect val handshakeCarriesHeaders: Boolean
 
 private class KtorSocket(private val session: DefaultClientWebSocketSession) : RealtimeSocket {
     override suspend fun receive(): SocketEvent {

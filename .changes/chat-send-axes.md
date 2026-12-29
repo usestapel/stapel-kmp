@@ -15,4 +15,5 @@ sending pictures and sending voice messages are two switches of the host: `ChatB
 - A host that replaces the bound `StapelChat` passes the switches in its own `ChatConfig` as well.
 - A thread whose first load failed is titled with the conversation the list already holds; `ThreadState.conversation`
   may therefore be set while `ThreadState.shown` is false.
+- `ChatConfig`, `ChatBrick`, `chatModule`: new defaulted last parameters: source-compatible, binary signatures change, recompile.
 - `StapelBrick.axes` lists a brick's switches; `nav-manifest.json` carries them as `axes` (name and default).

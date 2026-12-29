@@ -8,7 +8,7 @@ both and invents no frame, field or code.
 
 | Seam | What | Default |
 |---|---|---|
-| `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp; `NSURLSessionWebSocketTask` on iOS; the browser's `WebSocket` in a page); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` (not over Ktor's Darwin engine: it loses a refused upgrade's status) |
+| `RealtimeTransport` | opens one socket: `open(SocketRequest) → Opened / Rejected(status) / Failed` | `platformRealtimeTransport()` (Ktor + OkHttp; `NSURLSessionWebSocketTask` on iOS; the browser's `WebSocket` in a page); `KtorRealtimeTransport(client)` for an app-owned `HttpClient` (not over Ktor's Darwin engine: it loses a refused upgrade's status; in a browser for a cookie session only: a bearer throws there) |
 | `RequestAuthenticator` (`stapel-network`) | the credential for the handshake (`credential()`: a bearer, or a cookie session that sends nothing), and the single-flight refresh after a 4401 | `SessionManager.authenticator`; `RequestAuthenticator.None` only when the app declares `noSessionsModule()` (neither bound: `realtimeModule()` fails naming the fix) |
 | `CredentialOrigins` (`stapel-network`) | where a socket may open: any other URL is `Refused(ForeignOrigin)` before a handshake, so neither the bearer nor a page's cookies reach it (`SocketOriginTest`) | `apiOrigins(environment)`; `realtimeModule(origins = …)` for a realtime host the environment does not name |
 | `RealtimeConfig` | heartbeat interval/timeout, `BackoffPolicy`, degradation thresholds, `renewBeforeExpiry` | backend defaults (25 s / 10 s), 1 s → 30 s backoff, renew 30 s before `exp` |
@@ -45,16 +45,39 @@ subprotocol too): the backend's allow-list must name the page's origin. Measured
 (`wasmJsTest/BrowserTransportTest`, Karma's local WebSocket server):
 
 - the handshake carries the page's cookies and the page's `Origin`; a bearer arrives as `bearer, <token>`;
-- **a server that accepts without selecting the `bearer` protocol fails the handshake in Chrome**: the
-  shipped backend consumer (`stapel-realtime` `consumers.py`, `self.accept()` without a subprotocol) cannot
-  take channel 2 from a page, so on the web only the cookie channel works against it;
+- **a server that accepts without selecting the `bearer` protocol fails the handshake in Chrome**. The backend's
+  `stapel-realtime` selects it from 0.3.2 on (it echoes the scheme name, never the token); against an older one only
+  the cookie channel works from a page. Not run in a browser against the real server;
 - close codes and reasons reach the client (4401 → one refresh → `Live`; 4404 → `Refused(StreamUnknown)`;
   1012/1011 → backoff and reconnect), as on the other platforms (the real `RealtimeClient` over the real
   browser socket);
 - a refused upgrade (HTTP 403 before `accept`) is a close 1006 before `open` to a page: `Failed`, never
-  `Rejected`, so a browser never spends the handshake refresh; an expired access cookie at the handshake
+  `Rejected`, so a browser never spends the handshake refresh of invariant 6 (an expired bearer: invariant 12); an expired access cookie at the handshake
   is avoided by the session's proactive refresh before `exp` (the session knows the cookie's expiry from
   the claims) and an accepted socket's 4401 takes rule 5's refresh. This is what `@stapel/realtime` does too.
+
+### No socket without its credential (decision)
+
+The backend reads the credential from the header, the subprotocol, the query, and the cookie last. A browser attaches the
+cookies of the socket's host to every handshake, so one that goes out without the credential that was due is
+authenticated as whoever owns those cookies, and the server cannot tell. The client therefore makes no such handshake, on
+every platform (`mayOpenWith` in `DefaultRealtimeClient`):
+
+| Session | Opens when | Otherwise |
+|---|---|---|
+| bearer | there is a token | `Refused(Session)`, no handshake, no refresh; `reconnect()` tries again |
+| cookies | the account is known, and is the one that subscribed | `Refused(Session)`; a subscription made before anybody was known opens by itself as the first account named by `identityChanges` |
+| `RequestAuthenticator.None` | always | an app without sessions: in a browser the server still sees the page's cookies |
+
+- Why an unknown account refuses instead of relying on `expected_account`: without an account there is nothing to put in the
+  parameter, and only a service that checks it would refuse. With a known one it is sent as before.
+- An authenticator of your own that answers "no credential" is a session without one. An app without sessions binds `None`.
+- **The standard web wiring is cookie mode**: `platformClientInfo()` says `ClientPlatform.Web` and `sessionModule()` takes
+  `SessionMode.HttpOnlyCookies` for it. A web app is in bearer mode when the host sets `SessionConfig(mode = BearerTokens)`,
+  and also when it creates `SessionManager(…)` without a mode, builds its own `ClientInfo` with another platform, or uses
+  `sessionModule()` without an environment. Set `mode = HttpOnlyCookies` in those three.
+- `KtorRealtimeTransport` puts the bearer in a header, which a page cannot send: in a browser `open` throws for a request with
+  a bearer. `platformRealtimeTransport()` carries it.
 
 ## Renewal before expiry (decision)
 
@@ -108,6 +131,12 @@ the message it was about to deliver).
    the time left) before it; a new credential reconnects at once, stays `Live`, resumes from the cursor;
    no verdict or the same credential keeps the socket (`aSocketIsRenewedBefore…`,
    `aRenewalWithoutAVerdict…`, `noRenewalWithoutAKnownExpiry…`).
+11. No handshake without the credential that is due (`aBearerSessionWithoutAToken…`, `aBearerSessionThatEnded…`,
+   `aCookieSocketWaits…`; in the browser, by the arguments of `new WebSocket`, `BrowserTransportTest`).
+12. A failed handshake whose bearer is within `renewBeforeExpiry` of its expiry, or past it, asks for a refresh after the
+   backoff and before the next attempt, on every platform. Without a verdict an expired bearer is not offered again: the next
+   backoff asks again. In a browser a bearer refused for another reason (revoked, no readable `exp`) is only retried
+   (`anExpiredBearerIsRefreshed…`, `withoutAVerdictTheRefresh…`).
 
 ## Topology
 
@@ -121,7 +150,8 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
 - **Do not sort by the envelope seq** or replay by the payload seq.
 - **Do not render the other person's presence from this module's state**: it describes this client's
   transport only.
-- Do not put a token in the URL or a subprotocol; do not install cookie storage on the transport's client.
+- Do not put a token in the URL; the subprotocol is the browser transport's channel and nobody else's. Do not install cookie
+  storage on the transport's client.
 - Accounts: under a cookie session a subscription is the account's that asked for it; it is not opened with another
   account's cookies (`Refused(Session)`). An open socket is closed at once when the session becomes
   another account's or nobody's (`RequestAuthenticator.identityChanges`, or a `caller()` that named somebody and no longer
@@ -138,7 +168,8 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
   is `Refused(Session)`, the rest is as without accounts. A server that ignores the parameter opens the socket as whoever
   the cookies are of.
 - Sessions: a bearer session's end is not watched for. The owner of a subscription closes it on sign-out
-  (a socket left open is refused with `Session` at its next 4401 anyway).
+  (a socket left open is refused with `Session` once it drops, without another handshake). A bearer subscription is not bound
+  to its account either: left open across a change of accounts, it reconnects with the next one's token.
 
 ## What the backend does not enforce mid-socket (not worked around here)
 

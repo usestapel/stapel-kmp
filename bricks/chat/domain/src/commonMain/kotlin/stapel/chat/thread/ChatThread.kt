@@ -68,6 +68,7 @@ import stapel.result.StapelResult
 import stapel.runtime.AppPhase
 import stapel.wire.KeyPattern
 import stapel.wire.Maybe
+import stapel.wire.sameAccount
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -410,6 +411,10 @@ internal class ThreadCore(
             // `socket_path` is a path on the chat's own host; an address of any other form opens no socket.
             val refused = StreamStatus(stream, StreamState.Refused, RealtimeRefusal.ForeignOrigin, "socket_path is not a path")
             return _state.update { it.copy(stream = refused) }
+        }
+        if (writer != null && !sameAccount(writer, viewer())) {
+            // The account changed while the thread was starting: a subscription made now would be the next one's.
+            return _state.update { it.copy(stream = StreamStatus(stream, StreamState.Refused, RealtimeRefusal.Session)) }
         }
         val sub = deps.realtime.subscribe(
             stream = stream,

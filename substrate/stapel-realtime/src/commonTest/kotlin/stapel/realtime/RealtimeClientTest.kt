@@ -938,4 +938,132 @@ class RealtimeClientTest {
             rig.client.close()
         }
     }
+
+    // ---- no socket without the credential that is due ------------------------------------------------------
+
+    @Test
+    fun aBearerSessionWithoutATokenMakesNoHandshakeUntilThereIsOne() = runTest {
+        val auth = ScriptedAuth(token = null)
+        val rig = Rig(this, auth)
+        val sub = rig.subscribe()
+        advanceTimeBy(600.seconds)
+        assertEquals(0, rig.server.connections.size, "a handshake went out without a credential")
+        assertEquals(StreamState.Refused to RealtimeRefusal.Session, sub.status.value.let { it.state to it.refusal })
+        assertEquals(ConnectionState.Refused, rig.client.state.value.connection)
+        assertEquals(emptyList<String?>(), auth.refreshes)
+        rig.client.reconnect()
+        runCurrent()
+        assertEquals(0, rig.server.connections.size, "asked to reconnect, still without a credential")
+        auth.token = "t2"
+        rig.client.reconnect()
+        assertEquals("t2", rig.server.nextConnection().bearer)
+    }
+
+    @Test
+    fun aBearerSessionThatEndedIsNotReconnectedWithoutACredential() = runTest {
+        // However the socket is lost: no close frame, a fault, silence.
+        val lost: List<suspend TestScope.(FakeConnection) -> Unit> = listOf(
+            { it.close(null) },
+            { it.close(1012) },
+            { advanceTimeBy(40.seconds) },
+        )
+        for ((i, lose) in lost.withIndex()) {
+            val auth = ScriptedAuth()
+            val rig = Rig(this, auth)
+            val sub = rig.subscribe()
+            val open = rig.server.nextConnection().accept().also { it.awaitHello() }.welcome()
+            runCurrent()
+            auth.token = null
+            lose(open)
+            advanceTimeBy(600.seconds)
+            assertEquals(listOf<String?>("t1"), rig.server.connections.map { it.bearer }, "case $i: reconnected without a credential")
+            assertEquals(StreamState.Refused to RealtimeRefusal.Session, sub.status.value.let { it.state to it.refusal }, "case $i")
+            rig.client.close()
+        }
+    }
+
+    /** The one app that owes no credential: it declared that it has no sessions. */
+    @Test
+    fun anAppWithoutSessionsOpensItsSockets() = runTest {
+        val server = FakeRealtimeServer()
+        client(server, RequestAuthenticator.None).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        assertNull(server.nextConnection().bearer)
+    }
+
+    @Test
+    fun aCookieSocketWaitsForAKnownAccount() = runTest {
+        val auth = Switching(null)
+        val server = FakeRealtimeServer()
+        val client = client(server, auth, services = told("chat"))
+        val sub = client.subscribe(STREAM, URL, lastSeq = { 0 }) {}
+        // Nobody is known; then a session whose account is not known yet.
+        for (now in listOf(null, SessionCaller(1, null), SessionCaller(1, ""))) {
+            auth.now = now
+            auth.identityChanges.emit(Unit)
+            client.reconnect()
+            advanceTimeBy(600.seconds)
+            assertEquals(0, server.connections.size, "opened as whoever the cookies are of, session: $now")
+            assertEquals(StreamState.Refused to RealtimeRefusal.Session, sub.status.value.let { it.state to it.refusal }, "$now")
+        }
+        auth.now = SessionCaller(1, "a")
+        auth.identityChanges.emit(Unit)
+        assertEquals("$URL?expected_account=a", server.nextConnection().request.url, "the account became known, nobody asked to reconnect")
+    }
+
+    // ---- a browser is not told that a bearer was refused ---------------------------------------------------
+
+    @Test
+    fun anExpiredBearerIsRefreshedAfterAFailedHandshake() = runTest {
+        val stale = jwt(virtualTimeClock().now() + 20.seconds, "1")
+        advanceTimeBy(60.seconds)
+        val fresh = jwt(virtualTimeClock().now() + 900.seconds, "2")
+        val auth = ScriptedAuth(stale).apply {
+            verdicts += RefreshVerdict.Unavailable
+            verdicts += RefreshVerdict.Refreshed(fresh)
+        }
+        val rig = Rig(this, auth)
+        val sub = rig.subscribe()
+        rig.server.nextConnection().fail()
+        advanceTimeBy(120.seconds)
+        assertEquals(listOf<String?>(stale, stale), auth.refreshes, "the session was not asked for a fresh credential")
+        assertEquals(listOf<String?>(stale, fresh), rig.server.connections.map { it.bearer })
+        rig.server.nextConnection().accept().also { it.awaitHello() }.welcome()
+        runCurrent()
+        assertNull(sub.status.value.refusal)
+    }
+
+    @Test
+    fun withoutAVerdictTheRefreshIsAskedOncePerBackoffAndNobodyIsSignedOut() = runTest {
+        val stale = jwt(virtualTimeClock().now() + 1.seconds)
+        advanceTimeBy(60.seconds)
+        val auth = ScriptedAuth(stale) // every refresh is Unavailable
+        val rig = Rig(this, auth)
+        val sub = rig.subscribe()
+        rig.server.nextConnection().fail()
+        repeat(1_200) {
+            advanceTimeBy(1.seconds)
+            assertEquals(StreamState.Reconnecting, sub.status.value.state)
+        }
+        assertTrue(auth.refreshes.size > 10, "no longer asked: ${auth.refreshes.size}")
+        assertTrue(auth.refreshes.size <= sub.status.value.attempt, "${auth.refreshes.size} refreshes in ${sub.status.value.attempt} backoffs")
+        assertEquals(1, rig.server.connections.size, "an expired bearer was offered again")
+        auth.verdicts += RefreshVerdict.SessionEnded
+        advanceTimeBy(60.seconds)
+        assertEquals(RealtimeRefusal.Session, sub.status.value.refusal, "the session's own word ends it")
+        assertEquals(1, rig.server.connections.size)
+    }
+
+    @Test
+    fun aBearerWithTimeLeftIsOfferedAgainWithoutARefresh() = runTest {
+        val good = jwt(virtualTimeClock().now() + 3_600.seconds)
+        for (token in listOf(good, "opaque")) {
+            val auth = ScriptedAuth(token)
+            val rig = Rig(this, auth)
+            rig.subscribe()
+            repeat(5) { rig.server.nextConnection().fail() }
+            assertEquals(token, rig.server.nextConnection().bearer)
+            assertEquals(emptyList<String?>(), auth.refreshes)
+            rig.client.close()
+        }
+    }
 }
