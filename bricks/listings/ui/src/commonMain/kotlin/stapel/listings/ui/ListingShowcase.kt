@@ -254,9 +254,10 @@ private fun Facts(state: ListingState, listing: Listing, onIntent: (ListingInten
         if (!listing.inStock) StapelText(stapelString(ListingsStrings.OutOfStock), style = type.label)
         val line = listOfNotNull(
             listing.place,
-            listing.publishedAt?.let { shortDay(it) },
-            stapelPlural(ListingsStrings.ViewCount, listing.viewCount.toLong()),
+            listing.publishedAt?.let { shortDay(it) }?.unbroken(),
+            stapelPlural(ListingsStrings.ViewCount, listing.viewCount.toLong()).unbroken(),
         )
+        // A narrow column breaks the line between its parts, never "3 | views".
         StapelText(line.joinToString(" · "), style = type.bodySmall, color = muted)
         listing.expiresAt?.takeIf { mine && listing.status.onBoard }?.let {
             StapelText(stapelString(ListingsStrings.ExpiresAt, "date" to day(it)), style = type.bodySmall, color = muted)
@@ -264,6 +265,8 @@ private fun Facts(state: ListingState, listing: Listing, onIntent: (ListingInten
         listing.categoryId?.let { id -> slots.trail?.trail(id) }?.let { Path(it, slots.onCategory) }
     }
 }
+
+private fun String.unbroken(): String = replace(' ', '\u00A0')
 
 /** The path as one quiet line that scrolls sideways; a step opens its category. */
 @Composable

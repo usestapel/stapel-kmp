@@ -83,7 +83,7 @@ class ShowcaseTest {
         stage.eachVariant { variant ->
             val ru = stage.locale == "ru"
             val order = listOf(
-                topOf("Desk lamp"), top(ListingsTestTags.PRICE), topOf(if (ru) "Riverside · сегодня · 12 просмотров" else "Riverside · today · 12 views"),
+                topOf("Desk lamp"), top(ListingsTestTags.PRICE), topOf(if (ru) "Riverside · сегодня · 12\u00a0просмотров" else "Riverside · today · 12\u00a0views"),
                 top(ListingsTestTags.crumb("12")), topOf("Works as it should."), topOf("name 0"), top(ListingsTestTags.PARAMETERS_ALL),
                 top("seller"), top("questions"), top("similar"), top(ListingsTestTags.REPORT),
             )
@@ -252,7 +252,7 @@ class ShowcaseTest {
     @Test
     fun aDateIsAsShortAsItCanBeAndWholeInAnotherYear() = runComposeUiTest {
         val stage = page(listing().copy(publishedAt = Instant.parse("2020-03-04T12:00:00Z"), viewCount = 1))
-        assertTrue(stage.shows("Riverside · March 4, 2020 · 1 view"))
+        assertTrue(stage.shows("Riverside · March\u00a04,\u00a02020 · 1\u00a0view"))
     }
 
     @Test
