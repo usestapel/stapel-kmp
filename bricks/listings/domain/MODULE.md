@@ -4,23 +4,33 @@
   `stapel.listings.api.model`, `stapel.listings.api.error`. Inputs: `contracts/listings/` (pin to stapel-listings
   0.31.0, contract profile 2, cache plan, ratchet; no overlay). Regenerate with
   `./gradlew :stapel-listings:stapelGenerate`; `stapelGenerateCheck` fails on any drift.
-- **Seams:** the wire only through `ListingsApi`. Ports the headless half of `@stapel/listings-react`, the buyer's and
-  the seller's, and the form engine of `@stapel/attributes-react` (`stapel.listings.attributes`).
+- **Seams:** the wire only through `ListingsApi`. Ports the headless half of `@stapel/listings-react`. The
+  seller's half, with the form engine of `@stapel/attributes-react`, is a part of its own (below).
 
 ## Hand-written (`src/commonMain/kotlin`)
 
 | Package | What |
 |---|---|
-| `stapel.listings` | `StapelListings` façade (`listings`, `favourites`, `seller`) |
-| `stapel.listings.model` | `Listing`, `ListingCard` (`ListingCard.of` for a host's rows), `ListingParameter` with `ParameterValue`, `ListingStatus`, `ListingAbsence`; DTOs never reach screens |
+| `stapel.listings` | `StapelListings` façade (`listings`, `favourites`) |
+| `stapel.listings.model` | `Listing`, `ListingCard` (`ListingCard.of` for a host's rows), `ListingParameter` with `ParameterValue`, `ListingStatus`, `ListingAbsence`, `MeasureUnits` (the unit families of the parameter engine); DTOs never reach screens |
 | `stapel.listings.favourite` | `Favourites`: which listings the reader saved, for the whole app |
 | `stapel.listings.error` | `ListingsError` with the typed `ListingsErrorReason` |
 | `stapel.listings.repo` | `ListingRepository` (`listing`, `refresh`, `absence`, `saved`) |
-| `stapel.listings.presentation` | `ListingPresenter` (one listing by address), `FavouritesPresenter` (the saved ones), `HeartsPresenter` (the hearts of a host's own list), `ComposePresenter` (a listing being written), `MyListingsPresenter` (the seller's own) |
-| `stapel.listings.seller` | `SellerListings` (create, save, publish, move, delete, own listings, counters), `ListingPhotos` (the photos of one form over the app's `MediaUploader`), `SellerConfig` / `SellerCapabilities` / `SellerOffer`, the seams (`ListingFieldsSource`, `ListingAssistant`, `PublishGate`, `SellerCapabilitiesSource`) |
-| `stapel.listings.attributes` | the form engine of a category: `AttributeSchema` (fields, rules, check, wire), `AttributeField`, `AttributeKind`, `AttributeValue`. Self-contained: it imports nothing of this library but JSON |
+| `stapel.listings.presentation` | `ListingPresenter` (one listing by address), `FavouritesPresenter` (the saved ones), `HeartsPresenter` (the hearts of a host's own list) |
 | `stapel.listings.di` | `listingsModule()` (the only Koin import) |
-| `stapel.listings.internal` | DTO ↔ domain mapping, the stored parameters, units of measure, the read spec |
+| `stapel.listings.internal` | DTO ↔ domain mapping, the stored parameters, the read spec |
+
+## The seller's side: a part of its own
+
+An app people sell in adds it; an app that only shows listings carries none of it. It is built on the public API of the
+library above, which names nothing of it (`OneWayDependencyTest` in `stapel-listings-ui`).
+
+| Package | What |
+|---|---|
+| `stapel.listings.seller` | `SellerListings` (create, save, publish, move, delete, own listings, counters), `ListingPhotos` (the photos of one form over the app's `MediaUploader`), `SellerConfig` / `SellerCapabilities` / `SellerOffer`, the seams (`ListingFieldsSource`, `ListingAssistant`, `PublishGate`, `SellerCapabilitiesSource`), gathered in `SellerSetup` |
+| `stapel.listings.seller.attributes` | the form engine of a category: `AttributeSchema` (fields, rules, check, wire), `AttributeField`, `AttributeKind`, `AttributeValue`. Only a form needs it; of the library it takes `MeasureUnits` |
+| `stapel.listings.seller.presentation` | `ComposePresenter` (a listing being written), `MyListingsPresenter` (the seller's own) |
+| `stapel.listings.di.seller` | `listingsSellerModule(config)`, added next to `listingsModule()` |
 
 ## Invariants (each has a test)
 
@@ -179,7 +189,8 @@ narrower:
 ## What the host overrides
 
 - The transport, the cache, the clock and the session come from the app's graph; the library binds none of them.
-- Without Koin: `StapelListings(api, cache, sessions, clock, scope, SellerSetup(…))`, then the presenters by constructor.
+- Without Koin: `StapelListings(api, cache, sessions, clock, scope)`, and for the seller's side
+  `SellerListings(listings, sessions, clock, SellerSetup(…))`, one per app; then the presenters by constructor.
 
 ## Not here (v0)
 

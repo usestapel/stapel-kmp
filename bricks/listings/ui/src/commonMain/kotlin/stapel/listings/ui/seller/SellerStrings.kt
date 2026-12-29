@@ -1,5 +1,6 @@
-package stapel.listings.ui
+package stapel.listings.ui.seller
 
+import stapel.i18n.I18nBundle
 import stapel.i18n.StringKey
 
 /** Typed keys of the seller's copy; the key names are the web pair's where it says the same. */
@@ -287,7 +288,7 @@ public object SellerStrings {
     public val ModerationNeedsReview: StringKey = StringKey("listings.moderation.needs_review")
 }
 
-internal val SELLER_EN: Map<String, String> = mapOf(
+private val EN: Map<String, String> = mapOf(
     "listings.nav.compose" to "Post a listing",
     "listings.nav.compose.short" to "Post",
     "listings.nav.mine" to "My listings",
@@ -384,7 +385,7 @@ internal val SELLER_EN: Map<String, String> = mapOf(
     "listings.moderation.needs_review" to "A moderator is checking it",
 )
 
-internal val SELLER_RU: Map<String, String> = mapOf(
+private val RU: Map<String, String> = mapOf(
     "listings.nav.compose" to "Разместить объявление",
     "listings.nav.compose.short" to "Разместить",
     "listings.nav.mine" to "Мои объявления",
@@ -480,3 +481,6 @@ internal val SELLER_RU: Map<String, String> = mapOf(
     "listings.moderation.rejected" to "Отклонено модерацией",
     "listings.moderation.needs_review" to "Проверяет модератор",
 )
+
+/** The copy of the seller's screens, in English and Russian; register it next to `ListingsUiBundle`. */
+public val SellerUiBundle: I18nBundle = I18nBundle(namespace = "listings", locales = mapOf("en" to { EN }, "ru" to { RU }))

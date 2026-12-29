@@ -1,10 +1,5 @@
-package stapel.listings.presentation
+package stapel.listings.seller.presentation
 
-import stapel.listings.attributes.AttributeField
-import stapel.listings.attributes.AttributeKind
-import stapel.listings.attributes.AttributeSchema
-import stapel.listings.attributes.AttributeState
-import stapel.listings.attributes.AttributeValue
 import stapel.listings.error.ListingsError
 import stapel.listings.model.ListingStatus
 import stapel.listings.seller.ComposeField
@@ -14,6 +9,11 @@ import stapel.listings.seller.DraftIssue
 import stapel.listings.seller.ListingPicture
 import stapel.listings.seller.ListingPlace
 import stapel.listings.seller.SellerOffer
+import stapel.listings.seller.attributes.AttributeField
+import stapel.listings.seller.attributes.AttributeKind
+import stapel.listings.seller.attributes.AttributeSchema
+import stapel.listings.seller.attributes.AttributeState
+import stapel.listings.seller.attributes.AttributeValue
 
 /** One step of writing a listing. */
 public sealed interface ComposeStep {

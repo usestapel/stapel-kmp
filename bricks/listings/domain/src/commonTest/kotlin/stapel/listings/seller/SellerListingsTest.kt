@@ -2,6 +2,11 @@
 
 package stapel.listings.seller
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -12,25 +17,20 @@ import stapel.listings.api.model.FeatureValidationResultStatus
 import stapel.listings.api.model.ListingDraftRequest
 import stapel.listings.api.model.ListingStatusEnum
 import stapel.listings.api.model.PatchedListingDraft
-import stapel.listings.attributes.AttributeProblem
-import stapel.listings.attributes.AttributeSchema
-import stapel.listings.attributes.AttributeValue
-import stapel.listings.attributes.FORM
-import stapel.listings.attributes.fields
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
 import stapel.listings.refusal
+import stapel.listings.seller.attributes.AttributeProblem
+import stapel.listings.seller.attributes.AttributeSchema
+import stapel.listings.seller.attributes.AttributeValue
+import stapel.listings.seller.attributes.FORM
+import stapel.listings.seller.attributes.fields
 import stapel.result.StapelResult
-import stapel.session.SessionState
 import stapel.result.TransportFailure
+import stapel.session.SessionState
 import stapel.testing.FakeAnswer
 import stapel.wire.Maybe
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class SellerListingsTest {
     private val schema = AttributeSchema.parse(fields(FORM))

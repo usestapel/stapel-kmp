@@ -1,4 +1,4 @@
-package stapel.listings.ui
+package stapel.listings.ui.seller
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -64,7 +64,7 @@ public class ComposeSlots(
 )
 
 /**
- * What edits a photo of the form (crop, draw); null offers no editing. `di.ListingsBrick` provides the app's
+ * What edits a photo of the form (crop, draw); null offers no editing. `di.seller.ListingsSellerBrick` provides the app's
  * [ImageEditRenderer] binding around its pages.
  */
 public val LocalListingsImageEditRenderer: ProvidableCompositionLocal<ImageEditRenderer?> = staticCompositionLocalOf { null }

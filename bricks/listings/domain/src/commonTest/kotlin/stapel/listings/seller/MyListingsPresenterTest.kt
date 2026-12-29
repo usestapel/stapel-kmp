@@ -2,6 +2,11 @@
 
 package stapel.listings.seller
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -9,20 +14,15 @@ import stapel.listings.Fixture
 import stapel.listings.api.model.ListingStatusEnum
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.model.ListingStatus
-import stapel.listings.presentation.MyListingsIntent
-import stapel.listings.presentation.MyListingsPresenter
 import stapel.listings.refusal
-import stapel.result.state.Resource
+import stapel.listings.seller.presentation.MyListingsIntent
+import stapel.listings.seller.presentation.MyListingsPresenter
 import stapel.result.StapelResult
+import stapel.result.state.Resource
 import stapel.session.SessionState
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class MyListingsPresenterTest {
-    private fun TestScope.mine(f: SellerFixture): MyListingsPresenter = MyListingsPresenter(f.listings, f.context).also { runCurrent() }
+    private fun TestScope.mine(f: SellerFixture): MyListingsPresenter = MyListingsPresenter(f.seller, f.context).also { runCurrent() }
 
     private fun TestScope.send(p: MyListingsPresenter, vararg intents: MyListingsIntent) {
         intents.forEach(p::dispatch)

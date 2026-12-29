@@ -1,13 +1,17 @@
 package stapel.listings.seller
 
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
+import stapel.listings.StapelListings
 import stapel.listings.api.ListingsApi
 import stapel.listings.api.model.FeatureDto
 import stapel.listings.api.model.FeatureValidationResult
@@ -21,25 +25,24 @@ import stapel.listings.api.model.ListingTransitionRequest
 import stapel.listings.api.model.ModerationStatus
 import stapel.listings.api.model.MyListingCard
 import stapel.listings.api.model.PatchedListingDraft
-import stapel.listings.attributes.AttributeProblem
-import stapel.listings.attributes.AttributeSchema
-import stapel.listings.attributes.symbols
 import stapel.listings.error.ListingsError
 import stapel.listings.error.ListingsErrorReason
-import stapel.listings.internal.toDomain
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
+import stapel.listings.seller.attributes.AttributeProblem
+import stapel.listings.seller.attributes.AttributeSchema
+import stapel.listings.seller.attributes.symbols
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.result.map
 import stapel.result.mapError
+import stapel.session.SessionState
+import stapel.wire.CallAccount
 import stapel.wire.Decimal
 import stapel.wire.Maybe
 import stapel.wire.Page
 import stapel.wire.PageCursor
-import stapel.wire.CallAccount
 import stapel.wire.WireJson
-import kotlin.time.Instant
 
 /**
  * The seller's side of the listings: a listing being written, publishing, and the seller's own listings with what
@@ -51,12 +54,22 @@ import kotlin.time.Instant
  * a move and a deletion that the server refuses as already done are read back and count as done.
  *
  * A listing is given only pictures this client stored as the same account or that the listing already holds.
+ *
+ * One per app, next to the [StapelListings] it is built on (`listingsSellerModule()` is one way to make it).
+ *
+ * @param listings the listings library: its client, and its listings, which are read again after a change made here.
+ * @param sessions who the seller is.
+ * @param clock stamps what was read.
+ * @param setup what the seller's side is wired with; by default nothing optional is.
  */
-public class SellerListings internal constructor(
-    private val api: ListingsApi,
-    private val setup: SellerSetup,
-    private val changed: suspend (Int) -> Unit,
+public class SellerListings(
+    private val listings: StapelListings,
+    internal val sessions: StateFlow<SessionState>,
+    internal val clock: Clock,
+    private val setup: SellerSetup = SellerSetup(),
 ) {
+    private val api: ListingsApi = listings.api
+
     /** Tokens of drafts whose creation may have reached the server without an answer. */
     private val unanswered = HashSet<String>()
 
@@ -219,7 +232,7 @@ public class SellerListings internal constructor(
             (gate.beforePublish(id) as? StapelResult.Err)?.let { return PublishResult.Failed(ListingsError.of(it.error)) }
         }
         val before = fresh?.takeIf { it.id == id }?.let { Standing(it.status, it.updatedAt) } ?: when (val read = api.getListingsDraft(id)) {
-            is StapelResult.Ok -> Standing(read.value.status.toDomain(), read.value.updatedAt)
+            is StapelResult.Ok -> Standing(statusOf(read.value.status.wire), read.value.updatedAt)
             is StapelResult.Err -> return PublishResult.Failed(ListingsError.of(read.error))
         }
         // Open before it is asked for: a caller that is gone before the answer leaves it open too.
@@ -227,7 +240,7 @@ public class SellerListings internal constructor(
         return when (val answer = api.listingsPublish(id)) {
             is StapelResult.Ok -> {
                 unsettled -= id
-                changed(id)
+                listings.listings.refresh(id)
                 PublishResult.Done(answer.value.listingId, statusOf(answer.value.status))
             }
             is StapelResult.Err -> {
@@ -254,9 +267,9 @@ public class SellerListings internal constructor(
             is StapelResult.Err -> return PublishResult.Failed(ListingsError.of(read.error))
         }
         unsettled -= id
-        val status = now.status.toDomain()
+        val status = statusOf(now.status.wire)
         val happened = status.submitted && (!before.status.submitted || before.changed == null || now.updatedAt != before.changed)
-        return if (happened) PublishResult.Done(id, status).also { changed(id) } else null
+        return if (happened) PublishResult.Done(id, status).also { listings.listings.refresh(id) } else null
     }
 
     /**
@@ -267,11 +280,11 @@ public class SellerListings internal constructor(
         if (to !in setup.config.moves) return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("this app does not offer the move")))
         val target = ListingStatusEnum.of(to.wire ?: return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("no such move"))))
         return when (val answer = api.listingsTransition(id, ListingTransitionRequest(target))) {
-            is StapelResult.Ok -> StapelResult.Ok(statusOf(answer.value.status)).also { changed(id) }
+            is StapelResult.Ok -> StapelResult.Ok(statusOf(answer.value.status)).also { listings.listings.refresh(id) }
             is StapelResult.Err -> {
                 val error = ListingsError.of(answer.error)
-                val now = if (error.status == CONFLICT || error.unanswered) (api.getListingsDraft(id) as? StapelResult.Ok)?.value?.status.toDomain() else null
-                if (now != null && (now == to || (to.submitted && now.submitted))) StapelResult.Ok(now).also { changed(id) } else StapelResult.Err(error)
+                val now = if (error.status == CONFLICT || error.unanswered) (api.getListingsDraft(id) as? StapelResult.Ok)?.value?.let { statusOf(it.status.wire) } else null
+                if (now != null && (now == to || (to.submitted && now.submitted))) StapelResult.Ok(now).also { listings.listings.refresh(id) } else StapelResult.Err(error)
             }
         }
     }
@@ -280,10 +293,10 @@ public class SellerListings internal constructor(
     public suspend fun delete(id: Int): StapelResult<Unit, ListingsError> {
         if (!setup.config.delete) return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("this app does not offer deleting")))
         return when (val answer = api.deleteListings(id)) {
-            is StapelResult.Ok -> StapelResult.Ok(Unit).also { changed(id) }
+            is StapelResult.Ok -> StapelResult.Ok(Unit).also { listings.listings.refresh(id) }
             is StapelResult.Err -> {
                 val error = ListingsError.of(answer.error)
-                if (error.reason == ListingsErrorReason.NotFound) StapelResult.Ok(Unit).also { changed(id) } else StapelResult.Err(error)
+                if (error.reason == ListingsErrorReason.NotFound) StapelResult.Ok(Unit).also { listings.listings.refresh(id) } else StapelResult.Err(error)
             }
         }
     }
@@ -400,7 +413,7 @@ private fun ListingDraft.toDraft(): SellerDraft {
             answers = AttributeSchema.answers(answers),
             currency = currency?.ifBlank { null },
         ),
-        status = status.toDomain(),
+        status = statusOf(status.wire),
         moderation = moderationStatus.toDomain(),
         stored = answers,
         updatedAt = updatedAt,
@@ -414,7 +427,7 @@ private fun MyListingCard.toDomain(config: SellerConfig): MyListing {
         title = (title?.trim()?.ifEmpty { null } ?: titleDraft?.trim())?.ifEmpty { null },
         photo = (images.orEmpty() + imagesDraft.orEmpty()).firstOrNull { it.isNotBlank() },
         price = amount?.let { ListingPrice(it.text, currency?.ifBlank { null }) },
-        status = status.toDomain(),
+        status = status?.let { statusOf(it.wire) } ?: ListingStatus.Other,
         moderation = moderationStatus.toDomain(),
         moves = availableTransitions.map { statusOf(it.wire) }.filter { it != ListingStatus.Other && it in config.moves },
         updatedAt = updatedAt,
@@ -432,7 +445,7 @@ private fun ModerationStatus?.toDomain(): ModerationState = when (this) {
 }
 
 /** The status the wire calls [wire]. */
-internal fun statusOf(wire: String): ListingStatus = ListingStatusEnum.of(wire).toDomain()
+internal fun statusOf(wire: String): ListingStatus = ListingStatus.entries.firstOrNull { it.wire == wire } ?: ListingStatus.Other
 
 /** What the wire calls this status; null for one this library does not know. */
 internal val ListingStatus.wire: String?

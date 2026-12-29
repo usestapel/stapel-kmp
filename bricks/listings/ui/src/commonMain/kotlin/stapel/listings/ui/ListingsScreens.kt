@@ -8,15 +8,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import stapel.image.StapelImage
 import stapel.listings.model.Listing
 import stapel.listings.model.ListingCard
-import stapel.listings.presentation.ComposeIntent
-import stapel.listings.presentation.ComposeState
 import stapel.listings.presentation.FavouritesIntent
 import stapel.listings.presentation.FavouritesState
 import stapel.listings.presentation.ListingIntent
 import stapel.listings.presentation.ListingState
-import stapel.listings.presentation.MyListingsIntent
-import stapel.listings.presentation.MyListingsState
-import stapel.listings.seller.MyListing
 import stapel.listings.ui.internal.favouritesMeasure
 import stapel.listings.ui.internal.listingMeasure
 import stapel.ui.PaneMeasure
@@ -120,37 +115,6 @@ public interface ListingsScreens {
         onOpen: (ListingCard) -> Unit,
         onSignIn: (() -> Unit)?,
     )
-
-    /**
-     * The form a listing is written in; [ComposeListingScreen] unless replaced.
-     *
-     * @param slots the host's parts of the form.
-     * @param onSignIn opens the app's sign-in; null offers none.
-     */
-    @Composable
-    public fun Compose(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots, onSignIn: (() -> Unit)?) {
-        ComposeListingScreen(state, onIntent, slots, onSignIn)
-    }
-
-    /**
-     * The seller's own listings; [MyListingsScreen] unless replaced.
-     *
-     * @param onOpen opens a listing's page.
-     * @param onEdit opens a listing in the form.
-     * @param onCompose opens the form for a new listing; null offers none.
-     * @param onSignIn opens the app's sign-in; null offers none.
-     */
-    @Composable
-    public fun Mine(
-        state: MyListingsState,
-        onIntent: (MyListingsIntent) -> Unit,
-        onOpen: (MyListing) -> Unit,
-        onEdit: (MyListing) -> Unit,
-        onCompose: (() -> Unit)?,
-        onSignIn: (() -> Unit)?,
-    ) {
-        MyListingsScreen(state, onIntent, onOpen, onEdit, onCompose, onSignIn)
-    }
 }
 
 /** This library's screens. */

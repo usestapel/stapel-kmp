@@ -29,4 +29,20 @@ ListingCardView(card, hearts.saved(card), { hearts.toggle(card) }, { navigator.n
 Replace one screen: `object MyScreens : ListingsScreens by DefaultListingsScreens { override fun Favourites(…) }`,
 passed as `ListingsBrick(screens = MyScreens)`.
 
+An app people sell in adds the seller's side: the form a listing is written in (`/new`) and the seller's own listings.
+
+```kotlin
+bricks(
+    ListingsBrick(…),
+    ListingsSellerBrick(
+        signIn = { navigator.navigate(MySignIn) },
+        config = SellerConfig(currency = "EUR"),
+        slots = { ComposeSlots(category = MyCategoryPicker, place = MyPlaceControl) },
+    ),
+)
+```
+
+It offers what the graph has: bind a `ListingFieldsSource` (the forms of the categories), a `MediaUploader` (photos), and
+where wanted a `SellerCapabilitiesSource`, a `ListingAssistant` and a `PublishGate`.
+
 Stories of every state: `bricks/listings/demo` (in the showcase gallery).

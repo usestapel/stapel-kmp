@@ -12,16 +12,12 @@ import kotlin.reflect.KClass
 import stapel.listings.StapelListings
 import stapel.listings.error.ListingsError
 import stapel.listings.model.ListingCard
-import stapel.listings.model.ListingStatus
-import stapel.listings.presentation.ComposeEffect
-import stapel.listings.presentation.ComposePresenter
 import stapel.listings.presentation.FavouriteEffect
 import stapel.listings.presentation.FavouritesPresenter
 import stapel.listings.presentation.HeartsIntent
 import stapel.listings.presentation.HeartsPresenter
 import stapel.listings.presentation.HeartsState
 import stapel.listings.presentation.ListingPresenter
-import stapel.listings.presentation.MyListingsPresenter
 import stapel.listings.ui.internal.listingsScreens
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
@@ -35,8 +31,7 @@ import stapel.runtime.TimeZoneProvider
 
 /**
  * Creates this library's presenters for `rememberPresenter` from one [StapelListings]; other types go to
- * [next]. [ListingPresenter] takes the listing's address as its argument; [ComposePresenter] the address of the
- * listing to edit, or null for a new one.
+ * [next]. [ListingPresenter] takes the listing's address as its argument.
  */
 public class ListingsPresenterFactory(private val listings: StapelListings, private val next: PresenterFactory? = null) : PresenterFactory {
     /** The listings presenter of [type], or [next]'s for any other type. */
@@ -45,8 +40,6 @@ public class ListingsPresenterFactory(private val listings: StapelListings, priv
         ListingPresenter::class -> ListingPresenter(listings, context, args.first() as String)
         FavouritesPresenter::class -> FavouritesPresenter(listings, context)
         HeartsPresenter::class -> HeartsPresenter(listings, context)
-        ComposePresenter::class -> ComposePresenter(listings, context, args.firstOrNull() as String?)
-        MyListingsPresenter::class -> MyListingsPresenter(listings, context)
         else -> next?.create(type, context, args) ?: error("ListingsPresenterFactory cannot create ${type.simpleName}")
     } as P
 }
@@ -101,64 +94,6 @@ public fun ScreenScope.FavouritesPage(listings: StapelListings, onSignInRequired
         val signIn by rememberUpdatedState(onSignInRequired)
         presenter.CollectEffects { effect -> if (effect == FavouriteEffect.SignInRequired) signIn?.invoke() }
         listingsScreens().Favourites(state, presenter::dispatch, { navigator.navigate(ListingRoute.of(it.id)) }, onSignInRequired)
-    }
-}
-
-/**
- * `listings.compose` bound to [listings]: a new listing, or the one [route] names opened again.
- *
- * @param slots the host's parts of the form.
- * @param onPublished the listing was published: `status` says whether it is on the board or waits for a verdict.
- *   By default the listing's page takes the form's place, unless the form was left meanwhile.
- * @param onClosed the form was left.
- * @param onSignInRequired the host opens its sign-in; null offers none.
- */
-@Composable
-public fun ScreenScope.ComposeListingPage(
-    listings: StapelListings,
-    route: ComposeListingRoute,
-    slots: ComposeSlots = ComposeSlots(),
-    onPublished: (id: Int, status: ListingStatus) -> Unit = { id, _ -> navigator.replace(ListingRoute.of(id)) },
-    onClosed: () -> Unit = { navigator.back() },
-    onSignInRequired: (() -> Unit)? = null,
-) {
-    ProvideListingsPresenters(listings) {
-        val presenter = rememberPresenter<ComposePresenter>(route.id)
-        val state by presenter.collectState()
-        val published by rememberUpdatedState(onPublished)
-        val closed by rememberUpdatedState(onClosed)
-        presenter.CollectEffects { effect ->
-            when (effect) {
-                is ComposeEffect.Published -> published(effect.id, effect.status)
-                ComposeEffect.Closed -> closed()
-            }
-        }
-        listingsScreens().Compose(state, presenter::dispatch, slots, onSignInRequired)
-    }
-}
-
-/**
- * `listings.mine` bound to [listings]. A listing on the board opens its page, any other opens in the form.
- *
- * @param onCompose opens the form for a new listing; null offers none.
- * @param onSignInRequired the host opens its sign-in; null offers none.
- */
-@Composable
-public fun ScreenScope.MyListingsPage(
-    listings: StapelListings,
-    onCompose: (() -> Unit)? = { navigator.navigate(ComposeListingRoute()) },
-    onSignInRequired: (() -> Unit)? = null,
-) {
-    ProvideListingsPresenters(listings) {
-        val presenter = rememberPresenter<MyListingsPresenter>()
-        val state by presenter.collectState()
-        listingsScreens().Mine(
-            state, presenter::dispatch,
-            onOpen = { navigator.navigate(ListingRoute.of(it.id)) },
-            onEdit = { navigator.navigate(ComposeListingRoute.of(it.id)) },
-            onCompose = onCompose,
-            onSignIn = onSignInRequired,
-        )
     }
 }
 

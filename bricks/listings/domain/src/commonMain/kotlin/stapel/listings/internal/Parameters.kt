@@ -10,6 +10,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import stapel.listings.model.ListingParameter
 import stapel.listings.model.ListingText
+import stapel.listings.model.MeasureUnits
 import stapel.listings.model.ParameterValue
 import kotlin.math.abs
 import kotlin.math.floor

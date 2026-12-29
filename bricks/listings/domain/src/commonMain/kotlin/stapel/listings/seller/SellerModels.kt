@@ -1,15 +1,15 @@
 package stapel.listings.seller
 
+import kotlin.time.Instant
 import kotlinx.serialization.json.JsonObject
-import stapel.listings.attributes.AttributeIssue
-import stapel.listings.attributes.AttributeProblem
-import stapel.listings.attributes.AttributeSchema
-import stapel.listings.attributes.AttributeValue
-import stapel.listings.attributes.symbols
 import stapel.listings.error.ListingsError
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
-import kotlin.time.Instant
+import stapel.listings.seller.attributes.AttributeIssue
+import stapel.listings.seller.attributes.AttributeProblem
+import stapel.listings.seller.attributes.AttributeSchema
+import stapel.listings.seller.attributes.AttributeValue
+import stapel.listings.seller.attributes.symbols
 
 /**
  * Where a listing is.

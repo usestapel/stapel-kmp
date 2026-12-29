@@ -2,6 +2,13 @@
 
 package stapel.listings.seller
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -11,13 +18,6 @@ import stapel.listings.Fixture
 import stapel.result.TransportFailure
 import stapel.session.SessionState
 import stapel.wire.MediaSourceUnreadable
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 class ListingPhotosTest {
     private fun SellerFixture.photos(scope: kotlinx.coroutines.test.TestScope): ListingPhotos = assertNotNull(seller.photos(scope.backgroundScope))

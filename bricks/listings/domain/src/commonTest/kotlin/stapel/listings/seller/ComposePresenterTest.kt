@@ -2,6 +2,12 @@
 
 package stapel.listings.seller
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -15,35 +21,29 @@ import stapel.listings.api.model.FeatureValidationResultStatus
 import stapel.listings.api.model.ListingDraftRequest
 import stapel.listings.api.model.ListingStatusEnum
 import stapel.listings.api.model.PatchedListingDraft
-import stapel.listings.attributes.AttributeProblem
-import stapel.listings.attributes.AttributeValue
-import stapel.listings.attributes.FORM
-import stapel.listings.attributes.fields
 import stapel.listings.model.ListingStatus
-import stapel.listings.presentation.AssistState
-import stapel.listings.presentation.ComposeBlock
-import stapel.listings.presentation.ComposeEffect
-import stapel.listings.presentation.ComposeIntent
-import stapel.listings.presentation.ComposePresenter
-import stapel.listings.presentation.ComposeStep
-import stapel.listings.presentation.FieldsState
-import stapel.listings.presentation.SaveState
 import stapel.listings.refusal
+import stapel.listings.seller.attributes.AttributeProblem
+import stapel.listings.seller.attributes.AttributeValue
+import stapel.listings.seller.attributes.FORM
+import stapel.listings.seller.attributes.fields
+import stapel.listings.seller.presentation.AssistState
+import stapel.listings.seller.presentation.ComposeBlock
+import stapel.listings.seller.presentation.ComposeEffect
+import stapel.listings.seller.presentation.ComposeIntent
+import stapel.listings.seller.presentation.ComposePresenter
+import stapel.listings.seller.presentation.ComposeStep
+import stapel.listings.seller.presentation.FieldsState
+import stapel.listings.seller.presentation.SaveState
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.session.SessionState
 import stapel.wire.Maybe
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val SIMPLE = """[{"slug":"note","name":"Note","config":{"type":"string","maxLength":10}}]"""
 
 class ComposePresenterTest {
-    private fun TestScope.compose(f: SellerFixture, address: String? = null): ComposePresenter = ComposePresenter(f.listings, f.context, address).also { runCurrent() }
+    private fun TestScope.compose(f: SellerFixture, address: String? = null): ComposePresenter = ComposePresenter(f.seller, f.context, address).also { runCurrent() }
 
     private fun TestScope.send(p: ComposePresenter, vararg intents: ComposeIntent) {
         intents.forEach(p::dispatch)

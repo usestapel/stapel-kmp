@@ -3,7 +3,7 @@
 - **Material-free:** only `stapel-ui` wrappers and slots; Material reaches tests only.
 - **Stateless screens:** `ListingScreen`, `FavouritesScreen`, `ListingCardView` take the domain presenters' states
   and emit their intents; navigation leaves through callbacks. `ListingsScreens` is the override table.
-- **What the host overrides:** `ListingsBrick(signIn, slots, images, screens, favouritesMeasure, seller, composeSlots, onPublished, listingMeasure)`; nothing else is a seam. What
+- **What the host overrides:** `ListingsBrick(signIn, slots, images, screens, favouritesMeasure, listingMeasure)`; nothing else is a seam. What
   it is given holds for the whole app: a `ListingCardView` on any page (search results, a shelf) draws its photo by the
   brick's `images` and its date in the device's time zone (`BrickSeams`, carried by the brick's presenter factory).
   `LocalListingsImages`, `LocalListingsScreens`, `LocalFavouritesMeasure`, `LocalListingMeasure` and `LocalListingsTimeZone` are null
@@ -34,9 +34,25 @@
   listing is recorded.
 - **Strings:** `ListingsUiBundle` (en, ru), the web pair's key names where it says the same. A text the server marks
   as a translation key is looked up in the app's strings, and falls back to what stands for it.
-- **Navigation:** `listingsNavContribution`, equal to the web manifest (`WebParityTest`). A listing is public; the
-  favourites and the seller's two destinations need a session. `ListingsBrick(seller = null)` registers neither of the
-  seller's. A listing is edited at `/new?id=<id>`.
+- **Navigation:** `listingsNavContribution`, equal to the web manifest except the seller's two, which the
+  seller's side contributes (`WebParityTest`). A listing is public; the favourites need a session.
+- **Do not:** add Material or Coil; write literal user-facing text; navigate from a screen; offer a way to reach the
+  seller of a listing that is off the board.
+- **Not here (v0):** the badges on a card, a public address by slug (the contract has none), a back button (it is the app shell's).
+- **`ListingsLook`** is how another page of listings draws them the same way: the brick's `images`, a price, a text the
+  server may name by key.
+
+## The seller's side (`stapel.listings.ui.seller`)
+
+Built on the public API above, which names nothing of it (`OneWayDependencyTest`).
+
+- **What the host overrides:** `ListingsSellerBrick(signIn, config, slots, onPublished, screens)`, installed next to
+  `ListingsBrick`; photos are drawn by what `ListingsBrick(images)` was given. `SellerScreens` is the override table.
+- **Navigation:** `listingsSellerNavContribution`: `listings.compose` (`/new`, a listing is edited at `/new?id=<id>`) and
+  `listings.mine`, equal to the web manifest (`SellerWebParityTest`). Both need a session. `nav-manifest.json` of this
+  library lists the destinations of `ListingsBrick` only.
+- **Strings, events, test tags:** `SellerUiBundle`, `SellerUiEvents`, `SellerTestTags`. What both sides say the same
+  way ("Sign in", "No price", a status) is `ListingsStrings`.
 - **The form** (`ComposeListingScreen`) is one step at a time and usable throughout: nothing of it is drawn before
   `ComposeState.offer`; a text field is the seller's own and takes the form's text only when `ComposeState.edition`
   says something else wrote it; what a step owes is said once the seller tried to leave it, what the server refused
@@ -48,8 +64,8 @@
   its place) the server takes a point on the map, which only the app's control can give: without `ComposeSlots.place`
   the form shows no text field for the place, says that a place cannot be picked in this app, and does not offer
   publishing. An app that sells on a deployment that asks for places must supply the control. Pictures are picked by the
-  app's `LocalStapelImagePicker` and edited by its `ImageEditRenderer` (`LocalListingsImageEditRenderer`, which the
-  brick takes from the graph); without them the form offers no adding, or no editing.
+  app's `LocalStapelImagePicker` and edited by its `ImageEditRenderer` (`LocalListingsImageEditRenderer`, which
+  `ListingsSellerBrick` takes from the graph); without them the form offers no adding, or no editing.
 - **An edited photo** is made ready in a scope of the form, not of the editor's overlay, so it replaces the pick
   after the editor has closed. A field's name, help, options and units go through the app's strings where the server
   names them by key. A listing off the board has "Done" in place of "Publish".
@@ -59,8 +75,5 @@
   session and needs no navigation after a sign-in.
 - **Own listings** (`MyListingsScreen`): a listing on the board opens its page, any other opens in the form; the menu
   lists what the server allows now (`MyListing.moves`), deleting asks first.
-- **Do not:** add Material or Coil; write literal user-facing text; navigate from a screen; offer a way to reach the
-  seller of a listing that is off the board.
-- **Not here (v0):** the badges on a card, a public address by slug (the contract has none), a back button (it is
-  the app shell's); in the form: photos dropped or pasted (`StapelImagePicker.arrivals`), dragging a photo to another
-  place (it moves by its menu), the owner's actions on a listing's own page.
+- **Not here (v0):** photos dropped or pasted (`StapelImagePicker.arrivals`), dragging a photo to another place (it moves
+  by its menu), the owner's actions on a listing's own page.

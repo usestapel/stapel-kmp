@@ -1,11 +1,11 @@
 package stapel.listings.seller
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import stapel.listings.model.ListingStatus
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.wire.MediaPurpose
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 /** Whether a part of the form is asked. */
 public enum class FieldRule {

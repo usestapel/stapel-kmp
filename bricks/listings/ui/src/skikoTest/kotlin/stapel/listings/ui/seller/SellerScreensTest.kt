@@ -1,4 +1,4 @@
-package stapel.listings.ui
+package stapel.listings.ui.seller
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,6 +19,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.io.Buffer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -26,21 +31,9 @@ import kotlinx.serialization.json.jsonObject
 import stapel.image.ImageSource
 import stapel.image.editor.ImageConfirmTags
 import stapel.image.editor.ImageEditorTags
-import stapel.listings.attributes.AttributeProblem
-import stapel.listings.attributes.AttributeSchema
-import stapel.listings.attributes.AttributeValue
 import stapel.listings.error.ListingsError
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
-import stapel.listings.presentation.AssistState
-import stapel.listings.presentation.ComposeBlock
-import stapel.listings.presentation.ComposeIntent
-import stapel.listings.presentation.ComposeState
-import stapel.listings.presentation.ComposeStep
-import stapel.listings.presentation.FieldsState
-import stapel.listings.presentation.MyListingsIntent
-import stapel.listings.presentation.MyListingsState
-import stapel.listings.presentation.SaveState
 import stapel.listings.seller.ComposeField
 import stapel.listings.seller.ComposePhoto
 import stapel.listings.seller.DraftContent
@@ -54,6 +47,19 @@ import stapel.listings.seller.MyListing
 import stapel.listings.seller.MyListingsTab
 import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.SellerOffer
+import stapel.listings.seller.attributes.AttributeProblem
+import stapel.listings.seller.attributes.AttributeSchema
+import stapel.listings.seller.attributes.AttributeValue
+import stapel.listings.seller.presentation.AssistState
+import stapel.listings.seller.presentation.ComposeBlock
+import stapel.listings.seller.presentation.ComposeIntent
+import stapel.listings.seller.presentation.ComposeState
+import stapel.listings.seller.presentation.ComposeStep
+import stapel.listings.seller.presentation.FieldsState
+import stapel.listings.seller.presentation.MyListingsIntent
+import stapel.listings.seller.presentation.MyListingsState
+import stapel.listings.seller.presentation.SaveState
+import stapel.listings.ui.Stage
 import stapel.mvi.paging.AppendStatus
 import stapel.mvi.paging.PagingState
 import stapel.result.TransportFailure
@@ -63,11 +69,6 @@ import stapel.ui.LocalStapelImagePicker
 import stapel.ui.PickedImage
 import stapel.ui.StapelButton
 import stapel.ui.StapelImagePicker
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 private const val FORM = """[
   {"slug":"kind","name":"Condition","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,
@@ -108,7 +109,7 @@ class SellerScreensTest {
         loading = false, offer = offer, content = content, fields = FieldsState.Ready(schema), attributes = schema.states(content.answers), steps = steps, step = step,
     )
 
-    private fun ComposeUiTest.compose(state: ComposeState, slots: ComposeSlots = ComposeSlots(), picker: StapelImagePicker = StapelImagePicker.None, stage: Stage = Stage(this)): (ComposeState) -> Unit {
+    private fun ComposeUiTest.compose(state: ComposeState, slots: ComposeSlots = ComposeSlots(), picker: StapelImagePicker = StapelImagePicker.None, stage: Stage = Stage(this, bundle = SellerUiBundle)): (ComposeState) -> Unit {
         var shown by mutableStateOf(state)
         stage.show { CompositionLocalProvider(LocalStapelImagePicker provides picker) { ComposeListingScreen(shown, { intents += it }, slots, onSignIn = {}) } }
         waitForIdle()
@@ -153,7 +154,7 @@ class SellerScreensTest {
 
     @Test
     fun theTitleAndTheTextAreTheSellersAndFollowTheFormOnlyWhenSomethingElseWroteThem() = runComposeUiTest {
-        val stage = Stage(this)
+        val stage = Stage(this, bundle = SellerUiBundle)
         val state = form(ComposeStep.Describe)
         val show = compose(state, stage = stage)
         stage.eachVariant { variant -> assertTrue(exists(SellerTestTags.TITLE) && exists(SellerTestTags.DESCRIPTION) && exists(SellerTestTags.NEXT) && exists(SellerTestTags.BACK), variant) }
@@ -246,7 +247,7 @@ class SellerScreensTest {
     @Test
     fun aPlaceThatIsOwedIsPickedWithTheAppsControl() = runComposeUiTest {
         val owed = form(ComposeStep.Finish).let { it.copy(offer = it.offer?.copy(place = FieldRule.Required)) }
-        compose(owed, ComposeSlots(place = ComposePlaceSlot { _, _, onPlace -> StapelButton("Pick", { onPlace(ListingPlace("Riverside", latitude = "41.5", longitude = "44.8")) }, testTag = "pick", event = stapel.listings.ui.internal.FormOnly) }))
+        compose(owed, ComposeSlots(place = ComposePlaceSlot { _, _, onPlace -> StapelButton("Pick", { onPlace(ListingPlace("Riverside", latitude = "41.5", longitude = "44.8")) }, testTag = "pick", event = stapel.listings.ui.seller.internal.FormOnly) }))
         assertTrue(!exists(SellerTestTags.PLACE_UNAVAILABLE))
         onNodeWithTag(SellerTestTags.PUBLISH).assertIsEnabled()
         tap("pick")
@@ -259,7 +260,7 @@ class SellerScreensTest {
         val picked = ListingPicture(ImageSource("p.jpg", "image/jpeg", 3) { Buffer().apply { write(byteArrayOf(1, 2, 3)) } }, "file:///p.jpg")
         val state = form(ComposeStep.Photos).copy(photos = listOf(ComposePhoto(4, ref = "/media/4.webp", picture = picked)))
         var shown by mutableStateOf(state)
-        Stage(this).show {
+        Stage(this, bundle = SellerUiBundle).show {
             CompositionLocalProvider(LocalListingsImageEditRenderer provides renderer) { ComposeListingScreen(shown, { intents += it }, ComposeSlots(), onSignIn = {}) }
         }
         waitForIdle()
@@ -290,7 +291,7 @@ class SellerScreensTest {
 
     @Test
     fun theFieldsOfTheCategoryAreAskedByTheirKind() = runComposeUiTest {
-        val stage = Stage(this)
+        val stage = Stage(this, bundle = SellerUiBundle)
         val state = form(ComposeStep.Details("Basics"))
         val show = compose(state, stage = stage)
         stage.eachVariant { variant -> assertTrue(shows("Condition *") && exists(SellerTestTags.field("age")), variant) }
@@ -396,7 +397,7 @@ class SellerScreensTest {
     private fun rows(vararg listings: MyListing, tab: MyListingsTab = MyListingsTab.Active, counters: MyCounters? = MyCounters(2, 1, 0, 0)) =
         MyListingsState(tab = tab, counters = counters, rows = PagingState(Resource.Ready(listings.toList(), Freshness.network(0)), AppendStatus.EndReached))
 
-    private fun ComposeUiTest.listings(state: MyListingsState, stage: Stage = Stage(this), onOpen: (MyListing) -> Unit = {}, onEdit: (MyListing) -> Unit = {}, onCompose: (() -> Unit)? = {}): (MyListingsState) -> Unit {
+    private fun ComposeUiTest.listings(state: MyListingsState, stage: Stage = Stage(this, bundle = SellerUiBundle), onOpen: (MyListing) -> Unit = {}, onEdit: (MyListing) -> Unit = {}, onCompose: (() -> Unit)? = {}): (MyListingsState) -> Unit {
         var shown by mutableStateOf(state)
         stage.show { MyListingsScreen(shown, { mineIntents += it }, onOpen, onEdit, onCompose, onSignIn = {}) }
         waitForIdle()
@@ -405,7 +406,7 @@ class SellerScreensTest {
 
     @Test
     fun ownListingsAreShownByTabWithWhatMayBeDoneToEach() = runComposeUiTest {
-        val stage = Stage(this)
+        val stage = Stage(this, bundle = SellerUiBundle)
         val opened = mutableListOf<Int>()
         val edited = mutableListOf<Int>()
         val live = mine(1, ListingStatus.Published, listOf(ListingStatus.Paused, ListingStatus.Sold, ListingStatus.Archived), ModerationState.Pending)

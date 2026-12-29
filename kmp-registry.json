@@ -698,22 +698,16 @@
       },
       "entries": [
         "listings.detail",
-        "listings.favorites",
-        "listings.compose",
-        "listings.mine"
+        "listings.favorites"
       ],
       "embeds": [],
       "presentation": {
-        "listings.compose": "screen",
         "listings.detail": "screen",
-        "listings.favorites": "screen",
-        "listings.mine": "screen"
+        "listings.favorites": "screen"
       },
       "requires": {
-        "listings.compose": [],
         "listings.detail": [],
-        "listings.favorites": [],
-        "listings.mine": []
+        "listings.favorites": []
       }
     },
     "profiles": {

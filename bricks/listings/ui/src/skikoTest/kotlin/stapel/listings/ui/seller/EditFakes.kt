@@ -1,5 +1,6 @@
-package stapel.listings.ui
+package stapel.listings.ui.seller
 
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.Buffer
 import stapel.image.DownscalePolicy
@@ -13,7 +14,6 @@ import stapel.image.edit.EditGeometry
 import stapel.image.edit.ImageEdit
 import stapel.image.edit.ImageEditRenderer
 import stapel.image.edit.WorkingCopy
-import kotlin.io.encoding.Base64
 
 /** A 24 × 16 PNG: the working copy the editor shows. */
 private val PNG: ByteArray = Base64.decode(

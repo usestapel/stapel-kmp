@@ -1,5 +1,7 @@
-package stapel.listings.attributes
+package stapel.listings.seller.attributes
 
+import kotlin.math.abs
+import kotlin.math.floor
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -7,8 +9,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlin.math.abs
-import kotlin.math.floor
 
 /** One answer of the form. */
 public sealed interface AttributeValue {

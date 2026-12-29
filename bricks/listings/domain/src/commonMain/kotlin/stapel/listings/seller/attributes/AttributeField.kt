@@ -1,4 +1,4 @@
-package stapel.listings.attributes
+package stapel.listings.seller.attributes
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

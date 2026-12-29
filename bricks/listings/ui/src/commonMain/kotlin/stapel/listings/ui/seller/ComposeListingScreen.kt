@@ -1,4 +1,4 @@
-package stapel.listings.ui
+package stapel.listings.ui.seller
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,30 +15,30 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CoroutineScope
 import stapel.i18n.CoreUiStrings
-import stapel.listings.attributes.AttributeProblem
-import stapel.listings.attributes.AttributeState
-import stapel.listings.presentation.AssistState
 import stapel.listings.model.ListingText
-import stapel.listings.presentation.ComposeBlock
-import stapel.listings.presentation.ComposeIntent
-import stapel.listings.presentation.ComposeState
-import stapel.listings.presentation.ComposeStep
-import stapel.listings.presentation.FieldsState
-import stapel.listings.presentation.SaveState
 import stapel.listings.seller.ComposeField
 import stapel.listings.seller.DraftIssue
 import stapel.listings.seller.FieldRule
 import stapel.listings.seller.ListingPlace
-import stapel.listings.ui.internal.AttributeControl
-import stapel.listings.ui.internal.ComposePhotos
-import stapel.listings.ui.internal.FormOnly
-import stapel.listings.ui.internal.boundField
-import stapel.listings.ui.internal.plain
-import stapel.listings.ui.internal.words
+import stapel.listings.seller.attributes.AttributeProblem
+import stapel.listings.seller.attributes.AttributeState
+import stapel.listings.seller.presentation.AssistState
+import stapel.listings.seller.presentation.ComposeBlock
+import stapel.listings.seller.presentation.ComposeIntent
+import stapel.listings.seller.presentation.ComposeState
+import stapel.listings.seller.presentation.ComposeStep
+import stapel.listings.seller.presentation.FieldsState
+import stapel.listings.seller.presentation.SaveState
+import stapel.listings.ui.ListingsLook
+import stapel.listings.ui.ListingsStrings
+import stapel.listings.ui.seller.internal.AttributeControl
+import stapel.listings.ui.seller.internal.ComposePhotos
+import stapel.listings.ui.seller.internal.FormOnly
+import stapel.listings.ui.seller.internal.boundField
+import stapel.listings.ui.seller.internal.plain
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
 import stapel.ui.PaneMeasure
-import stapel.ui.skin.ProgressKind
 import stapel.ui.SectionHeader
 import stapel.ui.SectionHeaderSize
 import stapel.ui.StapelBanner
@@ -55,6 +55,7 @@ import stapel.ui.TrackedAction
 import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.IconButtonSpec
+import stapel.ui.skin.ProgressKind
 import stapel.ui.skin.TextFieldKind
 import stapel.ui.skin.ToggleKind
 import stapel.ui.stapelString
@@ -86,7 +87,7 @@ public fun ComposeListingScreen(
         bottomBar = if (ready) ({ Bar(state, onIntent, placeless(state, slots)) }) else null,
         measure = measure,
         title = stapelString(if (state.address == null) SellerStrings.NewTitle else SellerStrings.EditTitle),
-        navigation = IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Close), { onIntent(ComposeIntent.Close) }, event = ListingsUiEvents.ComposeClosed),
+        navigation = IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Close), { onIntent(ComposeIntent.Close) }, event = SellerUiEvents.ComposeClosed),
     ) {
         val loadError = state.loadError
         when {
@@ -95,13 +96,13 @@ public fun ComposeListingScreen(
                 Modifier.fillMaxWidth(),
                 description = stapelString(SellerStrings.ComposeSignIn),
                 icon = StapelIconIds.LogIn,
-                action = onSignIn?.let { ButtonSpec(stapelString(ListingsStrings.SignIn), it, event = ListingsUiEvents.SignInOpened) },
+                action = onSignIn?.let { ButtonSpec(stapelString(ListingsStrings.SignIn), it, event = SellerUiEvents.SignInOpened.with("screen" to "compose")) },
                 testTag = SellerTestTags.COMPOSE_SIGN_IN,
             )
             loadError != null -> ErrorState(
                 loadError,
                 Modifier.fillMaxWidth(),
-                retry = TrackedAction({ onIntent(ComposeIntent.Retry) }, ListingsUiEvents.LoadRetried.with("screen" to "compose", "part" to "first")),
+                retry = TrackedAction({ onIntent(ComposeIntent.Retry) }, SellerUiEvents.LoadRetried.with("screen" to "compose", "part" to "first")),
                 testTag = SellerTestTags.COMPOSE_ERROR,
             )
             !ready -> StapelProgress(label = stapelString(CoreUiStrings.Loading))
@@ -129,7 +130,7 @@ private fun partName(state: ComposeState, issue: DraftIssue): String = when (iss
     ComposeField.Title -> stapelString(SellerStrings.TitleLabel)
     ComposeField.Description -> stapelString(SellerStrings.DescriptionLabel)
     ComposeField.Category -> stapelString(SellerStrings.StepCategory)
-    ComposeField.Attribute -> issue.slug?.let { state.schema?.field(it) }?.let { words(ListingText(it.name, it.translatable)) } ?: stapelString(SellerStrings.StepDetails)
+    ComposeField.Attribute -> issue.slug?.let { state.schema?.field(it) }?.let { ListingsLook.words(ListingText(it.name, it.translatable)) } ?: stapelString(SellerStrings.StepDetails)
     ComposeField.Price -> stapelString(SellerStrings.PriceLabel)
     ComposeField.Place -> stapelString(SellerStrings.PlaceLabel)
     ComposeField.Contacts -> stapelString(SellerStrings.ContactsLabel)
@@ -199,7 +200,7 @@ private fun Progress(state: ComposeState) {
 /** What happened beside the form: the assistant, a category that dropped answers, photos that did not fit, why publishing waits or failed. */
 @Composable
 private fun Notices(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
-    fun answered(answer: String) = ListingsUiEvents.ComposeAssist.with("answer" to answer)
+    fun answered(answer: String) = SellerUiEvents.ComposeAssist.with("answer" to answer)
     val optOut = ButtonSpec(stapelString(SellerStrings.AssistOptOut), { onIntent(ComposeIntent.AssistOptOut) }, ButtonVariant.Text, event = answered("opt_out"))
     when (val assist = state.assist) {
         AssistState.Working -> StapelBanner(StapelTone.Info, stapelString(SellerStrings.AssistWorking), Modifier.fillMaxWidth(), action = optOut, testTag = SellerTestTags.ASSIST)
@@ -279,7 +280,7 @@ private fun Category(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slo
         is FieldsState.Failed -> ErrorState(
             fields.error,
             Modifier.fillMaxWidth(),
-            retry = TrackedAction({ onIntent(ComposeIntent.Retry) }, ListingsUiEvents.LoadRetried.with("screen" to "compose", "part" to "fields")),
+            retry = TrackedAction({ onIntent(ComposeIntent.Retry) }, SellerUiEvents.LoadRetried.with("screen" to "compose", "part" to "fields")),
             testTag = SellerTestTags.FIELDS_ERROR,
         )
         FieldsState.None, is FieldsState.Ready -> Unit
@@ -375,7 +376,7 @@ private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit, placeles
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
-            fun opened(by: String) = ListingsUiEvents.ComposeStepOpened.with("step" to stepId(state.step), "by" to by)
+            fun opened(by: String) = SellerUiEvents.ComposeStepOpened.with("step" to stepId(state.step), "by" to by)
             if (!first) {
                 StapelButton(
                     stapelString(CoreUiStrings.Back), { onIntent(ComposeIntent.Back) }, Modifier.weight(1f),
@@ -384,11 +385,11 @@ private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit, placeles
             }
             if (last && !state.publishable) {
                 // A listing off the board is saved here and put back from the seller's own listings.
-                StapelButton(stapelString(CoreUiStrings.Done), { onIntent(ComposeIntent.Close) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.DONE, event = ListingsUiEvents.ComposeClosed)
+                StapelButton(stapelString(CoreUiStrings.Done), { onIntent(ComposeIntent.Close) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.DONE, event = SellerUiEvents.ComposeClosed)
             } else if (last) {
                 StapelButton(
                     stapelString(if (state.live) SellerStrings.PublishChanges else SellerStrings.Publish), { onIntent(ComposeIntent.Publish) }, Modifier.weight(1f),
-                    enabled = !placeless, loading = state.publishing, fillWidth = true, testTag = SellerTestTags.PUBLISH, event = ListingsUiEvents.ComposePublished.with("live" to state.live.toString()),
+                    enabled = !placeless, loading = state.publishing, fillWidth = true, testTag = SellerTestTags.PUBLISH, event = SellerUiEvents.ComposePublished.with("live" to state.live.toString()),
                 )
             } else {
                 StapelButton(stapelString(SellerStrings.Next), { onIntent(ComposeIntent.Next) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.NEXT, event = opened("next"))

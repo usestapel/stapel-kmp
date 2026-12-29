@@ -1,4 +1,4 @@
-package stapel.listings.ui
+package stapel.listings.ui.seller
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,14 +19,14 @@ import androidx.compose.ui.unit.dp
 import stapel.i18n.CoreUiStrings
 import stapel.i18n.StringKey
 import stapel.listings.model.ListingStatus
-import stapel.listings.presentation.MyListingsIntent
-import stapel.listings.presentation.MyListingsState
 import stapel.listings.seller.ModerationState
 import stapel.listings.seller.MyListing
 import stapel.listings.seller.MyListingsTab
-import stapel.listings.ui.internal.PagedGrid
-import stapel.listings.ui.internal.listingsImages
-import stapel.listings.ui.internal.money
+import stapel.listings.seller.presentation.MyListingsIntent
+import stapel.listings.seller.presentation.MyListingsState
+import stapel.listings.ui.ListingsLook
+import stapel.listings.ui.ListingsStrings
+import stapel.listings.ui.seller.internal.RowGrid
 import stapel.mvi.paging.AppendStatus
 import stapel.result.state.Resource
 import stapel.ui.EmptyState
@@ -90,7 +90,7 @@ public fun MyListingsScreen(
                     Modifier.fillMaxWidth(),
                     description = stapelString(SellerStrings.MineSignIn),
                     icon = StapelIconIds.LogIn,
-                    action = onSignIn?.let { ButtonSpec(stapelString(ListingsStrings.SignIn), it, event = ListingsUiEvents.SignInOpened) },
+                    action = onSignIn?.let { ButtonSpec(stapelString(ListingsStrings.SignIn), it, event = SellerUiEvents.SignInOpened.with("screen" to "mine")) },
                     testTag = SellerTestTags.MINE_SIGN_IN,
                 )
                 return@Column
@@ -129,7 +129,7 @@ public fun MyListingsScreen(
         }
     }
     state.deleting?.let { listing ->
-        fun answered(answer: String) = ListingsUiEvents.MineDeleteAnswered.with("id" to listing.id.toString(), "answer" to answer)
+        fun answered(answer: String) = SellerUiEvents.MineDeleteAnswered.with("id" to listing.id.toString(), "answer" to answer)
         StapelDialog(
             onDismiss = { onIntent(MyListingsIntent.CancelDelete) },
             title = stapelString(SellerStrings.DeleteTitle),
@@ -147,9 +147,9 @@ public fun MyListingsScreen(
     }
 }
 
-private fun retried(part: String) = ListingsUiEvents.LoadRetried.with("screen" to "mine", "part" to part)
+private fun retried(part: String) = SellerUiEvents.LoadRetried.with("screen" to "mine", "part" to part)
 
-private fun action(id: Int?, action: String) = ListingsUiEvents.MineAction.with("id" to id?.toString().orEmpty(), "action" to action)
+private fun action(id: Int?, action: String) = SellerUiEvents.MineAction.with("id" to id?.toString().orEmpty(), "action" to action)
 
 private fun tabName(tab: MyListingsTab): StringKey = when (tab) {
     MyListingsTab.Active -> SellerStrings.TabActive
@@ -175,7 +175,7 @@ private fun Tabs(state: MyListingsState, onIntent: (MyListingsIntent) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         testTag = SellerTestTags.TABS,
         scrollable = true,
-        event = ListingsUiEvents.MineTabOpened,
+        event = SellerUiEvents.MineTabOpened,
     )
 }
 
@@ -191,11 +191,10 @@ private fun Rows(
         refreshing = content.freshness.refreshing,
         onRefresh = { onIntent(MyListingsIntent.Refresh) },
         modifier = Modifier.fillMaxSize(),
-        event = ListingsUiEvents.Refreshed.with("screen" to "mine"),
+        event = SellerUiEvents.Refreshed,
     ) {
-        PagedGrid.Foundation.Grid(
-            items = content.data,
-            key = { it.id },
+        RowGrid(
+            rows = content.data,
             minCell = RowCell,
             canLoadMore = state.rows.canLoadMore,
             onLoadMore = { onIntent(MyListingsIntent.LoadMore) },
@@ -268,14 +267,14 @@ private fun ListingRow(
                     horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    val photo = listing.photo?.let(listingsImages()::image)
+                    val photo = listing.photo?.let(ListingsLook.images()::image)
                     Box(Modifier.size(Thumb).clip(StapelTheme.shapes.sm).background(StapelTheme.colors.surfaceSunken)) {
                         if (photo != null) StapelAsyncImage(photo, contentDescription = null, modifier = Modifier.fillMaxSize(), aspectRatio = 1f)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
                         StapelText(title, style = StapelTheme.type.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         val price = listing.price
-                        if (price != null) StapelText(money(price), style = StapelTheme.type.body)
+                        if (price != null) StapelText(ListingsLook.price(price), style = StapelTheme.type.body)
                         else StapelText(stapelString(ListingsStrings.NoPrice), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
                         // A moderator's word says the status and more, where there is one.
                         val status = moderationNote(listing) ?: ListingsStrings.status(listing.status)

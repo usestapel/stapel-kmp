@@ -1,5 +1,9 @@
-package stapel.listings.attributes
+package stapel.listings.seller.attributes
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import stapel.cache.StapelCache
@@ -12,10 +16,6 @@ import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.virtualTimeClock
 import stapel.wire.WireJson
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** The form of a category as the server describes it. */
 private const val SERVED = """[

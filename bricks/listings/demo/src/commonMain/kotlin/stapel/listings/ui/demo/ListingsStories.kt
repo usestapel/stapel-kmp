@@ -33,6 +33,7 @@ import stapel.listings.ui.ListingScreen
 import stapel.listings.ui.ListingSlots
 import stapel.listings.ui.ListingsUiBundle
 import stapel.listings.ui.listingsErrorCatalogs
+import stapel.listings.ui.seller.SellerUiBundle
 import stapel.mvi.paging.AppendStatus
 import stapel.mvi.paging.PagingState
 import stapel.result.TransportFailure
@@ -227,7 +228,7 @@ val storyCatalog: StoryCatalog = StoryCatalog(
     title = "Listings",
     stories = stories + sellerStories,
     environment = StoryEnvironment(
-        bundles = listOf(ListingsUiBundle),
+        bundles = listOf(ListingsUiBundle, SellerUiBundle),
         locales = listOf("en", "ru"),
         provide = { content ->
             CompositionLocalProvider(LocalStapelErrorText provides ErrorTextResolver(listingsErrorCatalogs())) { content() }

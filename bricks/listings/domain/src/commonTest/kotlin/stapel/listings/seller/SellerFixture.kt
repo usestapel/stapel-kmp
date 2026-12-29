@@ -1,5 +1,6 @@
 package stapel.listings.seller
 
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,8 +33,8 @@ import stapel.listings.api.model.PaginatedMyListingCardList
 import stapel.listings.api.model.PatchedListingDraft
 import stapel.listings.api.model.PublishResponse
 import stapel.listings.api.model.ValidationBatchResult
-import stapel.listings.attributes.fields
 import stapel.listings.refusal
+import stapel.listings.seller.attributes.fields
 import stapel.mvi.PresenterContext
 import stapel.result.StapelError
 import stapel.result.StapelResult
@@ -52,7 +53,6 @@ import stapel.wire.PageCursor
 import stapel.wire.StoredMedia
 import stapel.wire.WireJson
 import stapel.wire.getOrNull
-import kotlin.time.Duration.Companion.seconds
 
 /** Operation ids of the seller's side. */
 internal object SellerOps {
@@ -122,6 +122,11 @@ internal class SellerFixture(
         sessions,
         clock,
         scope.backgroundScope,
+    )
+    val seller = SellerListings(
+        listings,
+        sessions,
+        clock,
         SellerSetup(
             config = config,
             fields = ListingFieldsSource { id ->
@@ -136,7 +141,6 @@ internal class SellerFixture(
             gate = gate,
         ),
     )
-    val seller: SellerListings get() = listings.seller
     val context = PresenterContext(scope.backgroundScope)
 
     /** What the server holds. */

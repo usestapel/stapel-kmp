@@ -1,4 +1,4 @@
-package stapel.listings.ui.internal
+package stapel.listings.ui.seller.internal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,15 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.flow.drop
 import stapel.i18n.CoreUiStrings
-import stapel.listings.attributes.AttributeField
-import stapel.listings.attributes.AttributeKind
-import stapel.listings.attributes.AttributeOption
-import stapel.listings.attributes.AttributeState
-import stapel.listings.attributes.AttributeValue
 import stapel.listings.model.ListingText
+import stapel.listings.seller.attributes.AttributeField
+import stapel.listings.seller.attributes.AttributeKind
+import stapel.listings.seller.attributes.AttributeOption
+import stapel.listings.seller.attributes.AttributeState
+import stapel.listings.seller.attributes.AttributeValue
+import stapel.listings.ui.ListingsLook
 import stapel.listings.ui.ListingsStrings
-import stapel.listings.ui.SellerStrings
-import stapel.listings.ui.SellerTestTags
+import stapel.listings.ui.seller.SellerStrings
+import stapel.listings.ui.seller.SellerTestTags
 import stapel.runtime.Untracked
 import stapel.ui.SectionHeader
 import stapel.ui.SectionHeaderSize
@@ -103,8 +104,8 @@ internal fun AttributeControl(
     onAnswer: (AttributeValue?) -> Unit,
 ) {
     // The server names a field, its help and its options by translation keys unless it says they are words.
-    val name = words(ListingText(field.name, field.translatable))
-    val help = field.help?.let { words(ListingText(it, field.translatable)) }
+    val name = ListingsLook.words(ListingText(field.name, field.translatable))
+    val help = field.help?.let { ListingsLook.words(ListingText(it, field.translatable)) }
     val label = if (state.required) "$name *" else name
     val hint = if (assisted && error == null) stapelString(SellerStrings.AssistMark) else help
     val tag = SellerTestTags.field(field.slug)
@@ -123,8 +124,8 @@ internal fun AttributeControl(
             }
         }
         is AttributeKind.Number -> {
-            val prefix = kind.prefix?.let { words(ListingText(it, true)) }
-            val postfix = kind.postfix?.let { words(ListingText(it, true)) }
+            val prefix = kind.prefix?.let { ListingsLook.words(ListingText(it, true)) }
+            val postfix = kind.postfix?.let { ListingsLook.words(ListingText(it, true)) }
             when {
             kind.closed -> Options(
                 field.slug, label, hint, error, kind.options.map { AttributeOption(plain(it), listOfNotNull(prefix, plain(it), postfix).joinToString(" ")) },
@@ -134,15 +135,15 @@ internal fun AttributeControl(
             }
         }
         is AttributeKind.Flag -> {
-            val yes = kind.yes?.let { words(ListingText(it, true)) } ?: stapelString(ListingsStrings.Yes)
-            val no = kind.no?.let { words(ListingText(it, true)) } ?: stapelString(ListingsStrings.No)
+            val yes = kind.yes?.let { ListingsLook.words(ListingText(it, true)) } ?: stapelString(ListingsStrings.Yes)
+            val no = kind.no?.let { ListingsLook.words(ListingText(it, true)) } ?: stapelString(ListingsStrings.No)
             val on = (value as? AttributeValue.Flag)?.on
             Options(field.slug, label, hint, error, listOf(AttributeOption("true", yes), AttributeOption("false", no)), setOfNotNull(on?.toString()), emptySet(), single = true) { picked ->
                 onAnswer(picked.firstOrNull()?.let { AttributeValue.Flag(it == "true") })
             }
         }
         is AttributeKind.Choice -> Options(
-            field.slug, label, hint, error, kind.options.map { AttributeOption(it.code, words(ListingText(it.label, kind.translatable))) }, (value as? AttributeValue.Choice)?.codes.orEmpty().toSet(), state.forbidden, single = kind.single,
+            field.slug, label, hint, error, kind.options.map { AttributeOption(it.code, ListingsLook.words(ListingText(it.label, kind.translatable))) }, (value as? AttributeValue.Choice)?.codes.orEmpty().toSet(), state.forbidden, single = kind.single,
         ) { picked -> onAnswer(kind.options.map { it.code }.filter { it in picked }.takeIf { it.isNotEmpty() }?.let(AttributeValue::Choice)) }
         is AttributeKind.Measure -> {
             val held = value as? AttributeValue.Measure

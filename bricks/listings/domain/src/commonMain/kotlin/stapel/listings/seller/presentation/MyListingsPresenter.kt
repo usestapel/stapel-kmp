@@ -1,5 +1,6 @@
-package stapel.listings.presentation
+package stapel.listings.seller.presentation
 
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -7,21 +8,20 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import stapel.listings.StapelListings
 import stapel.listings.error.ListingsError
-import stapel.listings.internal.known
-import stapel.listings.internal.member
 import stapel.listings.model.ListingStatus
 import stapel.listings.seller.MyCounters
 import stapel.listings.seller.MyListing
 import stapel.listings.seller.MyListingsTab
+import stapel.listings.seller.SellerListings
+import stapel.listings.seller.internal.known
+import stapel.listings.seller.internal.member
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.mvi.paging.PagingMachine
 import stapel.mvi.paging.PagingState
 import stapel.result.StapelResult
 import stapel.wire.CallAccount
-import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * State of [MyListingsPresenter].
@@ -104,7 +104,7 @@ public sealed interface MyListingsIntent {
  * said so: after a move the tab and the numbers are read again. A move or a deletion asked for twice is done once.
  */
 public class MyListingsPresenter(
-    private val listings: StapelListings,
+    private val seller: SellerListings,
     context: PresenterContext,
 ) : Presenter<MyListingsState, MyListingsIntent, Nothing>(MyListingsState(), context) {
     private val scope: CoroutineScope = context.scope
@@ -112,11 +112,11 @@ public class MyListingsPresenter(
     private var pages = pages(MyListingsTab.Active)
 
     private fun pages(tab: MyListingsTab) =
-        PagingMachine(scope, listings.clock, { row: MyListing -> row.id }) { cursor -> asMaker { listings.seller.mine(tab, cursor) } }
+        PagingMachine(scope, seller.clock, { row: MyListing -> row.id }) { cursor -> asMaker { seller.mine(tab, cursor) } }
 
     init {
         launch(READER) {
-            listings.sessions.filter { it.known }.map { it.member() }.distinctUntilChanged().collectLatest { member ->
+            seller.sessions.filter { it.known }.map { it.member() }.distinctUntilChanged().collectLatest { member ->
                 reduce { MyListingsState(tab = tab, signInRequired = member == null) }
                 if (member != null) {
                     maker = CallAccount(member.id)
@@ -146,12 +146,12 @@ public class MyListingsPresenter(
                 if (state.value.countersFailed) count()
             }
             // Only what the row on screen offers: the server's moves for it, of those the app offers.
-            is MyListingsIntent.Move -> if (row(intent.id)?.moves?.contains(intent.to) == true) act(intent.id) { listings.seller.move(intent.id, intent.to) }
+            is MyListingsIntent.Move -> if (row(intent.id)?.moves?.contains(intent.to) == true) act(intent.id) { seller.move(intent.id, intent.to) }
             is MyListingsIntent.AskDelete -> row(intent.listing.id)?.takeIf { it.deletable }?.let { row -> reduce { copy(deleting = row) } }
             MyListingsIntent.CancelDelete -> reduce { copy(deleting = null) }
             MyListingsIntent.ConfirmDelete -> state.value.deleting?.let { row ->
                 reduce { copy(deleting = null) }
-                act(row.id) { listings.seller.delete(row.id) }
+                act(row.id) { seller.delete(row.id) }
             }
             is MyListingsIntent.DismissError -> reduce { copy(errors = errors - intent.id) }
         }
@@ -169,7 +169,7 @@ public class MyListingsPresenter(
 
     private fun count() {
         launch(COUNT) {
-            when (val answer = asMaker { listings.seller.counters() }) {
+            when (val answer = asMaker { seller.counters() }) {
                 is StapelResult.Ok -> reduce { copy(counters = answer.value, countersFailed = false) }
                 is StapelResult.Err -> reduce { copy(countersFailed = true) }
             }

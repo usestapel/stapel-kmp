@@ -1,10 +1,10 @@
-package stapel.listings.attributes
+package stapel.listings.seller.attributes
 
-import kotlinx.serialization.json.JsonObject
-import stapel.listings.internal.MeasureUnits
 import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.round
+import kotlinx.serialization.json.JsonObject
+import stapel.listings.model.MeasureUnits
 
 /**
  * What the other answers make of one field right now.

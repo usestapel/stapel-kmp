@@ -1,5 +1,7 @@
-package stapel.listings.presentation
+package stapel.listings.seller.presentation
 
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -12,13 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
-import stapel.listings.StapelListings
-import stapel.listings.attributes.AttributeKind
-import stapel.listings.attributes.AttributeProblem
-import stapel.listings.attributes.AttributeSchema
 import stapel.listings.error.ListingsError
-import stapel.listings.internal.known
-import stapel.listings.internal.member
 import stapel.listings.model.listingId
 import stapel.listings.seller.AssistRequest
 import stapel.listings.seller.AssistUpdate
@@ -31,6 +27,11 @@ import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.PublishResult
 import stapel.listings.seller.SellerDraft
 import stapel.listings.seller.SellerListings
+import stapel.listings.seller.attributes.AttributeKind
+import stapel.listings.seller.attributes.AttributeProblem
+import stapel.listings.seller.attributes.AttributeSchema
+import stapel.listings.seller.internal.known
+import stapel.listings.seller.internal.member
 import stapel.listings.seller.issuesOf
 import stapel.listings.seller.settled
 import stapel.listings.seller.stored
@@ -39,8 +40,6 @@ import stapel.mvi.PresenterContext
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.wire.CallAccount
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Writing a listing, step by step: a new one, or the listing at [address] opened again.
@@ -58,11 +57,10 @@ import kotlin.time.Duration.Companion.seconds
  *   starts a new one.
  */
 public class ComposePresenter(
-    private val listings: StapelListings,
+    private val seller: SellerListings,
     context: PresenterContext,
     address: String? = null,
 ) : Presenter<ComposeState, ComposeIntent, ComposeEffect>(ComposeState(address = address), context) {
-    private val seller: SellerListings = listings.seller
     private val editing: Int? = address?.let(::listingId)
     private val photos: ListingPhotos? = seller.photos(context.scope)
     private val saving = Mutex()
@@ -94,7 +92,7 @@ public class ComposePresenter(
     init {
         launch {
             // A session that is not settled yet changes nothing: the form waits, and what is written stays.
-            listings.sessions.filter { it.known }.map { it.member() }.distinctUntilChanged().collectLatest { member ->
+            seller.sessions.filter { it.known }.map { it.member() }.distinctUntilChanged().collectLatest { member ->
                 when {
                     member == null -> {
                         // The session ended: what is written stays, for the same seller to come back to.

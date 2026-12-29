@@ -1,4 +1,4 @@
-package stapel.listings.ui.internal
+package stapel.listings.ui.seller.internal
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,31 +26,33 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import stapel.i18n.CoreUiStrings
+import stapel.image.StapelImage
 import stapel.image.edit.ImageEditRenderer
 import stapel.image.editor.EditedPicture
 import stapel.image.editor.ImageConfirmOverlay
 import stapel.image.editor.PictureLoad
 import stapel.image.editor.rememberEditablePicture
-import stapel.listings.presentation.ComposeIntent
-import stapel.listings.presentation.ComposeState
 import stapel.listings.seller.ComposePhoto
 import stapel.listings.seller.ListingPicture
 import stapel.listings.seller.ListingPictureEdit
 import stapel.listings.seller.PhotoPhase
-import stapel.listings.ui.ListingsUiEvents
-import stapel.listings.ui.LocalListingsImageEditRenderer
-import stapel.listings.ui.SellerStrings
-import stapel.listings.ui.SellerTestTags
+import stapel.listings.seller.presentation.ComposeIntent
+import stapel.listings.seller.presentation.ComposeState
+import stapel.listings.ui.ListingsLook
+import stapel.listings.ui.seller.LocalListingsImageEditRenderer
+import stapel.listings.ui.seller.SellerStrings
+import stapel.listings.ui.seller.SellerTestTags
+import stapel.listings.ui.seller.SellerUiEvents
 import stapel.ui.LocalStapelImagePicker
-import stapel.ui.skin.ProgressKind
 import stapel.ui.StapelAsyncImage
 import stapel.ui.StapelButton
 import stapel.ui.StapelIconIds
-import stapel.image.StapelImage
 import stapel.ui.StapelOverflowMenu
 import stapel.ui.StapelOverlay
 import stapel.ui.StapelProgress
@@ -58,9 +60,8 @@ import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.MenuItemSpec
+import stapel.ui.skin.ProgressKind
 import stapel.ui.stapelString
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 private val Tile = 104.dp
 
@@ -101,7 +102,7 @@ internal fun ComposePhotos(state: ComposeState, error: String?, onIntent: (Compo
         if (picker.available) {
             StapelButton(
                 stapelString(SellerStrings.PhotoAdd), launch,
-                variant = ButtonVariant.Secondary, enabled = room > 0, leadingIcon = StapelIconIds.Plus, testTag = SellerTestTags.ADD_PHOTO, event = ListingsUiEvents.ComposePhotosPicked,
+                variant = ButtonVariant.Secondary, enabled = room > 0, leadingIcon = StapelIconIds.Plus, testTag = SellerTestTags.ADD_PHOTO, event = SellerUiEvents.ComposePhotosPicked,
             )
         } else {
             StapelText(stapelString(SellerStrings.PhotosUnavailable), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
@@ -126,7 +127,7 @@ private fun PhotoTile(photo: ComposePhoto, index: Int, count: Int, editable: Boo
         is PhotoPhase.Failed -> stapelString(SellerStrings.PhotoFailed)
         PhotoPhase.Stored -> if (index == 0) stapelString(SellerStrings.PhotoCover) else ""
     }
-    val image = photo.preview?.let { StapelImage.link(it) } ?: photo.ref?.let(listingsImages()::image)
+    val image = photo.preview?.let { StapelImage.link(it) } ?: photo.ref?.let(ListingsLook.images()::image)
     Box(
         Modifier.size(Tile).clip(shape).background(colors.surfaceSunken)
             .then(if (failed) Modifier.border(2.dp, colors.error, shape) else Modifier)
@@ -144,7 +145,7 @@ private fun PhotoTile(photo: ComposePhoto, index: Int, count: Int, editable: Boo
             is PhotoPhase.Failed -> Scrim { Label(stapelString(SellerStrings.PhotoFailed)) }
             PhotoPhase.Stored -> if (index == 0) Box(Modifier.align(Alignment.BottomStart).padding(4.dp)) { Label(stapelString(SellerStrings.PhotoCover)) }
         }
-        fun did(action: String) = ListingsUiEvents.ComposePhotoChanged.with("action" to action)
+        fun did(action: String) = SellerUiEvents.ComposePhotoChanged.with("action" to action)
         StapelOverflowMenu(
             listOfNotNull(
                 MenuItemSpec(stapelString(SellerStrings.PhotoRetry), { onIntent(ComposeIntent.RetryPhoto(photo.id)) }, icon = StapelIconIds.Refresh, event = did("retry"))

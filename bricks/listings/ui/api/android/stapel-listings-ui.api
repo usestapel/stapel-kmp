@@ -1,68 +1,8 @@
-public abstract interface class stapel/listings/ui/ComposeCategorySlot {
-	public abstract fun Content (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-}
-
-public abstract interface class stapel/listings/ui/ComposeContactsSlot {
-	public abstract fun Content (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
-}
-
-public final class stapel/listings/ui/ComposeListingRoute : stapel/navigation/Route {
-	public static final field $stable I
-	public static final field Companion Lstapel/listings/ui/ComposeListingRoute$Companion;
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Lstapel/listings/ui/ComposeListingRoute;
-	public static synthetic fun copy$default (Lstapel/listings/ui/ComposeListingRoute;Ljava/lang/String;ILjava/lang/Object;)Lstapel/listings/ui/ComposeListingRoute;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class stapel/listings/ui/ComposeListingRoute$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field $stable I
-	public static final field INSTANCE Lstapel/listings/ui/ComposeListingRoute$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/listings/ui/ComposeListingRoute;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/listings/ui/ComposeListingRoute;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class stapel/listings/ui/ComposeListingRoute$Companion {
-	public final fun of (I)Lstapel/listings/ui/ComposeListingRoute;
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class stapel/listings/ui/ComposeListingScreenKt {
-	public static final fun ComposeListingScreen (Lstapel/listings/presentation/ComposeState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ComposeSlots;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
-}
-
-public abstract interface class stapel/listings/ui/ComposePlaceSlot {
-	public abstract fun Content (Lstapel/listings/seller/ListingPlace;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
-}
-
-public final class stapel/listings/ui/ComposeSlots {
-	public static final field $stable I
-	public fun <init> ()V
-	public fun <init> (Lstapel/listings/ui/ComposeCategorySlot;Lstapel/listings/ui/ComposePlaceSlot;Lstapel/listings/ui/ComposeContactsSlot;)V
-	public synthetic fun <init> (Lstapel/listings/ui/ComposeCategorySlot;Lstapel/listings/ui/ComposePlaceSlot;Lstapel/listings/ui/ComposeContactsSlot;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getCategory ()Lstapel/listings/ui/ComposeCategorySlot;
-	public final fun getContacts ()Lstapel/listings/ui/ComposeContactsSlot;
-	public final fun getPlace ()Lstapel/listings/ui/ComposePlaceSlot;
-}
-
 public final class stapel/listings/ui/DefaultListingsScreens : stapel/listings/ui/ListingsScreens {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/listings/ui/DefaultListingsScreens;
-	public fun Compose (Lstapel/listings/presentation/ComposeState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ComposeSlots;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public fun Detail (Lstapel/listings/presentation/ListingState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ListingSlots;Landroidx/compose/runtime/Composer;I)V
 	public fun Favourites (Lstapel/listings/presentation/FavouritesState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-	public fun Mine (Lstapel/listings/presentation/MyListingsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class stapel/listings/ui/FavouritesRoute : stapel/navigation/Route {
@@ -169,10 +109,8 @@ public abstract interface class stapel/listings/ui/ListingTrailSlot {
 }
 
 public final class stapel/listings/ui/ListingsBindingsKt {
-	public static final fun ComposeListingPage (Lstapel/navigation/compose/ScreenScope;Lstapel/listings/StapelListings;Lstapel/listings/ui/ComposeListingRoute;Lstapel/listings/ui/ComposeSlots;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun FavouritesPage (Lstapel/navigation/compose/ScreenScope;Lstapel/listings/StapelListings;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ListingPage (Lstapel/navigation/compose/ScreenScope;Lstapel/listings/StapelListings;Lstapel/listings/ui/ListingRoute;Lstapel/listings/ui/ListingSlots;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MyListingsPage (Lstapel/navigation/compose/ScreenScope;Lstapel/listings/StapelListings;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ProvideListingsPresenters (Lstapel/listings/StapelListings;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun ProvideListingsTimeZone (Lstapel/runtime/TimeZoneProvider;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun rememberListingHearts (Ljava/util/List;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Lstapel/listings/ui/ListingHearts;
@@ -196,20 +134,25 @@ public final class stapel/listings/ui/ListingsImages$Companion {
 	public final fun getAddresses ()Lstapel/listings/ui/ListingsImages;
 }
 
+public final class stapel/listings/ui/ListingsLook {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/listings/ui/ListingsLook;
+	public final fun images (Landroidx/compose/runtime/Composer;I)Lstapel/listings/ui/ListingsImages;
+	public final fun price (Lstapel/listings/model/ListingPrice;)Ljava/lang/String;
+	public final fun words (Lstapel/listings/model/ListingText;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
+}
+
 public final class stapel/listings/ui/ListingsNavIds {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/listings/ui/ListingsNavIds;
 	public final fun getAccountRoot-x5gaQ_A ()Ljava/lang/String;
-	public final fun getCompose-x5gaQ_A ()Ljava/lang/String;
 	public final fun getDetail-x5gaQ_A ()Ljava/lang/String;
 	public final fun getFavourites-x5gaQ_A ()Ljava/lang/String;
-	public final fun getMine-x5gaQ_A ()Ljava/lang/String;
 }
 
 public final class stapel/listings/ui/ListingsNavKt {
 	public static final field LISTINGS_UI_ARTIFACT Ljava/lang/String;
-	public static final fun listingsNavContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;)Lstapel/navigation/compose/NavContribution;
-	public static synthetic fun listingsNavContribution$default (Ljava/lang/String;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Lstapel/navigation/compose/NavContribution;
+	public static final fun listingsNavContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;)Lstapel/navigation/compose/NavContribution;
 }
 
 public final class stapel/listings/ui/ListingsPresenterFactory : stapel/mvi/compose/PresenterFactory {
@@ -220,15 +163,8 @@ public final class stapel/listings/ui/ListingsPresenterFactory : stapel/mvi/comp
 }
 
 public abstract interface class stapel/listings/ui/ListingsScreens {
-	public fun Compose (Lstapel/listings/presentation/ComposeState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ComposeSlots;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun Detail (Lstapel/listings/presentation/ListingState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ListingSlots;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun Favourites (Lstapel/listings/presentation/FavouritesState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-	public fun Mine (Lstapel/listings/presentation/MyListingsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-}
-
-public final class stapel/listings/ui/ListingsScreens$DefaultImpls {
-	public static fun Compose (Lstapel/listings/ui/ListingsScreens;Lstapel/listings/presentation/ComposeState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ComposeSlots;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
-	public static fun Mine (Lstapel/listings/ui/ListingsScreens;Lstapel/listings/presentation/MyListingsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class stapel/listings/ui/ListingsScreensKt {
@@ -322,17 +258,8 @@ public final class stapel/listings/ui/ListingsUiEvents : stapel/runtime/EventCat
 	public static final field INSTANCE Lstapel/listings/ui/ListingsUiEvents;
 	public final fun getCardOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getCategoryOpened ()Lstapel/runtime/StapelEvent;
-	public final fun getComposeAssist ()Lstapel/runtime/StapelEvent;
-	public final fun getComposeClosed ()Lstapel/runtime/StapelEvent;
-	public final fun getComposePhotoChanged ()Lstapel/runtime/StapelEvent;
-	public final fun getComposePhotosPicked ()Lstapel/runtime/StapelEvent;
-	public final fun getComposePublished ()Lstapel/runtime/StapelEvent;
-	public final fun getComposeStepOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getFavouriteToggled ()Lstapel/runtime/StapelEvent;
 	public final fun getLoadRetried ()Lstapel/runtime/StapelEvent;
-	public final fun getMineAction ()Lstapel/runtime/StapelEvent;
-	public final fun getMineDeleteAnswered ()Lstapel/runtime/StapelEvent;
-	public final fun getMineTabOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getPhotoTurned ()Lstapel/runtime/StapelEvent;
 	public final fun getPhotosOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getRefreshed ()Lstapel/runtime/StapelEvent;
@@ -341,26 +268,156 @@ public final class stapel/listings/ui/ListingsUiEvents : stapel/runtime/EventCat
 	public final fun getSignInOpened ()Lstapel/runtime/StapelEvent;
 }
 
-public final class stapel/listings/ui/MyListingsRoute : stapel/navigation/Route {
+public final class stapel/listings/ui/di/ListingsBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
-	public static final field INSTANCE Lstapel/listings/ui/MyListingsRoute;
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/ListingsImages;Lstapel/listings/ui/ListingsScreens;Lstapel/ui/PaneMeasure;Lstapel/ui/PaneMeasure;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/ListingsImages;Lstapel/listings/ui/ListingsScreens;Lstapel/ui/PaneMeasure;Lstapel/ui/PaneMeasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAxes ()Ljava/util/List;
+	public fun getErrorCatalogs ()Ljava/util/List;
+	public fun getKey ()Ljava/lang/String;
+	public fun getRequires ()Ljava/util/Set;
+	public fun getStrings ()Ljava/util/List;
+	public fun modules ()Ljava/util/List;
+	public fun navigation (Lstapel/app/di/BrickContext;)Lstapel/navigation/compose/NavContribution;
+	public fun presenters (Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
+	public fun session (Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+}
+
+public final class stapel/listings/ui/di/seller/ListingsSellerBrick : stapel/app/di/StapelBrick {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;Lstapel/listings/seller/SellerConfig;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/seller/SellerScreens;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lstapel/listings/seller/SellerConfig;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/seller/SellerScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAxes ()Ljava/util/List;
+	public fun getErrorCatalogs ()Ljava/util/List;
+	public fun getKey ()Ljava/lang/String;
+	public fun getRequires ()Ljava/util/Set;
+	public fun getStrings ()Ljava/util/List;
+	public fun modules ()Ljava/util/List;
+	public fun navigation (Lstapel/app/di/BrickContext;)Lstapel/navigation/compose/NavContribution;
+	public fun presenters (Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
+	public fun session (Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+}
+
+public abstract interface class stapel/listings/ui/seller/ComposeCategorySlot {
+	public abstract fun Content (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public abstract interface class stapel/listings/ui/seller/ComposeContactsSlot {
+	public abstract fun Content (Ljava/lang/Integer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/listings/ui/seller/ComposeListingRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field Companion Lstapel/listings/ui/seller/ComposeListingRoute$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/listings/ui/seller/ComposeListingRoute;
+	public static synthetic fun copy$default (Lstapel/listings/ui/seller/ComposeListingRoute;Ljava/lang/String;ILjava/lang/Object;)Lstapel/listings/ui/seller/ComposeListingRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class stapel/listings/ui/seller/ComposeListingRoute$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/listings/ui/seller/ComposeListingRoute$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstapel/listings/ui/seller/ComposeListingRoute;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstapel/listings/ui/seller/ComposeListingRoute;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/listings/ui/seller/ComposeListingRoute$Companion {
+	public final fun of (I)Lstapel/listings/ui/seller/ComposeListingRoute;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class stapel/listings/ui/seller/ComposeListingScreenKt {
+	public static final fun ComposeListingScreen (Lstapel/listings/seller/presentation/ComposeState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/seller/ComposeSlots;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class stapel/listings/ui/seller/ComposePlaceSlot {
+	public abstract fun Content (Lstapel/listings/seller/ListingPlace;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/listings/ui/seller/ComposeSlots {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lstapel/listings/ui/seller/ComposeCategorySlot;Lstapel/listings/ui/seller/ComposePlaceSlot;Lstapel/listings/ui/seller/ComposeContactsSlot;)V
+	public synthetic fun <init> (Lstapel/listings/ui/seller/ComposeCategorySlot;Lstapel/listings/ui/seller/ComposePlaceSlot;Lstapel/listings/ui/seller/ComposeContactsSlot;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCategory ()Lstapel/listings/ui/seller/ComposeCategorySlot;
+	public final fun getContacts ()Lstapel/listings/ui/seller/ComposeContactsSlot;
+	public final fun getPlace ()Lstapel/listings/ui/seller/ComposePlaceSlot;
+}
+
+public final class stapel/listings/ui/seller/DefaultSellerScreens : stapel/listings/ui/seller/SellerScreens {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/listings/ui/seller/DefaultSellerScreens;
+	public fun Compose (Lstapel/listings/seller/presentation/ComposeState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/seller/ComposeSlots;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun Mine (Lstapel/listings/seller/presentation/MyListingsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/listings/ui/seller/MyListingsRoute : stapel/navigation/Route {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/listings/ui/seller/MyListingsRoute;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/listings/ui/MyListingsScreenKt {
-	public static final fun MyListingsScreen (Lstapel/listings/presentation/MyListingsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
+public final class stapel/listings/ui/seller/MyListingsScreenKt {
+	public static final fun MyListingsScreen (Lstapel/listings/seller/presentation/MyListingsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
 }
 
-public final class stapel/listings/ui/SellerSlotsKt {
+public final class stapel/listings/ui/seller/SellerBindingsKt {
+	public static final fun ComposeListingPage (Lstapel/navigation/compose/ScreenScope;Lstapel/listings/seller/SellerListings;Lstapel/listings/ui/seller/ComposeListingRoute;Lstapel/listings/ui/seller/ComposeSlots;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MyListingsPage (Lstapel/navigation/compose/ScreenScope;Lstapel/listings/seller/SellerListings;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ProvideSellerPresenters (Lstapel/listings/seller/SellerListings;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/listings/ui/seller/SellerNavIds {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/listings/ui/seller/SellerNavIds;
+	public final fun getCompose-x5gaQ_A ()Ljava/lang/String;
+	public final fun getMine-x5gaQ_A ()Ljava/lang/String;
+}
+
+public final class stapel/listings/ui/seller/SellerNavKt {
+	public static final fun listingsSellerNavContribution (Ljava/lang/String;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;)Lstapel/navigation/compose/NavContribution;
+}
+
+public final class stapel/listings/ui/seller/SellerPresenterFactory : stapel/mvi/compose/PresenterFactory {
+	public static final field $stable I
+	public fun <init> (Lstapel/listings/seller/SellerListings;Lstapel/mvi/compose/PresenterFactory;)V
+	public synthetic fun <init> (Lstapel/listings/seller/SellerListings;Lstapel/mvi/compose/PresenterFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun create (Lkotlin/reflect/KClass;Lstapel/mvi/PresenterContext;Ljava/util/List;)Lstapel/mvi/Presenter;
+}
+
+public abstract interface class stapel/listings/ui/seller/SellerScreens {
+	public abstract fun Compose (Lstapel/listings/seller/presentation/ComposeState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/seller/ComposeSlots;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Mine (Lstapel/listings/seller/presentation/MyListingsState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class stapel/listings/ui/seller/SellerScreensKt {
+	public static final fun getLocalSellerScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class stapel/listings/ui/seller/SellerSlotsKt {
 	public static final fun getLocalListingsImageEditRenderer ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
-public final class stapel/listings/ui/SellerStrings {
+public final class stapel/listings/ui/seller/SellerStrings {
 	public static final field $stable I
-	public static final field INSTANCE Lstapel/listings/ui/SellerStrings;
+	public static final field INSTANCE Lstapel/listings/ui/seller/SellerStrings;
 	public final fun getAssistAgain-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAssistDone-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAssistFailed-GpgQ0-4 ()Ljava/lang/String;
@@ -457,7 +514,11 @@ public final class stapel/listings/ui/SellerStrings {
 	public final fun getTitleTooLong-GpgQ0-4 ()Ljava/lang/String;
 }
 
-public final class stapel/listings/ui/SellerTestTags {
+public final class stapel/listings/ui/seller/SellerStringsKt {
+	public static final fun getSellerUiBundle ()Lstapel/i18n/I18nBundle;
+}
+
+public final class stapel/listings/ui/seller/SellerTestTags {
 	public static final field $stable I
 	public static final field ADD_PHOTO Ljava/lang/String;
 	public static final field ASSIST Ljava/lang/String;
@@ -473,7 +534,7 @@ public final class stapel/listings/ui/SellerTestTags {
 	public static final field DESCRIPTION Ljava/lang/String;
 	public static final field DONE Ljava/lang/String;
 	public static final field FIELDS_ERROR Ljava/lang/String;
-	public static final field INSTANCE Lstapel/listings/ui/SellerTestTags;
+	public static final field INSTANCE Lstapel/listings/ui/seller/SellerTestTags;
 	public static final field MINE Ljava/lang/String;
 	public static final field MINE_APPEND Ljava/lang/String;
 	public static final field MINE_EMPTY Ljava/lang/String;
@@ -503,19 +564,20 @@ public final class stapel/listings/ui/SellerTestTags {
 	public final fun rowMenu (I)Ljava/lang/String;
 }
 
-public final class stapel/listings/ui/di/ListingsBrick : stapel/app/di/StapelBrick {
+public final class stapel/listings/ui/seller/SellerUiEvents : stapel/runtime/EventCatalog {
 	public static final field $stable I
-	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/ListingsImages;Lstapel/listings/ui/ListingsScreens;Lstapel/ui/PaneMeasure;Lstapel/listings/seller/SellerConfig;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lstapel/ui/PaneMeasure;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lstapel/listings/ui/ListingsImages;Lstapel/listings/ui/ListingsScreens;Lstapel/ui/PaneMeasure;Lstapel/listings/seller/SellerConfig;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lstapel/ui/PaneMeasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun getAxes ()Ljava/util/List;
-	public fun getErrorCatalogs ()Ljava/util/List;
-	public fun getKey ()Ljava/lang/String;
-	public fun getRequires ()Ljava/util/Set;
-	public fun getStrings ()Ljava/util/List;
-	public fun modules ()Ljava/util/List;
-	public fun navigation (Lstapel/app/di/BrickContext;)Lstapel/navigation/compose/NavContribution;
-	public fun presenters (Lstapel/app/di/BrickContext;Lstapel/mvi/compose/PresenterFactory;)Lstapel/mvi/compose/PresenterFactory;
-	public fun session (Lstapel/app/di/BrickContext;)Lstapel/app/di/BrickSession;
+	public static final field INSTANCE Lstapel/listings/ui/seller/SellerUiEvents;
+	public final fun getComposeAssist ()Lstapel/runtime/StapelEvent;
+	public final fun getComposeClosed ()Lstapel/runtime/StapelEvent;
+	public final fun getComposePhotoChanged ()Lstapel/runtime/StapelEvent;
+	public final fun getComposePhotosPicked ()Lstapel/runtime/StapelEvent;
+	public final fun getComposePublished ()Lstapel/runtime/StapelEvent;
+	public final fun getComposeStepOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getLoadRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getMineAction ()Lstapel/runtime/StapelEvent;
+	public final fun getMineDeleteAnswered ()Lstapel/runtime/StapelEvent;
+	public final fun getMineTabOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getRefreshed ()Lstapel/runtime/StapelEvent;
+	public final fun getSignInOpened ()Lstapel/runtime/StapelEvent;
 }
 
