@@ -352,6 +352,122 @@ class ComposePresenterTest {
         assertEquals("Found", missing.state.value.content.title)
     }
 
+    /** One listing, published once, however the answers were lost. */
+    private fun assertOnce(f: SellerFixture, id: Int = 100) {
+        assertEquals(listOf(id), f.drafts.keys.toList())
+        assertEquals(listOf(id), f.submissions)
+    }
+
+    @Test
+    fun aPublicationWhoseAnswerWasLostIsNotMadeTwice() = runTest {
+        // The server publishes; the client hears nothing, or something it cannot read, and the seller presses again.
+        for (heard in listOf(silence, garbled(SellerOps.PUBLISH))) {
+            for (drafts in listOf(true, false)) {
+                val f = SellerFixture(this, config = SellerConfig(place = FieldRule.Off, drafts = drafts), form = SIMPLE)
+                val p = compose(f)
+                val effects = effects(p)
+                fill(p)
+                if (drafts) rest()
+                // The answer is lost, and so is the look at the listing right after it.
+                f.publishHeard += heard
+                // A saved listing is read once before it is published; every look after that fails.
+                val looked = f.draftReads + if (drafts) 1 else 0
+                f.draftHeard = { read -> silence.takeIf { read > looked } }
+                send(p, ComposeIntent.Publish)
+                assertEquals(false to true, p.state.value.publishing to (p.state.value.publishError != null))
+                assertEquals(emptyList(), effects)
+                // The link is still down: pressing again asks the server for nothing it may already have done.
+                send(p, ComposeIntent.Publish)
+                assertEquals(1, f.count(SellerOps.PUBLISH))
+                f.draftHeard = { null }
+                send(p, ComposeIntent.Publish, ComposeIntent.Publish)
+                assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+                assertEquals(1, f.count(SellerOps.PUBLISH))
+                assertOnce(f)
+            }
+        }
+    }
+
+    @Test
+    fun aPublicationReadBackAtOnceIsNotMadeTwice() = runTest {
+        for (heard in listOf(silence, garbled(SellerOps.PUBLISH))) {
+            val f = SellerFixture(this, config = SellerConfig(place = FieldRule.Off, drafts = false), form = SIMPLE)
+            val p = compose(f)
+            val effects = effects(p)
+            fill(p)
+            f.publishHeard += heard
+            send(p, ComposeIntent.Publish, ComposeIntent.Publish)
+            assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+            assertOnce(f)
+        }
+    }
+
+    @Test
+    fun aDoubleTapPublishesOnce() = runTest {
+        for (drafts in listOf(true, false)) {
+            val f = SellerFixture(this, config = SellerConfig(place = FieldRule.Off, drafts = drafts), form = SIMPLE)
+            val p = compose(f)
+            val effects = effects(p)
+            fill(p)
+            val held = f.transport.holdNext(if (drafts) SellerOps.PUBLISH else SellerOps.CREATE)
+            send(p, ComposeIntent.Publish, ComposeIntent.Publish)
+            send(p, ComposeIntent.Publish)
+            held.complete(Unit)
+            runCurrent()
+            assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+            assertOnce(f)
+        }
+    }
+
+    @Test
+    fun aListingCreatedWithoutAnAnswerIsFoundAndPublishedOnce() = runTest {
+        // Publishing before anything was saved: the creation's answer is lost, or cannot be read.
+        for (heard in listOf(silence, garbled(SellerOps.CREATE))) {
+            val f = SellerFixture(this, config = SellerConfig(place = FieldRule.Off, drafts = false), form = SIMPLE)
+            val p = compose(f)
+            val effects = effects(p)
+            fill(p)
+            f.createHeard += heard
+            send(p, ComposeIntent.Publish)
+            assertEquals(null to true, p.state.value.draftId to (p.state.value.publishError != null))
+            assertEquals(listOf(100), f.drafts.keys.toList())
+            // The draft is found, but the save that follows fails: the form must still come back to that draft.
+            f.fake.on(SellerOps.PATCH) { silence }
+            send(p, ComposeIntent.Publish)
+            assertEquals(emptyList(), f.submissions)
+            f.fake.on(SellerOps.PATCH) { refusal("stapel.http.503", 503) }
+            send(p, ComposeIntent.Publish)
+            // Newer drafts push the lost one out of the newest: the form remembers where its own is.
+            repeat(6) { f.draft(200 + it) }
+            f.restorePatch()
+            send(p, ComposeIntent.Publish)
+            assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+            assertEquals(1, f.count(SellerOps.CREATE))
+            assertEquals(listOf(100), f.submissions)
+            assertEquals(7, f.drafts.size)
+        }
+    }
+
+    @Test
+    fun whatChangedAfterALostPublicationIsSavedAndPublishedAgain() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        val effects = effects(p)
+        fill(p)
+        rest()
+        f.publishHeard += silence
+        val looked = f.draftReads + 1
+        f.draftHeard = { read -> silence.takeIf { read > looked } }
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf(100), f.submissions)
+        f.draftHeard = { null }
+        // The seller changes the text before pressing again: the listing on its way must carry it.
+        send(p, ComposeIntent.SetTitle("Desk lamp, brass"), ComposeIntent.Publish)
+        assertEquals("Desk lamp, brass", f.drafts.getValue(100).titleDraft)
+        assertEquals(listOf(100, 100), f.submissions)
+        assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+    }
+
     @Test
     fun whatAFieldWithoutAControlHoldsSurvivesOpeningAndSaving() = runTest {
         val form = """[{"slug":"year","name":"Year","mandatory":true,"config":{"type":"int","optionsRef":{"vocabulary":"years"}}},

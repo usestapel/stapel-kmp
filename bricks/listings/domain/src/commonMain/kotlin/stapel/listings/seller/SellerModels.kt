@@ -79,6 +79,7 @@ public enum class ModerationState {
  * @property moderation where it stands with the moderators.
  * @property stored the answers exactly as the listing holds them, by slug: what a field this library cannot draw
  *   is sent back as.
+ * @property updatedAt when the listing last changed, as the server says.
  */
 public data class SellerDraft(
     val id: Int,
@@ -86,6 +87,7 @@ public data class SellerDraft(
     val status: ListingStatus,
     val moderation: ModerationState,
     val stored: Map<String, JsonObject> = emptyMap(),
+    val updatedAt: Instant? = null,
 )
 
 /** A part of the form. */

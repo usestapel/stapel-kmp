@@ -19,6 +19,7 @@ import stapel.listings.api.ListingsOperations
 import stapel.listings.api.model.AvailableTransitions
 import stapel.listings.api.model.FeatureDto
 import stapel.listings.api.model.FeatureValidationResult
+import stapel.listings.api.model.FeatureValidationResultStatus
 import stapel.listings.api.model.ListingActionResponse
 import stapel.listings.api.model.ListingDraft
 import stapel.listings.api.model.ListingDraftRequest
@@ -51,6 +52,7 @@ import stapel.wire.PageCursor
 import stapel.wire.StoredMedia
 import stapel.wire.WireJson
 import stapel.wire.getOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /** Operation ids of the seller's side. */
 internal object SellerOps {
@@ -66,6 +68,9 @@ internal object SellerOps {
 }
 
 internal val silence: FakeAnswer = FakeAnswer.Failure(TransportFailure.Offline("test"))
+
+/** A success the client cannot read. */
+internal fun garbled(operationId: String): FakeAnswer = FakeAnswer.Failure(TransportFailure.ContractViolation(operationId, "test", 200))
 
 /** An uploader that stores what it is given under `stored/<file name>`, when the test lets it. */
 internal class FakeUploader : MediaUploader {
@@ -141,41 +146,56 @@ internal class SellerFixture(
     /** What the server's verdict says of the draft, when publishing is refused by it. */
     var verdict: List<FeatureValidationResult> = emptyList()
 
+    /** The listings the server put on their way to the board, one entry per publication it carried out. */
+    val submissions = mutableListOf<Int>()
+
+    /** What the client hears instead of the answer of the next publications the server carries out, in order. */
+    val publishHeard = ArrayDeque<FakeAnswer>()
+
+    /** The same for the next creations. */
+    val createHeard = ArrayDeque<FakeAnswer>()
+
+    /** What the client hears instead of the listing it reads, by the number of the read; null is the listing. */
+    var draftHeard: (Int) -> FakeAnswer? = { null }
+    var draftReads = 0
+
+    /** Whether the server publishes only a listing with a point on the map. */
+    var placeRequired = false
+
+    /** Whether a publication is approved at once, as a deployment without moderators does. */
+    var autoApprove = false
+    private var writes = 0
+
+    /** A moment later than every one before: each write moves the listing's time of change, as the server's does. */
+    private fun now() = DAY + (++writes).seconds
+
     init {
         fake.on(SellerOps.CREATE) { call ->
             val body = call.body as ListingDraftRequest
             val id = nextId++
-            draft(
+            val made = draft(
                 id, body.categoryId, body.titleDraft, body.descriptionDraft, body.priceDraft?.text, body.imagesDraft, body.featuresDraft, body.draftMeta,
                 label = body.locationLabelDraft, currency = body.currency ?: "USD",
-            ).let { FakeAnswer.Value(it) }
+            ).copy(latDraft = body.latDraft, lonDraft = body.lonDraft, updatedAt = now())
+            drafts[id] = made
+            createHeard.removeFirstOrNull() ?: FakeAnswer.Value(made)
         }
-        fake.on(SellerOps.PATCH) { call ->
-            val body = call.body as PatchedListingDraft
-            val id = Fixture.id(call)
-            val held = drafts[id] ?: return@on refusal("error.404.not_found", 404)
-            val meta = JsonObject((held.draftMeta as? JsonObject).orEmpty() + (body.draftMeta.getOrNull() as? JsonObject).orEmpty())
-            val next = held.copy(
-                categoryId = body.categoryId.or(held.categoryId),
-                currency = (body.currency as? stapel.wire.Maybe.Present)?.value ?: held.currency,
-                titleDraft = body.titleDraft.or(held.titleDraft),
-                descriptionDraft = body.descriptionDraft.or(held.descriptionDraft),
-                priceDraft = body.priceDraft.or(held.priceDraft),
-                imagesDraft = body.imagesDraft.or(held.imagesDraft),
-                featuresDraft = body.featuresDraft.or(held.featuresDraft),
-                locationLabelDraft = body.locationLabelDraft.or(held.locationLabelDraft),
-                draftMeta = meta,
-            )
-            drafts[id] = next
-            FakeAnswer.Value(next)
-        }
-        fake.on(SellerOps.DRAFT) { call -> drafts[Fixture.id(call)]?.let { FakeAnswer.Value(it) } ?: refusal("error.404.not_found", 404) }
+        restorePatch()
+        fake.on(SellerOps.DRAFT) { call -> draftHeard(++draftReads) ?: drafts[Fixture.id(call)]?.let { FakeAnswer.Value(it) } ?: refusal("error.404.not_found", 404) }
         fake.on(SellerOps.VALIDATE) { FakeAnswer.Value(ValidationBatchResult(verdict.isEmpty(), verdict)) }
         fake.on(SellerOps.PUBLISH) { call ->
             val id = Fixture.id(call)
             val held = drafts[id] ?: return@on refusal("error.404.not_found", 404)
-            drafts[id] = held.copy(status = ListingStatusEnum.Pending)
-            FakeAnswer.Value(PublishResponse(true, id, "pending"))
+            if (held.status == ListingStatusEnum.Paused || held.status == ListingStatusEnum.Sold) return@on refusal("error.409.invalid_listing_transition", 409)
+            if (placeRequired && (held.latDraft == null || held.lonDraft == null)) {
+                verdict = listOf(FeatureValidationResult(slug = "location", status = FeatureValidationResultStatus.ValidationFailed, localizableError = "error.400.listing_location_required"))
+                return@on refusal("error.400.listing_not_publishable", 400)
+            }
+            // A listing already on the board stays there; either way it goes to the moderators again.
+            val status = if (held.status == ListingStatusEnum.Published) held.status else if (autoApprove) ListingStatusEnum.Published else ListingStatusEnum.Pending
+            drafts[id] = held.copy(status = status, moderationStatus = if (autoApprove) ModerationStatus.Approved else ModerationStatus.Pending, updatedAt = now())
+            submissions += id
+            publishHeard.removeFirstOrNull() ?: FakeAnswer.Value(PublishResponse(true, id, status.wire))
         }
         fake.on(SellerOps.MOVE) { call ->
             val id = Fixture.id(call)
@@ -201,6 +221,32 @@ internal class SellerFixture(
                     blocked = count(ListingStatusEnum.Blocked),
                 ),
             )
+        }
+    }
+
+    /** Puts the server's own answer to a save back after a test replaced it. */
+    fun restorePatch() {
+        fake.on(SellerOps.PATCH) { call ->
+            val body = call.body as PatchedListingDraft
+            val id = Fixture.id(call)
+            val held = drafts[id] ?: return@on refusal("error.404.not_found", 404)
+            val meta = JsonObject((held.draftMeta as? JsonObject).orEmpty() + (body.draftMeta.getOrNull() as? JsonObject).orEmpty())
+            val next = held.copy(
+                categoryId = body.categoryId.or(held.categoryId),
+                currency = (body.currency as? stapel.wire.Maybe.Present)?.value ?: held.currency,
+                titleDraft = body.titleDraft.or(held.titleDraft),
+                descriptionDraft = body.descriptionDraft.or(held.descriptionDraft),
+                priceDraft = body.priceDraft.or(held.priceDraft),
+                imagesDraft = body.imagesDraft.or(held.imagesDraft),
+                featuresDraft = body.featuresDraft.or(held.featuresDraft),
+                locationLabelDraft = body.locationLabelDraft.or(held.locationLabelDraft),
+                latDraft = body.latDraft.or(held.latDraft),
+                lonDraft = body.lonDraft.or(held.lonDraft),
+                draftMeta = meta,
+                updatedAt = now(),
+            )
+            drafts[id] = next
+            FakeAnswer.Value(next)
         }
     }
 

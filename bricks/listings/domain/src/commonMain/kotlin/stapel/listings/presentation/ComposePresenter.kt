@@ -25,6 +25,7 @@ import stapel.listings.seller.DraftContent
 import stapel.listings.seller.ListingPhotos
 import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.PublishResult
+import stapel.listings.seller.SellerDraft
 import stapel.listings.seller.SellerListings
 import stapel.listings.seller.issuesOf
 import stapel.listings.seller.settled
@@ -286,29 +287,32 @@ public class ComposePresenter(
      * Brings the server up to the form: creates the draft, or writes it. One save at a time; nothing is created for
      * an empty form unless [force] says a listing is needed now.
      */
-    private suspend fun persist(force: Boolean = false): ListingsError? = saving.withLock {
+    private suspend fun persist(force: Boolean = false): ListingsError? = saving.withLock { write(force).error }
+
+    /** [persist] for a caller that holds [saving]. */
+    private suspend fun write(force: Boolean): Written {
         val s = state.value
-        if (s.offer == null || s.loading || (!force && !s.offer.drafts)) return null
+        if (s.offer == null || s.loading || (!force && !s.offer.drafts)) return NOTHING
         val content = s.content
         val schema = s.schema
         val id = s.draftId
-        if (id != null && content == saved && savedAnswers == (schema != null)) return null
-        if (id == null && !force && content == DraftContent()) return null
+        if (id != null && content == saved && savedAnswers == (schema != null)) return NOTHING
+        if (id == null && !force && content == DraftContent()) return NOTHING
         reduce { copy(save = SaveState.Saving) }
         if (id == null && token == null) token = seller.newToken()
         val run = epoch
         val answer = asMaker { if (id == null) seller.create(content, schema, token) else seller.save(id, content, schema, token) }
         // The form was started over meanwhile: the answer belongs to nobody here.
-        if (run != epoch) return null
-        when (answer) {
+        if (run != epoch) return NOTHING
+        return when (answer) {
             is StapelResult.Ok -> {
                 saved = content
                 savedAnswers = schema != null
                 reduce { copy(draftId = answer.value.id, status = answer.value.status, save = SaveState.Saved) }
                 assist()
-                null
+                Written(draft = answer.value)
             }
-            is StapelResult.Err -> answer.error.also { reduce { copy(save = SaveState.Failed(it)) } }
+            is StapelResult.Err -> Written(error = answer.error).also { reduce { copy(save = SaveState.Failed(answer.error)) } }
         }
     }
 
@@ -351,11 +355,9 @@ public class ComposePresenter(
         }
         reduce { copy(publishing = true, publishError = null, refused = emptyList(), block = null) }
         launch(PUBLISH) {
-            val from = state.value.status
-            val failure = persist(force = true)
-            val id = state.value.draftId
-            if (failure != null || id == null) return@launch reduce { copy(publishing = false, publishError = failure) }
-            when (val result = asMaker { seller.publish(id, from) }) {
+            // No save of this form runs between the look at the listing and its publication.
+            val result = saving.withLock { submit() }
+            when (result) {
                 is PublishResult.Done -> {
                     reduce { copy(publishing = false, status = result.status) }
                     emit(ComposeEffect.Published(result.id, result.status))
@@ -365,8 +367,30 @@ public class ComposePresenter(
                     copy(publishing = false, refused = result.issues, publishError = result.error.takeIf { result.issues.isEmpty() }, step = shownOn ?: step)
                 }
                 is PublishResult.Failed -> reduce { copy(publishing = false, publishError = result.error) }
+                null -> reduce { copy(publishing = false) }
             }
         }
+    }
+
+    /**
+     * Saves and publishes. A publication asked for earlier that got no answer is settled first, before this
+     * form writes anything: one that happened is the publication, unless the form changed since.
+     */
+    private suspend fun submit(): PublishResult? {
+        val s = state.value
+        val open = s.draftId
+        if (open != null) {
+            when (val earlier = asMaker { seller.settle(open) }) {
+                is PublishResult.Done -> if (s.content == saved && savedAnswers == (s.schema != null)) return earlier
+                is PublishResult.Failed -> return earlier
+                else -> Unit
+            }
+        }
+        val written = write(force = true)
+        val id = state.value.draftId
+        if (written.error != null) return PublishResult.Failed(written.error)
+        if (id == null) return null
+        return asMaker { seller.publish(id, written.draft) }
     }
 
     /**
@@ -450,7 +474,11 @@ public class ComposePresenter(
 
     private suspend fun <T> asMaker(block: suspend () -> T): T = withContext(maker ?: EmptyCoroutineContext) { block() }
 
+    /** What a save came to: the listing as the server answered it, or why it was not saved; neither when nothing was written. */
+    private class Written(val error: ListingsError? = null, val draft: SellerDraft? = null)
+
     private companion object {
+        val NOTHING = Written()
         const val FIELDS = "fields"
         const val PUBLISH = "publish"
         const val ASSIST = "assist"

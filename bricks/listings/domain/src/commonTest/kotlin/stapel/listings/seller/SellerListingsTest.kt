@@ -165,16 +165,52 @@ class SellerListingsTest {
     fun aPublicationThatWasNotAnsweredIsReadBack() = runTest {
         val f = SellerFixture(this)
         f.draft(7, category = "12", title = "Lamp")
-        f.fake.on(SellerOps.PUBLISH) { call ->
-            f.drafts[7] = f.drafts.getValue(7).copy(status = ListingStatusEnum.Pending)
-            silence
-        }
-        assertEquals(PublishResult.Done(7, ListingStatus.Pending), f.seller.publish(7, from = ListingStatus.Draft))
-        // A listing that was on the board before proves nothing by being there, and one that did not move was not published.
-        assertIs<PublishResult.Failed>(f.seller.publish(7, from = ListingStatus.Published))
+        // The server published; the answer was lost, then could not be read.
+        f.publishHeard += silence
+        assertEquals(PublishResult.Done(7, ListingStatus.Pending), f.seller.publish(7))
+        f.draft(9, category = "12", title = "Lamp")
+        f.publishHeard += garbled(SellerOps.PUBLISH)
+        assertEquals(PublishResult.Done(9, ListingStatus.Pending), f.seller.publish(9))
+        assertEquals(listOf(7, 9), f.submissions)
+        // One the server never saw is not published, and may be asked for again.
         f.draft(8)
         f.fake.on(SellerOps.PUBLISH) { silence }
-        assertIs<PublishResult.Failed>(f.seller.publish(8, from = ListingStatus.Draft))
+        assertIs<PublishResult.Failed>(f.seller.publish(8))
+        assertNull(f.seller.settle(8))
+    }
+
+    @Test
+    fun aPublicationWithoutAnAnswerIsSettledBeforeItIsAskedForAgain() = runTest {
+        val f = SellerFixture(this)
+        f.draft(7, category = "12", title = "Lamp")
+        // The answer is lost, and so is the look at the listing after it.
+        f.publishHeard += silence
+        f.draftHeard = { read -> silence.takeIf { read == 2 } }
+        assertIs<PublishResult.Failed>(f.seller.publish(7))
+        assertEquals(1, f.count(SellerOps.PUBLISH))
+        // While the listing cannot be read nothing is asked again on a guess.
+        f.draftHeard = { silence }
+        assertIs<PublishResult.Failed>(f.seller.publish(7))
+        assertIs<PublishResult.Failed>(f.seller.settle(7))
+        assertEquals(1, f.count(SellerOps.PUBLISH))
+        // Once it can, the first publication is found: one listing on its way, once.
+        f.draftHeard = { null }
+        assertEquals(PublishResult.Done(7, ListingStatus.Pending), f.seller.publish(7))
+        assertEquals(1 to listOf(7), f.count(SellerOps.PUBLISH) to f.submissions)
+        assertNull(f.seller.settle(7))
+    }
+
+    @Test
+    fun aListingOnTheBoardShowsALostPublicationByHavingChanged() = runTest {
+        val f = SellerFixture(this)
+        f.draft(7, category = "12", title = "Lamp", status = ListingStatusEnum.Published)
+        f.publishHeard += silence
+        assertEquals(PublishResult.Done(7, ListingStatus.Published), f.seller.publish(7))
+        assertEquals(listOf(7), f.submissions)
+        // It did not change: the server never saw the publication, and the next one is carried out.
+        f.fake.on(SellerOps.PUBLISH) { silence }
+        assertIs<PublishResult.Failed>(f.seller.publish(7))
+        assertNull(f.seller.settle(7))
     }
 
     @Test
