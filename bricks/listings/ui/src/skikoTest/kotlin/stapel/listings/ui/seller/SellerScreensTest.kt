@@ -57,6 +57,7 @@ import stapel.listings.seller.presentation.ComposeState
 import stapel.listings.seller.presentation.ComposeStep
 import stapel.listings.seller.presentation.FieldsState
 import stapel.listings.seller.presentation.MyListingsIntent
+import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.seller.presentation.SaveState
 import stapel.listings.ui.Stage
@@ -339,6 +340,20 @@ class SellerScreensTest {
         val lengths = AttributeSchema.parse(Json.parseToJsonElement("""[{"slug":"wheel","name":"Wheel","config":{"type":"convertible_unit","unitType":"length"}}]""").jsonArray.map { it.jsonObject })
         compose(form(ComposeStep.More).copy(fields = FieldsState.Ready(lengths), attributes = lengths.states(emptyMap())))
         assertTrue(shows("m"), texts())
+    }
+
+    @Test
+    fun aFormThatCouldNotBeLeftSaysWhyAndLetsTheSellerGo() = runComposeUiTest {
+        val stage = Stage(this, bundle = SellerUiBundle)
+        val state = form(ComposeStep.Describe)
+        val show = compose(state.copy(leaving = LeaveState.NotSaved), stage = stage)
+        stage.eachVariant { variant -> assertTrue(exists(SellerTestTags.LEAVING), variant) }
+        onNodeWithText("Leave").performClick()
+        assertEquals(ComposeIntent.Leave, intents.last())
+        show(state.copy(leaving = LeaveState.Publishing))
+        assertTrue(shows("The listing is still being published. You can leave: publishing goes on."))
+        show(state.copy(leaving = LeaveState.Waiting))
+        assertTrue(!exists(SellerTestTags.LEAVING))
     }
 
     @Test

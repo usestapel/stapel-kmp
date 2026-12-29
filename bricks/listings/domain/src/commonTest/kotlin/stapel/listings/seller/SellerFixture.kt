@@ -148,6 +148,7 @@ internal class SellerFixture(
         listings,
         sessions,
         clock,
+        scope.backgroundScope,
         SellerSetup(
             config = config,
             fields = ListingFieldsSource { id ->

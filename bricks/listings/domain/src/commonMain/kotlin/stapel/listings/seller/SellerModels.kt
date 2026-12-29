@@ -133,7 +133,7 @@ public sealed interface PublishResult {
      * The server took it.
      *
      * @property id the listing.
-     * @property status where it stands now: on the board, or waiting for a verdict.
+     * @property status where it stands now: on the board, waiting for a verdict, or with its verdict already.
      */
     public data class Done(val id: Int, val status: ListingStatus) : PublishResult
 

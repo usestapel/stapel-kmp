@@ -2,17 +2,21 @@ package stapel.listings.seller.presentation
 
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import stapel.listings.error.ListingsError
 import stapel.listings.model.listingId
@@ -35,15 +39,22 @@ import stapel.listings.seller.internal.member
 import stapel.listings.seller.issuesOf
 import stapel.listings.seller.settled
 import stapel.listings.seller.stored
+import stapel.listings.seller.unanswered
 import stapel.listings.seller.unsentOf
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.result.TransportFailure
 import stapel.wire.CallAccount
 
 /**
  * Writing a listing, step by step: a new one, or the listing at [address] opened again.
+ *
+ * Leaving never loses in silence. [ComposeIntent.Close] saves first and leaves only when the server holds everything
+ * the form holds; until then, and when it cannot be saved, the form stays and says so ([ComposeState.leaving]), and
+ * the seller may leave all the same ([ComposeIntent.Leave]). A save or a publication under way runs in the app's scope:
+ * it goes on to its answer whatever becomes of the form, and a form that is taken off the screen is saved once more.
  *
  * The form is usable at once and stays so: the category's fields, the photos' uploads, saving and the assistant all
  * arrive beside it. Where drafts are offered the form is saved once it rests, one save at a time, and a draft is
@@ -59,12 +70,19 @@ import stapel.wire.CallAccount
  */
 public class ComposePresenter(
     private val seller: SellerListings,
-    context: PresenterContext,
+    private val context: PresenterContext,
     address: String? = null,
 ) : Presenter<ComposeState, ComposeIntent, ComposeEffect>(ComposeState(address = address), context) {
     private val editing: Int? = address?.let(::listingId)
     private val photos: ListingPhotos? = seller.photos(context.scope)
-    private val saving = Mutex()
+
+    /** Held by each save and publication of this form; a form that starts over takes a new one. */
+    private var saving = Mutex()
+    private var publication: Job? = null
+    private var closing: Job? = null
+
+    /** The seller left while the listing was being published: nobody is there to be told what became of it. */
+    private var left = false
 
     /** Whose form this is: every request is sent as this account's or not at all. */
     private var maker: CallAccount? = null
@@ -73,9 +91,18 @@ public class ComposePresenter(
     private var owner: String? = null
     private var token: String? = null
 
-    /** What the server holds, and whether the answers were part of it. */
+    /**
+     * What the server is known to hold of the form; null before the first save, and after one whose answer was lost.
+     * [savedAnswers] are the category's answers as they were sent, which waits for the category's form.
+     */
     private var saved: DraftContent? = null
-    private var savedAnswers = false
+    private var savedAnswers: Map<String, JsonObject>? = null
+
+    /** An opened listing whose category's form was not read yet: what that form makes of its answers is not an edit. */
+    private var opening = false
+
+    /** That form takes the opened listing's answers differently than they are stored: publishing writes them first. */
+    private var reread = false
     private var edits = 0
     private var saver: Job? = null
     private var epoch = 0
@@ -104,7 +131,7 @@ public class ComposePresenter(
                         if (owner == null) startOver()
                         maker = null
                         saver?.cancel()
-                        // A publication on its way goes on to its answer, and nothing else is published until then.
+                        // A publication under way goes on to its answer, and nothing else is published until then.
                         reduce { copy(loading = false, signInRequired = true) }
                     }
                     member.key == owner -> {
@@ -123,6 +150,8 @@ public class ComposePresenter(
             }
         }
         photos?.let { set -> launch { set.items.collect { onPhotos(it) } } }
+        // Taken off the screen by anything but its own button, the form still saves what it holds.
+        context.scope.coroutineContext[Job]?.invokeOnCompletion { detached { saving.withLock { write(force = false) } } }
     }
 
     override suspend fun handle(intent: ComposeIntent) {
@@ -170,21 +199,36 @@ public class ComposePresenter(
                 reduce { copy(assist = if (assist == AssistState.Off) assist else AssistState.Idle) }
                 assist(asked = true)
             }
-            ComposeIntent.DismissNotices -> reduce { copy(dropped = 0, photosRefused = 0, block = null, publishError = null) }
+            ComposeIntent.DismissNotices -> {
+                if (state.value.leaving != LeaveState.Waiting) stay()
+                reduce { copy(dropped = 0, photosRefused = 0, block = null, publishError = null) }
+            }
             ComposeIntent.Close -> close()
+            ComposeIntent.Leave -> {
+                stay()
+                emit(ComposeEffect.Closed)
+                // A publication under way needs the form until its answer; a refused one is found here again.
+                if (state.value.publishing) left = true else renew()
+            }
         }
     }
 
     private fun startOver() {
         epoch++
         saver?.cancel()
-        for (key in listOf(LOAD, FIELDS, PUBLISH, ASSIST, STEP, CLOSE)) launch(key) {}
+        for (key in listOf(LOAD, FIELDS, ASSIST, STEP, CLOSE)) launch(key) {}
+        // What the old form asked for goes on; its answers are nobody's here.
+        saving = Mutex()
+        publication = null
+        left = false
         photos?.clear()
         maker = null
         owner = null
         token = null
         saved = null
-        savedAnswers = false
+        savedAnswers = null
+        opening = false
+        reread = false
         written.clear()
         shown.clear()
         suggested = emptyMap()
@@ -218,7 +262,8 @@ public class ComposePresenter(
                     val draft = answer.value
                     // What the listing already holds is the seller's: an assistant adds only to what is empty.
                     saved = draft.content
-                    savedAnswers = true
+                    savedAnswers = draft.stored
+                    opening = draft.content.categoryId != null
                     stored = draft.stored
                     storedIn = draft.content.categoryId
                     // Opening a listing asks no assistant: only a photo the seller adds from here on does.
@@ -251,6 +296,7 @@ public class ComposePresenter(
 
     private fun pick(id: String, label: String?, assisted: Boolean) {
         if (state.value.content.categoryId == id) return
+        opening = false
         reduce {
             copy(
                 content = content.copy(categoryId = id, categoryLabel = label),
@@ -274,7 +320,11 @@ public class ComposePresenter(
                 is StapelResult.Ok -> {
                     val schema = answer.value
                     if (schema == null) {
-                        reduce { copy(fields = FieldsState.None) }
+                        // A category without a form takes no answers; the listing's own stay with the category they were given in.
+                        reduce {
+                            val kept = if (id == storedIn) content.answers else emptyMap()
+                            copy(fields = FieldsState.None, content = content.copy(answers = kept), dropped = content.answers.size - kept.size)
+                        }
                     } else {
                         reduce {
                             val kept = schema.retain(content.answers, if (id == storedIn) stored else emptyMap())
@@ -282,6 +332,10 @@ public class ComposePresenter(
                                 fields = FieldsState.Ready(schema), content = content.copy(answers = kept.kept), dropped = kept.dropped,
                                 edition = if (kept.dropped == 0) edition else edition + 1, assistedAnswers = assistedAnswers intersect kept.kept.keys,
                             )
+                        }
+                        if (opening) {
+                            opening = false
+                            savedAnswers = schema.toWire(state.value.content.answers).also { reread = it != stored }
                         }
                         answerSuggested(schema)
                     }
@@ -316,6 +370,7 @@ public class ComposePresenter(
     /** The form changed: it is worked out again, and saved once it rests. */
     private fun changed() {
         derive()
+        if (closing?.isActive != true) reduce { copy(leaving = null) }
         if (state.value.offer?.drafts != true) return
         edits++
         if (saver?.isActive == true) return
@@ -330,43 +385,67 @@ public class ComposePresenter(
         }
     }
 
+    /** Runs [block] on this form's thread in the app's scope: it outlives the form. */
+    private fun detached(block: suspend CoroutineScope.() -> Unit): Job = seller.scope.launch(context.scope.coroutineContext.minusKey(Job), block = block)
+
     /**
      * Brings the server up to the form: creates the draft, or writes it. One save at a time, in the order they
      * were asked for, and each runs to its answer even when whoever asked for it has gone: a save given up halfway
-     * could reach the server after a newer one. Nothing is created for an empty form unless [force] says a listing
-     * is needed now.
+     * could reach the server after a newer one. Nothing is created for an empty form.
      */
-    private suspend fun persist(force: Boolean = false): ListingsError? {
-        val done = CompletableDeferred<Written>()
-        launch { done.complete(saving.withLock { write(force) }) }
-        return done.await().error
+    private suspend fun persist(): Written {
+        val run = epoch
+        val lock = saving
+        var written = SKIPPED
+        detached { lock.withLock { if (run == epoch) written = write(force = false) } }.join()
+        return written
     }
 
-    /** [persist] for a caller that holds [saving]. */
+    /** Whether the server lacks something of the form that a save would bring it. */
+    private fun dirty(s: ComposeState): Boolean {
+        val held = saved ?: return s.draftId != null || s.content != DraftContent()
+        if (s.content.copy(answers = emptyMap()) != held.copy(answers = emptyMap())) return true
+        return s.schema?.let { it.toWire(s.content.answers) != savedAnswers } ?: false
+    }
+
+    /** Whether the server holds everything the form does, so that leaving loses nothing. */
+    private fun kept(s: ComposeState): Boolean = !dirty(s) && s.unsent.isEmpty() && s.photos.all { it.phase == PhotoPhase.Stored } &&
+        (s.schema != null || s.content.answers.isEmpty() || s.content.answers == saved?.answers)
+
+    /** [persist] for a caller that holds [saving]; [force] says that a listing is needed now, drafts or not. */
     private suspend fun write(force: Boolean): Written {
         val s = state.value
-        if (s.offer == null || s.loading || s.signInRequired || (!force && !s.offer.drafts)) return NOTHING
+        val who = maker
+        if (s.signInRequired || who == null) return SKIPPED
+        if (s.offer == null || s.loading || (!force && !s.offer.drafts)) return NOTHING
+        val id = s.draftId
+        if (!dirty(s) && !(force && (id == null || reread))) return NOTHING
         val content = s.content
         val schema = s.schema
-        val id = s.draftId
-        if (id != null && content == saved && savedAnswers == (schema != null)) return NOTHING
-        if (id == null && !force && content == DraftContent()) return NOTHING
         reduce { copy(save = SaveState.Saving) }
         if (id == null && token == null) token = seller.newToken()
         val run = epoch
-        val answer = asMaker { if (id == null) seller.create(content, schema, token) else seller.save(id, content, schema, token) }
-        // The form was started over meanwhile: the answer belongs to nobody here.
-        if (run != epoch) return NOTHING
+        val answer = asked(who, { StapelResult.Err(it) }) { if (id == null) seller.create(content, schema, token) else seller.save(id, content, schema, token) }
+        // The form was started over meanwhile: the answer is not about what it holds now.
+        if (run != epoch) return SKIPPED
         return when (answer) {
             is StapelResult.Ok -> {
-                saved = content
-                savedAnswers = schema != null
+                saved = if (schema != null) content else content.copy(answers = saved?.answers.orEmpty())
+                if (schema != null) reread = false
+                savedAnswers = schema?.toWire(content.answers) ?: if (id == null) emptyMap() else savedAnswers
                 reduce { copy(draftId = answer.value.id, status = answer.value.status, save = SaveState.Saved) }
-                // The save publishing makes is not the seller adding a photo.
-                if (!force) assist()
+                assist()
                 Written(draft = answer.value)
             }
-            is StapelResult.Err -> Written(error = answer.error).also { reduce { copy(save = SaveState.Failed(answer.error)) } }
+            is StapelResult.Err -> {
+                // The server may have it or not: until a save is answered nothing counts as saved.
+                if (answer.error.unanswered) {
+                    saved = null
+                    savedAnswers = null
+                }
+                reduce { copy(save = SaveState.Failed(answer.error)) }
+                Written(error = answer.error)
+            }
         }
     }
 
@@ -382,10 +461,40 @@ public class ComposePresenter(
         if (before != null) go(before) else close()
     }
 
+    /** The form is not being left after all. */
+    private fun stay() {
+        launch(CLOSE) {}
+        reduce { copy(leaving = null) }
+    }
+
+    /**
+     * Leaves the form once the server holds what it holds, and a publication under way has its answer: a listing
+     * that was published, or could not be, is said instead. A second press while it waits changes nothing.
+     */
     private fun close() {
-        launch(CLOSE) {
-            // The form is left once the save answered, or after a wait: the save itself goes on to its answer.
-            withTimeoutOrNull(CLOSE_WAIT) { persist() }
+        if (closing?.isActive == true) return
+        reduce { copy(leaving = LeaveState.Waiting) }
+        closing = launch(CLOSE) {
+            val patience = this.launch {
+                delay(CLOSE_WAIT)
+                reduce { copy(leaving = if (publishing) LeaveState.Publishing else LeaveState.NotSaved) }
+            }
+            publication?.join()
+            reduce { if (leaving == LeaveState.Publishing) copy(leaving = LeaveState.NotSaved) else this }
+            while (!kept(state.value)) {
+                val seen = edits
+                val written = persist()
+                val s = state.value
+                if (kept(s)) break
+                val underway = !s.photos.settled || s.fields == FieldsState.Loading
+                if (written.error != null || written === SKIPPED || (!underway && edits == seen)) {
+                    patience.cancel()
+                    return@launch reduce { copy(leaving = LeaveState.NotSaved) }
+                }
+                if (underway) state.first { it.photos.settled && it.fields != FieldsState.Loading }
+            }
+            patience.cancel()
+            reduce { copy(leaving = null) }
             emit(ComposeEffect.Closed)
             renew()
         }
@@ -396,55 +505,76 @@ public class ComposePresenter(
         launch(STEP) { persist() }
     }
 
+    /** What publishing the form waits for; null when nothing. */
+    private fun blockOf(s: ComposeState): ComposeBlock? = when {
+        !s.publishable -> ComposeBlock.OffTheBoard
+        !s.photos.settled -> ComposeBlock.PhotosPending
+        s.photos.any { it.phase is PhotoPhase.Failed } -> ComposeBlock.PhotosFailed
+        s.content.categoryId != null && (s.fields == FieldsState.Loading || s.fields is FieldsState.Failed) -> ComposeBlock.FieldsUnavailable
+        s.issues.isNotEmpty() || s.unsent.isNotEmpty() -> ComposeBlock.Incomplete
+        else -> null
+    }
+
+    private fun blocked(block: ComposeBlock) = reduce {
+        copy(block = block, flagged = steps.toSet(), step = if (block == ComposeBlock.Incomplete) stepOf((issues + unsent).first()) else step)
+    }
+
     private fun publish() {
         val s = state.value
-        if (s.offer == null || s.publishing || s.signInRequired) return
-        val block = when {
-            !s.publishable -> ComposeBlock.OffTheBoard
-            !s.photos.settled -> ComposeBlock.PhotosPending
-            s.photos.any { it.phase is PhotoPhase.Failed } -> ComposeBlock.PhotosFailed
-            s.content.categoryId != null && (s.fields == FieldsState.Loading || s.fields is FieldsState.Failed) -> ComposeBlock.FieldsUnavailable
-            s.issues.isNotEmpty() -> ComposeBlock.Incomplete
-            else -> null
-        }
-        if (block != null) {
-            return reduce { copy(block = block, flagged = steps.toSet(), step = if (block == ComposeBlock.Incomplete) stepOf(issues.first()) else step) }
-        }
-        reduce { copy(publishing = true, publishError = null, refused = emptyList(), block = null) }
-        launch(PUBLISH) {
+        val who = maker
+        if (s.offer == null || s.publishing || s.signInRequired || who == null) return
+        blockOf(s)?.let { return blocked(it) }
+        // What an assistant would write from here on the seller has not seen: it does not go out.
+        launch(ASSIST) {}
+        reduce { copy(publishing = true, publishError = null, refused = emptyList(), block = null, assist = if (assist == AssistState.Working) AssistState.Idle else assist) }
+        val run = epoch
+        val lock = saving
+        publication = detached {
             // No save of this form runs between the look at the listing and its publication.
-            val result = saving.withLock { submit() }
-            when (result) {
-                is PublishResult.Done -> {
-                    reduce { copy(publishing = false, status = result.status) }
-                    emit(ComposeEffect.Published(result.id, result.status))
-                    renew()
-                }
-                is PublishResult.Refused -> {
-                    reduce {
-                        val shownOn = result.issues.firstOrNull()?.let { stepOf(it) }
-                        // A server that refuses a listing without a place owes one from here on, whatever the app said.
-                        val owesPlace = result.issues.any { it.field == ComposeField.Place && it.problem == AttributeProblem.Missing }
-                        copy(
-                            publishing = false, refused = result.issues, publishError = result.error.takeIf { result.issues.isEmpty() }, step = shownOn ?: step,
-                            offer = if (owesPlace) offer?.copy(place = FieldRule.Required) else offer,
-                        )
-                    }
-                    derive()
-                }
-                is PublishResult.Failed -> reduce { copy(publishing = false, publishError = result.error) }
-                null -> reduce { copy(publishing = false) }
-            }
+            val result = lock.withLock { if (run == epoch) submit(who) else null }
+            if (run == epoch) answered(result)
         }
     }
 
-    /** Saves the form and publishes what was saved. */
-    private suspend fun submit(): PublishResult? {
+    /** Saves the form and publishes what was saved, all as [who]; null when there is nobody to do it for, or the form changed into one that waits. */
+    private suspend fun submit(who: CallAccount): PublishResult? {
+        blockOf(state.value)?.let { blocked(it); return null }
         val written = write(force = true)
-        val id = state.value.draftId
         if (written.error != null) return PublishResult.Failed(written.error)
-        if (id == null) return null
-        return asMaker { seller.publish(id, written.draft) }
+        val id = state.value.draftId
+        if (written === SKIPPED || id == null) return null
+        return asked(who, { PublishResult.Failed(it) }) { seller.publish(id, written.draft) }
+    }
+
+    private fun answered(result: PublishResult?) {
+        if (result is PublishResult.Done) {
+            reduce { copy(publishing = false, status = result.status) }
+            val gone = left
+            left = false
+            // Something was written since the listing went out: that is not published, so nothing is said to be done.
+            if (!kept(state.value)) return changed()
+            stay()
+            if (!gone) emit(ComposeEffect.Published(result.id, result.status))
+            return renew()
+        }
+        left = false
+        stay()
+        when (result) {
+            is PublishResult.Refused -> {
+                reduce {
+                    val shownOn = result.issues.firstOrNull()?.let { stepOf(it) }
+                    // A server that refuses a listing without a place owes one from here on, whatever the app said.
+                    val owesPlace = result.issues.any { it.field == ComposeField.Place && it.problem == AttributeProblem.Missing }
+                    copy(
+                        publishing = false, refused = result.issues, publishError = result.error.takeIf { result.issues.isEmpty() }, step = shownOn ?: step,
+                        offer = if (owesPlace) offer?.copy(place = FieldRule.Required) else offer,
+                    )
+                }
+                derive()
+            }
+            is PublishResult.Failed -> reduce { copy(publishing = false, publishError = result.error) }
+            is PublishResult.Done, null -> reduce { copy(publishing = false) }
+        }
     }
 
     /**
@@ -456,6 +586,7 @@ public class ComposePresenter(
         val s = state.value
         val assistant = seller.assistant ?: return
         if (s.assist == AssistState.Off || s.assist == AssistState.OptedOut || s.assist == AssistState.Working) return
+        // The save publishing makes is not the seller adding a photo.
         if (s.publishing || s.signInRequired) return
         val id = s.draftId ?: return
         if (s.content.photos.isEmpty() || !s.photos.settled) return
@@ -526,6 +657,14 @@ public class ComposePresenter(
         }
     }
 
+    /** [block] as [who]; whatever it throws is a failure like any other, so that no save or publication is left open. */
+    private suspend fun <T> asked(who: CallAccount, failed: (ListingsError) -> T, block: suspend () -> T): T = try {
+        withContext(who) { block() }
+    } catch (e: Exception) {
+        if (e is CancellationException) currentCoroutineContext().ensureActive()
+        failed(ListingsError.of(TransportFailure.Unexpected("the request failed on this side: ${e::class.simpleName}")))
+    }
+
     private suspend fun <T> asMaker(block: suspend () -> T): T = withContext(maker ?: EmptyCoroutineContext) { block() }
 
     /** What a save came to: the listing as the server answered it, or why it was not saved; neither when nothing was written. */
@@ -533,9 +672,11 @@ public class ComposePresenter(
 
     private companion object {
         val NOTHING = Written()
+
+        /** Not asked for: nobody is signed in, or the form is another one by now. */
+        val SKIPPED = Written()
         val CLOSE_WAIT = 5.seconds
         const val FIELDS = "fields"
-        const val PUBLISH = "publish"
         const val ASSIST = "assist"
         const val LOAD = "load"
         const val STEP = "step"

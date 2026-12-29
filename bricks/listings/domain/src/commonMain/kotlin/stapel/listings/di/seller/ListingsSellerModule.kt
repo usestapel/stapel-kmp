@@ -1,7 +1,9 @@
 package stapel.listings.di.seller
 
+import kotlinx.coroutines.CoroutineScope
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import stapel.di.StapelQualifiers
 import stapel.di.requiresSession
 import stapel.listings.StapelListings
 import stapel.listings.seller.ListingAssistant
@@ -34,7 +36,7 @@ public fun listingsSellerModule(config: SellerConfig = SellerConfig()): Module =
     requiresSession("stapel-listings-seller")
     single {
         SellerListings(
-            get<StapelListings>(), get<SessionManager>().state, get(),
+            get<StapelListings>(), get<SessionManager>().state, get(), get<CoroutineScope>(StapelQualifiers.AppScope),
             SellerSetup(
                 config = config,
                 fields = getOrNull<ListingFieldsSource>(),

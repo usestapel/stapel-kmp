@@ -28,6 +28,7 @@ import stapel.listings.seller.presentation.ComposeIntent
 import stapel.listings.seller.presentation.ComposeState
 import stapel.listings.seller.presentation.ComposeStep
 import stapel.listings.seller.presentation.FieldsState
+import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.SaveState
 import stapel.listings.ui.ListingsLook
 import stapel.listings.ui.ListingsStrings
@@ -90,6 +91,7 @@ public fun ComposeListingScreen(
         navigation = IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Close), { onIntent(ComposeIntent.Close) }, event = SellerUiEvents.ComposeClosed),
     ) {
         val loadError = state.loadError
+        Leaving(state, onIntent)
         when {
             state.signInRequired -> EmptyState(
                 stapelString(SellerStrings.NavCompose),
@@ -230,6 +232,22 @@ private fun Notices(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
     }
     if (block != null) StapelBanner(StapelTone.Warning, stapelString(block), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, onDismiss = dismiss, testTag = SellerTestTags.BLOCK)
     state.publishError?.let { ErrorState(it, Modifier.fillMaxWidth(), onDismiss = dismiss, testTag = SellerTestTags.PUBLISH_ERROR) }
+}
+
+/** The form was asked to close and is still here: why, and the way out all the same. */
+@Composable
+private fun Leaving(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
+    val text = when (state.leaving) {
+        LeaveState.NotSaved -> SellerStrings.LeaveNotSaved
+        LeaveState.Publishing -> SellerStrings.LeavePublishing
+        LeaveState.Waiting, null -> return
+    }
+    StapelBanner(
+        if (state.leaving == LeaveState.NotSaved) StapelTone.Warning else StapelTone.Info, stapelString(text),
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        action = ButtonSpec(stapelString(SellerStrings.LeaveAnyway), { onIntent(ComposeIntent.Leave) }, ButtonVariant.Text, event = SellerUiEvents.ComposeClosed),
+        onDismiss = { onIntent(ComposeIntent.DismissNotices) }, testTag = SellerTestTags.LEAVING,
+    )
 }
 
 @Composable

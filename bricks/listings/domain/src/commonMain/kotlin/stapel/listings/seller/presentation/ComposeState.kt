@@ -107,6 +107,21 @@ public sealed interface AssistState {
     public data object OptedOut : AssistState
 }
 
+/** Why a form that was asked to close is still there. */
+public enum class LeaveState {
+    /** What it holds is being saved; the form leaves by itself. */
+    Waiting,
+
+    /**
+     * Not everything it holds is saved: it could not be, or the server has not answered yet, and then the form still
+     * leaves by itself once it does. [ComposeIntent.Leave] leaves all the same, [ComposeIntent.DismissNotices] stays.
+     */
+    NotSaved,
+
+    /** The listing is still being published. [ComposeIntent.Leave] leaves; the publication goes on. */
+    Publishing,
+}
+
 /** Why a press on "publish" did nothing. */
 public enum class ComposeBlock {
     /** Photos are still being stored. */
@@ -154,6 +169,7 @@ public enum class ComposeBlock {
  * @property save where saving the draft stands.
  * @property publishing a publication is on its way.
  * @property publishError why the last one failed.
+ * @property leaving why the form is still there after it was asked to close; null when it was not.
  * @property contactsAnswered the app's contact step is settled.
  * @property assist where the assistant stands.
  * @property assistedParts the parts that hold what the assistant wrote.
@@ -184,6 +200,7 @@ public data class ComposeState(
     val save: SaveState = SaveState.Idle,
     val publishing: Boolean = false,
     val publishError: ListingsError? = null,
+    val leaving: LeaveState? = null,
     val contactsAnswered: Boolean = false,
     val assist: AssistState = AssistState.Off,
     val assistedParts: Set<ComposeField> = emptySet(),
@@ -351,20 +368,23 @@ public sealed interface ComposeIntent {
     /** The seller asks the assistant again. */
     public data object AssistAgain : ComposeIntent
 
-    /** The seller has seen the notices: how many answers were dropped, how many photos did not fit, why publishing waits or failed. */
+    /** The seller has seen the notices: how many answers were dropped, how many photos did not fit, why publishing waits or failed. A form that could not be left stays. */
     public data object DismissNotices : ComposeIntent
 
-    /** Saves what there is and leaves the form. */
+    /** Saves what there is and leaves the form once it is saved; [ComposeState.leaving] says why it is still there. */
     public data object Close : ComposeIntent
+
+    /** Leaves the form now, whatever is not saved. */
+    public data object Leave : ComposeIntent
 }
 
 /** Effects of [ComposePresenter]. */
 public sealed interface ComposeEffect {
     /**
-     * The listing was published.
+     * The listing was published, as the form holds it.
      *
      * @property id the listing.
-     * @property status where it stands: on the board, or waiting for a verdict.
+     * @property status where it stands: on the board, waiting for a verdict, or refused by a moderator already.
      */
     public data class Published(val id: Int, val status: ListingStatus) : ComposeEffect
 

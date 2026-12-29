@@ -26,6 +26,7 @@ import stapel.listings.seller.presentation.ComposeBlock
 import stapel.listings.seller.presentation.ComposeState
 import stapel.listings.seller.presentation.ComposeStep
 import stapel.listings.seller.presentation.FieldsState
+import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.seller.presentation.SaveState
 import stapel.listings.ui.seller.ComposeListingScreen
@@ -171,6 +172,9 @@ internal val sellerStories: List<Story> = listOf(
     },
     compose("compose.live", "A published listing opened again", ru) {
         Compose(form(ComposeStep.Finish).copy(address = "7", status = ListingStatus.Published, publishing = true))
+    },
+    compose("compose.unsaved", "A form that cannot be left yet: it is not saved", ru) {
+        Compose(form(ComposeStep.Describe).copy(leaving = LeaveState.NotSaved, save = SaveState.Failed(offline)))
     },
     compose("compose.loading", "The form before the deployment said what it offers") { Compose(ComposeState()) },
     compose("compose.signed_out", "The form without a session", ru) { Compose(ComposeState(loading = false, signInRequired = true)) },

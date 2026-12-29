@@ -152,6 +152,15 @@ public object SellerStrings {
     /** The draft could not be saved. */
     public val SaveFailed: StringKey = StringKey("listings.compose.save_failed")
 
+    /** The form was asked to close and does not hold only what is saved. */
+    public val LeaveNotSaved: StringKey = StringKey("listings.compose.leave.not_saved")
+
+    /** The form was asked to close while its listing is being published. */
+    public val LeavePublishing: StringKey = StringKey("listings.compose.leave.publishing")
+
+    /** Leaves the form all the same. */
+    public val LeaveAnyway: StringKey = StringKey("listings.compose.leave.anyway")
+
     /** The listing is out; its changes wait for publishing. */
     public val LiveNote: StringKey = StringKey("listings.compose.live_note")
 
@@ -336,6 +345,9 @@ private val EN: Map<String, String> = mapOf(
     "listings.compose.saving" to "Saving…",
     "listings.compose.saved" to "Draft saved",
     "listings.compose.save_failed" to "Draft not saved",
+    "listings.compose.leave.not_saved" to "Not everything here is saved. If you leave now, it may be lost.",
+    "listings.compose.leave.publishing" to "The listing is still being published. You can leave: publishing goes on.",
+    "listings.compose.leave.anyway" to "Leave",
     "listings.compose.live_note" to "This listing is published. Your changes appear after you publish them.",
     "listings.compose.blocked.photos_pending" to "Wait until the photos finish uploading.",
     "listings.compose.blocked.photos_failed" to "Some photos were not uploaded: upload them again or remove them.",
@@ -433,6 +445,9 @@ private val RU: Map<String, String> = mapOf(
     "listings.compose.saving" to "Сохраняем…",
     "listings.compose.saved" to "Черновик сохранён",
     "listings.compose.save_failed" to "Черновик не сохранён",
+    "listings.compose.leave.not_saved" to "Здесь сохранено не всё. Если выйти сейчас, несохранённое может пропасть.",
+    "listings.compose.leave.publishing" to "Объявление ещё публикуется. Можно выйти: публикация продолжится.",
+    "listings.compose.leave.anyway" to "Выйти",
     "listings.compose.live_note" to "Объявление опубликовано. Изменения появятся после публикации.",
     "listings.compose.blocked.photos_pending" to "Дождитесь загрузки фотографий.",
     "listings.compose.blocked.photos_failed" to "Не все фото загрузились: загрузите их ещё раз или уберите.",

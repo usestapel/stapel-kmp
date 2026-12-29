@@ -95,6 +95,9 @@ public object SellerTestTags {
     /** Why publishing failed. */
     public const val PUBLISH_ERROR: String = "listings.compose.publish.error"
 
+    /** Why the form is still there after it was asked to close. */
+    public const val LEAVING: String = "listings.compose.leaving"
+
     /** Where saving the draft stands. */
     public const val SAVE: String = "listings.compose.save"
 

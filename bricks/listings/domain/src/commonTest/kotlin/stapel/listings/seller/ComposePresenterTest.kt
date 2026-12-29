@@ -35,6 +35,7 @@ import stapel.listings.seller.presentation.ComposeIntent
 import stapel.listings.seller.presentation.ComposePresenter
 import stapel.listings.seller.presentation.ComposeStep
 import stapel.listings.seller.presentation.FieldsState
+import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.SaveState
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
@@ -177,10 +178,13 @@ class ComposePresenterTest {
         send(p, ComposeIntent.Publish)
         assertEquals(listOf(SellerOps.CREATE, SellerOps.PUBLISH), f.fake.calls.map { it.first })
         assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
-        // Leaving a form nothing of which was saved saves nothing either.
-        send(p, ComposeIntent.SetTitle("Chair"), ComposeIntent.Close)
-        assertEquals(2, f.fake.calls.size)
+        // An empty form is left at once; one that holds something says that it is kept nowhere.
+        send(p, ComposeIntent.Close)
         assertEquals(ComposeEffect.Closed, effects.last())
+        send(p, ComposeIntent.SetTitle("Chair"), ComposeIntent.Close)
+        assertEquals(2 to LeaveState.NotSaved, effects.size to p.state.value.leaving)
+        send(p, ComposeIntent.Leave)
+        assertEquals(2 to 3, f.fake.calls.size to effects.size)
     }
 
     @Test
@@ -230,8 +234,10 @@ class ComposePresenterTest {
         fill(p)
         assertIs<FieldsState.Failed>(p.state.value.fields)
         rest()
-        assertEquals(Maybe.Absent, (f.bodies(SellerOps.PATCH).lastOrNull() as PatchedListingDraft?)?.featuresDraft ?: Maybe.Absent)
         assertNull((f.bodies(SellerOps.CREATE).single() as ListingDraftRequest).featuresDraft)
+        send(p, ComposeIntent.SetTitle("Desk lamp, brass"))
+        rest()
+        assertEquals(Maybe.Absent, (f.bodies(SellerOps.PATCH).single() as PatchedListingDraft).featuresDraft)
         send(p, ComposeIntent.Publish)
         assertEquals(ComposeBlock.FieldsUnavailable, p.state.value.block)
         assertEquals(0, f.count(SellerOps.PUBLISH))
@@ -502,28 +508,6 @@ class ComposePresenterTest {
     }
 
     @Test
-    fun anotherCategoryTakesNothingOfAFieldItCannotDraw() = runTest {
-        val f = SellerFixture(this, form = """[{"slug":"made","name":"Made","config":{"type":"string"}},{"slug":"year","name":"Year","config":{"type":"int","optionsRef":{"vocabulary":"a"}}}]""")
-        f.forms["13"] = """[{"slug":"made","name":"Made","config":{"type":"date"}},{"slug":"year","name":"Year","mandatory":true,"config":{"type":"int"}}]"""
-        f.forms["14"] = """[{"slug":"year","name":"Year","config":{"type":"int","optionsRef":{"vocabulary":"b"}}}]"""
-        val year = stapel.wire.WireJson.decodeFromString(stapel.listings.api.model.FeatureDto.serializer(), """{"type":"int","value":2019}""")
-        f.draft(7, category = "12", title = "Car", description = "Runs.", price = "900.00", images = listOf("stored/a"), features = mapOf("year" to year))
-        val p = compose(f, "7")
-        send(p, ComposeIntent.SetAnswer("made", AttributeValue.Text("spring")), ComposeIntent.PickCategory("13"))
-        // A field that can be drawn takes the stored answer; a date takes no text.
-        assertEquals(mapOf<String, AttributeValue>("year" to AttributeValue.Number(2019.0)) to 1, p.state.value.content.answers to p.state.value.dropped)
-        rest()
-        assertEquals(setOf("year"), f.drafts.getValue(7).featuresDraft?.keys)
-        // Checked against another vocabulary the answer is another one: it could be neither judged nor taken back here.
-        send(p, ComposeIntent.SetAnswer("year", AttributeValue.Number(2020.0)), ComposeIntent.PickCategory("14"))
-        assertEquals(emptyMap<String, AttributeValue>() to 1, p.state.value.content.answers to p.state.value.dropped)
-        rest()
-        assertEquals(true, f.drafts.getValue(7).featuresDraft.isNullOrEmpty())
-        send(p, ComposeIntent.Publish)
-        assertEquals(listOf(7), f.submissions)
-    }
-
-    @Test
     fun anEditOfALiveListingIsNotTakenForItsLostPublication() = runTest {
         val f = SellerFixture(this, form = SIMPLE)
         f.draft(7, category = "12", title = "Lamp", description = "Works.", price = "45.00", images = listOf("stored/a"), status = ListingStatusEnum.Published)
@@ -561,6 +545,28 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun anotherCategoryTakesNothingOfAFieldItCannotDraw() = runTest {
+        val f = SellerFixture(this, form = """[{"slug":"made","name":"Made","config":{"type":"string"}},{"slug":"year","name":"Year","config":{"type":"int","optionsRef":{"vocabulary":"a"}}}]""")
+        f.forms["13"] = """[{"slug":"made","name":"Made","config":{"type":"date"}},{"slug":"year","name":"Year","mandatory":true,"config":{"type":"int"}}]"""
+        f.forms["14"] = """[{"slug":"year","name":"Year","config":{"type":"int","optionsRef":{"vocabulary":"b"}}}]"""
+        val year = stapel.wire.WireJson.decodeFromString(stapel.listings.api.model.FeatureDto.serializer(), """{"type":"int","value":2019}""")
+        f.draft(7, category = "12", title = "Car", description = "Runs.", price = "900.00", images = listOf("stored/a"), features = mapOf("year" to year))
+        val p = compose(f, "7")
+        send(p, ComposeIntent.SetAnswer("made", AttributeValue.Text("spring")), ComposeIntent.PickCategory("13"))
+        // A field that can be drawn takes the stored answer; a date takes no text.
+        assertEquals(mapOf<String, AttributeValue>("year" to AttributeValue.Number(2019.0)) to 1, p.state.value.content.answers to p.state.value.dropped)
+        rest()
+        assertEquals(setOf("year"), f.drafts.getValue(7).featuresDraft?.keys)
+        // Checked against another vocabulary the answer is another one: it could be neither judged nor taken back here.
+        send(p, ComposeIntent.SetAnswer("year", AttributeValue.Number(2020.0)), ComposeIntent.PickCategory("14"))
+        assertEquals(emptyMap<String, AttributeValue>() to 1, p.state.value.content.answers to p.state.value.dropped)
+        rest()
+        assertEquals(true, f.drafts.getValue(7).featuresDraft.isNullOrEmpty())
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf(7), f.submissions)
+    }
+
+    @Test
     fun whatAFieldWithoutAControlHoldsSurvivesOpeningAndSaving() = runTest {
         val form = """[{"slug":"year","name":"Year","mandatory":true,"config":{"type":"int","optionsRef":{"vocabulary":"years"}}},
             {"slug":"trim","name":"Trim","config":{"type":"select","options":[{"value":"a","label":"A"}]},"rules":[{"effect":"sparkle"}]},
@@ -580,6 +586,9 @@ class ComposePresenterTest {
         assertEquals(0 to setOf("year", "trim", "made", "note"), s.dropped to s.content.answers.keys)
         // The answer a mandatory field holds is an answer, control or not.
         assertEquals(emptyList(), s.issues)
+        // Opening writes nothing.
+        rest()
+        assertEquals(0, f.count(SellerOps.PATCH))
         send(p, ComposeIntent.SetTitle("Cars"))
         rest()
         assertEquals(1, f.count(SellerOps.PATCH))
@@ -704,7 +713,7 @@ class ComposePresenterTest {
     }
 
     @Test
-    fun closingDoesNotWaitForeverForASave() = runTest {
+    fun closingWaitsForASaveAndSaysSo() = runTest {
         val f = SellerFixture(this, form = SIMPLE)
         val p = compose(f)
         val effects = effects(p)
@@ -716,10 +725,11 @@ class ComposePresenterTest {
         assertEquals(emptyList(), effects)
         advanceTimeBy(1_100.milliseconds)
         runCurrent()
-        assertEquals(listOf<ComposeEffect>(ComposeEffect.Closed), effects)
-        // The save still comes to its answer.
+        assertEquals(emptyList<ComposeEffect>() to LeaveState.NotSaved, effects to p.state.value.leaving)
+        // The form leaves by itself once the save comes to its answer.
         held.complete(Unit)
         runCurrent()
+        assertEquals(listOf<ComposeEffect>(ComposeEffect.Closed), effects)
         assertEquals("Desk lamp", f.drafts.getValue(100).titleDraft)
     }
 
@@ -779,6 +789,11 @@ class ComposePresenterTest {
         // The new account's draft is its own, made as that account.
         assertEquals(2, f.count(SellerOps.CREATE))
         assertEquals("u2", f.transport.madeFor.last { it.first == SellerOps.CREATE }.second)
+        fill(p)
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf(101), f.submissions)
+        assertEquals(setOf<String?>("u2"), f.transport.madeFor.filter { it.first == SellerOps.PATCH || it.first == SellerOps.PUBLISH }.map { it.second }.toSet())
+        send(p, ComposeIntent.SetTitle("Chair"))
         // A session refreshed, or not settled for a moment, is the same seller: the form stays.
         f.sessions.value = SessionState.Undetermined
         f.sessions.value = SessionState.Authenticated(3, "u2")
@@ -899,7 +914,12 @@ class ComposePresenterTest {
         val f = SellerFixture(this, config = SellerConfig(assistance = true, place = FieldRule.Off), assistant = assistant, form = SIMPLE)
         val p = compose(f)
         fill(p)
+        // The save is answered and the publication is still under way: the moment the assistant would start.
+        val held = f.transport.holdNext(SellerOps.PUBLISH)
         send(p, ComposeIntent.Publish)
+        rest()
+        assertEquals(100 to emptyList(), p.state.value.draftId to asked.toList())
+        held.complete(Unit)
         rest()
         assertEquals(listOf(100), f.submissions)
         assertEquals(emptyList(), asked)
@@ -917,7 +937,7 @@ class ComposePresenterTest {
             flow {
                 emit(
                     AssistUpdate.Suggestion(
-                        answers = mapOf("images_draft" to fields("""[{"type":"string","value":"$foreign"}]""").single(), "photos" to fields("""[{"type":"select","value":["$foreign"]}]""").single()),
+                        answers = mapOf("note" to fields("""[{"type":"string","value":"$foreign"}]""").single(), "images_draft" to fields("""[{"type":"string","value":"$foreign"}]""").single(), "photos" to fields("""[{"type":"select","value":["$foreign"]}]""").single()),
                     ),
                 )
             }

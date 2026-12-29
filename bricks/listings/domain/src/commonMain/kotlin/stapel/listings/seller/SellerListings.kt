@@ -60,12 +60,14 @@ import stapel.wire.WireJson
  * @param listings the listings library: its client, and its listings, which are read again after a change made here.
  * @param sessions who the seller is.
  * @param clock stamps what was read.
+ * @param scope the app's scope: a save or a publication under way outlives the form it was asked for in.
  * @param setup what the seller's side is wired with; by default nothing optional is.
  */
 public class SellerListings(
     private val listings: StapelListings,
     internal val sessions: StateFlow<SessionState>,
     internal val clock: Clock,
+    internal val scope: CoroutineScope,
     private val setup: SellerSetup = SellerSetup(),
 ) {
     private val api: ListingsApi = listings.api
