@@ -148,6 +148,38 @@ class CookieAuthTest {
         assertEquals(1, w.calls(Ops.ME))
     }
 
+    /**
+     * The server will not renew this page's cookies: one question, the end with its reason, and nothing after it. Signed in
+     * again and refused again, it is the same reason, never a wait or a question in between.
+     */
+    @Test
+    fun aRefreshRefusedForItsOriginEndsEverySessionOnceWithTheSameReason() = runTest {
+        val w = Web(this)
+        w.auth.session.restore()
+        runCurrent()
+        val seen = mutableListOf<AuthState>()
+        backgroundScope.launch { w.auth.session.state.collect { seen += it } }
+        val kept = mutableListOf<Boolean>()
+        w.sessions.registerLogoutHook { kept += w.sessions.keepsUnsent(it) }
+        repeat(2) {
+            w.cookiesOf("u1")
+            w.sessions.adopt(TokenPair(jwt("u1"), "r-u1"), SessionKind.Authenticated)
+            runCurrent()
+            assertIs<AuthState.SignedIn>(w.auth.session.state.value)
+            w.transport.on(STATUS) { NOBODY }
+            w.transport.on(Ops.REFRESH) { refusal("error.403.refresh_origin_unproven", 403) }
+            val before = w.calls(Ops.REFRESH)
+            w.sessions.refresh()
+            runCurrent()
+            assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.Expired), w.auth.session.state.value)
+            advanceTimeBy(60.minutes)
+            assertEquals(1, w.calls(Ops.REFRESH) - before)
+            assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.Expired), w.auth.session.state.value)
+        }
+        assertEquals(listOf(true, true), kept)
+        assertTrue(seen.none { it == AuthState.Restoring || it == AuthState.Undetermined }, "$seen")
+    }
+
     @Test
     fun aRefusalMeantForASignedInUserAdoptsTheSessionTheBrowserHolds() = runTest {
         for ((channel, op, code, status) in listOf(

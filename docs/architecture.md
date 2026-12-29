@@ -33,6 +33,7 @@ and JVM desktop.
 | Capability | `capabilities/stapel-<x>` | captcha | pure substrate |
 | Brick domain | `bricks/<brick>/domain` | `stapel-auth` | pure substrate |
 | Brick UI | `bricks/<brick>/ui` | `stapel-auth-ui` | substrate, its own brick's domain |
+| Part of a brick | `bricks/<brick>/parts/<part>/{domain,ui}` | an optional side, `stapel-<brick>-<part>[-ui]` | as a brick module, plus its brick's main domain (its UI: the main UI too) |
 | Demo / end-to-end (consumer) | `bricks/<brick>/{demo,e2e}` | unpublished | any feature module, any brick |
 | Tools | `tools/` | codegen, tokens-gen | other tools |
 | Showcase (consumer) | `showcase/` | gallery, desktop host, skin contract | any feature module, any brick |
@@ -48,7 +49,8 @@ consumer; consumers are never in the BOM, the published catalog or
 `kmp-registry.json`.
 
 The direction is strictly downward: `stapel-<brick>-ui → stapel-<brick> →
-substrate`. A brick never depends on another brick; when two bricks need to
+substrate`. A brick may have parts, optional modules that depend on its main
+ones and never the reverse. A brick never depends on another brick; when two bricks need to
 talk, the interface lives in the substrate and the app wires both. Within the
 substrate every artifact has a rank (`gradle/substrate-ranks.properties`) and
 edges go from a higher rank to a lower one, which keeps the substrate acyclic

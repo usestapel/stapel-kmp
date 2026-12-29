@@ -13,8 +13,10 @@
   ended on when it ended involuntarily (expired, revoked), but only for the account that owned them: another
   account signing in (or one whose id is not known) starts clean (`AuthState.SignedIn.accountId`);
   navigation's reducer resets on every sign-out because it cannot see the reason.
-  While the session is `AuthState.Undetermined` navigation waits, and `AuthSignIn` shown by itself draws the retry
-  banner instead of the form. One member replacing another directly also closes the previous one's screens.
+  A member whose session ended without them sees the sign-in screen with the reason, also in an app with a public start.
+  While the session is `AuthState.Undetermined` navigation waits, and `AuthBrick` draws `AuthSignIn` in place of the shell's
+  spinner: "We could not open your session", with "Try again" and "Sign in" (`SignInState.unopened`), instead of the form.
+  It closes by itself once the session is found. One member replacing another directly also closes the previous one's screens.
 - **Already signed in:** `SignInStep.AlreadySignedIn` names the account and offers "Continue" and "Sign out". The
   navigation policy leaves sign-in when a session appears; `AuthBrick` goes back for a member who was on the screen
   already. A host that places `AuthSignIn` itself does that in `onSignedIn`.

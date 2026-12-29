@@ -293,7 +293,7 @@ public fun StapelShell(
                             capabilities = config.capabilities,
                             overlay = ShellOverlay,
                             unavailable = { d, missing -> UnavailableScreen(d, missing) },
-                            waiting = { WaitScreen() },
+                            waiting = { config.waiting?.invoke { WaitScreen() } ?: WaitScreen() },
                             section = { SectionScreen(it.id) },
                             width = stackWidth,
                             detailPlaceholder = { DetailPlaceholder() },

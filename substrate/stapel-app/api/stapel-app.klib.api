@@ -9,6 +9,8 @@
 abstract interface stapel.app.di/BrickSession : stapel.navigation/NavAuthSource { // stapel.app.di/BrickSession|null[0]
     abstract val signIn // stapel.app.di/BrickSession.signIn|{}signIn[0]
         abstract fun <get-signIn>(): stapel.navigation/DestinationId // stapel.app.di/BrickSession.signIn.<get-signIn>|<get-signIn>(){}[0]
+    open val waiting // stapel.app.di/BrickSession.waiting|{}waiting[0]
+        open fun <get-waiting>(): kotlin/Function3<kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>? // stapel.app.di/BrickSession.waiting.<get-waiting>|<get-waiting>(){}[0]
 
     abstract suspend fun restore() // stapel.app.di/BrickSession.restore|restore(){}[0]
     open fun attach(stapel.navigation/StapelNavigator) // stapel.app.di/BrickSession.attach|attach(stapel.navigation.StapelNavigator){}[0]

@@ -11,6 +11,7 @@ import stapel.result.StapelResult
 import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
 import stapel.result.classifyFailure
+import stapel.result.isTransient
 import stapel.session.CookieStatus
 import stapel.session.RefreshOutcome
 import stapel.session.RevokeOutcome
@@ -32,8 +33,12 @@ import kotlin.time.Instant
  * | `error.401.refresh_invalid`, `error.401.refresh_not_provided` | Rejected [SessionEnd.Expired] |
  * | `error.401.account_disabled` | Rejected [SessionEnd.AccountDisabled] |
  * | `error.401.user_not_found`, any other 401 | Rejected [SessionEnd.Unknown]: what the account had not sent is deleted |
- * | 5xx, 429, any other status | [RefreshOutcome.Transient] carrying the answer: the session stays, calls fail with the server's answer |
+ * | `error.403.refresh_origin_unproven` | Rejected [SessionEnd.Expired]: this page can never refresh; what the account had not sent is kept |
+ * | 5xx, 429, any other status, any other 403 | [RefreshOutcome.Transient] carrying the answer: the session stays, calls fail with the server's answer |
  * | no answer, timeout | [RefreshOutcome.Transient] without an answer: the session stays, calls fail as a connection problem |
+ *
+ * [RefreshOutcome.Transient.repeatable] and [CookieStatus.Unknown.repeatable] are the error's [isTransient]: true for no
+ * answer, 408, 429 and 5xx; false for every other status and for a 200 this client cannot read.
  */
 public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefresher {
     /** Exchanges [current]'s refresh token for a new pair and classifies a refusal per the table above. */
@@ -73,7 +78,7 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
      * guest is recognised only when the deployment's profile carries `is_anonymous`.
      */
     override suspend fun cookieStatus(): CookieStatus = when (val answer = refreshApi.jwtStatus()) {
-        is StapelResult.Err -> CookieStatus.Unknown(answer.error.code.value)
+        is StapelResult.Err -> CookieStatus.Unknown(answer.error.code.value, repeatable = answer.error.isTransient)
         is StapelResult.Ok -> if (!answer.value.authenticated) {
             CookieStatus.SignedOut
         } else {
@@ -94,7 +99,9 @@ internal fun classifyRefreshFailure(error: StapelError): RefreshOutcome {
     val envelope = error.envelope ?: (error as? TransportCarrier)?.failure?.envelope
     val status = envelope?.status ?: error.status
     val code = envelope?.code?.value ?: error.code.value
-    if (status != 401) return RefreshOutcome.Transient(code, answer = answered(error))
+    // The server will not renew cookies for this origin: asking again changes nothing.
+    if (status == 403 && code == "error.403.refresh_origin_unproven") return RefreshOutcome.Rejected(SessionEnd.Expired, code, unasked = true)
+    if (status != 401) return RefreshOutcome.Transient(code, answer = answered(error), repeatable = error.isTransient)
     val cause = when (code) {
         "error.401.refresh_revoked", "error.401.token_revoked" -> SessionEnd.Revoked
         "error.401.refresh_invalid", "error.401.refresh_not_provided" -> SessionEnd.Expired

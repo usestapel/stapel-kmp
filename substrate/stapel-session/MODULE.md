@@ -59,7 +59,8 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
 - **Which end.** `AccountChanged` is also a sign-in made here over a live session: nobody asked to sign out.
 - **Unsent work** outlives an end when `SessionManager.keepsUnsent(cause)` says so (`UnsentWorkTest`): `AccountChanged`, and a
   member's `Expired` with bearer tokens, and in a browser its `StorageLost`. A hook of yours that deletes unsent work should ask it. Under cookies `Expired` may be a
-  sign-out made in another tab, and a guest cannot come back, so nothing is kept. What is kept has no age limit: it waits until the
+  sign-out made in another tab, and a guest cannot come back, so nothing is kept; except when the server says that this page
+  may never renew (`RefreshOutcome.Rejected.unasked`), which is no sign-out, also when a start finds it. What is kept has no age limit: it waits until the
   account signs in again. A `SessionManager` of your own that does not say deletes on `Expired`.
 - **The person's own sign-out deletes** whatever ends the session on the way. Requests sent before `logout()` run inside
   `signingOut(generation) { }`: a refresh refused there ends the session as `Logout`. If it had expired before the person said
@@ -148,6 +149,13 @@ its transport for, and the platform `SessionHint` (the page's readable `stapel_a
 - States: `Initializing` → `Authenticated` / `Anonymous` (found), `Unauthenticated(null)` (a definite "nobody", no
   `SessionEvent.Ended`), or `Undetermined` (no verdict). `Undetermined` is asked again after 2, 5, 15, 30, then every
   60 s, at once when the network returns or the app comes to the front; a request made meanwhile does not wait.
+  After 5 answers in a row that asking again cannot change (`RefreshOutcome.Transient.repeatable`,
+  `CookieStatus.Unknown.repeatable`: false) only `recheck()` asks, and one question each time the person or the network
+  comes back. The session stays unknown: no end, nothing deleted. A sign-in made meanwhile is followed by a status call
+  when an older question is answered after it: that answer may have set another account's cookies.
+- A refresh refused with `RefreshOutcome.Rejected(unasked = true)` (the page may never renew) ends the session and keeps
+  what the account had not sent; a start that is refused so settles `Unauthenticated` with the cause.
+- A refusal is logged with its code and the page's origin, never with a token or a cookie.
 - `recheck()` asks now, whatever the hint says, also inside a deferred write's `deliver { }`: the question is the session's, not a call of that account. A session found late is announced as `SessionEvent.Discovered`.
 - A refused refresh while `cookieStatus()` says the access cookie is valid keeps the session until that expires,
   without further proactive refreshes, and then asks again.

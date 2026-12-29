@@ -35,6 +35,9 @@ public fun AuthState.toNavAuthState(): NavAuthState = when (this) {
  * is not known) starts clean, and a voluntary sign-out forgets the screens. No step of the sign-in
  * destination's flow is ever remembered.
  *
+ * A member whose session ended any other way than by signing out is shown the sign-in screen, which says why, also in an app
+ * with a public start: the jump to a public home screen would tell nothing. So is one whose session a start found expired.
+ *
  * Navigation's reducer resets the stack on every sign-out (it cannot tell the reasons apart); this
  * bridge is where the reason is known.
  *
@@ -54,6 +57,9 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
     private var acting: String? = null
     private var navAuth: NavAuthState = NavAuthState.Unresolved
 
+    /** A member's session ended without them: sign-in is opened as soon as navigation has reset. */
+    private var explain = false
+
     /** The screens to reopen after the next sign-in, if any (for tests and diagnostics). */
     public val returnTo: StateFlow<List<Route>?> = pending.asStateFlow()
 
@@ -71,6 +77,8 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
             }.filterNotNull().distinctUntilChanged().collect { s ->
                 if (s is AuthState.SignedOut) {
                     val reason = s.reason
+                    explain = reason != null && reason != SignOutReason.UserRequested &&
+                        (nav.value == NavAuthState.Member || nav.value == NavAuthState.Unresolved && reason == SignOutReason.Expired)
                     if (reason != null && reason != SignOutReason.UserRequested) {
                         openScreens()?.let {
                             pending.value = it
@@ -90,6 +98,7 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
                 nav.value = s.toNavAuthState()
                 if (s is AuthState.SignedIn && before != null && acting != null && acting != before) startClean()
                 restorePending()
+                showSignIn()
             }
         }
     }
@@ -104,6 +113,7 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
             navigator.state.collect { st ->
                 navAuth = st.auth
                 restorePending()
+                showSignIn()
             }
         }
     }
@@ -118,6 +128,15 @@ public class AuthNavBridge(private val auth: StapelAuth, private val scope: Coro
         val owner = pendingOwner
         pendingOwner = null
         if (owner != null && owner == account) navigator.dispatch(NavCommand.OpenStack(routes))
+    }
+
+    private fun showSignIn() {
+        val navigator = navigator ?: return
+        if (!explain || navAuth != NavAuthState.Anonymous || nav.value != NavAuthState.Anonymous) return
+        explain = false
+        val signIn = navigator.policy.signIn ?: return
+        if (navigator.state.value.top?.route?.let { navigator.nav.destinationOf(it)?.id } == signIn) return
+        navigator.nav.defaultRoute(signIn)?.let { navigator.dispatch(NavCommand.Push(it)) }
     }
 
     /** One member replaced another without a signed-out state in between: the previous one's screens are closed. */

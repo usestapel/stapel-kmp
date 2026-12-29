@@ -226,6 +226,12 @@ public object AuthUiStrings {
     /** [AuthNotice.MayReturn]. */
     public val NoticeMayReturn: StringKey = StringKey("auth.ui.notice_may_return")
 
+    /** Whether somebody is signed in could not be found out ([SignInState.unopened]). */
+    public val Unopened: StringKey = StringKey("auth.ui.unopened")
+
+    /** The way to the form from there ([SignInEvent.SignInAnyway]). */
+    public val UnopenedSignIn: StringKey = StringKey("auth.ui.unopened_sign_in")
+
     /** Mobile: the server enables no sign-in method this app can complete. */
     public val NoMethods: StringKey = StringKey("auth.ui.no_methods")
 
@@ -335,7 +341,7 @@ public val AuthUiMobileOnlyKeys: Set<String> = setOf(
     "auth.ui.locked_title", "auth.ui.locked_minutes", "auth.ui.locked_seconds", "auth.ui.locked_later", "auth.ui.notice_signed_out",
     "auth.ui.notice_expired", "auth.ui.notice_revoked", "auth.ui.notice_account_disabled",
     "auth.ui.notice_account_closed", "auth.ui.notice_not_kept", "auth.ui.notice_not_erased", "auth.ui.notice_may_return",
-    "auth.ui.no_methods", "auth.ui.mfa_enroll_on_web", "auth.ui.guest_title",
+    "auth.ui.unopened", "auth.ui.unopened_sign_in", "auth.ui.no_methods", "auth.ui.mfa_enroll_on_web", "auth.ui.guest_title",
     "auth.ui.guest_body", "auth.ui.guest_sign_in", "auth.ui.guest_register", "auth.ui.guest_not_now",
     "auth.ui.sign_out_confirm_title", "auth.ui.sign_out_confirm_body", "auth.ui.sign_out_guest_body",
     "auth.ui.cancel", "auth.ui.sessions_refresh", "auth.ui.back", "auth.ui.time_just_now",
@@ -431,6 +437,8 @@ private val AUTH_UI_EN: Map<String, String> = mapOf(
     "auth.ui.notice_not_kept" to "Your sign-in could not be kept on this device. Please sign in again.",
     "auth.ui.notice_not_erased" to "You are signed out, but your sign-in is not fully removed from this device yet. Close the app and open it again with an internet connection to finish.",
     "auth.ui.notice_may_return" to "You are signed out, but your sign-in could not be removed from this device: the app may open in your account next time. Open it again and, if you are signed in, sign out once more. If others use this device, delete the app and its data.",
+    "auth.ui.unopened" to "We could not open your session. Please try again.",
+    "auth.ui.unopened_sign_in" to "Sign in",
     "auth.ui.no_methods" to "No sign-in method is available in this app. Please contact support.",
     "auth.ui.mfa_enroll_on_web" to "Your account needs two-step verification. Set it up on the web, then sign in here.",
     "auth.ui.already_signed_in" to "You are already signed in",
@@ -547,6 +555,8 @@ private val AUTH_UI_RU: Map<String, String> = mapOf(
     "auth.ui.notice_not_kept" to "Не удалось сохранить вход на этом устройстве. Войдите снова.",
     "auth.ui.notice_not_erased" to "Вы вышли из аккаунта, но данные для входа ещё не полностью удалены с этого устройства. Закройте приложение и откройте его снова при подключении к интернету, чтобы завершить удаление.",
     "auth.ui.notice_may_return" to "Вы вышли из аккаунта, но данные для входа не удалось удалить с этого устройства: в следующий раз приложение может открыться в вашем аккаунте. Откройте его снова и, если вход выполнен, выйдите ещё раз. Если устройством пользуются другие, удалите приложение и его данные.",
+    "auth.ui.unopened" to "Не удалось открыть вашу сессию. Попробуйте ещё раз.",
+    "auth.ui.unopened_sign_in" to "Войти",
     "auth.ui.no_methods" to "В приложении нет доступного способа входа. Обратитесь в поддержку.",
     "auth.ui.mfa_enroll_on_web" to "Для аккаунта нужна двухэтапная проверка. Настройте её в веб-версии, затем войдите здесь.",
     "auth.ui.already_signed_in" to "Вы уже вошли",

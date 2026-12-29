@@ -1,6 +1,12 @@
 package stapel.auth.ui.di
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.module.Module
 import stapel.app.di.BrickContext
@@ -21,6 +27,7 @@ import stapel.auth.ui.AuthSignIn
 import stapel.auth.ui.AuthUiBundle
 import stapel.auth.ui.authErrorCatalogs
 import stapel.auth.ui.authNavContribution
+import stapel.auth.ui.hasNotice
 import stapel.auth.ui.generated.StapelBuildInfo
 import stapel.i18n.I18nBundle
 import stapel.mvi.compose.PresenterFactory
@@ -86,6 +93,7 @@ public class AuthBrick(
             override val signIn: DestinationId = AuthNavIds.Login
             override fun authState(): StateFlow<NavAuthState> = bridge.authState()
             override suspend fun restore() = auth.session.restore()
+            override val waiting: @Composable (spinner: @Composable () -> Unit) -> Unit = { spinner -> WaitingSession(context, auth, spinner) }
             override fun attach(navigator: StapelNavigator) = bridge.attach(navigator)
         }
     }
@@ -93,4 +101,21 @@ public class AuthBrick(
     /** [AuthPresenterFactory] over the app's [StapelAuth], chained before [next]. */
     override fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory =
         AuthPresenterFactory(context.koin.get<StapelAuth>(), next)
+}
+
+/**
+ * What is drawn while navigation does not know who is signed in: [spinner], and once the session could not be opened the
+ * sign-in screen, which says so. It stays until navigation goes on, so that a sign-in made on it can finish what it has to tell.
+ */
+@Composable
+private fun WaitingSession(context: BrickContext, auth: StapelAuth, spinner: @Composable () -> Unit) {
+    val state by auth.session.state.collectAsState()
+    var unopened by remember { mutableStateOf(false) }
+    if (state == AuthState.Undetermined) SideEffect { unopened = true }
+    val opened = (state is AuthState.SignedIn || state is AuthState.Guest) && !auth.hasNotice()
+    if ((unopened || state == AuthState.Undetermined) && !opened) {
+        AuthSignIn(auth, onSignedIn = {}, disabledAccount = remember(context) { context.koin.getOrNull<DisabledAccountPanel>() })
+    } else {
+        spinner()
+    }
 }

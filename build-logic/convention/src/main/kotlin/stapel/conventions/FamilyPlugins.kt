@@ -1,5 +1,6 @@
 package stapel.conventions
 
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.JavaExec
@@ -49,16 +50,33 @@ class CapabilityUiPlugin : Plugin<Project> {
 /** Main class the generator CLI (`:tools:codegen:cli`) must expose; see docs/adding-a-module.md. */
 const val CODEGEN_MAIN_CLASS = "stapel.tools.codegen.cli.MainKt"
 
+/** The main module [suffix] ("" or "-ui") of a part's brick; a part extends it and cannot exist without it. */
+private fun Project.mainModuleOfPart(names: StapelNames, suffix: String): Project =
+    rootProject.findProject(":stapel-${names.brick}$suffix") ?: throw GradleException(
+        "$path is the part '${names.part}' of the brick '${names.brick}', which has no main module stapel-${names.brick}$suffix " +
+            "(bricks/${names.brick}/${if (suffix.isEmpty()) "domain" else "ui"}). A part extends a brick; a side that stands alone is a brick of its own.",
+    )
+
 /**
  * `stapel.brick-domain`: `bricks/<brick>/domain` → `stapel-<brick>`. Pure Kotlin + serialization, generated
  * sources root `src/commonMain/generated/kotlin`, and the generator hooks `stapelGenerate` /
  * `stapelGenerateCheck` (wired into `check` and `stapelCheckFast`) once `:tools:codegen:cli` exists.
+ *
+ * On `bricks/<brick>/parts/<part>/domain` → `stapel-<brick>-<part>` it gives `api(stapel-<brick>)` instead of
+ * the generator: the brick's contract is generated once, in its main domain.
  */
 class BrickDomainPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         val ext = applyLibrary(StapelFamily.BRICK_DOMAIN)
         applyStapelSerialization()
         val kmp = extensions.getByType(KotlinMultiplatformExtension::class.java)
+        val names = stapelNames()
+        if (names.part != null) {
+            val main = mainModuleOfPart(names, "")
+            mainModuleOfPart(names, "-ui") // kmp-registry.json lists bricks by their UI: without one the part would be missing from it
+            kmp.sourceSets.getByName("commonMain").dependencies { api(project(main.path)) }
+            return@with
+        }
         kmp.sourceSets.getByName("commonMain").kotlin.srcDir("src/commonMain/generated/kotlin")
         registerCodegenHooks(ext)
     }
@@ -95,12 +113,22 @@ internal fun Project.registerCodegenHooks(ext: StapelExtension) {
     pluginManager.withPlugin("lifecycle-base") { tasks.named("check").configure { dependsOn(check) } }
 }
 
-/** `stapel.brick-ui`: `bricks/<brick>/ui` → `stapel-<brick>-ui`; gets `api(stapel-<brick>)` automatically. */
+/**
+ * `stapel.brick-ui`: `bricks/<brick>/ui` → `stapel-<brick>-ui`; gets `api(stapel-<brick>)` automatically. A
+ * part's UI (`stapel-<brick>-<part>-ui`) gets its part's domain and the main domain; the main UI is a line of
+ * its own build file when it draws the brick's screens.
+ */
 class BrickUiPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         val ext = applyLibrary(StapelFamily.BRICK_UI)
         val kmp = extensions.getByType(KotlinMultiplatformExtension::class.java)
-        listOfNotNull(rootProject.findProject(":stapel-${ext.brick.get()}"), rootProject.findProject(":stapel-app")).forEach { p ->
+        val names = stapelNames()
+        if (names.part != null) mainModuleOfPart(names, "-ui")
+        listOfNotNull(
+            names.part?.let { rootProject.findProject(":stapel-${names.brick}-$it") },
+            rootProject.findProject(":stapel-${names.brick}"),
+            rootProject.findProject(":stapel-app"),
+        ).forEach { p ->
             kmp.sourceSets.getByName("commonMain").dependencies { api(project(p.path)) }
         }
         registerBuildInfo()
@@ -120,7 +148,7 @@ class BrickAdapterPlugin : Plugin<Project> {
     }
 }
 
-/** `stapel.brick-demo`: `bricks/<brick>/demo`, never published; gets the brick's UI (+ `stapel-showcase` once it exists). */
+/** `stapel.brick-demo`: a brick's or a part's `demo`, never published; gets that UI (+ `stapel-showcase` once it exists). */
 class BrickDemoPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         val ext = applyStapelBase(StapelFamily.DEMO)
@@ -129,7 +157,7 @@ class BrickDemoPlugin : Plugin<Project> {
         applyStapelDepcheck(ext)
         val kmp = extensions.getByType(KotlinMultiplatformExtension::class.java)
         listOfNotNull(
-            rootProject.findProject(":stapel-${ext.brick.get()}-ui"),
+            rootProject.findProject(":" + stapelNames().artifactId.removeSuffix("-demo")),
             rootProject.findProject(":stapel-showcase"),
         ).forEach { p -> kmp.sourceSets.getByName("commonMain").dependencies { implementation(project(p.path)) } }
     }

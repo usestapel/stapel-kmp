@@ -12,8 +12,10 @@
 # at the same commit, both at the start and at the end of the run. A push to main needs it and the line --trailer prints in the pushed commit
 # (scripts/apple-proof.sh, docs/gates.md). A skipped step is named in the receipt and counted in that line.
 #
-# Steps run one after another with one Gradle invocation at a time; the gate does not start while another
-# Gradle client runs. Toolchain: scripts/env.sh. Xcode is DEVELOPER_DIR, else /Applications/Xcode.app;
+# Steps run one after another with one Gradle invocation at a time. The gate does not start while another
+# Gradle client works in this checkout or another ios-gate.sh runs; a Gradle build of another checkout does
+# not stop it. Run it under the machine lock /tmp/stapel-gradle.lock (docs/gates.md), which is what keeps
+# other simulator runs away. Toolchain: scripts/env.sh. Xcode is DEVELOPER_DIR, else /Applications/Xcode.app;
 # `xcode-select` is not consulted. Environment:
 #   STAPEL_GATE_HEAP             Gradle heap of the repository build (default 6g)
 #   STAPEL_GATE_HARD_SECONDS     wall-clock limit of a step (default 3600; ios-tests and sample-ios 5400)
@@ -180,13 +182,117 @@ supervised() { # hard-seconds silent-seconds command...
     return "$status"
 }
 
-# Only a wrapper JVM is a Gradle client; a shell or a queued job that merely names gradlew is not.
-others="$(pgrep -f '(^|/)java .*(GradleWrapperMain|gradle-wrapper\.jar)' || true)"
-if [ -n "$others" ]; then
-    echo "ios-gate: another Gradle client is running; wait for it to finish. Processes:" >&2
-    for pid in $others; do ps -o pid=,command= -p "$pid" >&2 || true; done
+# --- who else works on this machine ---
+# Refused: a Gradle client in this checkout (shared build directories) and another running gate (shared
+# simulators and stand ports). A Gradle build of another checkout runs beside the gate.
+physical() { (cd "$1" 2>/dev/null && /bin/pwd -P); } # directory
+REAL_ROOT="$(physical "$ROOT")"
+
+inside_checkout() { # directory
+    local dir
+    dir="$(physical "$1")" || return 1
+    case "$dir/" in "$REAL_ROOT"/*) return 0 ;; esac
+    return 1
+}
+
+process_cwd() { # pid
+    if [ -d /proc/self ]; then
+        readlink "/proc/$1/cwd" 2>/dev/null
+    else
+        lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p'
+    fi
+}
+
+# The command line does not say where a directory with spaces ends: the longest leading words that name one.
+names_checkout() { # rest-of-command-line base-directory
+    local value="$1" path
+    while :; do
+        case "$value" in /*) path="$value" ;; *) path="$2/$value" ;; esac
+        [ ! -d "$path" ] || break
+        case "$value" in *' '*) value="${value% *}" ;; *) return 1 ;; esac
+    done
+    inside_checkout "$path"
+}
+
+client_of_this_checkout() { # pid command
+    local cwd jar option
+    cwd="$(process_cwd "$1" || true)"
+    # An unreadable directory counts as this checkout: a needless wait costs time, a shared build directory the verdict.
+    [ -n "$cwd" ] && [ -d "$cwd" ] || return 0
+    ! inside_checkout "$cwd" || return 0
+    jar="$(printf '%s\n' "$2" | sed -nE 's/.* -(jar|classpath|cp) +(.*gradle-wrapper\.jar).*/\2/p')"
+    jar="${jar##*:}"
+    if [ -n "$jar" ]; then
+        case "$jar" in /*) ;; *) jar="$cwd/$jar" ;; esac
+        ! inside_checkout "$(dirname "$jar")" || return 0
+    fi
+    for option in ' -p ' ' -p' ' --project-dir ' ' --project-dir='; do
+        case "$2" in
+            *"$option"*) ! names_checkout "${2##*"$option"}" "$cwd" || return 0 ;;
+        esac
+    done
+    return 1
+}
+
+# A running gate is a shell, started with any options but -c, whose script is ios-gate.sh. A job still queued for
+# a lock (lockf, a queueing script) names it further along its command line.
+running_gate() { # pid command
+    local script cwd checkout
+    script="$(printf '%s\n' "$2" |
+        sed -nE 's/^([^ ]*\/)?(ba|da|k|z)?sh( [-+][abd-np-zA-NP-Z]*[oO] [A-Za-z_]+| --(rcfile|init-file) [^ ]+| --[a-z-]+| [-+][abd-zA-Z]+)* //p' |
+        sed -nE 's/^((.*\/)?ios-gate\.sh)( .*)?$/\1/p')"
+    [ -n "$script" ] || return 1
+    case "$2 " in *' --list '*|*' --trailer '*|*' --help '*|*' -h '*) return 1 ;; esac
+    case "$script" in
+        *' '*) # a path with spaces, or a queueing script and its argument: only the former is a file
+            case "$script" in
+                /*) ;;
+                *)
+                    cwd="$(process_cwd "$1" || true)"
+                    [ -n "$cwd" ] || return 0
+                    # A gate works in its checkout, below where it was started: its path then ends its directory.
+                    checkout="${script%scripts/ios-gate.sh}"
+                    while :; do
+                        case "$checkout" in ./*) checkout="${checkout#./}" ;; ../*) checkout="${checkout#../}" ;; *) break ;; esac
+                    done
+                    case "$cwd/" in *"/$checkout") [ ! -f "$cwd/scripts/ios-gate.sh" ] || return 0 ;; esac
+                    script="$cwd/$script" ;;
+            esac
+            [ -f "$script" ] || return 1 ;;
+    esac
+}
+
+own_process() { # pid: this gate, an ancestor of it or a subshell of it
+    ps -axo pid=,ppid= | awk -v self="$$" -v pid="$1" '{ up[$1] = $2 }
+        END { for (q = self + 0; q > 1; q = up[q] + 0) if (q == pid + 0) exit 0
+              for (q = pid + 0; q > 1; q = up[q] + 0) if (q == self + 0) exit 0
+              exit 1 }'
+}
+
+refuse_beside() { # reason pids
+    local pid
+    echo "ios-gate: $1; wait for it to finish. Processes:" >&2
+    for pid in $2; do ps -ww -o pid=,command= -p "$pid" >&2 || true; done
     exit 2
-fi
+}
+
+# Only a wrapper JVM is a Gradle client; a shell or a queued job that merely names gradlew is not.
+clients=""
+for pid in $(pgrep -f '(^|/)java .*(GradleWrapperMain|gradle-wrapper\.jar)' || true); do
+    command_line="$(ps -ww -o command= -p "$pid" || true)"
+    [ -n "$command_line" ] || continue # it has exited
+    ! client_of_this_checkout "$pid" "$command_line" || clients="$clients $pid"
+done
+[ -z "$clients" ] || refuse_beside "another Gradle client is working in this checkout" "$clients"
+
+gates=""
+for pid in $(pgrep -f 'ios-gate\.sh' || true); do
+    command_line="$(ps -ww -o command= -p "$pid" || true)"
+    [ -n "$command_line" ] || continue
+    ! own_process "$pid" || continue
+    ! running_gate "$pid" "$command_line" || gates="$gates $pid"
+done
+[ -z "$gates" ] || refuse_beside "another ios-gate.sh is running" "$gates"
 
 [ "$(uname -s)" = "Darwin" ] || { echo "ios-gate: the Apple-target gate needs macOS with Xcode" >&2; exit 2; }
 if [ -z "${DEVELOPER_DIR:-}" ]; then

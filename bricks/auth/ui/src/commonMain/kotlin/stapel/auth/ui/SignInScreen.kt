@@ -71,13 +71,14 @@ public fun SignInScreen(
             slots.account?.invoke()
             val method = state.activeMethod
             when {
+                state.unopened != null -> Unopened(state.unopened, onEvent)
                 state.loading -> StapelProgress(label = stapelString(stapel.i18n.CoreUiStrings.Loading))
                 state.loadError != null -> ErrorState(state.loadError, retry = TrackedAction({ onEvent(SignInEvent.Retry) }, AuthUiEvents.MethodsRetried))
                 method == null -> StapelBanner(StapelTone.Error, stapelString(AuthUiStrings.NoMethods))
                 else -> Step(state, method, onEvent, screens)
             }
             if (state.step is SignInStep.Form) slots.belowForm?.invoke()
-            if (!state.loading && state.loadError == null && state.step is SignInStep.Form) {
+            if (!state.loading && state.loadError == null && state.unopened == null && state.step is SignInStep.Form) {
                 Alternatives(state, method, onEvent, onMore = { moreOpen = true })
                 Footer(state, onEvent, slots)
             }
@@ -101,6 +102,19 @@ public fun SignInScreen(
             }
         }
     }
+}
+
+@Composable
+private fun Unopened(session: UnopenedSession, onEvent: (SignInEvent) -> Unit) {
+    StapelBanner(StapelTone.Warning, stapelString(AuthUiStrings.Unopened), testTag = AuthTestTags.UNOPENED)
+    StapelButton(
+        stapelString(stapel.i18n.CoreUiStrings.Retry), { onEvent(SignInEvent.Retry) },
+        loading = session.asking, fillWidth = true, testTag = AuthTestTags.UNOPENED_RETRY, event = AuthUiEvents.SessionReopened,
+    )
+    StapelButton(
+        stapelString(AuthUiStrings.UnopenedSignIn), { onEvent(SignInEvent.SignInAnyway) },
+        variant = ButtonVariant.Secondary, fillWidth = true, testTag = AuthTestTags.UNOPENED_SIGN_IN, event = AuthUiEvents.UnopenedSkipped,
+    )
 }
 
 @Composable

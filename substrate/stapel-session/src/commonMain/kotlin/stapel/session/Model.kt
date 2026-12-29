@@ -10,8 +10,9 @@ public sealed interface SessionState {
 
     /**
      * A cookie session was asked for and no verdict came back (no network, a timeout, 5xx, 429): a session may
-     * exist. Never shown as signed out, and no sign-in or guest session starts from it. The manager keeps asking
-     * ([SessionManager.recheck] asks at once). Only in [stapel.network.SessionMode.HttpOnlyCookies].
+     * exist. Never shown as signed out, and no guest session starts from it; a person may sign in over it. The manager keeps
+     * asking ([SessionManager.recheck] asks at once), but not for ever when the server gives an answer that asking again
+     * cannot change (rule 11). Only in [stapel.network.SessionMode.HttpOnlyCookies].
      */
     public data object Undetermined : SessionState
 
@@ -233,6 +234,8 @@ public sealed interface CookieStatus {
     public data class Unknown(
         /** Diagnostic text. */
         val detail: String? = null,
+        /** False: asking again cannot change it, see [RefreshOutcome.Transient.repeatable]. */
+        val repeatable: Boolean = true,
     ) : CookieStatus
 }
 
@@ -283,6 +286,9 @@ public expect fun platformSessionHint(): SessionHint
 /** Whether this target runs in a browser page. The target's own fact: a hand-built `ClientInfo` cannot change it. */
 internal expect val inBrowser: Boolean
 
+/** Scheme, host and port of the browser page; null elsewhere. For logs. */
+internal expect fun pageOrigin(): String?
+
 /** The two sessions a browser app can have, for the messages that ask for a choice. */
 internal const val BROWSER_SESSION_CHOICES: String =
     "In a browser choose one: SessionConfig(mode = SessionMode.HttpOnlyCookies), where the backend's httpOnly cookies carry the " +
@@ -303,6 +309,8 @@ public sealed interface RefreshOutcome {
         val cause: SessionEnd,
         /** The refusal's error code, for diagnostics. */
         val code: String? = null,
+        /** Nobody chose this end, and it is no sign-out made elsewhere either: what the account had not sent is kept. */
+        val unasked: Boolean = false,
     ) : RefreshOutcome
 
     /**
@@ -315,6 +323,8 @@ public sealed interface RefreshOutcome {
         val detail: String? = null,
         /** The endpoint's answer when there was one. */
         val answer: TransportFailure.Answered? = null,
+        /** False: asking again cannot change it. A cookie start then stops asking by itself after a few tries (rule 11). */
+        val repeatable: Boolean = true,
     ) : RefreshOutcome
 }
 
