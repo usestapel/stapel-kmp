@@ -136,7 +136,7 @@ public sealed interface OtpSignInIntent {
         val proveForCurrentAccount: Boolean = false,
     ) : OtpSignInIntent
 
-    /** Requests another code; ignored while the resend timer runs. */
+    /** Requests another code; ignored while the resend timer runs, or before the known end of a lock ([OtpSignInState.Locked.until]). */
     public data object Resend : OtpSignInIntent
 
     /** Submits [code]. */
@@ -174,6 +174,7 @@ public sealed interface OtpSignInIntent {
  * `AlreadySignedIn → Done` ([OtpSignInIntent.ContinueSignedIn]) or `→ Idle` ([OtpSignInIntent.SignOut]).
  * With [OtpSignInIntent.RequestCode.proveForCurrentAccount] the same flow proves a contact for the signed-in
  * account; its refusals are shown as they are.
+ * [OtpSignInIntent.Resend]: `CodeSent → Requesting`, and `Locked → Requesting` once the lock is over.
  * [OtpSignInIntent.EditIdentifier]: `CodeSent | RequestFailed | Locked | Challenge → Idle`.
  */
 public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
@@ -185,8 +186,10 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                 forCurrentAccount = intent.proveForCurrentAccount
                 request(intent.channel, intent.identifier.trim())
             }
-            OtpSignInIntent.Resend -> (state.value as? OtpSignInState.CodeSent)?.takeIf { it.canResend && !it.verifying }?.let {
-                request(it.channel, it.identifier)
+            OtpSignInIntent.Resend -> when (val s = state.value) {
+                is OtpSignInState.CodeSent -> if (s.canResend && !s.verifying) request(s.channel, s.identifier)
+                is OtpSignInState.Locked -> if (s.until != null && s.until <= auth.clock.now()) request(s.channel, s.identifier)
+                else -> Unit
             }
             is OtpSignInIntent.SubmitCode -> submit(intent.code.trim())
             OtpSignInIntent.EditIdentifier -> {

@@ -42,6 +42,7 @@ import stapel.ui.skin.TextFieldKind
 import stapel.ui.stapelPlural
 import stapel.ui.stapelString
 import kotlin.math.ceil
+import kotlin.time.Duration
 
 /**
  * The one-time code step (web `OtpCodeStep`): where the code went (with "Change" back to the
@@ -193,22 +194,33 @@ public fun ForcedPasswordChangeScreen(state: ForcedPasswordChangeState, onEvent:
 /**
  * A lockout or rate limit: what the server said (through the error ladder, with the wait in the
  * sentence when the catalog has it), when to try again (seconds under a minute, else minutes), and
- * the way back.
+ * the way back. Once the wait is over ([LockedState.retryIn] is zero) "Try again" takes the place of both
+ * sentences and asks for another code ([SignInEvent.Resend]).
  */
 @Composable
 public fun LockedScreen(state: LockedState, onEvent: (SignInEvent) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().testTag(AuthTestTags.LOCKED), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         AuthHeading(stapelString(AuthUiStrings.LockedTitle))
         val retryIn = state.retryIn
-        StapelBanner(tone = StapelTone.Error, message = authErrorText(state.error), testTag = AuthTestTags.FORM_ERROR)
-        StapelText(
-            when {
-                retryIn == null -> stapelString(AuthUiStrings.LockedLater)
-                retryIn < 1.minutes -> stapelPlural(AuthUiStrings.LockedSeconds, ceil(retryIn.inWholeMilliseconds / 1000.0).toLong().coerceAtLeast(1))
-                else -> stapelPlural(AuthUiStrings.LockedMinutes, ceil(retryIn.inWholeSeconds / 60.0).toLong().coerceAtLeast(1))
-            },
-            modifier = Modifier.testTag(AuthTestTags.LOCKED_WAIT),
-        )
+        if (retryIn != null && retryIn <= Duration.ZERO) {
+            StapelButton(
+                stapelString(AuthUiStrings.Retry),
+                onClick = { onEvent(SignInEvent.Resend) },
+                fillWidth = true,
+                testTag = AuthTestTags.LOCKED_RETRY,
+                event = AuthUiEvents.CodeResent,
+            )
+        } else {
+            StapelBanner(tone = StapelTone.Error, message = authErrorText(state.error), testTag = AuthTestTags.FORM_ERROR)
+            StapelText(
+                when {
+                    retryIn == null -> stapelString(AuthUiStrings.LockedLater)
+                    retryIn < 1.minutes -> stapelPlural(AuthUiStrings.LockedSeconds, ceil(retryIn.inWholeMilliseconds / 1000.0).toLong().coerceAtLeast(1))
+                    else -> stapelPlural(AuthUiStrings.LockedMinutes, ceil(retryIn.inWholeSeconds / 60.0).toLong().coerceAtLeast(1))
+                },
+                modifier = Modifier.testTag(AuthTestTags.LOCKED_WAIT),
+            )
+        }
         BackToForm(onEvent)
     }
 }

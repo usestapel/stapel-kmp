@@ -226,7 +226,7 @@ public data class ForcedPasswordChangeState(
  * A refusal for a while.
  *
  * @property error what the server said (`error.422.blocked`, `error.423.account_locked`, `error.429.rate_limit`).
- * @property retryIn how long until another attempt may succeed; null when unknown.
+ * @property retryIn how long until another attempt may succeed, counted down by the binding; zero: now; null when unknown.
  */
 @Immutable
 public data class LockedState(

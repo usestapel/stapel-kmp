@@ -32,7 +32,8 @@
   (`user_not_found`: a deleted account does not come back) → Unknown; anything that is not a 401 is Transient (never a sign-out).
 - A method the client cannot complete (passkey, OAuth, magic link, SSO, QR in v0) is never offered,
   even when the server enables it and an adapter is present.
-- Resend is ignored while the cooldown (from capabilities) runs; one request after it.
+- Resend is ignored while the cooldown (from capabilities) runs; one request after it. From `Locked` it asks for another code
+  once `until` has passed, and is ignored before.
 - A refused sign-in or a pending challenge writes no tokens; an expired challenge is refused locally.
 - `logout()` refreshes first when the access token is past expiry, then runs the session's farewell
   hooks (`SessionManager.farewell()`: push unregister, …) while the bearer is valid — the server

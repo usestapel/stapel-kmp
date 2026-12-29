@@ -15,11 +15,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import stapel.auth.error.AuthError
+import stapel.auth.model.OtpChannel
+import stapel.auth.presentation.OtpSignInState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
 class StepScreensTest {
@@ -173,6 +180,40 @@ class StepScreensTest {
         h.locale = "ru"
         waitForIdle()
         onNodeWithTag(AuthTestTags.LOCKED_WAIT).assertTextEquals("Попробуйте через 30 секунд.")
+    }
+
+    @Test
+    fun aLockThatIsOverOffersAnotherTryInsteadOfTheWait() = runComposeUiTest {
+        val events = Events<SignInEvent>()
+        val limit = refusal("error.429.rate_limit", 429, "retry_after" to "30", "retry_after_display" to "0:30", "retry_after_minutes" to "1")
+        val h = harness { LockedScreen(LockedState(limit, retryIn = Duration.ZERO), events.sink) }
+        eachSkin(h) {
+            events.clear()
+            onNodeWithTag(AuthTestTags.LOCKED_WAIT).assertDoesNotExist()
+            onNodeWithTag(AuthTestTags.FORM_ERROR).assertDoesNotExist()
+            onNodeWithTag(AuthTestTags.LOCKED_RETRY).performClick()
+            assertEquals(listOf<SignInEvent>(SignInEvent.Resend), events.all)
+        }
+    }
+
+    @Test
+    fun theWaitOfALockCountsDownToAnotherTry() = runComposeUiTest {
+        val start = Instant.fromEpochSeconds(1_800_000_000)
+        val clock = object : Clock {
+            override fun now(): Instant = start + mainClock.currentTime.milliseconds
+        }
+        val error = AuthError.of(refusal("error.429.rate_limit", 429, "retry_after" to "30"))
+        mainClock.autoAdvance = false
+        val locked = OtpSignInState.Locked(OtpChannel.Email, "a@example.com", clock.now() + 30.seconds, error)
+        harness { SignInScreen(SignInState(MethodZones(listOf(SignInMethod.Email)), step = locked.toStep(SignInMethod.Email, lockClock(locked, clock))), {}) }
+        mainClock.advanceTimeByFrame()
+        onNodeWithTag(AuthTestTags.LOCKED_WAIT).assertTextEquals("Try again in 30 seconds.")
+        mainClock.advanceTimeBy(10_100)
+        onNodeWithTag(AuthTestTags.LOCKED_WAIT).assertTextEquals("Try again in 20 seconds.")
+        onNodeWithTag(AuthTestTags.LOCKED_RETRY).assertDoesNotExist()
+        mainClock.advanceTimeBy(21_000)
+        onNodeWithTag(AuthTestTags.LOCKED_WAIT).assertDoesNotExist()
+        onNodeWithTag(AuthTestTags.LOCKED_RETRY).assertExists()
     }
 
     @Test

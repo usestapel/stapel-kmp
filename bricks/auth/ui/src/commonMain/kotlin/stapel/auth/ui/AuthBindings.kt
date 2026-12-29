@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import stapel.auth.StapelAuth
 import stapel.app.di.DisabledAccountPanel
@@ -69,6 +70,8 @@ import stapel.ui.StapelPage
 import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * Creates this library's presenters for `rememberPresenter` from one [StapelAuth]; other types go
@@ -194,6 +197,22 @@ private fun OtpChannel.named(typed: String): SignInIdentifier = SignInIdentifier
     typed,
 )
 
+/** The time now, read again every second while [state] is a lock with a known end. */
+@Composable
+internal fun lockClock(state: OtpSignInState, clock: Clock): Instant {
+    val until = (state as? OtpSignInState.Locked)?.until
+    var ticks by remember(until) { mutableStateOf(0) }
+    LaunchedEffect(until, clock) {
+        while (until != null) {
+            val left = until - clock.now()
+            if (left <= Duration.ZERO) break
+            delay(left.coerceAtMost(1.seconds))
+            ticks++
+        }
+    }
+    return remember(until, ticks) { clock.now() }
+}
+
 @Composable
 private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlots, clock: Clock, disabledAccount: DisabledAccountPanel?) {
     val chooser = rememberPresenter<MethodChooserPresenter>()
@@ -265,7 +284,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
                 is OtpSignInState.AlreadySignedIn -> s.channel.method()
                 else -> active
             }
-            if (otpMethod == active) otpState.toStep(active, clock.now()) else SignInStep.Form()
+            if (otpMethod == active) otpState.toStep(active, lockClock(otpState, clock)) else SignInStep.Form()
         }
     }
     val notice = (authState as? AuthState.SignedOut)?.reason?.toNotice()?.takeUnless { noticeDismissed }

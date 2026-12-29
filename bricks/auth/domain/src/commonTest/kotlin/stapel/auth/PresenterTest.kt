@@ -174,6 +174,15 @@ class PresenterTest {
         assertEquals(f.clock.now() + 30.seconds, locked.until)
         assertEquals(1, f.calls(Ops.EMAIL_REQUEST), "no blind retry")
 
+        p.dispatch(OtpSignInIntent.Resend)
+        runCurrent()
+        assertEquals(1, f.calls(Ops.EMAIL_REQUEST), "not before the lock is over")
+        advanceTimeBy(30.seconds)
+        p.dispatch(OtpSignInIntent.Resend)
+        runCurrent()
+        assertEquals(2, f.calls(Ops.EMAIL_REQUEST), "asked again for the same address")
+        assertEquals("a@example.com", assertIs<OtpSignInState.Locked>(p.state.value).identifier)
+
         p.dispatch(OtpSignInIntent.EditIdentifier)
         runCurrent()
         assertEquals(OtpSignInState.Idle(OtpChannel.Email, "a@example.com"), p.state.value)
