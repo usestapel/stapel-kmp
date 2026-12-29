@@ -146,6 +146,8 @@ public enum class ComposeBlock {
  * @property steps the steps, in order; it grows when the category's form arrives.
  * @property step the step on screen.
  * @property issues what the form still owes, in the form's order.
+ * @property unsent what of the form a draft cannot hold as it is written (a number beyond what the server takes, a
+ *   price that is no number): the rest is saved without it, and it is marked at once.
  * @property flagged the steps whose [issues] are shown: those the seller tried to leave.
  * @property refused what the server refused at the last publishing, until the part is changed.
  * @property block why the last press on "publish" did nothing.
@@ -175,6 +177,7 @@ public data class ComposeState(
     val steps: List<ComposeStep> = listOf(ComposeStep.Describe, ComposeStep.Category, ComposeStep.Finish),
     val step: ComposeStep = ComposeStep.Describe,
     val issues: List<DraftIssue> = emptyList(),
+    val unsent: List<DraftIssue> = emptyList(),
     val flagged: Set<ComposeStep> = emptySet(),
     val refused: List<DraftIssue> = emptyList(),
     val block: ComposeBlock? = null,
@@ -221,9 +224,9 @@ public data class ComposeState(
         ComposeField.Price, ComposeField.Place, ComposeField.Contacts -> ComposeStep.Finish
     }
 
-    /** What to mark on [step]: what the server refused, and what is owed once the seller tried to leave the step. */
+    /** What to mark on [step]: what the server refused or cannot be sent, and what is owed once the seller tried to leave the step. */
     public fun shown(step: ComposeStep): List<DraftIssue> =
-        (refused + if (step in flagged) issues else emptyList()).filter { stepOf(it) == step }.distinct()
+        (refused + unsent + if (step in flagged) issues else emptyList()).filter { stepOf(it) == step }.distinct()
 }
 
 /** Intents of [ComposePresenter]. */

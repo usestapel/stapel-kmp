@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.flow.drop
 import stapel.i18n.CoreUiStrings
 import stapel.listings.model.ListingText
+import stapel.listings.model.MeasureUnits
 import stapel.listings.seller.attributes.AttributeField
 import stapel.listings.seller.attributes.AttributeKind
 import stapel.listings.seller.attributes.AttributeOption
@@ -76,13 +77,34 @@ internal fun boundField(value: String, edition: Int, onChange: (String) -> Unit)
 /** A number as a person writes it: no exponent, no trailing zeroes. */
 internal fun plain(number: Double): String {
     val whole = number.toLong()
-    return if (whole.toDouble() == number) whole.toString() else number.toString()
+    if (whole.toDouble() == number && whole != Long.MAX_VALUE) return whole.toString()
+    val text = number.toString()
+    val mark = text.indexOfFirst { it == 'e' || it == 'E' }
+    if (mark < 0) return text
+    val written = text.substring(0, mark).removePrefix("-")
+    val digits = written.replace(".", "")
+    val point = (written.indexOf('.').takeIf { it >= 0 } ?: written.length) + text.substring(mark + 1).removePrefix("+").toInt()
+    val plain = when {
+        point <= 0 -> "0." + "0".repeat(-point) + digits
+        point >= digits.length -> digits + "0".repeat(point - digits.length)
+        else -> digits.take(point) + "." + digits.drop(point)
+    }
+    return (if (number < 0) "-" else "") + if ('.' in plain) plain.trimEnd('0').trimEnd('.') else plain
 }
 
-/** The number [text] says; a comma is a decimal point too. */
-private fun number(text: String): Double? = text.trim().replace(',', '.').takeIf { NUMBER.matches(it) }?.toDoubleOrNull()
+/**
+ * The answer [typed] into a field for a number: null for nothing, the number made by [answer], or the text itself
+ * when it is no number. The form then holds what was typed, says so at the field, and sends it nowhere. A comma is
+ * a decimal point too; a separator between thousands is not read.
+ */
+internal fun amountOf(typed: String, answer: (Double) -> AttributeValue): AttributeValue? {
+    val text = typed.trim()
+    if (text.isEmpty()) return null
+    val number = text.replace(',', '.').takeIf(NUMBER::matches)?.removeSuffix(".")?.toDoubleOrNull()?.takeIf { it.isFinite() }
+    return if (number == null) AttributeValue.Text(typed) else answer(number)
+}
 
-private val NUMBER = Regex("-?\\d+(\\.\\d+)?")
+private val NUMBER = Regex("-?\\d+(\\.\\d*)?")
 
 /**
  * One field of a category's form.
@@ -131,7 +153,7 @@ internal fun AttributeControl(
                 field.slug, label, hint, error, kind.options.map { AttributeOption(plain(it), listOfNotNull(prefix, plain(it), postfix).joinToString(" ")) },
                 setOfNotNull((value as? AttributeValue.Number)?.let { plain(it.number) }), emptySet(), single = true,
             ) { picked -> onAnswer(picked.firstOrNull()?.toDoubleOrNull()?.let { AttributeValue.Number(it) }) }
-            else -> Amount((value as? AttributeValue.Number)?.number, edition, label, field.example, hint, error, postfix, tag) { onAnswer(it?.let(AttributeValue::Number)) }
+            else -> Amount(value, (value as? AttributeValue.Number)?.number, edition, label, field.example, hint, error, postfix, tag, AttributeValue::Number, onAnswer)
             }
         }
         is AttributeKind.Flag -> {
@@ -148,9 +170,16 @@ internal fun AttributeControl(
         is AttributeKind.Measure -> {
             val held = value as? AttributeValue.Measure
             // An amount the listing holds without a unit is in the base unit already: it is not given another one.
-            val unit = if (held != null) held.unit else kind.units.firstOrNull()
+            var picked by remember { mutableStateOf(kind.units.firstOrNull()) }
+            val unit = if (held != null) held.unit else picked
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
-                Amount(held?.amount, edition, label, field.example, hint, error, unit, tag) { onAnswer(it?.let { amount -> AttributeValue.Measure(amount, unit) }) }
+                Amount(
+                    value, held?.amount, edition, label, field.example, hint, error, unit ?: MeasureUnits.families[kind.family]?.base, tag,
+                    answer = { AttributeValue.Measure(it, unit) },
+                ) {
+                    picked = unit
+                    onAnswer(it)
+                }
                 if (kind.units.size > 1) {
                     StapelChipGroup(
                         kind.units.map { option ->
@@ -173,10 +202,11 @@ internal fun AttributeControl(
     }
 }
 
-/** A number typed as text; text that is no number is no answer, and says so. */
+/** A number typed as text; text that is no number stays in the form as text, and says so at once. */
 @Composable
 private fun Amount(
-    value: Double?,
+    value: AttributeValue?,
+    amount: Double?,
     edition: Int,
     label: String,
     placeholder: String?,
@@ -184,18 +214,19 @@ private fun Amount(
     error: String?,
     suffix: String?,
     tag: String,
-    onAmount: (Double?) -> Unit,
+    answer: (Double) -> AttributeValue,
+    onAnswer: (AttributeValue?) -> Unit,
 ) {
-    var unread by remember { mutableStateOf(false) }
-    val text = boundField(value?.let(::plain).orEmpty(), edition) { typed ->
-        val read = number(typed)
-        unread = read == null && typed.isNotBlank()
+    val unread = (value as? AttributeValue.Text)?.text
+    val held by rememberUpdatedState(value)
+    val text = boundField(unread ?: amount?.let(::plain).orEmpty(), edition) { typed ->
+        val read = amountOf(typed, answer)
         // "1." and "1.0" are the number the form already holds.
-        if (read != value) onAmount(read)
+        if (read != held) onAnswer(read)
     }
     StapelTextField(
         text, label, Modifier.fillMaxWidth(), TextFieldKind.Number,
-        placeholder = placeholder, supportingText = hint, error = if (unread) stapelString(SellerStrings.ProblemFormat) else error, suffix = suffix, testTag = tag,
+        placeholder = placeholder, supportingText = hint, error = if (unread != null) stapelString(SellerStrings.ProblemFormat) else error, suffix = suffix, testTag = tag,
     )
 }
 

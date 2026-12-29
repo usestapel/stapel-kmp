@@ -60,6 +60,7 @@ import stapel.listings.seller.presentation.MyListingsIntent
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.seller.presentation.SaveState
 import stapel.listings.ui.Stage
+import stapel.listings.ui.seller.internal.amountOf
 import stapel.mvi.paging.AppendStatus
 import stapel.mvi.paging.PagingState
 import stapel.result.TransportFailure
@@ -314,6 +315,30 @@ class SellerScreensTest {
         assertEquals(ComposeIntent.SetAnswer("maker", AttributeValue.Choice(listOf("g"))), intents.last())
         // A kind this library does not draw is named and says why it has no control.
         assertTrue(shows("Made on") && shows("This field cannot be filled in here yet"))
+    }
+
+    @Test
+    fun aNumberIsReadOrKeptAsTypedAndSaid() = runComposeUiTest {
+        val number = { it: Double -> AttributeValue.Number(it) }
+        for ((typed, read) in listOf("7" to 7.0, "7." to 7.0, "1,5" to 1.5, "-0.25" to -0.25, " 3 " to 3.0, "007" to 7.0, "3000000000" to 3e9, "9".repeat(300) to "9".repeat(300).toDouble())) {
+            assertEquals(AttributeValue.Number(read), amountOf(typed, number), typed)
+        }
+        for (typed in listOf("-", ".", ".5", "1 234", "1.234,56", "1,234,567", "1e5", "NaN", "Infinity", "12abc", "9".repeat(400))) assertEquals(AttributeValue.Text(typed), amountOf(typed, number), typed)
+        for (typed in listOf("", "  ")) assertEquals(null, amountOf(typed, number))
+        // What cannot be read stays in the field, with the reason under it.
+        val stage = Stage(this, bundle = SellerUiBundle)
+        val show = compose(form(ComposeStep.Details("Basics")), stage = stage)
+        type(SellerTestTags.field("age"), "1 234")
+        assertEquals(ComposeIntent.SetAnswer("age", AttributeValue.Text("1 234")), intents.last())
+        show(form(ComposeStep.Details("Basics"), DraftContent(categoryId = "12", answers = mapOf("kind" to AttributeValue.Choice(listOf("used")), "age" to AttributeValue.Text("1 234")))))
+        assertTrue(shows("1 234") && "Check the format" in texts())
+    }
+
+    @Test
+    fun aMeasureWithoutUnitsToPickSaysWhichOneItIsIn() = runComposeUiTest {
+        val lengths = AttributeSchema.parse(Json.parseToJsonElement("""[{"slug":"wheel","name":"Wheel","config":{"type":"convertible_unit","unitType":"length"}}]""").jsonArray.map { it.jsonObject })
+        compose(form(ComposeStep.More).copy(fields = FieldsState.Ready(lengths), attributes = lengths.states(emptyMap())))
+        assertTrue(shows("m"), texts())
     }
 
     @Test

@@ -231,7 +231,27 @@ private val PRICE = Regex("\\d{1,10}(\\.\\d{1,2})?")
 private val COORDINATE = Regex("-?\\d{1,3}(\\.\\d{1,6})?")
 
 /** The price as the server takes it: a comma for a point is the seller's habit, not a mistake. */
-internal fun DraftContent.priceText(): String = price.trim().replace(',', '.')
+internal fun DraftContent.priceText(): String = price.trim().replace(',', '.').removeSuffix(".")
+
+/** The longest title and the longest name of a place a draft holds. */
+internal const val TEXT_MAX: Int = 255
+
+/** Whether the draft holds a line this long. */
+internal fun String.fits(): Boolean = symbols() <= TEXT_MAX
+
+/**
+ * What of [content] a draft cannot hold as it is written: a save leaves it out and saves the rest, so the server
+ * does not have it until it is put right.
+ */
+internal fun unsentOf(content: DraftContent, schema: AttributeSchema?): List<DraftIssue> = buildList {
+    if (!content.title.trim().fits()) add(DraftIssue(ComposeField.Title, AttributeProblem.Above, bound = TEXT_MAX.toDouble()))
+    schema?.unsent(content.answers)?.forEach { add(it.toDraftIssue()) }
+    if (!content.noPrice && content.priceText().let { it.isNotEmpty() && !PRICE.matches(it) }) add(DraftIssue(ComposeField.Price, AttributeProblem.Format))
+    content.place?.let { place ->
+        if (!place.label.fits()) add(DraftIssue(ComposeField.Place, AttributeProblem.Above, bound = TEXT_MAX.toDouble()))
+        else if (listOfNotNull(place.latitude, place.longitude).any { !COORDINATE.matches(it) }) add(DraftIssue(ComposeField.Place, AttributeProblem.Format))
+    }
+}
 
 /**
  * What the form [content] still owes under [offer], in the form's order. [schema] is the form of the picked

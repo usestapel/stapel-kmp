@@ -224,6 +224,24 @@ class AttributeSchemaTest {
     }
 
     @Test
+    fun tiesAreRoundedAsTheServerRoundsThem() {
+        val table = listOf(
+            Triple(1.115, 2, 1.11), Triple(111.5 * 0.01, 2, 1.11), Triple(2.675, 2, 2.67), Triple(0.125, 2, 0.12), Triple(0.375, 2, 0.38), Triple(1.005, 2, 1.0), Triple(0.499, 2, 0.5),
+            Triple(-1.115, 2, -1.11), Triple(0.5, 0, 0.0), Triple(1.5, 0, 2.0), Triple(2.5, 0, 2.0), Triple(1e300, 2, 1e300), Triple(12345678.905, 2, 12345678.9), Triple(0.0005, 3, 0.001), Triple(5e-10, 9, 1e-9),
+        )
+        for ((value, places, server) in table) assertEquals(server, value.rounded(places), "$value to $places")
+    }
+
+    @Test
+    fun aBoundIsNamedAsANumberTheFieldItselfTakes() {
+        for (unit in listOf("mm", "cm", "in", "ft", "yd", "mi")) for (bound in listOf(0.5, 1.11, 3.0, 1234.5)) for (precision in listOf(2, 3)) for ((side, amount) in listOf("min" to 0.0, "max" to 1e9)) {
+            val form = AttributeSchema.parse(fields("""[{"slug":"l","name":"L","config":{"type":"convertible_unit","unitType":"length","unit_i":"$unit","$side":$bound,"precision":$precision}}]"""))
+            val named = form.check(mapOf("l" to AttributeValue.Measure(amount, unit))).single().bound ?: error("no bound")
+            assertEquals(emptyList(), form.check(mapOf("l" to AttributeValue.Measure(named, unit))), "$side $bound m as $named $unit, $precision places")
+        }
+    }
+
+    @Test
     fun serverVerdictsMapToProblems() {
         assertEquals(AttributeProblem.Missing, AttributeProblem.of("mandatory_missing"))
         assertEquals(AttributeProblem.Above, AttributeProblem.of("above_maximum"))

@@ -31,7 +31,6 @@ import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
-import stapel.listings.seller.attributes.symbols
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.result.map
@@ -160,7 +159,7 @@ public class SellerListings(
             }
         }
         token?.let { unanswered += it }
-        val features = schema?.toWire(content.answers)?.mapValues { WireJson.decodeFromJsonElement(FeatureDto.serializer(), it.value) }
+        val features = schema?.features(content)
         val answer = api.createListings(
             ListingDraftRequest(
                 categoryId = content.categoryId,
@@ -194,7 +193,7 @@ public class SellerListings(
             is StapelResult.Err -> return read
         }
         val features: Maybe<Map<String, FeatureDto>?> = if (schema == null) Maybe.Absent
-        else Maybe.Present(schema.toWire(content.answers).mapValues { WireJson.decodeFromJsonElement(FeatureDto.serializer(), it.value) })
+        else Maybe.Present(schema.features(content))
         val title = content.title.trim()
         return api.patchListings(
             id,
@@ -364,10 +363,6 @@ private const val COMPOSE = "stapel_compose"
 private const val TOKEN = "token"
 private const val NO_PRICE = "no_price"
 private const val CATEGORY_LABEL = "category_label"
-private const val TEXT_MAX = 255
-
-private fun String.fits(): Boolean = symbols() <= TEXT_MAX
-
 private val AMOUNT = Regex("\\d{1,10}(\\.\\d{1,2})?")
 private val COORDINATE = Regex("-?\\d{1,3}(\\.\\d{1,6})?")
 
@@ -390,6 +385,17 @@ private fun meta(content: DraftContent, token: String?): JsonElement = JsonObjec
         ),
     ),
 )
+
+/** The answers of [content] as the contract types them; one it cannot hold is left out, and the rest go. */
+private fun AttributeSchema.features(content: DraftContent): Map<String, FeatureDto> = buildMap {
+    for ((slug, wire) in toWire(content.answers)) {
+        try {
+            put(slug, WireJson.decodeFromJsonElement(FeatureDto.serializer(), wire))
+        } catch (_: IllegalArgumentException) {
+            // An answer of a field this library does not draw, handed in by the app in a form the contract does not have.
+        }
+    }
+}
 
 private fun compose(meta: JsonElement?): JsonObject? = (meta as? JsonObject)?.get(COMPOSE) as? JsonObject
 

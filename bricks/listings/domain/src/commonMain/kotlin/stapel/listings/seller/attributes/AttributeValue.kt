@@ -65,8 +65,35 @@ public sealed interface AttributeValue {
         }
 }
 
-/** A whole number without a fraction part, any other as the platform writes it. */
-internal fun Double.plain(): String = if (floor(this) == this && abs(this) < 1e15) toLong().toString() else toString()
+/** The number as the server writes it: no fraction part of a whole number and no exponent. */
+internal fun Double.plain(): String {
+    if (floor(this) == this && abs(this) < 1e15) return toLong().toString()
+    val text = toString()
+    val mark = text.indexOfFirst { it == 'e' || it == 'E' }
+    if (mark < 0) return text
+    val written = text.substring(0, mark).removePrefix("-")
+    val digits = written.replace(".", "")
+    val point = (written.indexOf('.').takeIf { it >= 0 } ?: written.length) + text.substring(mark + 1).removePrefix("+").toInt()
+    val plain = when {
+        point <= 0 -> "0." + "0".repeat(-point) + digits
+        point >= digits.length -> digits + "0".repeat(point - digits.length)
+        else -> digits.take(point) + "." + digits.drop(point)
+    }
+    return (if (this < 0) "-" else "") + if ('.' in plain) plain.trimEnd('0').trimEnd('.') else plain
+}
+
+/** What a whole number of the wire may be. */
+internal val WHOLE_RANGE: ClosedFloatingPointRange<Double> = Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()
+
+/** Whether the draft can carry this answer to a field of the engine's kind [type]. */
+internal fun AttributeValue.sendable(type: String): Boolean = when (this) {
+    is AttributeValue.Text -> type == "string"
+    is AttributeValue.Number -> if (type == "int") floor(number) == number && number in WHOLE_RANGE else type == "float" && number.isFinite()
+    is AttributeValue.Flag -> type == "bool"
+    is AttributeValue.Choice -> type == "select"
+    is AttributeValue.Measure -> type == "convertible_unit" && amount.isFinite()
+    is AttributeValue.Opaque -> (wire["type"] as? JsonPrimitive)?.content == type
+}
 
 /** How the conditions of a rule read this answer: as the server reads it. */
 internal fun AttributeValue?.readings(): List<String> = when (this) {

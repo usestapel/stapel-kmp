@@ -35,6 +35,7 @@ import stapel.listings.seller.internal.member
 import stapel.listings.seller.issuesOf
 import stapel.listings.seller.settled
 import stapel.listings.seller.stored
+import stapel.listings.seller.unsentOf
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.result.StapelError
@@ -303,7 +304,7 @@ public class ComposePresenter(
         }
         // A photo on its way counts as there; publishing waits for it by itself. One that failed does not.
         val present = if (photos.isEmpty()) content.photos.size else photos.count { it.phase !is PhotoPhase.Failed }
-        copy(attributes = states, steps = steps, step = step, issues = issuesOf(content, offer, seller.config, schema, contactsAnswered, present))
+        copy(attributes = states, steps = steps, step = step, issues = issuesOf(content, offer, seller.config, schema, contactsAnswered, present), unsent = unsentOf(content, schema))
     }
 
     /** The form changed: it is worked out again, and saved once it rests. */

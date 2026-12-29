@@ -1,8 +1,7 @@
 package stapel.listings.seller.attributes
 
+import kotlin.math.abs
 import kotlin.math.floor
-import kotlin.math.pow
-import kotlin.math.round
 import kotlinx.serialization.json.JsonObject
 import stapel.listings.model.MeasureUnits
 
@@ -106,7 +105,8 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
 
     /** What [values] make of every field. */
     public fun states(values: Map<String, AttributeValue>): Map<String, AttributeState> {
-        val readings = fields.associate { it.slug to values[it.slug].readings() }
+        // What cannot be sent is no answer to the server, and the rules are read as the server reads them.
+        val readings = fields.associate { it.slug to values[it.slug]?.takeIf { value -> value.sendable(it.type) }.readings() }
         return fields.associate { it.slug to stateOf(it) { slug -> readings[slug].orEmpty() } }
     }
 
@@ -122,16 +122,23 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
         }
     }
 
+    /** What of [values] cannot be sent at all, for the fields that are asked: the draft does not hold it, whatever is saved. */
+    internal fun unsent(values: Map<String, AttributeValue>): List<AttributeIssue> =
+        check(values).filter { issue -> values[issue.slug]?.let { !it.blank && !it.sendable(fieldType(issue.slug)) } == true }
+
+    private fun fieldType(slug: String): String = bySlug.getValue(slug).type
+
     /**
      * The answers to send: those of the fields that are asked, in the draft's form (`{"type", "value"}` by slug). An
-     * answer to a field the form does not have is left out: the server refuses it.
+     * answer to a field the form does not have is left out, for the server refuses it, and so is one the wire cannot
+     * carry (a whole number beyond 32 bits, text in place of a number): [check] names it, and the others are sent.
      */
     public fun toWire(values: Map<String, AttributeValue>): Map<String, JsonObject> {
         val states = states(values)
         val out = LinkedHashMap<String, JsonObject>()
         for (field in fields) {
             val value = values[field.slug]?.takeUnless { it.blank } ?: continue
-            if (field.kind == AttributeKind.Caption || !states.getValue(field.slug).visible) continue
+            if (field.kind == AttributeKind.Caption || !states.getValue(field.slug).visible || !value.sendable(field.type)) continue
             out[field.slug] = value.toWire(field.type)
         }
         return out
@@ -207,7 +214,8 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
             }
         }
         // What this library cannot draw it cannot judge either: the answer the listing holds stands.
-        if (value is AttributeValue.Opaque || kind is AttributeKind.Unsupported) return null
+        if (kind is AttributeKind.Unsupported) return if (value.sendable(field.type)) null else issue(AttributeProblem.Unsupported)
+        if (value is AttributeValue.Opaque) return null
         if (!fits(kind, value)) return issue(AttributeProblem.Format)
         return when (kind) {
             is AttributeKind.Text -> {
@@ -223,10 +231,14 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
             }
             is AttributeKind.Number -> {
                 val number = (value as AttributeValue.Number).number
+                // A whole number is also held to what the wire takes, whether the field has bounds or not.
+                val min = if (kind.whole) maxOf(state.min ?: WHOLE_RANGE.start, WHOLE_RANGE.start) else state.min
+                val max = if (kind.whole) minOf(state.max ?: WHOLE_RANGE.endInclusive, WHOLE_RANGE.endInclusive) else state.max
                 when {
                     kind.whole && floor(number) != number -> issue(AttributeProblem.Format)
-                    state.min != null && number < state.min -> issue(AttributeProblem.Below, state.min)
-                    state.max != null && number > state.max -> issue(AttributeProblem.Above, state.max)
+                    min != null && number < min -> issue(AttributeProblem.Below, min)
+                    max != null && number > max -> issue(AttributeProblem.Above, max)
+                    !number.isFinite() -> issue(AttributeProblem.Format)
                     kind.closed && number !in kind.options -> issue(AttributeProblem.NotAnOption)
                     else -> null
                 }
@@ -252,11 +264,12 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
                     unit == null -> measure.amount
                     else -> family?.toBase(measure.amount, unit)
                 }?.rounded(kind.precision)
-                fun named(bound: Double): Double = if (unit == null || family == null) bound else family.fromBase(bound, unit).rounded(SHOWN_PRECISION)
+                fun refused(at: Double): Boolean = (state.min != null && at < state.min) || (state.max != null && at > state.max)
                 when {
                     unit != null && kind.units.isNotEmpty() && unit !in kind.units -> issue(AttributeProblem.NotAnOption)
-                    base != null && state.min != null && base < state.min -> issue(AttributeProblem.Below, named(state.min))
-                    base != null && state.max != null && base > state.max -> issue(AttributeProblem.Above, named(state.max))
+                    base != null && state.min != null && base < state.min -> issue(AttributeProblem.Below, named(state.min, up = true, unit, family, kind.precision, ::refused))
+                    base != null && state.max != null && base > state.max -> issue(AttributeProblem.Above, named(state.max, up = false, unit, family, kind.precision, ::refused))
+                    !measure.amount.isFinite() || base?.isFinite() == false -> issue(AttributeProblem.Format)
                     else -> null
                 }
             }
@@ -296,12 +309,62 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
     }
 }
 
+/** The decimals a bound is named with, more when it is so small that these would say nothing of it. */
 private const val SHOWN_PRECISION = 4
+private const val FINEST_PRECISION = 9
 
-private fun Double.rounded(places: Int): Double {
-    val scale = 10.0.pow(places)
-    return round(this * scale) / scale
+/**
+ * The [bound] of a measure in [unit], as the seller is told it: written short, and never a number that is itself
+ * [refused]; where rounding would name one, the next one inside the bounds is named ([up] for the least).
+ */
+private fun named(bound: Double, up: Boolean, unit: String?, family: MeasureUnits.Family?, precision: Int, refused: (Double) -> Boolean): Double {
+    if (unit == null || family == null) return bound
+    val exact = family.fromBase(bound, unit)
+    var places = SHOWN_PRECISION
+    while (places < FINEST_PRECISION && exact != 0.0 && abs(exact) < 100 / tenTo(places)) places++
+    val near = exact.rounded(places)
+    if (family.toBase(near, unit)?.rounded(precision)?.let(refused) != true) return near
+    return (if (up) near + 1 / tenTo(places) else near - 1 / tenTo(places)).rounded(places)
 }
+
+private fun tenTo(places: Int): Double {
+    var scale = 1.0
+    repeat(places) { scale *= 10 }
+    return scale
+}
+
+/** Above this a double has no decimals left to round. */
+private const val NO_DECIMALS = 4503599627370496.0
+
+/**
+ * This number at [places] decimals, as the server rounds: to the nearest of what the number exactly is (1.115 is a
+ * little less than it reads), and only a true tie to the even neighbour.
+ */
+internal fun Double.rounded(places: Int): Double {
+    val scale = tenTo(places)
+    val size = abs(this)
+    val scaled = size * scale
+    if (!(scaled < NO_DECIMALS)) return this
+    val whole = floor(scaled)
+    val half = scaled - whole - 0.5
+    val up = when {
+        half != 0.0 -> half > 0
+        else -> productError(size, scale, scaled).let { if (it != 0.0) it > 0 else whole % 2 != 0.0 }
+    }
+    val out = (if (up) whole + 1 else whole) / scale
+    return if (this < 0) -out else out
+}
+
+/** What rounding took from the exact product of [a] and [b] when it became [product] (Dekker). */
+private fun productError(a: Double, b: Double, product: Double): Double {
+    val aHigh = (a * SPLIT).let { it - (it - a) }
+    val bHigh = (b * SPLIT).let { it - (it - b) }
+    val aLow = a - aHigh
+    val bLow = b - bHigh
+    return ((aHigh * bHigh - product) + aHigh * bLow + aLow * bHigh) + aLow * bLow
+}
+
+private const val SPLIT = 134217729.0
 
 /** The length the server counts: a character outside the basic plane is one. */
 internal fun String.symbols(): Int = count { !it.isLowSurrogate() }
