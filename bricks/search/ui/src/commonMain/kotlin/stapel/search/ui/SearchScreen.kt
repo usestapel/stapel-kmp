@@ -1,13 +1,11 @@
 package stapel.search.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +34,7 @@ import stapel.search.presentation.SearchIntent
 import stapel.search.presentation.SearchState
 import stapel.search.ui.internal.PagedGrid
 import stapel.search.ui.internal.caption
+import stapel.search.ui.internal.scrollsSideways
 import stapel.search.ui.internal.sortName
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
@@ -66,7 +65,11 @@ import stapel.ui.tracked
 private val PhoneCell = 150.dp
 private val WideCell = 208.dp
 
-/** The search page (`search.results`, `/s`): the field with its suggestions over the results. */
+/**
+ * The search page (`search.results`, `/s`): the field with its suggestions over the results.
+ *
+ * @param measure how wide the page may grow.
+ */
 @Composable
 public fun SearchScreen(
     state: SearchState,
@@ -76,8 +79,9 @@ public fun SearchScreen(
     onOpen: ((SearchHit) -> Unit)?,
     card: SearchCardSlot,
     modifier: Modifier = Modifier,
+    measure: PaneMeasure = PaneMeasure.Wide,
 ) {
-    StapelPage(modifier.testTag(SearchTestTags.PAGE), measure = PaneMeasure.Wide, scrollable = false) {
+    StapelPage(modifier.testTag(SearchTestTags.PAGE), measure = measure, scrollable = false) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(SearchStrings.Title))
             SearchField(state, onIntent)
@@ -91,6 +95,8 @@ public fun SearchScreen(
 /**
  * The results of a search: filters and order, what is applied, how many match, and the grid with its next
  * pages. It scrolls itself and takes the height it is given.
+ *
+ * @param categoryFixed the category belongs to the page around the results: it is not shown as a filter to take off.
  */
 @Composable
 public fun SearchResults(
@@ -101,10 +107,11 @@ public fun SearchResults(
     onOpen: ((SearchHit) -> Unit)?,
     card: SearchCardSlot,
     modifier: Modifier = Modifier,
+    categoryFixed: Boolean = false,
 ) {
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         Controls(state, onIntent, onDraft)
-        Applied(state, onIntent)
+        Applied(state, state.active.filterNot { categoryFixed && it is ActiveFilter.Category }, onIntent)
         Count(state)
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (val content = state.results.content) {
@@ -135,7 +142,7 @@ private fun Waiting() {
 private fun Controls(state: SearchState, onIntent: (SearchIntent) -> Unit, onDraft: (FilterDraftIntent) -> Unit) {
     var sorting by remember { mutableStateOf(false) }
     val filters = state.query?.filterCount ?: 0
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+    Row(Modifier.fillMaxWidth().scrollsSideways(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         StapelChip(
             if (filters == 0) stapelString(SearchStrings.Filters) else stapelString(SearchStrings.FiltersCounted, "count" to filters),
             kind = ChipKind.Choice,
@@ -179,12 +186,11 @@ private fun Controls(state: SearchState, onIntent: (SearchIntent) -> Unit, onDra
 
 /** What the search is narrowed by, each with the button that takes it off. */
 @Composable
-private fun Applied(state: SearchState, onIntent: (SearchIntent) -> Unit) {
-    val active = state.active
+private fun Applied(state: SearchState, active: List<ActiveFilter>, onIntent: (SearchIntent) -> Unit) {
     if (active.isEmpty()) return
     val name = stapelString(SearchStrings.FiltersApplied)
     Row(
-        Modifier.fillMaxWidth().semantics { contentDescription = name }.horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().semantics { contentDescription = name }.scrollsSideways(),
         horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
     ) {
         for (filter in active) {
@@ -193,6 +199,7 @@ private fun Applied(state: SearchState, onIntent: (SearchIntent) -> Unit) {
                 is ActiveFilter.Value -> SearchTestTags.applied(filter.slug, filter.value) to filter.slug
                 is ActiveFilter.Between -> SearchTestTags.appliedRange(filter.slug) to filter.slug
                 is ActiveFilter.Place -> SearchTestTags.PLACE to "place"
+                is ActiveFilter.Category -> SearchTestTags.CATEGORY to "category"
             }
             StapelChip(
                 caption,

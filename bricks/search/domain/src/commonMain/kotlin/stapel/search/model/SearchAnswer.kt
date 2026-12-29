@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlin.time.Instant
 
 /**
  * A caption as the server sent it.
@@ -35,6 +36,15 @@ public sealed interface HitCount {
 }
 
 /**
+ * A feature a row carries for its card, as the catalogue wrote it.
+ *
+ * @property slug the feature.
+ * @property name what to show.
+ * @property type the kind of feature, null when the server named none.
+ */
+public data class SearchBadge(val slug: String, val name: String, val type: String? = null)
+
+/**
  * One result.
  *
  * @property id the document's key at its source.
@@ -61,8 +71,20 @@ public data class SearchHit(
     /** The `currency` field, an ISO 4217 code. */
     val currency: String? get() = field("currency")
 
-    /** The `location` field, a place in words. */
-    val location: String? get() = field("location")
+    /** The place in words: the `location_label` field, else `location`. */
+    val location: String? get() = field("location_label") ?: field("location")
+
+    /** The `published_at` field; null when it is absent or no moment. */
+    val publishedAt: Instant? get() = field("published_at")?.let(Instant::parseOrNull)
+
+    /** The `description_snippet` field, the beginning of the description. */
+    val description: String? get() = field("description_snippet")
+
+    /** The `features_badges` field: what the catalogue marks a row with. */
+    val badges: List<SearchBadge> get() = features("features_badges")
+
+    /** The `features_title` field: what the catalogue names a row by, next to its title. */
+    val titleFeatures: List<SearchBadge> get() = features("features_title")
 
     /** The picture references in the seller's order: `images`, or the one `image`. What a reference means is the host's to know. */
     val images: List<String> get() = (card["images"] as? JsonArray)?.mapNotNull { it.words() }?.takeIf { it.isNotEmpty() } ?: listOfNotNull(field("image"))
@@ -70,8 +92,22 @@ public data class SearchHit(
     /** The text (or number) under [name] in [card]; null when it is absent, blank or structured. */
     public fun field(name: String): String? = card[name]?.words()
 
+    private fun features(name: String) = (card[name] as? JsonArray).orEmpty().mapNotNull { row ->
+        val feature = row as? JsonObject ?: return@mapNotNull null
+        val words = feature["name"]?.words() ?: return@mapNotNull null
+        SearchBadge(feature["slug"]?.words().orEmpty(), words, feature["type"]?.words())
+    }
+
     private fun JsonElement.words(): String? = (this as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 }
+
+/**
+ * The category an answer is about, as the server understood the one it was asked for.
+ *
+ * @property path the ids from the root to it joined with `/`.
+ * @property slugs the addresses from the root to it, null when one of them has none.
+ */
+public data class SearchCategory(val path: String, val slugs: List<String>? = null)
 
 /**
  * One page of an answer.
@@ -81,6 +117,7 @@ public data class SearchHit(
  * @property facets what the answer can be narrowed by.
  * @property sort the order the server applied.
  * @property next where the next page starts, null on the last one.
+ * @property category the category searched in, null when none was asked for.
  */
 public data class SearchAnswer(
     val hits: List<SearchHit>,
@@ -88,6 +125,7 @@ public data class SearchAnswer(
     val facets: SearchFacets,
     val sort: String,
     val next: SearchCursor?,
+    val category: SearchCategory? = null,
 )
 
 /**

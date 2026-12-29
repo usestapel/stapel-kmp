@@ -33,6 +33,8 @@ public data class FacetGroup(
  * @property unit what the numbers are measured in, as the catalogue wrote it; null for none.
  * @property core a column every document has (the price), offered whatever the category.
  * @property order its place among all filters, null for last.
+ * @property currency the ISO 4217 code of an amount of money: the one the rows of the answer share; null for any
+ *   other number, and for prices in several currencies.
  */
 public data class RangeAxis(
     val slug: String,
@@ -42,6 +44,7 @@ public data class RangeAxis(
     val unit: String? = null,
     val core: Boolean = false,
     val order: Int? = null,
+    val currency: String? = null,
 )
 
 /**

@@ -11,14 +11,29 @@ import stapel.categories.presentation.CategoryState
 import stapel.categories.presentation.ShelfIntent
 import stapel.categories.presentation.ShelfState
 import stapel.image.StapelImage
+import stapel.navigation.Route
+import stapel.ui.PaneMeasure
 
 /**
- * What a category page asks its host to list.
+ * What a category page asks its host to list, and what the page does for the feed.
  *
- * @property category the category.
+ * @property category the category: its [Category.id], its [Category.slug], and in [Category.path] the ids from the
+ *   root to it, the form a search takes a category in.
  * @property selected the value picked among the category's children, null for all items.
+ * @property params what the page's address (`/c/:slug?…`) says beside the category: the feed's own, as [onParams] got it.
+ * @property onParams keeps the feed's parameters in the page's address, so they survive a reload and travel with a
+ *   link; [params] has them then. Ignored while another screen is on top: a feed that is shown again hands over again.
+ * @property unselect takes [selected] off, for a feed that lets a person remove it.
+ * @property open opens a page of the app: an item of the feed.
  */
-public data class CategoryFeed(val category: Category, val selected: CategoryEntry.Value?)
+public data class CategoryFeed(
+    val category: Category,
+    val selected: CategoryEntry.Value?,
+    val params: List<Pair<String, String>> = emptyList(),
+    val onParams: (List<Pair<String, String>>) -> Unit = {},
+    val unselect: () -> Unit = {},
+    val open: (Route) -> Unit = {},
+)
 
 /** Draws the items of a category: the host's search feed (this library knows no items). */
 public fun interface CategoryFeedSlot {
@@ -76,13 +91,13 @@ public interface CategoriesScreens {
 
 /** This library's screens. */
 public object DefaultCategoriesScreens : CategoriesScreens {
-    /** [CatalogScreen]. */
+    /** [CatalogScreen], as wide as [LocalCategoriesMeasure] or `di.CategoriesBrick` lets it grow. */
     @Composable
     override fun Catalog(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onOpen: (Category) -> Unit) {
-        CatalogScreen(state, onIntent, onOpen)
+        CatalogScreen(state, onIntent, onOpen, measure = LocalCategoriesMeasure.current ?: LocalBrickMeasure.current)
     }
 
-    /** [CategoryScreen]. */
+    /** [CategoryScreen], as wide as [LocalCategoriesMeasure] or `di.CategoriesBrick` lets it grow. */
     @Composable
     override fun Category(
         state: CategoryState,
@@ -91,12 +106,21 @@ public object DefaultCategoriesScreens : CategoriesScreens {
         onCatalog: () -> Unit,
         feed: CategoryFeedSlot?,
     ) {
-        CategoryScreen(state, onIntent, onOpen, onCatalog, feed)
+        CategoryScreen(state, onIntent, onOpen, onCatalog, feed, measure = LocalCategoriesMeasure.current ?: LocalBrickMeasure.current)
     }
 }
 
 /** The screen table the bindings draw through; [DefaultCategoriesScreens] unless a project provides its own. */
 public val LocalCategoriesScreens: ProvidableCompositionLocal<CategoriesScreens> = staticCompositionLocalOf { DefaultCategoriesScreens }
+
+/**
+ * How wide the default pages of a subtree may grow; null (the default) leaves it to what `di.CategoriesBrick` was
+ * given, [PaneMeasure.Reading] without the brick.
+ */
+public val LocalCategoriesMeasure: ProvidableCompositionLocal<PaneMeasure?> = staticCompositionLocalOf { null }
+
+/** How wide the brick was told its pages may grow, on the brick's pages; [LocalCategoriesMeasure] of a subtree stands over it. */
+internal val LocalBrickMeasure = staticCompositionLocalOf { PaneMeasure.Reading }
 
 /** Stable test tags of the default screens. */
 public object CategoriesTestTags {

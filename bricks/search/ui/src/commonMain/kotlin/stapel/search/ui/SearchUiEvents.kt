@@ -8,6 +8,9 @@ public object SearchUiEvents : EventCatalog("search") {
     /** A suggestion was taken. */
     public val SuggestionTaken: StapelEvent = event("search.suggestion.taken", "A suggestion under the search field was taken", "kind" to "text or category")
 
+    /** A search was started from a field outside the search page. */
+    public val BoxSubmitted: StapelEvent = event("search.box.submitted", "A search was started from a field on another page")
+
     /** A result was opened. */
     public val ResultOpened: StapelEvent = event("search.result.opened", "A result was opened", "id" to "The document's key", "promoted" to "Whether it is a paid placement")
 

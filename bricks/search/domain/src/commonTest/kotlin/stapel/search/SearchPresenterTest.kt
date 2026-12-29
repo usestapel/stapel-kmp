@@ -7,11 +7,13 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import stapel.mvi.paging.AppendStatus
 import stapel.result.state.Resource
+import stapel.search.api.model.CategoryResolved
 import stapel.search.error.SearchError
 import stapel.search.error.SearchErrorReason
 import stapel.search.facet.ActiveFilter
 import stapel.search.model.HitCount
 import stapel.search.model.SearchArea
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchCursor
 import stapel.search.model.SearchQuery
 import stapel.search.model.SearchRange
@@ -330,5 +332,24 @@ class SearchPresenterTest {
         runCurrent()
         assertEquals(listOf("p2", null), f.queries.drop(4).map { it.param("anchor") }, "a retry reads from the top")
         assertEquals(listOf("a"), p.ids())
+    }
+
+    @Test
+    fun theCategoryIsNamedByItsOwnAnswerOnlyAndComesOff() = runTest {
+        val f = Fixture(this)
+        f.onQuery { call -> answer("a").copy(categoryResolved = call.param("category")?.let { CategoryResolved("3/7", listOf("home", it)) }) }
+        val p = SearchPresenter(f.search, f.context, SearchQuery(text = "t", category = "lamps"))
+        runCurrent()
+        assertEquals(listOf<ActiveFilter>(ActiveFilter.Category("lamps", SearchCategory("3/7", listOf("home", "lamps")))), p.state.value.active)
+        val slow = f.transport.hold { it.param("category") == "chairs" }
+        p.dispatch(SearchIntent.Open(SearchQuery(text = "t", category = "chairs")))
+        runCurrent()
+        assertEquals(listOf<ActiveFilter>(ActiveFilter.Category("chairs")), p.state.value.active, "the name of the previous category is not this one's")
+        slow.complete(Unit)
+        runCurrent()
+        p.dispatch(SearchIntent.Remove(p.state.value.active.single()))
+        runCurrent()
+        assertEquals(SearchQuery(text = "t"), p.state.value.query)
+        assertEquals(emptyList(), p.state.value.active)
     }
 }

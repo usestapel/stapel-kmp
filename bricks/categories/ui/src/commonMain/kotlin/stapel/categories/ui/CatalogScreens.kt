@@ -1,13 +1,12 @@
 package stapel.categories.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,9 +21,10 @@ import stapel.categories.presentation.CategoryIntent
 import stapel.categories.presentation.CategoryState
 import stapel.categories.presentation.ShelfIntent
 import stapel.categories.presentation.ShelfState
+import stapel.categories.ui.internal.TileGrid
+import stapel.categories.ui.internal.scrollsSideways
 import stapel.i18n.StringKey
 import stapel.image.Fit
-import stapel.ui.AdaptiveGrid
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
 import stapel.ui.PaneMeasure
@@ -55,10 +55,20 @@ internal fun categoryName(category: Category): String =
 internal fun entryName(entry: CategoryEntry): String =
     if (entry.nameIsKey) stapelString(StringKey(entry.name)) else entry.name
 
-/** The top level of the catalogue (`categories.catalog`, `/c`): a grid of its categories. */
+/**
+ * The top level of the catalogue (`categories.catalog`, `/c`): a grid of its categories.
+ *
+ * @param measure how wide the page may grow.
+ */
 @Composable
-public fun CatalogScreen(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onOpen: (Category) -> Unit, modifier: Modifier = Modifier) {
-    StapelPage(modifier.testTag(CategoriesTestTags.CATALOG), measure = PaneMeasure.Reading) {
+public fun CatalogScreen(
+    state: ShelfState,
+    onIntent: (ShelfIntent) -> Unit,
+    onOpen: (Category) -> Unit,
+    modifier: Modifier = Modifier,
+    measure: PaneMeasure = PaneMeasure.Reading,
+) {
+    StapelPage(modifier.testTag(CategoriesTestTags.CATALOG), measure = measure) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             StapelScreenTitle(stapelString(CategoriesStrings.CatalogTitle))
             val error = state.error
@@ -79,6 +89,8 @@ public fun CatalogScreen(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onO
 /**
  * One category (`categories.category`, `/c/:slug`). A root with children is a second grid of tiles; every
  * other category is the host's [feed] under the path to it and a filter of its children.
+ *
+ * @param measure how wide the page may grow, the feed included.
  */
 @Composable
 public fun CategoryScreen(
@@ -88,10 +100,11 @@ public fun CategoryScreen(
     onCatalog: () -> Unit,
     feed: CategoryFeedSlot?,
     modifier: Modifier = Modifier,
+    measure: PaneMeasure = PaneMeasure.Reading,
 ) {
     val category = state.category
     val feeding = category != null && feed != null && state.stage == BrowseStage.Feed
-    StapelPage(modifier.testTag(CategoriesTestTags.CATEGORY), measure = PaneMeasure.Reading, scrollable = !feeding) {
+    StapelPage(modifier.testTag(CategoriesTestTags.CATEGORY), measure = measure, scrollable = !feeding) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             when {
                 state.notFound -> UnknownCategory(onCatalog)
@@ -143,7 +156,7 @@ private fun UnknownCategory(onCatalog: () -> Unit) {
 @Composable
 private fun CategoryPath(ancestors: List<Category>, onOpen: (Category) -> Unit) {
     if (ancestors.isEmpty()) return
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
+    Row(Modifier.fillMaxWidth().scrollsSideways(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
         for (ancestor in ancestors) {
             StapelChip(
                 categoryName(ancestor),
@@ -163,7 +176,7 @@ private fun CategoryFilter(state: CategoryState, onIntent: (CategoryIntent) -> U
         StapelText(stapelString(StringKey(label)), style = StapelTheme.type.label)
     }
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(CategoriesTestTags.FILTER),
+        Modifier.fillMaxWidth().scrollsSideways().testTag(CategoriesTestTags.FILTER),
         horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
     ) {
         if (state.entries.any { it is CategoryEntry.Value }) {
@@ -205,7 +218,7 @@ private fun SubcategoryChip(category: Category, onOpen: (Category) -> Unit) {
 
 /**
  * A grid of category tiles: the picture over the name, on a plain surface of the skin with no gradient or
- * pattern behind it. Entries with no category behind them (values) are not drawn: they are a filter.
+ * pattern behind it; the tiles of a row are equally tall. Entries with no category behind them (values) are not drawn: they are a filter.
  *
  * @param entries the entries, in display order.
  * @param onOpen opens a category.
@@ -219,7 +232,7 @@ public fun CategoryTileGrid(entries: List<CategoryEntry>, onOpen: (Category) -> 
             is CategoryEntry.Value -> null
         }
     }
-    AdaptiveGrid(categories, TileMinWidth, modifier.fillMaxWidth(), StapelTheme.spacing.s2) { category -> CategoryTile(category, onOpen) }
+    TileGrid(categories, TileMinWidth, StapelTheme.spacing.s2, modifier.fillMaxWidth()) { category -> CategoryTile(category, onOpen) }
 }
 
 @Composable
@@ -233,8 +246,9 @@ private fun CategoryTile(category: Category, onOpen: (Category) -> Unit) {
         event = CategoriesUiEvents.CategoryOpened.with("slug" to category.slug, "from" to "tile"),
     ) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = StapelTheme.layout.minTouchTarget).padding(StapelTheme.spacing.s2),
-            verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1, Alignment.CenterVertically),
+            Modifier.fillMaxSize().heightIn(min = StapelTheme.layout.minTouchTarget).padding(StapelTheme.spacing.s2),
+            // Pictures of one row stand on one line however long the names are.
+            verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1, if (image == null) Alignment.CenterVertically else Alignment.Top),
         ) {
             if (image != null) StapelAsyncImage(image, contentDescription = null, modifier = Modifier.fillMaxWidth(), fit = Fit.Contain, aspectRatio = 1f)
             StapelText(name, Modifier.fillMaxWidth(), style = StapelTheme.type.label, textAlign = TextAlign.Center)

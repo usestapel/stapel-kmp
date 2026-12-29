@@ -10,7 +10,9 @@ import stapel.search.model.SearchQuery
 import stapel.search.model.SearchRange
 import stapel.search.ui.di.SearchBrick
 import stapel.search.ui.internal.Echoes
+import stapel.search.ui.internal.currencySign
 import stapel.search.ui.internal.groupedAmount
+import stapel.search.ui.internal.groupedNumber
 import stapel.search.ui.internal.plainNumber
 import stapel.session.RefreshOutcome
 import stapel.session.TokenRefresher
@@ -79,6 +81,8 @@ class SearchBrickTest {
         assertEquals("1\u202F234\u202F567", groupedAmount("1234567.00"))
         assertEquals("999", groupedAmount("999"))
         assertEquals("on request", groupedAmount("on request"))
+        assertEquals(listOf("₽", "$", "€", "₸", "Br", "XYZ"), listOf("RUB", "usd", "EUR", "KZT", "BYN", "XYZ").map(::currencySign))
+        assertEquals(listOf("2015", "2\u202F015", "10\u202F000"), listOf(groupedNumber("2015", false), groupedNumber("2015", true), groupedNumber("10000", false)))
         assertEquals(listOf("2", "2.3"), listOf(1.99, 2.34).map(::plainNumber))
     }
 

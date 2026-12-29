@@ -8,8 +8,8 @@ public final class stapel/categories/ui/CatalogRoute : stapel/navigation/Route {
 }
 
 public final class stapel/categories/ui/CatalogScreensKt {
-	public static final fun CatalogScreen (Lstapel/categories/presentation/ShelfState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
-	public static final fun CategoryScreen (Lstapel/categories/presentation/CategoryState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/categories/ui/CategoryFeedSlot;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CatalogScreen (Lstapel/categories/presentation/ShelfState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CategoryScreen (Lstapel/categories/presentation/CategoryState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lstapel/categories/ui/CategoryFeedSlot;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
 	public static final fun CategoryTileGrid (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -45,6 +45,7 @@ public abstract interface class stapel/categories/ui/CategoriesScreens {
 }
 
 public final class stapel/categories/ui/CategoriesScreensKt {
+	public static final fun getLocalCategoriesMeasure ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCategoriesScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCategoryImages ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
@@ -91,14 +92,23 @@ public final class stapel/categories/ui/CategoriesUiEvents : stapel/runtime/Even
 
 public final class stapel/categories/ui/CategoryFeed {
 	public static final field $stable I
-	public fun <init> (Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;)V
+	public fun <init> (Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/categories/model/Category;
 	public final fun component2 ()Lstapel/categories/model/CategoryEntry$Value;
-	public final fun copy (Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;)Lstapel/categories/ui/CategoryFeed;
-	public static synthetic fun copy$default (Lstapel/categories/ui/CategoryFeed;Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;ILjava/lang/Object;)Lstapel/categories/ui/CategoryFeed;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Lkotlin/jvm/functions/Function1;
+	public final fun component5 ()Lkotlin/jvm/functions/Function0;
+	public final fun component6 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Lstapel/categories/ui/CategoryFeed;
+	public static synthetic fun copy$default (Lstapel/categories/ui/CategoryFeed;Lstapel/categories/model/Category;Lstapel/categories/model/CategoryEntry$Value;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lstapel/categories/ui/CategoryFeed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCategory ()Lstapel/categories/model/Category;
+	public final fun getOnParams ()Lkotlin/jvm/functions/Function1;
+	public final fun getOpen ()Lkotlin/jvm/functions/Function1;
+	public final fun getParams ()Ljava/util/List;
 	public final fun getSelected ()Lstapel/categories/model/CategoryEntry$Value;
+	public final fun getUnselect ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -119,11 +129,14 @@ public final class stapel/categories/ui/CategoryImages$Companion {
 public final class stapel/categories/ui/CategoryRoute : stapel/navigation/Route {
 	public static final field $stable I
 	public static final field Companion Lstapel/categories/ui/CategoryRoute$Companion;
-	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Lstapel/categories/ui/CategoryRoute;
-	public static synthetic fun copy$default (Lstapel/categories/ui/CategoryRoute;Ljava/lang/String;ILjava/lang/Object;)Lstapel/categories/ui/CategoryRoute;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;)Lstapel/categories/ui/CategoryRoute;
+	public static synthetic fun copy$default (Lstapel/categories/ui/CategoryRoute;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Lstapel/categories/ui/CategoryRoute;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getParams ()Ljava/util/Map;
 	public final fun getSlug ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -155,8 +168,8 @@ public final class stapel/categories/ui/DefaultCategoriesScreens : stapel/catego
 public final class stapel/categories/ui/di/CategoriesBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;)V
-	public synthetic fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;Lstapel/ui/PaneMeasure;)V
+	public synthetic fun <init> (Lstapel/categories/ui/CategoryFeedSlot;Lstapel/categories/ui/CategoryImages;Lstapel/categories/ui/CategoriesScreens;Lstapel/ui/PaneMeasure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;

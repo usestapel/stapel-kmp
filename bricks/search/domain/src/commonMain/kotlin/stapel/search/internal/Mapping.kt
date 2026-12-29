@@ -10,6 +10,7 @@ import stapel.search.model.FacetGroup
 import stapel.search.model.HitCount
 import stapel.search.model.RangeAxis
 import stapel.search.model.SearchAnswer
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchCursor
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
@@ -23,6 +24,7 @@ internal fun SearchResponse.toDomain(): SearchAnswer = SearchAnswer(
     facets = toFacets(),
     sort = sort,
     next = nextCursor?.let { SearchCursor(it.text) },
+    category = categoryResolved?.let { SearchCategory(it.path, it.slugs) },
 )
 
 /** Whatever the server does not call exact is a floor: the page can never contradict "at least". */
@@ -44,7 +46,7 @@ private fun SearchResponse.toFacets(): SearchFacets {
     // A gated group may be named without being counted.
     val slugs = facets.keys + facetLabels.filterValues { it.gated == true }.keys
     val core = facetMeta.coreRanges.filter { it !in facetMeta.ranges }
-        .map { RangeAxis(it, SearchText("search.range.$it", isKey = true), core = true) }
+        .map { RangeAxis(it, SearchText("search.range.$it", isKey = true), core = true, currency = currencyOf(it)) }
     return SearchFacets(
         groups = slugs.map { group(it, facets[it].orEmpty(), facetLabels[it]) },
         axes = core + facetMeta.ranges.map { (slug, axis) ->
@@ -56,6 +58,7 @@ private fun SearchResponse.toFacets(): SearchFacets {
                 unit = axis.unit?.takeIf { it.isNotBlank() },
                 core = slug in facetMeta.coreRanges,
                 order = axis.order,
+                currency = currencyOf(slug),
             )
         },
         approximate = facetMeta.approximate || "exact_facet_counts" in degraded,
@@ -63,6 +66,12 @@ private fun SearchResponse.toFacets(): SearchFacets {
         withheld = facetMeta.withheld.filter { it.axis !is Axis.Unknown }.map { it.slug }.distinct().size,
     )
 }
+
+/** The answer names no currency for its price axis; its rows do. */
+private fun SearchResponse.currencyOf(axis: String): String? =
+    if (axis != PRICE) null else items.mapNotNull { it.toDomain().currency }.distinct().singleOrNull()
+
+private const val PRICE = "price"
 
 private fun group(slug: String, counts: Map<String, Int>, labels: FacetLabels?) = FacetGroup(
     slug = slug,

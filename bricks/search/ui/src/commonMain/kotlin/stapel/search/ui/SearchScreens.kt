@@ -10,6 +10,8 @@ import stapel.search.presentation.FilterDraftIntent
 import stapel.search.presentation.FilterDraftState
 import stapel.search.presentation.SearchIntent
 import stapel.search.presentation.SearchState
+import stapel.search.ui.internal.LocalBrickMeasure
+import stapel.ui.PaneMeasure
 
 /**
  * Draws one result: the host's own card. The result carries the stored fields exactly as the server sent
@@ -52,6 +54,29 @@ public fun interface SearchImages {
 public val LocalSearchImages: ProvidableCompositionLocal<SearchImages> = staticCompositionLocalOf { SearchImages.Addresses }
 
 /**
+ * Names a category for the chip that takes it off. An answer names a category by its address only; an app with a
+ * catalogue knows the name a person reads.
+ */
+public fun interface SearchCategoryNames {
+    /**
+     * The name of the category at [path], null when it is not known (yet).
+     *
+     * @param path the ids from the root to it joined with `/`; before the first answer, the category as the search has it.
+     */
+    @Composable
+    public fun name(path: String): String?
+
+    /** Defaults. */
+    public companion object {
+        /** Knows no names: the chip shows the category's address. */
+        public val None: SearchCategoryNames = SearchCategoryNames { null }
+    }
+}
+
+/** The category names of the subtree ([SearchCategoryNames.None] unless a host provides its own). */
+public val LocalSearchCategoryNames: ProvidableCompositionLocal<SearchCategoryNames> = staticCompositionLocalOf { SearchCategoryNames.None }
+
+/**
  * The screen table: every search screen as a stateless composable of its presenters' states and callbacks.
  * A project replaces one by delegation: `object MyScreens : SearchScreens by DefaultSearchScreens { … }`.
  */
@@ -73,7 +98,10 @@ public interface SearchScreens {
         card: SearchCardSlot,
     )
 
-    /** The results alone, filters and order included, for a host's page (a category's feed). It scrolls itself. */
+    /**
+     * The results alone, filters and order included, for a host's page (a category's feed). It scrolls itself. Its
+     * category is the page's own and not a filter to take off.
+     */
     @Composable
     public fun Feed(
         state: SearchState,
@@ -87,7 +115,7 @@ public interface SearchScreens {
 
 /** This library's screens. */
 public object DefaultSearchScreens : SearchScreens {
-    /** [SearchScreen]. */
+    /** [SearchScreen], as wide as [LocalSearchMeasure] or `di.SearchBrick` lets it grow. */
     @Composable
     override fun Results(
         state: SearchState,
@@ -97,7 +125,7 @@ public object DefaultSearchScreens : SearchScreens {
         onOpen: ((SearchHit) -> Unit)?,
         card: SearchCardSlot,
     ) {
-        SearchScreen(state, draft, onIntent, onDraft, onOpen, card)
+        SearchScreen(state, draft, onIntent, onDraft, onOpen, card, measure = LocalSearchMeasure.current ?: LocalBrickMeasure.current)
     }
 
     /** [SearchResults]. */
@@ -110,12 +138,18 @@ public object DefaultSearchScreens : SearchScreens {
         onOpen: ((SearchHit) -> Unit)?,
         card: SearchCardSlot,
     ) {
-        SearchResults(state, draft, onIntent, onDraft, onOpen, card)
+        SearchResults(state, draft, onIntent, onDraft, onOpen, card, categoryFixed = true)
     }
 }
 
 /** The screen table the bindings draw through; [DefaultSearchScreens] unless a project provides its own. */
 public val LocalSearchScreens: ProvidableCompositionLocal<SearchScreens> = staticCompositionLocalOf { DefaultSearchScreens }
+
+/**
+ * How wide the default search page of a subtree may grow; null (the default) leaves it to what `di.SearchBrick` was
+ * given, [PaneMeasure.Wide] without the brick. A [SearchFeed] is as wide as its page.
+ */
+public val LocalSearchMeasure: ProvidableCompositionLocal<PaneMeasure?> = staticCompositionLocalOf { null }
 
 /** Stable test tags of the default screens. */
 public object SearchTestTags {
@@ -124,6 +158,9 @@ public object SearchTestTags {
 
     /** The search field. */
     public const val FIELD: String = "search.box"
+
+    /** The button of a [SearchBox] that searches for what is typed. */
+    public const val SUBMIT: String = "search.box.submit"
 
     /** The suggestions under the field. */
     public const val SUGGESTIONS: String = "search.box.suggestions"
@@ -151,6 +188,9 @@ public object SearchTestTags {
 
     /** The choice of an order. */
     public const val SORT_SHEET: String = "search.sort.sheet"
+
+    /** The category among the applied filters. */
+    public const val CATEGORY: String = "search.filter.category"
 
     /** The place among the applied filters. */
     public const val PLACE: String = "search.filter.place"

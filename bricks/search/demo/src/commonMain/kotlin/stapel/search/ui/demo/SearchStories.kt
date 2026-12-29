@@ -1,5 +1,7 @@
 package stapel.search.ui.demo
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.painter.ColorPainter
@@ -20,6 +22,7 @@ import stapel.search.model.FacetGroup
 import stapel.search.model.HitCount
 import stapel.search.model.RangeAxis
 import stapel.search.model.SearchArea
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
 import stapel.search.model.SearchQuery
@@ -28,8 +31,11 @@ import stapel.search.model.SearchSuggestions
 import stapel.search.model.SearchText
 import stapel.search.model.SuggestedCategory
 import stapel.search.presentation.FilterDraftState
+import stapel.search.presentation.SearchBoxState
 import stapel.search.presentation.SearchState
 import stapel.search.ui.FilterPanel
+import stapel.search.ui.SearchBoxContent
+import stapel.search.ui.SearchCard
 import stapel.search.ui.SearchCardSlot
 import stapel.search.ui.SearchResults
 import stapel.search.ui.SearchScreen
@@ -54,10 +60,13 @@ import stapel.ui.StapelTheme
 private val ru = StoryState("ru", "Russian", locale = "ru")
 private val wide = StoryState("wide", "Wide window", width = 1024.dp)
 
-private fun story(id: String, title: String, vararg states: StoryState, screen: String = "Results", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
+/** Wider than any measure but `PaneMeasure.Full` lets a page grow. */
+private val desktop = StoryState("desktop", "Desktop window", width = 1440.dp)
+
+private fun story(id: String, title: String, vararg states: StoryState, screen: String? = "Results", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
     id, title, "Search", StoryKind.Screen,
     states = if (states.isEmpty()) emptyList() else listOf(StoryState.Default) + states,
-    covers = setOf(StoryTarget.Screen(screen)), canvas = CanvasOptions(height = height), content = content,
+    covers = setOfNotNull(screen?.let(StoryTarget::Screen)), canvas = CanvasOptions(height = height), content = content,
 )
 
 private fun hit(id: String, title: String, price: String?, place: String, km: Double? = null, promoted: Boolean = false, picture: Boolean = false) = SearchHit(
@@ -67,7 +76,7 @@ private fun hit(id: String, title: String, price: String?, place: String, km: Do
             put("title", JsonPrimitive(title))
             if (price != null) put("price", JsonPrimitive(price))
             put("currency", JsonPrimitive("EUR"))
-            put("location", JsonPrimitive(place))
+            put("location_label", JsonPrimitive(place))
             if (picture) put("image", JsonPrimitive("/media/$id.webp"))
         },
     ),
@@ -93,7 +102,7 @@ private val facets = SearchFacets(
         FacetGroup("series", label = SearchText("Series", false), dependsOn = "brand", gated = true, order = 3),
         FacetGroup("condition", label = SearchText("Condition", false), counts = mapOf("Used" to 42), order = 4),
     ),
-    axes = listOf(RangeAxis("price", SearchText("search.range.price", true), 5.0, 1250.0, unit = "EUR", core = true, order = 1)),
+    axes = listOf(RangeAxis("price", SearchText("search.range.price", true), 5.0, 1250.0, core = true, order = 1, currency = "EUR")),
 )
 
 private val narrowed = SearchQuery(
@@ -116,8 +125,27 @@ private val offline = SearchError.of(TransportFailure.Offline("demo"))
 private val closed = FilterDraftState()
 
 @Composable
-private fun StoryScope.Screen(state: SearchState, draft: FilterDraftState = closed) {
-    SearchScreen(state, draft, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default)
+private fun StoryScope.Screen(state: SearchState, draft: FilterDraftState = closed, measure: PaneMeasure = PaneMeasure.Wide) {
+    SearchScreen(state, draft, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default, measure = measure)
+}
+
+private val offers = SearchSuggestions(
+    categories = listOf(
+        SuggestedCategory(7, "Lamps", listOf("Home", "Lighting", "Lamps"), "1/3/7", "", 214),
+        SuggestedCategory(9, "Lamps", listOf("Garden", "Lamps"), "2/9", "", 21),
+    ),
+    terms = listOf("lamp shade", "lamp post"),
+)
+
+/** A host's page: the field with the page's own content under it. */
+@Composable
+private fun StoryScope.HomePage(state: SearchBoxState) {
+    StapelPage {
+        Column(verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+            SearchBoxContent(state, { event(it.toString()) })
+            sample().take(3).forEach { SearchCard(it, null) }
+        }
+    }
 }
 
 /** Draws every picture as a role colour: stories load nothing. */
@@ -136,16 +164,14 @@ private fun SamplePictures(content: @Composable () -> Unit) {
 
 private val stories: List<Story> = listOf(
     story("results.ready", "Results", ru, wide) { Screen(state()) },
+    Story(
+        "results.full", "Results over the whole window", "Search", StoryKind.Screen, states = listOf(desktop), covers = setOf(StoryTarget.Screen("Results")),
+    ) { Screen(state(), measure = PaneMeasure.Full) },
     story("results.pictures", "Results with pictures") { SamplePictures { Screen(state(hits = sample(picture = true))) } },
-    story("results.narrowed", "Results of a narrowed search", ru, wide) { Screen(state(narrowed, count = HitCount.AtLeast(1000))) },
+    story("results.narrowed", "Results of a narrowed search", ru, wide) {
+        Screen(state(narrowed.copy(category = "3/7"), count = HitCount.AtLeast(1000)).copy(category = SearchCategory("3/7", listOf("home", "lighting"))))
+    },
     story("results.suggestions", "Suggestions while typing", ru, wide) {
-        val offers = SearchSuggestions(
-            categories = listOf(
-                SuggestedCategory(7, "Lamps", listOf("Home", "Lighting", "Lamps"), "1/3/7", "", 214),
-                SuggestedCategory(9, "Lamps", listOf("Garden", "Lamps"), "2/9", "", 21),
-            ),
-            terms = listOf("lamp shade", "lamp post"),
-        )
         Screen(state(SearchQuery(text = "lamp")).copy(suggestions = offers))
     },
     story("results.changing", "The next search is being read") { Screen(state().copy(query = SearchQuery(text = "bench"), input = "bench")) },
@@ -165,6 +191,8 @@ private val stories: List<Story> = listOf(
     story("filters.panel", "Filters, the whole panel", ru) {
         FilterPanel(FilterDraftState(SearchQuery(), SearchQuery(), facets.copy(approximate = true), HitCount.Exact(42)), { event(it.toString()) })
     },
+    story("box.suggestions", "The field on a host's page, suggestions over it", ru, screen = null) { HomePage(SearchBoxState("lamp", 0, offers)) },
+    story("box.empty", "The field on a host's page", ru, screen = null) { HomePage(SearchBoxState()) },
     story("feed.ready", "Results on a host's page", wide, screen = "Feed") {
         StapelPage(measure = PaneMeasure.Wide, scrollable = false) {
             SearchResults(state(), closed, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default)

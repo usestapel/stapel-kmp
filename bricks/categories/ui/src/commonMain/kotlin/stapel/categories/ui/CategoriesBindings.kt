@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import stapel.categories.StapelCategories
 import stapel.categories.model.CategoryEntry
 import stapel.categories.model.CategoryShelf
+import stapel.categories.presentation.CategoryIntent
 import stapel.categories.presentation.CategoryPresenter
 import stapel.categories.presentation.ShelfPresenter
 import stapel.mvi.Presenter
@@ -15,6 +16,9 @@ import stapel.mvi.compose.LocalPresenterFactory
 import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
+import stapel.navigation.NavCommand
+import stapel.navigation.Route
+import stapel.navigation.StapelNavigator
 import stapel.navigation.compose.ScreenScope
 import kotlin.reflect.KClass
 
@@ -50,7 +54,7 @@ public fun ScreenScope.Catalog(categories: StapelCategories) {
     }
 }
 
-/** `categories.category` bound to [categories]; the items are the host's [feed]. */
+/** `categories.category` bound to [categories]; the items are the host's [feed], whose parameters are kept in the address. */
 @Composable
 public fun ScreenScope.CategoryPage(categories: StapelCategories, route: CategoryRoute, feed: CategoryFeedSlot?) {
     ProvideCategoriesPresenters(categories) {
@@ -60,9 +64,32 @@ public fun ScreenScope.CategoryPage(categories: StapelCategories, route: Categor
             state, presenter::dispatch,
             onOpen = { navigator.navigate(CategoryRoute(it.slug)) },
             onCatalog = { navigator.navigate(CatalogRoute) },
-            feed = feed,
+            feed = feed?.let { host ->
+                CategoryFeedSlot { asked ->
+                    host.Feed(
+                        asked.copy(
+                            params = route.params.flatMap { (name, values) -> values.map { name to it } },
+                            onParams = { params ->
+                                rewrite(route.copy(params = params.groupBy({ (name, _) -> name }, { (_, value) -> value })))
+                            },
+                            unselect = { presenter.dispatch(CategoryIntent.Select(null)) },
+                            open = { navigator.navigate(it) },
+                        ),
+                    )
+                }
+            },
         )
     }
+}
+
+/**
+ * Changes the route of this page while it is on top; dropped otherwise: under another screen the page has no address to
+ * write to. The command says nothing of two panes: told of them, one from the list pane would open a new page beside this one.
+ */
+private fun ScreenScope.rewrite(route: Route) {
+    val navigator = navigator
+    if (navigator is StapelNavigator) navigator.dispatch(NavCommand.Push(route, singleTop = true, from = entry.uid))
+    else if (navigator.state.value.top?.uid == entry.uid) navigator.navigate(route, singleTop = true)
 }
 
 /**

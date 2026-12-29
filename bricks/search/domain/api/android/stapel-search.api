@@ -2041,18 +2041,35 @@ public abstract interface class stapel/search/facet/ActiveFilter {
 }
 
 public final class stapel/search/facet/ActiveFilter$Between : stapel/search/facet/ActiveFilter {
-	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Lstapel/search/model/SearchText;
 	public final fun component3 ()Lstapel/search/model/SearchRange;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;)Lstapel/search/facet/ActiveFilter$Between;
-	public static synthetic fun copy$default (Lstapel/search/facet/ActiveFilter$Between;Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/facet/ActiveFilter$Between;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;Ljava/lang/String;)Lstapel/search/facet/ActiveFilter$Between;
+	public static synthetic fun copy$default (Lstapel/search/facet/ActiveFilter$Between;Ljava/lang/String;Lstapel/search/model/SearchText;Lstapel/search/model/SearchRange;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/facet/ActiveFilter$Between;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrency ()Ljava/lang/String;
 	public final fun getLabel ()Lstapel/search/model/SearchText;
 	public final fun getRange ()Lstapel/search/model/SearchRange;
 	public final fun getSlug ()Ljava/lang/String;
 	public final fun getUnit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/ActiveFilter$Category : stapel/search/facet/ActiveFilter {
+	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchCategory;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/search/model/SearchCategory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/search/model/SearchCategory;
+	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchCategory;)Lstapel/search/facet/ActiveFilter$Category;
+	public static synthetic fun copy$default (Lstapel/search/facet/ActiveFilter$Category;Ljava/lang/String;Lstapel/search/model/SearchCategory;ILjava/lang/Object;)Lstapel/search/facet/ActiveFilter$Category;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getResolved ()Lstapel/search/model/SearchCategory;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2206,8 +2223,8 @@ public final class stapel/search/model/HitCount$Unknown : stapel/search/model/Hi
 }
 
 public final class stapel/search/model/RangeAxis {
-	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Lstapel/search/model/SearchText;
 	public final fun component3 ()Ljava/lang/Double;
@@ -2215,10 +2232,12 @@ public final class stapel/search/model/RangeAxis {
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Z
 	public final fun component7 ()Ljava/lang/Integer;
-	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;)Lstapel/search/model/RangeAxis;
-	public static synthetic fun copy$default (Lstapel/search/model/RangeAxis;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;ILjava/lang/Object;)Lstapel/search/model/RangeAxis;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/String;)Lstapel/search/model/RangeAxis;
+	public static synthetic fun copy$default (Lstapel/search/model/RangeAxis;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/model/RangeAxis;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCore ()Z
+	public final fun getCurrency ()Ljava/lang/String;
 	public final fun getLabel ()Lstapel/search/model/SearchText;
 	public final fun getMax ()Ljava/lang/Double;
 	public final fun getMin ()Ljava/lang/Double;
@@ -2230,15 +2249,18 @@ public final class stapel/search/model/RangeAxis {
 }
 
 public final class stapel/search/model/SearchAnswer {
-	public fun <init> (Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;)V
+	public fun <init> (Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;Lstapel/search/model/SearchCategory;)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;Lstapel/search/model/SearchCategory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Lstapel/search/model/HitCount;
 	public final fun component3 ()Lstapel/search/model/SearchFacets;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Lstapel/search/model/SearchCursor;
-	public final fun copy (Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;)Lstapel/search/model/SearchAnswer;
-	public static synthetic fun copy$default (Lstapel/search/model/SearchAnswer;Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;ILjava/lang/Object;)Lstapel/search/model/SearchAnswer;
+	public final fun component6 ()Lstapel/search/model/SearchCategory;
+	public final fun copy (Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;Lstapel/search/model/SearchCategory;)Lstapel/search/model/SearchAnswer;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchAnswer;Ljava/util/List;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Lstapel/search/model/SearchCursor;Lstapel/search/model/SearchCategory;ILjava/lang/Object;)Lstapel/search/model/SearchAnswer;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Lstapel/search/model/SearchCategory;
 	public final fun getCount ()Lstapel/search/model/HitCount;
 	public final fun getFacets ()Lstapel/search/model/SearchFacets;
 	public final fun getHits ()Ljava/util/List;
@@ -2280,6 +2302,36 @@ public final class stapel/search/model/SearchArea$Box : stapel/search/model/Sear
 	public final fun getMaxLon ()D
 	public final fun getMinLat ()D
 	public final fun getMinLon ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchBadge {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/search/model/SearchBadge;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchBadge;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/model/SearchBadge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SearchCategory {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lstapel/search/model/SearchCategory;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchCategory;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/model/SearchCategory;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSlugs ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2331,8 +2383,10 @@ public final class stapel/search/model/SearchHit {
 	public static synthetic fun copy$default (Lstapel/search/model/SearchHit;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ZLjava/lang/String;Ljava/lang/Double;Ljava/lang/Boolean;ILjava/lang/Object;)Lstapel/search/model/SearchHit;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun field (Ljava/lang/String;)Ljava/lang/String;
+	public final fun getBadges ()Ljava/util/List;
 	public final fun getCard ()Lkotlinx/serialization/json/JsonObject;
 	public final fun getCurrency ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
 	public final fun getDistanceKm ()Ljava/lang/Double;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getImages ()Ljava/util/List;
@@ -2341,7 +2395,9 @@ public final class stapel/search/model/SearchHit {
 	public final fun getOwnerId ()Ljava/lang/String;
 	public final fun getPrice ()Ljava/lang/String;
 	public final fun getPromoted ()Z
+	public final fun getPublishedAt ()Lkotlin/time/Instant;
 	public final fun getTitle ()Ljava/lang/String;
+	public final fun getTitleFeatures ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2612,6 +2668,88 @@ public final class stapel/search/presentation/FilterDraftState {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class stapel/search/presentation/SearchBoxEffect {
+}
+
+public final class stapel/search/presentation/SearchBoxEffect$Search : stapel/search/presentation/SearchBoxEffect {
+	public fun <init> (Lstapel/search/model/SearchQuery;)V
+	public final fun component1 ()Lstapel/search/model/SearchQuery;
+	public final fun copy (Lstapel/search/model/SearchQuery;)Lstapel/search/presentation/SearchBoxEffect$Search;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchBoxEffect$Search;Lstapel/search/model/SearchQuery;ILjava/lang/Object;)Lstapel/search/presentation/SearchBoxEffect$Search;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getQuery ()Lstapel/search/model/SearchQuery;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/presentation/SearchBoxIntent {
+}
+
+public final class stapel/search/presentation/SearchBoxIntent$Enter : stapel/search/presentation/SearchBoxIntent {
+	public fun <init> (Lstapel/search/model/SuggestedCategory;)V
+	public final fun component1 ()Lstapel/search/model/SuggestedCategory;
+	public final fun copy (Lstapel/search/model/SuggestedCategory;)Lstapel/search/presentation/SearchBoxIntent$Enter;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchBoxIntent$Enter;Lstapel/search/model/SuggestedCategory;ILjava/lang/Object;)Lstapel/search/presentation/SearchBoxIntent$Enter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Lstapel/search/model/SuggestedCategory;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchBoxIntent$HideSuggestions : stapel/search/presentation/SearchBoxIntent {
+	public static final field INSTANCE Lstapel/search/presentation/SearchBoxIntent$HideSuggestions;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchBoxIntent$Submit : stapel/search/presentation/SearchBoxIntent {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/presentation/SearchBoxIntent$Submit;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchBoxIntent$Submit;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/SearchBoxIntent$Submit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchBoxIntent$Type : stapel/search/presentation/SearchBoxIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/presentation/SearchBoxIntent$Type;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchBoxIntent$Type;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/SearchBoxIntent$Type;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchBoxPresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;Lstapel/search/model/SearchQuery;)V
+	public synthetic fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;Lstapel/search/model/SearchQuery;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/search/presentation/SearchBoxState {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;ILstapel/search/model/SearchSuggestions;)V
+	public synthetic fun <init> (Ljava/lang/String;ILstapel/search/model/SearchSuggestions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Lstapel/search/model/SearchSuggestions;
+	public final fun copy (Ljava/lang/String;ILstapel/search/model/SearchSuggestions;)Lstapel/search/presentation/SearchBoxState;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchBoxState;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;ILjava/lang/Object;)Lstapel/search/presentation/SearchBoxState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInput ()Ljava/lang/String;
+	public final fun getInputEdition ()I
+	public final fun getSuggestions ()Lstapel/search/model/SearchSuggestions;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class stapel/search/presentation/SearchIntent {
 }
 
@@ -2726,9 +2864,10 @@ public final class stapel/search/presentation/SearchPresenter : stapel/mvi/Prese
 
 public final class stapel/search/presentation/SearchState {
 	public fun <init> ()V
-	public fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;)V
-	public synthetic fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;Lstapel/search/model/SearchCategory;)V
+	public synthetic fun <init> (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;Lstapel/search/model/SearchCategory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/search/model/SearchQuery;
+	public final fun component10 ()Lstapel/search/model/SearchCategory;
 	public final fun component2 ()Lstapel/search/model/SearchQuery;
 	public final fun component3 ()Lstapel/mvi/paging/PagingState;
 	public final fun component4 ()Lstapel/search/model/HitCount;
@@ -2737,11 +2876,12 @@ public final class stapel/search/presentation/SearchState {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()I
 	public final fun component9 ()Lstapel/search/model/SearchSuggestions;
-	public final fun copy (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;)Lstapel/search/presentation/SearchState;
-	public static synthetic fun copy$default (Lstapel/search/presentation/SearchState;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;ILjava/lang/Object;)Lstapel/search/presentation/SearchState;
+	public final fun copy (Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;Lstapel/search/model/SearchCategory;)Lstapel/search/presentation/SearchState;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchState;Lstapel/search/model/SearchQuery;Lstapel/search/model/SearchQuery;Lstapel/mvi/paging/PagingState;Lstapel/search/model/HitCount;Lstapel/search/model/SearchFacets;Ljava/lang/String;Ljava/lang/String;ILstapel/search/model/SearchSuggestions;Lstapel/search/model/SearchCategory;ILjava/lang/Object;)Lstapel/search/presentation/SearchState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActive ()Ljava/util/List;
 	public final fun getAnswered ()Lstapel/search/model/SearchQuery;
+	public final fun getCategory ()Lstapel/search/model/SearchCategory;
 	public final fun getComposed ()Lstapel/search/model/SearchQuery;
 	public final fun getCount ()Lstapel/search/model/HitCount;
 	public final fun getFacets ()Lstapel/search/model/SearchFacets;

@@ -30,16 +30,17 @@ public data object CatalogRoute : Route
  * Route of `categories.category`.
  *
  * @property slug the category's address.
+ * @property params the parameters of the address: they belong to the feed of the page ([CategoryFeed.params]).
  */
 @Serializable
-public data class CategoryRoute(val slug: String) : Route
+public data class CategoryRoute(val slug: String, val params: Map<String, List<String>> = emptyMap()) : Route
 
 /** Maven coordinates of this library without version (the manifest's `package`). */
 public const val CATEGORIES_UI_ARTIFACT: String = "io.github.usestapel:stapel-categories-ui"
 
 private val CategoryCodec: PathCodec<CategoryRoute> = PathCodec(
-    parse = { path, _ -> path["slug"]?.let(::CategoryRoute) },
-    format = { r -> RouteAddress(path = mapOf("slug" to r.slug)) },
+    parse = { path, query -> path["slug"]?.let { CategoryRoute(it, query) } },
+    format = { r -> RouteAddress(path = mapOf("slug" to r.slug), query = r.params) },
 )
 
 /**

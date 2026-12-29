@@ -12,18 +12,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -31,6 +36,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
@@ -56,6 +62,7 @@ import stapel.search.model.FacetGroup
 import stapel.search.model.HitCount
 import stapel.search.model.RangeAxis
 import stapel.search.model.SearchArea
+import stapel.search.model.SearchCategory
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
 import stapel.search.model.SearchQuery
@@ -271,6 +278,38 @@ class ScreensTest {
     }
 
     @Test
+    fun theCategoryOfASearchIsAChipAndTheOneOfAPageIsNot() = runComposeUiTest {
+        val query = SearchQuery(category = "3/7")
+        var state by mutableStateOf(state(query))
+        var feed by mutableStateOf(false)
+        var named by mutableStateOf(false)
+        val names = SearchCategoryNames { path -> if (path == "3/7") "Lamps & lights" else null }
+        show {
+            CompositionLocalProvider(LocalSearchCategoryNames provides if (named) names else SearchCategoryNames.None) {
+                if (feed) DefaultSearchScreens.Feed(state, FilterDraftState(), { intents += it }, { drafts += it }, null, SearchCardSlot.Default)
+                else DefaultSearchScreens.Results(state, FilterDraftState(), { intents += it }, { drafts += it }, null, SearchCardSlot.Default)
+            }
+        }
+        assertTrue(shows("Category: 3/7"), "nobody named it yet")
+        state = state.copy(category = SearchCategory("3/7", listOf("home", "lamps")))
+        eachVariant { variant -> assertTrue(shows(if (locale == "ru") "Категория: lamps" else "Category: lamps"), variant) }
+        locale = "en"
+        fontScale = 1f
+        waitForIdle()
+        onNode(hasContentDescription("Remove filter Category: lamps")).performClick()
+        waitForIdle()
+        assertEquals("3/7", ((intents.single() as SearchIntent.Remove).filter as ActiveFilter.Category).category)
+        assertEquals(listOf("search.filter.removed" to mapOf("filter" to "category")), recorder.tracked.toList())
+        named = true
+        waitForIdle()
+        assertTrue(shows("Category: Lamps & lights"), "an app with a catalogue names it")
+        feed = true
+        waitForIdle()
+        assertFalse(exists(SearchTestTags.CATEGORY))
+        assertTrue(exists(SearchTestTags.GRID))
+    }
+
+    @Test
     fun theOrderIsChosenAndDistanceNeedsAPoint() = runComposeUiTest {
         val set = showSearch(state())
         tap(SearchTestTags.SORT)
@@ -356,6 +395,23 @@ class ScreensTest {
         tap(SearchTestTags.APPLY)
         assertEquals(FilterDraftIntent.Confirm, drafts.last())
         assertEquals("search.filters.applied" to mapOf("count" to "1"), recorder.tracked.last())
+    }
+
+    @Test
+    fun onAShortScreenTheLastFilterIsReachedAndTheButtonsStay() = runSkikoComposeUiTest(size = Size(360f, 480f), density = Density(1f)) {
+        val query = SearchQuery()
+        show { SearchScreen(state(query), FilterDraftState(query, query, facets, HitCount.Exact(21)), {}, {}, {}, SearchCardSlot.Default) }
+        for (skin in listOf(false, true)) {
+            material = skin
+            waitForIdle()
+            onNodeWithTag(SearchTestTags.APPLY).assertIsDisplayed()
+            // The filters scroll themselves: a dialog that scrolls its content too would take the drag from them.
+            val scrolls = hasAnyDescendant(hasTestTag(SearchTestTags.option("size", "s"))) and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            assertEquals(1, onAllNodes(scrolls, useUnmergedTree = true).fetchSemanticsNodes().size, "one scroll around the filters (material=$skin)")
+            onNodeWithTag(SearchTestTags.option("size", "s")).assertIsNotDisplayed()
+            onNodeWithTag(SearchTestTags.option("size", "s")).performScrollTo().assertIsDisplayed()
+            onNodeWithTag(SearchTestTags.APPLY).assertIsDisplayed()
+        }
     }
 
     @Test

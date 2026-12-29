@@ -17,6 +17,9 @@ public object SearchStrings {
     /** "What are you looking for?". */
     public val Placeholder: StringKey = StringKey("search.box.placeholder")
 
+    /** Searches for what is typed. */
+    public val Submit: StringKey = StringKey("search.box.submit")
+
     /** "Suggestions": the texts offered under the field. */
     public val Suggestions: StringKey = StringKey("search.box.suggestions")
 
@@ -140,6 +143,9 @@ public object SearchStrings {
     /** The place as a distance; takes `km`. */
     public val Radius: StringKey = StringKey("search.geo.radius_km")
 
+    /** What the category of a search is called. */
+    public val Category: StringKey = StringKey("search.category.title")
+
     /** The place when only its position is known. */
     public val Place: StringKey = StringKey("search.geo.chosen_place")
 }
@@ -148,6 +154,7 @@ private val EN: Map<String, String> = mapOf(
     "search.nav.results" to "Search",
     "search.box.label" to "Search",
     "search.box.placeholder" to "What are you looking for?",
+    "search.box.submit" to "Search",
     "search.box.suggestions" to "Suggestions",
     "search.box.categories" to "Sections",
     "search.box.category_count.one" to "{count} listing",
@@ -194,6 +201,7 @@ private val EN: Map<String, String> = mapOf(
     "search.empty.exits_title" to "Try widening the search",
     "search.empty.anywhere" to "Search anywhere",
     "search.geo.radius_km" to "Within {km} km",
+    "search.category.title" to "Category",
     "search.geo.chosen_place" to "A chosen place on the map",
     "search.range.price" to "Price",
 )
@@ -202,6 +210,7 @@ private val RU: Map<String, String> = mapOf(
     "search.nav.results" to "Поиск",
     "search.box.label" to "Поиск",
     "search.box.placeholder" to "Что ищете?",
+    "search.box.submit" to "Найти",
     "search.box.suggestions" to "Подсказки",
     "search.box.categories" to "Разделы",
     "search.box.category_count.one" to "{count} объявление",
@@ -258,6 +267,7 @@ private val RU: Map<String, String> = mapOf(
     "search.empty.exits_title" to "Попробуйте расширить поиск",
     "search.empty.anywhere" to "Искать везде",
     "search.geo.radius_km" to "В радиусе {km} км",
+    "search.category.title" to "Категория",
     "search.geo.chosen_place" to "Выбранное место на карте",
     "search.range.price" to "Цена",
 )
