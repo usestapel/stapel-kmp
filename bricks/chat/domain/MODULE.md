@@ -167,8 +167,9 @@ protocol; this file says how the client half keeps it.
    closes the subscription. A core released while its start is still in flight never subscribes, so a
    screen left and reopened at once cannot hit the realtime client's one-subscription-per-stream rule
    (`ThreadLifecycleTest`). Its socket is its account's: one that is still starting when the account goes opens none
-   (`Refused(Session)`), one opened before the session is known waits for it, and under a cookie session an open one closes
-   with the account (`ThreadSocketAccountTest`). With bearer tokens the screen closes it.
+   (`Refused(Session)`) and opens it once the same account is back (`ChatConfig.viewerChanges`), one opened before the session is known waits for it, and under a cookie session an open one closes
+   with the account (`ThreadSocketAccountTest`). With bearer tokens the screen closes it; it is never opened again with another
+   account's token.
 
 ## Moderation and room lifecycle (0.15; each has a test in `ModerationTest`)
 

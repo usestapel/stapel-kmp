@@ -31,6 +31,7 @@ import stapel.network.IdentityVerdict
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
+import stapel.runtime.error
 import stapel.wire.sameAccount
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Duration
@@ -255,7 +256,7 @@ internal class DefaultRealtimeClient(
         /** The credential of the current attempt: a refresh is asked for it, so another session's never answers it. */
         private var attemptCredential: SessionCredential? = null
 
-        /** The account a cookie session subscribed as; where nobody was known then, the one of its first credential. */
+        /** The account that subscribed; where nobody was known then, the one of its first credential. */
         private var maker: String? = deps.authenticator.caller()?.accountId?.ifBlank { null }
 
         /** Where the socket may open; null = outside the app's origins, refused before any handshake. */
@@ -286,13 +287,14 @@ internal class DefaultRealtimeClient(
                     refuseAndWait(RealtimeRefusal.Session, null)
                     continue
                 }
-                // This attempt is what an earlier wake asked for.
-                wake.tryReceive()
+                // This attempt is what an earlier wake asked for; one after an eviction asks for the attempt after this.
+                if (!evicted) wake.tryReceive()
                 attemptCredential = credential
                 // The stamp names the credential to the single-flight refresh; for a bearer it is the token.
                 val token = credential?.stamp
                 val bearer = (credential as? SessionCredential.Bearer)?.token
-                val outcome = when (val opened = deps.transport.open(SocketRequest(if (named) addressed(target, credential) else target, bearer))) {
+                val outcome = when (val opened = handshake(SocketRequest(if (named) addressed(target, credential) else target, bearer))) {
+                    null -> Outcome.Refuse(RealtimeRefusal.Protocol, null)
                     is SocketOpen.Opened -> session(opened.socket, token)
                     is SocketOpen.Rejected ->
                         // Under a cookie session a mismatch is a 403 as well: whose it is comes first.
@@ -314,8 +316,18 @@ internal class DefaultRealtimeClient(
             }
         }
 
+        /** Null: the transport threw, so it cannot make this handshake at all; a failed one is [SocketOpen.Failed]. */
+        private suspend fun handshake(request: SocketRequest): SocketOpen? = try {
+            deps.transport.open(request)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            deps.logger.error(TAG, e) { "no socket for a stream of ${stream.substringBefore(':')}: the transport cannot open this request" }
+            null
+        }
+
         private fun subscribedAs(credential: SessionCredential?) {
-            if (maker == null && credential is SessionCredential.Cookies) maker = credential.accountId?.ifBlank { null }
+            if (maker == null) maker = credential?.accountId?.ifBlank { null }
         }
 
         /**
@@ -328,7 +340,7 @@ internal class DefaultRealtimeClient(
             deps.authenticator === RequestAuthenticator.None -> true
             // The subscription is the first account's: it does not come back as another one, nor signed out.
             maker != null -> sameAccount(credential?.accountId, maker)
-            // Cookies of nobody known ([subscribedAs] found no account), or no session at all.
+            // A bearer that names no account is sent; cookies of nobody known, or no session at all, are not.
             else -> credential is SessionCredential.Bearer
         }
 
@@ -346,12 +358,16 @@ internal class DefaultRealtimeClient(
                 if (deps.authenticator.caller()?.accountId != null) wake.trySend(Unit)
                 return
             }
-            if (sameAccount(deps.authenticator.caller()?.accountId, opened)) return
+            if (sameAccount(deps.authenticator.caller()?.accountId, opened)) {
+                // Back: what its absence refused, or is about to refuse, is tried again; [mayOpenWith] decides as whom.
+                if (evicted || statusState.value.refusal == RealtimeRefusal.Session) wake.trySend(Unit)
+                return
+            }
             evicted = true
             events?.trySend(SocketEvent.Closed(null, null))
         }
 
-        /** The cookie session this attempt was made in is another account's or nobody's now: the socket is the former one's. */
+        /** The session this attempt was made in is another account's or nobody's now: the socket is the former one's. */
         private fun overtaken(): Boolean {
             if (evicted) return true
             val opened = maker ?: return false
@@ -682,5 +698,7 @@ internal class DefaultRealtimeClient(
     private companion object {
         /** The largest share of a credential's remaining life spent before renewing it (rule 8). */
         const val RENEW_SHARE: Double = 0.25
+
+        const val TAG: String = "stapel.realtime"
     }
 }

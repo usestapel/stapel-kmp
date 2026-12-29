@@ -20,7 +20,8 @@ import kotlinx.coroutines.CancellationException
  *
  * In a browser it carries a cookie session only. A page cannot set the `Authorization` header on a socket, so a bearer would be
  * dropped without a word and the handshake authenticated by the browser's cookies: [open] throws [IllegalStateException]
- * for a request with one. Use [platformRealtimeTransport] there.
+ * for a request with one, and the client ends the stream with [RealtimeRefusal.Protocol]. Use
+ * [platformRealtimeTransport] there.
  */
 public class KtorRealtimeTransport(client: HttpClient) : RealtimeTransport {
     /** The same engine and plugins, redirects off: a redirected handshake would carry the credential along. */

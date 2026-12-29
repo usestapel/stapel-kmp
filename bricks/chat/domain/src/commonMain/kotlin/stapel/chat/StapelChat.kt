@@ -87,7 +87,8 @@ import kotlin.time.Duration.Companion.seconds
  * @property workspace the selected workspace id, or null for none (stapel-network's `ActiveWorkspace` when the app
  *   binds one): the conversation lists are cached per workspace, so a switch never shows the previous one's rooms.
  * @property viewerChanges emits when [viewer] may answer differently (`chatModule()` passes the session's state), so that
- *   [StapelChat.unsent] follows a sign-out at once. Without it, it follows with the next change of the cache or a draft.
+ *   [StapelChat.unsent] follows a sign-out at once, and a thread whose account left while it was opening connects once that
+ *   account is back. Without it, the first follows with the next change of the cache or a draft, the second is opened again.
  * @property sendPictures the composer sends pictures (where the upload queue and the server allow them). False: none can
  *   be attached, whatever is bound; received ones are shown as before.
  * @property sendVoice voice messages can be recorded and sent (where the uploader, the recorder and the server allow

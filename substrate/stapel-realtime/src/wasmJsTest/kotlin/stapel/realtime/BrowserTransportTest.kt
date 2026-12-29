@@ -21,6 +21,8 @@ import stapel.network.CredentialOrigins
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
+import stapel.runtime.LogLevel
+import stapel.testing.RecordingLogger
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -159,11 +161,16 @@ class BrowserTransportTest {
         }
     }
 
-    private suspend fun withClient(auth: RequestAuthenticator, block: suspend (RealtimeClient) -> Unit) =
+    private suspend fun withClient(
+        auth: RequestAuthenticator,
+        transport: RealtimeTransport = platformRealtimeTransport(),
+        logger: RecordingLogger = RecordingLogger(),
+        block: suspend (RealtimeClient) -> Unit,
+    ) =
         withContext(Dispatchers.Default) {
             val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
             val client = RealtimeClient(
-                RealtimeDependencies(platformRealtimeTransport(), auth, originOf(wsOrigin()), scope, Clock.System, Random(1)),
+                RealtimeDependencies(transport, auth, originOf(wsOrigin()), scope, Clock.System, Random(1), logger = logger),
                 RealtimeConfig(backoff = BackoffPolicy(base = 10.milliseconds, max = 50.milliseconds)),
             )
             try {
@@ -266,5 +273,23 @@ class BrowserTransportTest {
         }
         val open = transport.open(request(url))
         assertIs<SocketOpen.Opened>(open, "a cookie session's socket: $open").socket.close()
+    }
+
+    @Test
+    fun aStreamOverTheKtorTransportIsRefusedForABearerInABrowser() = runTest {
+        val url = wsOrigin() + "/ws/rt/${key()}"
+        val log = RecordingLogger()
+        noteSockets()
+        try {
+            withClient(BearerSession("t0ken"), KtorRealtimeTransport(HttpClient { install(WebSockets) }), log) { client ->
+                val refused = client.subscribe("s", url) { }.status.first { it.state != StreamState.Idle && it.state != StreamState.Connecting }
+                assertEquals(StreamState.Refused to RealtimeRefusal.Protocol, refused.state to refused.refusal)
+            }
+            assertEquals("", notedSockets(), "a socket was opened without the bearer it was given")
+        } finally {
+            stopNotingSockets()
+        }
+        assertEquals(listOf(LogLevel.Error), log.records.map { it.level })
+        assertTrue(log.contains("platformRealtimeTransport()"), "the log names the fix: ${log.records}")
     }
 }

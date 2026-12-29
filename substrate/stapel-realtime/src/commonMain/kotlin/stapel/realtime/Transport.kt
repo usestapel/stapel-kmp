@@ -11,7 +11,10 @@ import stapel.network.CredentialTarget
  * can wrap it. The platform implementation is [platformRealtimeTransport] (Ktor).
  */
 public interface RealtimeTransport {
-    /** Opens one WebSocket for [request]; never throws for a refused or failed handshake. */
+    /**
+     * Opens one WebSocket for [request]; never throws for a refused or failed handshake. An exception says that this transport
+     * cannot make it at all: the stream ends with [RealtimeRefusal.Protocol].
+     */
     public suspend fun open(request: SocketRequest): SocketOpen
 }
 

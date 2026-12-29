@@ -15,9 +15,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -412,9 +414,13 @@ internal class ThreadCore(
             val refused = StreamStatus(stream, StreamState.Refused, RealtimeRefusal.ForeignOrigin, "socket_path is not a path")
             return _state.update { it.copy(stream = refused) }
         }
-        if (writer != null && !sameAccount(writer, viewer())) {
-            // The account changed while the thread was starting: a subscription made now would be the next one's.
-            return _state.update { it.copy(stream = StreamStatus(stream, StreamState.Refused, RealtimeRefusal.Session)) }
+        // The account changed while the thread was starting: a subscription made now would be the next one's.
+        val taken = account != chat.accountChanges.value
+        if (taken || writer != null && !sameAccount(writer, viewer())) {
+            _state.update { it.copy(stream = StreamStatus(stream, StreamState.Refused, RealtimeRefusal.Session)) }
+            // Taken over, it is over for good: the conversation gets another thread.
+            if (!taken) scope.launch { subscribeOnReturn() }
+            return
         }
         val sub = deps.realtime.subscribe(
             stream = stream,
@@ -444,6 +450,12 @@ internal class ThreadCore(
                 }
             }
         }
+    }
+
+    /** No subscription exists that could be woken: the thread itself waits for its account to be signed in again. */
+    private suspend fun subscribeOnReturn() {
+        val back = chat.config.viewerChanges.map { }.onStart { emit(Unit) }.firstOrNull { sameAccount(writer, viewer()) }
+        if (back != null) subscribe()
     }
 
     /** Fetches the conversation and the newest history page and makes them the snapshot. */

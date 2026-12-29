@@ -16,6 +16,8 @@ import stapel.realtime.RealtimeConfig
 import stapel.realtime.RealtimeDependencies
 import stapel.realtime.RealtimeTransport
 import stapel.realtime.platformRealtimeTransport
+import stapel.runtime.NoopLogger
+import stapel.runtime.StapelLogger
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -46,6 +48,7 @@ public fun realtimeModule(config: RealtimeConfig = RealtimeConfig(), origins: Cr
                 random = Random(clock.now().toEpochMilliseconds()),
                 credentialExpiry = getOrNull<CredentialExpiry>() ?: CredentialExpiry.Jwt,
                 expectedAccount = getOrNull<ExpectedAccountServices>(),
+                logger = getOrNull<StapelLogger>() ?: NoopLogger,
             ),
             config,
         )

@@ -65,8 +65,8 @@ every platform (`mayOpenWith` in `DefaultRealtimeClient`):
 
 | Session | Opens when | Otherwise |
 |---|---|---|
-| bearer | there is a token | `Refused(Session)`, no handshake, no refresh; `reconnect()` tries again |
-| cookies | the account is known, and is the one that subscribed | `Refused(Session)`; a subscription made before anybody was known opens by itself as the first account named by `identityChanges` |
+| bearer | there is a token, of the account that subscribed where the bearer names one | `Refused(Session)`, no handshake, no refresh; `reconnect()` tries again |
+| cookies | the account is known, and is the one that subscribed | `Refused(Session)`; a subscription made before anybody was known opens by itself as the first account named by `identityChanges`, one whose account left opens again when that account is back |
 | `RequestAuthenticator.None` | always | an app without sessions: in a browser the server still sees the page's cookies |
 
 - Why an unknown account refuses instead of relying on `expected_account`: without an account there is nothing to put in the
@@ -77,7 +77,8 @@ every platform (`mayOpenWith` in `DefaultRealtimeClient`):
   and also when it creates `SessionManager(…)` without a mode, builds its own `ClientInfo` with another platform, or uses
   `sessionModule()` without an environment. Set `mode = HttpOnlyCookies` in those three.
 - `KtorRealtimeTransport` puts the bearer in a header, which a page cannot send: in a browser `open` throws for a request with
-  a bearer. `platformRealtimeTransport()` carries it.
+  a bearer, and the stream is `Refused(Protocol)` with the reason in the log. `platformRealtimeTransport()` carries it. Any
+  exception of a transport ends the stream that way: a handshake that failed is an answer (`SocketOpen.Failed`), not a throw.
 
 ## Renewal before expiry (decision)
 
@@ -132,7 +133,8 @@ the message it was about to deliver).
    no verdict or the same credential keeps the socket (`aSocketIsRenewedBefore…`,
    `aRenewalWithoutAVerdict…`, `noRenewalWithoutAKnownExpiry…`).
 11. No handshake without the credential that is due (`aBearerSessionWithoutAToken…`, `aBearerSessionThatEnded…`,
-   `aCookieSocketWaits…`; in the browser, by the arguments of `new WebSocket`, `BrowserTransportTest`).
+   `aCookieSocketWaits…`), nor with another account's (`aBearerSubscriptionIsNotOpened…`, `aCookieStreamRefused…`; in the
+   browser, by the arguments of `new WebSocket`, `BrowserTransportTest`).
 12. A failed handshake whose bearer is within `renewBeforeExpiry` of its expiry, or past it, asks for a refresh after the
    backoff and before the next attempt, on every platform. Without a verdict an expired bearer is not offered again: the next
    backoff asks again. In a browser a bearer refused for another reason (revoked, no readable `exp`) is only retried
@@ -167,9 +169,9 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
   same account" brings it back. A cookie session therefore never says `HandshakeRefused`. A bearer session asks nobody: 4409
   is `Refused(Session)`, the rest is as without accounts. A server that ignores the parameter opens the socket as whoever
   the cookies are of.
-- Sessions: a bearer session's end is not watched for. The owner of a subscription closes it on sign-out
-  (a socket left open is refused with `Session` once it drops, without another handshake). A bearer subscription is not bound
-  to its account either: left open across a change of accounts, it reconnects with the next one's token.
+- Sessions: a bearer session's end is not watched for. The owner of a subscription closes it on sign-out:
+  an open socket stays the former account's until it drops. It is never opened again with another account's token
+  (`Refused(Session)`; the account is the bearer's `accountId`, a bearer without one is not compared).
 
 ## What the backend does not enforce mid-socket (not worked around here)
 

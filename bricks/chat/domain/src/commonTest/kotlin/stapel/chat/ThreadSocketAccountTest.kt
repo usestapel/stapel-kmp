@@ -44,8 +44,10 @@ class ThreadSocketAccountTest {
         override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.Unavailable
     }
 
-    private class Bearer(var token: String?) : RequestAuthenticator {
+    private class Bearer(var token: String?, var account: String? = null) : RequestAuthenticator {
         override suspend fun accessToken(): String? = token
+
+        override suspend fun credential(): SessionCredential? = token?.let { SessionCredential.Bearer(it, 1, account) }
 
         override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.NoSession
     }
@@ -56,11 +58,18 @@ class ThreadSocketAccountTest {
         signIn()
     }
 
-    private suspend fun TestScope.become(fx: Fixture, session: Cookies, next: String?) {
+    private suspend fun TestScope.become(fx: Fixture, session: RequestAuthenticator, next: String?) {
         fx.viewer?.let { fx.cache.wipe(WipeTarget.Account(it, keepLocal = true)) }
         fx.viewer = next
         fx.cache.setAccount(next)
-        session.become(next)
+        when (session) {
+            is Cookies -> session.become(next)
+            is Bearer -> {
+                session.token = next?.let { "token-$it" }
+                session.account = next
+            }
+        }
+        fx.viewerChanges.emit(Unit)
         runCurrent()
     }
 
@@ -128,5 +137,111 @@ class ThreadSocketAccountTest {
         assertEquals(1, fx.server.connections.size, "opened again without a credential")
         assertEquals(RealtimeRefusal.Session, thread.state.value.stream?.refusal)
         thread.close()
+    }
+
+    @Test
+    fun anOpenThreadIsNotReconnectedWithTheNextAccountsBearer() = runTest {
+        val session = Bearer("token-$ME", ME)
+        val fx = chat(session)
+        val thread = fx.chat.thread(CONV).also { it.open() }
+        val socket = fx.server.nextConnection().accept().also { it.awaitHello() }
+        become(fx, session, PEER)
+        socket.close(null)
+        advanceTimeBy(5.minutes)
+        fx.chat.reconnect()
+        advanceTimeBy(5.minutes)
+        assertEquals(listOf<String?>("token-$ME"), fx.server.connections.map { it.bearer }, "opened with the next account's token")
+        assertEquals(RealtimeRefusal.Session, thread.state.value.stream?.refusal)
+        thread.close()
+    }
+
+    /** A cached thread is shown whatever its refresh says; the session that ended meanwhile is signed in again under it. */
+    @Test
+    fun aThreadWhoseSessionEndedWhileItOpenedConnectsOnceItsAccountIsBack() = runTest {
+        for (session in listOf(Cookies(ME), Bearer("token-$ME", ME))) {
+            val fx = chat(session)
+            fx.chat.thread(CONV).also { it.open() }.close()
+            runCurrent()
+            val before = fx.server.connections.size
+            val answer = fx.hold(Ops.GET)
+            val thread = fx.chat.thread(CONV)
+            backgroundScope.launch { thread.open() }
+            runCurrent()
+            become(fx, session, null)
+            fx.api.on(Ops.GET) { refusal("error.401.not_authenticated", 401) }
+            answer.complete(Unit)
+            advanceTimeBy(5.minutes)
+            assertTrue(thread.state.value.shown, "the cached thread")
+            assertEquals(before, fx.server.connections.size, "opened signed out, $session")
+            assertEquals(RealtimeRefusal.Session, thread.state.value.stream?.refusal)
+            become(fx, session, ME)
+            advanceTimeBy(1.minutes)
+            assertEquals(before + 1, fx.server.connections.size, "its account is back, $session")
+            val socket = fx.server.connections.last().accept().also { it.awaitHello() }
+            socket.push(ServerFrames.welcome(STREAM, 1))
+            socket.push(ServerFrames.replayDone(STREAM, 1))
+            runCurrent()
+            assertEquals(StreamState.Live, thread.state.value.stream?.state)
+            thread.close()
+        }
+    }
+
+    @Test
+    fun aThreadThatWaitsForItsAccountStopsWaitingWhenItCloses() = runTest {
+        for (closed in listOf(true, false)) {
+            val session = Cookies(ME)
+            val fx = chat(session)
+            val answer = fx.hold(Ops.HISTORY)
+            val thread = fx.chat.thread(CONV)
+            backgroundScope.launch { thread.open() }
+            runCurrent()
+            become(fx, session, null)
+            answer.complete(Unit)
+            runCurrent()
+            assertEquals(1, fx.viewerChanges.subscriptionCount.value, "waits")
+            // Closed, or another account signs in: then it waits on, and connects as nobody.
+            if (closed) thread.close() else become(fx, session, PEER)
+            runCurrent()
+            assertEquals(if (closed) 0 else 1, fx.viewerChanges.subscriptionCount.value)
+            become(fx, session, ME)
+            advanceTimeBy(5.minutes)
+            assertEquals(0, fx.server.connections.size, "closed: $closed")
+            assertEquals(0, fx.viewerChanges.subscriptionCount.value, "closed: $closed")
+            if (!closed) thread.close()
+        }
+    }
+
+    @Test
+    fun aThreadStartedForNobodyIsNotTheSecondAccounts() = runTest {
+        val session = Cookies(null)
+        val fx = chat(session, viewer = null)
+        val answer = fx.hold(Ops.HISTORY)
+        val thread = fx.chat.thread(CONV)
+        backgroundScope.launch { thread.open() }
+        runCurrent()
+        become(fx, session, ME)
+        become(fx, session, PEER)
+        assertEquals(1, fx.chat.accountChanges.value)
+        answer.complete(Unit)
+        advanceTimeBy(5.minutes)
+        assertEquals(0, fx.server.connections.size, "opened as the account that took over")
+        assertEquals(RealtimeRefusal.Session, thread.state.value.stream?.refusal)
+        thread.close()
+    }
+
+    @Test
+    fun theInboxComesBackWithItsAccount() = runTest {
+        val session = Cookies(ME)
+        val fx = chat(session)
+        fx.chat.inbox.start()
+        fx.server.nextConnection().accept().awaitHello()
+        become(fx, session, null)
+        advanceTimeBy(5.minutes)
+        assertEquals(1, fx.server.connections.size)
+        assertEquals(RealtimeRefusal.Session, fx.chat.inbox.stream.value?.refusal)
+        become(fx, session, ME)
+        advanceTimeBy(1.minutes)
+        assertEquals(2, fx.server.connections.size, "still refused after its account signed in again")
+        fx.chat.inbox.stop()
     }
 }
