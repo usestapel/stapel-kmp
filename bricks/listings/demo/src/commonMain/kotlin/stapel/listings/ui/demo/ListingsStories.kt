@@ -62,21 +62,21 @@ import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import kotlin.time.Instant
 
-private val ru = StoryState("ru", "Russian", locale = "ru")
-private val wide = StoryState("wide", "Wide window", width = 1024.dp)
+internal val ru = StoryState("ru", "Russian", locale = "ru")
+internal val wide = StoryState("wide", "Wide window", width = 1024.dp)
 
 /** Wider than any measure but `PaneMeasure.Full` lets a page grow. */
 private val desktop = StoryState("desktop", "Desktop window", width = 1440.dp)
 
 /** A story in the window of a phone; with a [height], as tall as that, for what a phone shows only when scrolled. */
-private fun story(id: String, title: String, vararg states: StoryState, screen: String = "Detail", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
+internal fun story(id: String, title: String, vararg states: StoryState, screen: String = "Detail", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
     id, title, "Listings", if (height == null) StoryKind.Screen else StoryKind.Composite,
     states = if (states.isEmpty()) emptyList() else listOf(StoryState.Default) + states,
     covers = setOf(StoryTarget.Screen(screen)), canvas = CanvasOptions(height = height),
 ) { SamplePictures { if (height == null) content() else Box(Modifier.fillMaxWidth().height(height - 32.dp)) { content() } } }
 
 private val day = Instant.parse("2026-03-04T09:00:00Z")
-private val offline = ListingsError.of(TransportFailure.Offline("demo"))
+internal val offline = ListingsError.of(TransportFailure.Offline("demo"))
 
 private fun words(vararg texts: String, path: Boolean = false) = ParameterValue.Words(texts.map { ListingText(it, isKey = false) }, path = path)
 
@@ -225,7 +225,7 @@ private val stories: List<Story> = listOf(
 val storyCatalog: StoryCatalog = StoryCatalog(
     id = "listings",
     title = "Listings",
-    stories = stories,
+    stories = stories + sellerStories,
     environment = StoryEnvironment(
         bundles = listOf(ListingsUiBundle),
         locales = listOf("en", "ru"),

@@ -1,0 +1,186 @@
+package stapel.listings.ui.demo
+
+import androidx.compose.runtime.Composable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import stapel.listings.attributes.AttributeProblem
+import stapel.listings.attributes.AttributeSchema
+import stapel.listings.attributes.AttributeValue
+import stapel.listings.model.ListingPrice
+import stapel.listings.model.ListingStatus
+import stapel.listings.presentation.AssistState
+import stapel.listings.presentation.ComposeBlock
+import stapel.listings.presentation.ComposeState
+import stapel.listings.presentation.ComposeStep
+import stapel.listings.presentation.FieldsState
+import stapel.listings.presentation.MyListingsState
+import stapel.listings.presentation.SaveState
+import stapel.listings.seller.ComposeField
+import stapel.listings.seller.ComposePhoto
+import stapel.listings.seller.DraftContent
+import stapel.listings.seller.DraftIssue
+import stapel.listings.seller.FieldRule
+import stapel.listings.seller.ListingPlace
+import stapel.listings.seller.ModerationState
+import stapel.listings.seller.MyCounters
+import stapel.listings.seller.MyListing
+import stapel.listings.seller.MyListingsTab
+import stapel.listings.seller.PhotoPhase
+import stapel.listings.seller.SellerOffer
+import stapel.listings.ui.ComposeListingScreen
+import stapel.listings.ui.ComposeSlots
+import stapel.listings.ui.MyListingsScreen
+import stapel.mvi.paging.AppendStatus
+import stapel.mvi.paging.PagingState
+import stapel.result.state.Freshness
+import stapel.result.state.Resource
+import stapel.runtime.Untracked
+import stapel.showcase.Story
+import stapel.showcase.StoryScope
+import stapel.ui.StapelListItem
+import stapel.ui.skin.ListItemAccessory
+
+private const val FORM = """[
+  {"slug":"condition","name":"Condition","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,
+    "options":[{"value":"new","label":"New"},{"value":"used","label":"Used"},{"value":"parts","label":"For parts"}]}},
+  {"slug":"frame","name":"Frame size","mandatory":true,"group":"Basics","config":{"type":"int","min":30,"max":70,"postfix":"cm"},"description":"Seat tube, centre to top"},
+  {"slug":"make","name":"Make","group":"Basics","config":{"type":"string","maxLength":40},"example":"Northwind"},
+  {"slug":"extras","name":"Comes with","group":"Extras","config":{"type":"select",
+    "options":[{"value":"bags","label":"Bags"},{"value":"pump","label":"Pump"},{"value":"lights","label":"Lights"},{"value":"lock","label":"Lock"}]}},
+  {"slug":"gears","name":"Gears","group":"Extras","config":{"type":"select","maxSelected":1,"options":[
+    {"value":"1","label":"Single speed"},{"value":"3","label":"3"},{"value":"7","label":"7"},{"value":"8","label":"8"},
+    {"value":"11","label":"11"},{"value":"21","label":"21"},{"value":"27","label":"27"}]}},
+  {"slug":"receipt","name":"Receipt kept","group":"Extras","config":{"type":"bool"}},
+  {"slug":"wheel","name":"Wheel","group":"Extras","config":{"type":"convertible_unit","unit_m":"cm","unit_i":"in","min":10}}
+]"""
+
+private val schema = AttributeSchema.parse(Json.parseToJsonElement(FORM).jsonArray.map { it.jsonObject })
+
+private val offer = SellerOffer(
+    drafts = true, maxPhotos = 10, photoRequired = true, photoEdit = true, assistance = true,
+    price = FieldRule.Required, place = FieldRule.Optional, contacts = FieldRule.Off, currency = "EUR",
+)
+
+private val steps = listOf(ComposeStep.Photos, ComposeStep.Describe, ComposeStep.Category, ComposeStep.Details("Basics"), ComposeStep.More, ComposeStep.Finish)
+
+private val written = DraftContent(
+    title = "Touring bicycle, 28 inch",
+    description = "Ridden for two summers, always kept indoors. New chain and brake pads.",
+    categoryId = "31",
+    categoryLabel = "Sport / Bicycles",
+    price = "1250",
+    photos = listOf("/media/bicycle-0.webp", "/media/bicycle-1.webp"),
+    place = ListingPlace("Riverside"),
+    answers = mapOf(
+        "condition" to AttributeValue.Choice(listOf("used")),
+        "frame" to AttributeValue.Number(56.0),
+        "extras" to AttributeValue.Choice(listOf("bags", "pump")),
+        "wheel" to AttributeValue.Measure(71.0, "cm"),
+    ),
+)
+
+private fun form(step: ComposeStep, content: DraftContent = written) = ComposeState(
+    loading = false, offer = offer, draftId = 7, status = ListingStatus.Draft, content = content, fields = FieldsState.Ready(schema),
+    attributes = schema.states(content.answers), steps = steps, step = step, save = SaveState.Saved,
+    photos = content.photos.mapIndexed { index, ref -> ComposePhoto(index.toLong(), ref = ref) },
+)
+
+/** What an app would put into the form: its catalogue. */
+private val appSlots = ComposeSlots(
+    category = { picked, label, onPick ->
+        StapelListItem(
+            label ?: "Choose a category", supporting = picked?.let { "id $it" }, onClick = { onPick("31", "Sport / Bicycles") },
+            accessory = ListItemAccessory.Chevron, event = Untracked("a story"),
+        )
+    },
+)
+
+@Composable
+private fun StoryScope.Compose(state: ComposeState, slots: ComposeSlots = appSlots) {
+    ComposeListingScreen(state, { event(it.toString()) }, slots, onSignIn = { event("sign in") })
+}
+
+private val day = kotlin.time.Instant.parse("2026-03-04T09:00:00Z")
+
+private val mine = listOf(
+    MyListing(1, "Touring bicycle, 28 inch, serviced this spring", "/media/bicycle.webp", ListingPrice("1250.50", "EUR"), ListingStatus.Published, ModerationState.Approved, listOf(ListingStatus.Paused, ListingStatus.Sold, ListingStatus.Archived), day),
+    MyListing(2, "Desk lamp with a brass arm", "/media/lamp.webp", ListingPrice("45.00", "EUR"), ListingStatus.Published, ModerationState.Pending, listOf(ListingStatus.Paused), day),
+    MyListing(3, "Garden bench, oak", null, null, ListingStatus.Pending, ModerationState.Pending, emptyList(), day),
+)
+
+private val drafts = listOf(
+    MyListing(4, null, null, null, ListingStatus.Draft, ModerationState.NotSubmitted, emptyList(), day),
+    MyListing(5, "Tent for four", "/media/tent.webp", ListingPrice("95.00", "EUR"), ListingStatus.Rejected, ModerationState.Rejected, listOf(ListingStatus.Draft), day),
+)
+
+private fun listed(rows: List<MyListing>, tab: MyListingsTab = MyListingsTab.Active, counters: MyCounters? = MyCounters(3, 2, 1, 0)) =
+    MyListingsState(tab = tab, counters = counters, rows = PagingState(Resource.Ready(rows, Freshness.network(0)), AppendStatus.EndReached))
+
+@Composable
+private fun StoryScope.Mine(state: MyListingsState) {
+    MyListingsScreen(state, { event(it.toString()) }, { event("open ${it.id}") }, { event("edit ${it.id}") }, { event("compose") }, { event("sign in") })
+}
+
+private fun compose(id: String, title: String, vararg states: stapel.showcase.StoryState, content: @Composable StoryScope.() -> Unit) = story(id, title, *states, screen = "Compose", content = content)
+
+private fun own(id: String, title: String, vararg states: stapel.showcase.StoryState, content: @Composable StoryScope.() -> Unit) = story(id, title, *states, screen = "Mine", content = content)
+
+/** The stories of the seller's screens. */
+internal val sellerStories: List<Story> = listOf(
+    compose("compose.photos", "Writing a listing: photos", ru) {
+        Compose(
+            form(ComposeStep.Photos).copy(
+                photos = listOf(
+                    ComposePhoto(0, ref = "/media/bicycle-0.webp"),
+                    ComposePhoto(1, preview = "/media/bicycle-1.webp", phase = PhotoPhase.Uploading(40, 100)),
+                    ComposePhoto(2, preview = "/media/bicycle-2.webp", phase = PhotoPhase.Failed(offline, retryable = true)),
+                ),
+                assist = AssistState.Working,
+            ),
+        )
+    },
+    compose("compose.describe", "Writing a listing: title and description, filled in by the assistant", ru, wide) {
+        Compose(form(ComposeStep.Describe).copy(assist = AssistState.Done, assistedParts = setOf(ComposeField.Title, ComposeField.Description)))
+    },
+    compose("compose.owed", "A step the seller tried to leave", ru) {
+        Compose(
+            form(ComposeStep.Describe, DraftContent(description = "ok")).copy(
+                save = SaveState.Idle, flagged = setOf(ComposeStep.Describe),
+                issues = listOf(DraftIssue(ComposeField.Title, AttributeProblem.Missing), DraftIssue(ComposeField.Description, AttributeProblem.Below, bound = 4.0)),
+            ),
+        )
+    },
+    compose("compose.category", "Writing a listing: the category, with the app's picker") { Compose(form(ComposeStep.Category).copy(dropped = 2)) },
+    compose("compose.category_bare", "The category on an app with no catalogue, its fields unread") {
+        Compose(form(ComposeStep.Category).copy(fields = FieldsState.Failed(offline)), ComposeSlots())
+    },
+    compose("compose.details", "Writing a listing: the fields a category owes", ru, wide) {
+        Compose(
+            form(ComposeStep.Details("Basics")).copy(
+                flagged = setOf(ComposeStep.Details("Basics")),
+                issues = listOf(DraftIssue(ComposeField.Attribute, AttributeProblem.Above, "frame", 70.0)),
+                assistedAnswers = setOf("condition"),
+            ),
+        )
+    },
+    compose("compose.more", "Writing a listing: the fields nothing is owed in", ru) { Compose(form(ComposeStep.More)) },
+    compose("compose.finish", "Writing a listing: price, place and publishing", ru, wide) { Compose(form(ComposeStep.Finish)) },
+    compose("compose.blocked", "Publishing that waits for the photos") {
+        Compose(form(ComposeStep.Finish, written.copy(noPrice = true, price = "")).copy(block = ComposeBlock.PhotosPending, save = SaveState.Failed(offline)))
+    },
+    compose("compose.live", "A published listing opened again", ru) {
+        Compose(form(ComposeStep.Finish).copy(address = "7", status = ListingStatus.Published, publishing = true))
+    },
+    compose("compose.loading", "The form before the deployment said what it offers") { Compose(ComposeState()) },
+    compose("compose.signed_out", "The form without a session", ru) { Compose(ComposeState(loading = false, signInRequired = true)) },
+    own("mine.active", "My listings", ru, wide) { Mine(listed(mine).copy(errors = mapOf(2 to offline), busy = setOf(3))) },
+    own("mine.drafts", "My drafts, one rejected", ru) { Mine(listed(drafts, MyListingsTab.Drafts)) },
+    own("mine.delete", "Deleting a draft") { Mine(listed(drafts, MyListingsTab.Drafts).copy(deleting = drafts[1])) },
+    own("mine.empty", "An empty tab, the numbers unread", ru) { Mine(listed(emptyList(), MyListingsTab.Archived, counters = null).copy(countersFailed = true)) },
+    own("mine.removed", "Listings a moderator took down") {
+        Mine(listed(listOf(MyListing(9, "Scooter", "/media/scooter.webp", ListingPrice("300.00", "EUR"), ListingStatus.Blocked, ModerationState.Rejected)), MyListingsTab.Removed, MyCounters(3, 2, 1, 1)))
+    },
+    own("mine.offline", "My listings that could not be read") { Mine(MyListingsState(rows = PagingState(Resource.Failed(offline)))) },
+    own("mine.signed_out", "My listings without a session", ru) { Mine(MyListingsState(signInRequired = true)) },
+)

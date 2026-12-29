@@ -1,0 +1,400 @@
+package stapel.listings.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlinx.io.Buffer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import stapel.image.ImageSource
+import stapel.listings.attributes.AttributeProblem
+import stapel.listings.attributes.AttributeSchema
+import stapel.listings.attributes.AttributeValue
+import stapel.listings.error.ListingsError
+import stapel.listings.model.ListingPrice
+import stapel.listings.model.ListingStatus
+import stapel.listings.presentation.AssistState
+import stapel.listings.presentation.ComposeBlock
+import stapel.listings.presentation.ComposeIntent
+import stapel.listings.presentation.ComposeState
+import stapel.listings.presentation.ComposeStep
+import stapel.listings.presentation.FieldsState
+import stapel.listings.presentation.MyListingsIntent
+import stapel.listings.presentation.MyListingsState
+import stapel.listings.presentation.SaveState
+import stapel.listings.seller.ComposeField
+import stapel.listings.seller.ComposePhoto
+import stapel.listings.seller.DraftContent
+import stapel.listings.seller.DraftIssue
+import stapel.listings.seller.FieldRule
+import stapel.listings.seller.ListingPicture
+import stapel.listings.seller.ListingPlace
+import stapel.listings.seller.ModerationState
+import stapel.listings.seller.MyCounters
+import stapel.listings.seller.MyListing
+import stapel.listings.seller.MyListingsTab
+import stapel.listings.seller.PhotoPhase
+import stapel.listings.seller.SellerOffer
+import stapel.mvi.paging.AppendStatus
+import stapel.mvi.paging.PagingState
+import stapel.result.TransportFailure
+import stapel.result.state.Freshness
+import stapel.result.state.Resource
+import stapel.ui.LocalStapelImagePicker
+import stapel.ui.PickedImage
+import stapel.ui.StapelImagePicker
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+private const val FORM = """[
+  {"slug":"kind","name":"Condition","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,
+    "options":[{"value":"new","label":"New"},{"value":"used","label":"Used"}]}},
+  {"slug":"age","name":"Age","group":"Basics","config":{"type":"int","min":0,"max":50,"postfix":"y"}},
+  {"slug":"colour","name":"Colour","group":"Look","config":{"type":"select",
+    "options":[{"value":"red","label":"Red"},{"value":"blue","label":"Blue"}]},
+    "rules":[{"effect":"forbid_option","option":"red","when":{"all":[{"feature":"kind","op":"in","values":["used"]}]}}]},
+  {"slug":"maker","name":"Maker","group":"Look","config":{"type":"select","maxSelected":1,"options":[
+    {"value":"a","label":"Alpha"},{"value":"b","label":"Beta"},{"value":"c","label":"Gamma"},{"value":"d","label":"Delta"},
+    {"value":"e","label":"Epsilon"},{"value":"f","label":"Zeta"},{"value":"g","label":"Eta"}]}},
+  {"slug":"boxed","name":"In the box","group":"Look","config":{"type":"bool"}},
+  {"slug":"made","name":"Made on","group":"Look","config":{"type":"date"}}
+]"""
+
+private class TestPicker(private vararg val names: String) : StapelImagePicker {
+    var asked = 0
+    override val available: Boolean get() = true
+
+    @Composable
+    override fun rememberLauncher(max: Int, onPicked: (List<PickedImage>) -> Unit): () -> Unit = {
+        asked = max
+        onPicked(names.map { PickedImage(ImageSource(it, "image/jpeg", 1) { Buffer() }, "file:///$it", 4, 3) })
+    }
+}
+
+/** The seller's default screens: what they draw for a state and what they ask of the presenter. */
+@OptIn(ExperimentalTestApi::class)
+class SellerScreensTest {
+    private val schema = AttributeSchema.parse(Json.parseToJsonElement(FORM).jsonArray.map { it.jsonObject })
+    private val offer = SellerOffer(drafts = true, maxPhotos = 3, photoRequired = true, photoEdit = true, assistance = false, price = FieldRule.Required, place = FieldRule.Optional, contacts = FieldRule.Off, currency = "EUR")
+    private val steps = listOf(ComposeStep.Photos, ComposeStep.Describe, ComposeStep.Category, ComposeStep.Details("Basics"), ComposeStep.More, ComposeStep.Finish)
+    private val offline = ListingsError.of(TransportFailure.Offline("test"))
+    private val intents = mutableListOf<ComposeIntent>()
+    private val mineIntents = mutableListOf<MyListingsIntent>()
+
+    private fun form(step: ComposeStep, content: DraftContent = DraftContent(categoryId = "12")) = ComposeState(
+        loading = false, offer = offer, content = content, fields = FieldsState.Ready(schema), attributes = schema.states(content.answers), steps = steps, step = step,
+    )
+
+    private fun ComposeUiTest.compose(state: ComposeState, slots: ComposeSlots = ComposeSlots(), picker: StapelImagePicker = StapelImagePicker.None, stage: Stage = Stage(this)): (ComposeState) -> Unit {
+        var shown by mutableStateOf(state)
+        stage.show { CompositionLocalProvider(LocalStapelImagePicker provides picker) { ComposeListingScreen(shown, { intents += it }, slots, onSignIn = {}) } }
+        waitForIdle()
+        return { shown = it; waitForIdle() }
+    }
+
+    private fun ComposeUiTest.exists(tag: String): Boolean = onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun ComposeUiTest.shows(text: String): Boolean = onAllNodes(androidx.compose.ui.test.hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Every text on screen and what the fields say is wrong with them. */
+    private fun ComposeUiTest.texts(): String = buildList<String> {
+        for (node in onAllNodes(androidx.compose.ui.test.SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()) {
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.forEach { add(it.text) }
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Error)?.let { add("error: $it") }
+        }
+    }.joinToString(" | ")
+
+    private fun ComposeUiTest.tap(tag: String) {
+        onNodeWithTag(tag).performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.type(tag: String, text: String) {
+        val own = hasTestTag(tag) and hasSetTextAction()
+        val field = if (onAllNodes(own).fetchSemanticsNodes().isNotEmpty()) onNode(own) else onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(tag)))
+        field.performTextInput(text)
+        waitForIdle()
+    }
+
+    @Test
+    fun nothingOfTheFormIsDrawnBeforeTheOfferAndOnlyAMemberSeesIt() = runComposeUiTest {
+        val show = compose(ComposeState())
+        assertFalse(exists(SellerTestTags.NEXT) || exists(SellerTestTags.STEP) || exists(SellerTestTags.TITLE))
+        show(ComposeState(loading = false, signInRequired = true))
+        assertTrue(exists(SellerTestTags.COMPOSE_SIGN_IN))
+        assertFalse(exists(SellerTestTags.NEXT))
+        show(ComposeState(loading = false, loadError = offline))
+        assertTrue(exists(SellerTestTags.COMPOSE_ERROR))
+        assertFalse(exists(SellerTestTags.NEXT))
+    }
+
+    @Test
+    fun theTitleAndTheTextAreTheSellersAndFollowTheFormOnlyWhenSomethingElseWroteThem() = runComposeUiTest {
+        val stage = Stage(this)
+        val state = form(ComposeStep.Describe)
+        val show = compose(state, stage = stage)
+        stage.eachVariant { variant -> assertTrue(exists(SellerTestTags.TITLE) && exists(SellerTestTags.DESCRIPTION) && exists(SellerTestTags.NEXT) && exists(SellerTestTags.BACK), variant) }
+        assertTrue(shows("Step 2 of 6"))
+        type(SellerTestTags.TITLE, "Lamp")
+        assertEquals(ComposeIntent.SetTitle("Lamp"), intents.last())
+        // The form catching up with the typing changes nothing in the field.
+        show(state.copy(content = state.content.copy(title = "Lamp")))
+        assertEquals(1, intents.size)
+        // The assistant's word replaces the text and is marked.
+        show(state.copy(content = state.content.copy(title = "Brass lamp"), edition = 1, assistedParts = setOf(ComposeField.Title)))
+        assertTrue(shows("Brass lamp") && shows("Suggested"))
+        assertEquals(1, intents.size)
+        tap(SellerTestTags.NEXT)
+        tap(SellerTestTags.BACK)
+        assertEquals(listOf(ComposeIntent.Next, ComposeIntent.Back), intents.drop(1))
+        assertEquals(
+            listOf("step" to "describe", "by" to "next").toMap(),
+            stage.recorder.tracked.first { it.first == "listings.compose.step.opened" }.second,
+        )
+        // Nothing a seller wrote is recorded.
+        assertTrue(stage.recorder.tracked.none { (_, props) -> props.values.any { "Lamp" in it } })
+    }
+
+    @Test
+    fun aStepTheSellerTriedToLeaveSaysWhatItOwes() = runComposeUiTest {
+        val state = form(ComposeStep.Describe)
+        val show = compose(state)
+        val owed = listOf(DraftIssue(ComposeField.Title, AttributeProblem.Missing), DraftIssue(ComposeField.Description, AttributeProblem.Below, bound = 4.0), DraftIssue(ComposeField.Price, AttributeProblem.Missing))
+        show(state.copy(issues = owed))
+        assertFalse(exists(SellerTestTags.OWED))
+        show(state.copy(issues = owed, flagged = setOf(ComposeStep.Describe)))
+        assertTrue(shows("Still needed: Title, Description"))
+        assertTrue("error: Required" in texts() && "error: At least 4" in texts(), texts())
+        // What the server refused is said without waiting for the seller to leave the step.
+        show(state.copy(refused = listOf(DraftIssue(ComposeField.Title, AttributeProblem.Refused))))
+        assertTrue("error: This value was not accepted" in texts(), texts())
+    }
+
+    @Test
+    fun photosAreTilesWithTheirOwnActionsAndTheAppsPickerAddsMore() = runComposeUiTest {
+        val picker = TestPicker("a.jpg", "b.jpg")
+        val picture = ListingPicture(ImageSource("p.jpg", "image/jpeg", 1) { Buffer() }, "file:///p.jpg")
+        val photos = listOf(
+            ComposePhoto(1, ref = "/media/1.webp"),
+            ComposePhoto(2, preview = "file:///p.jpg", phase = PhotoPhase.Failed(offline, retryable = true), picture = picture),
+        )
+        val show = compose(form(ComposeStep.Photos).copy(photos = photos), picker = picker)
+        assertTrue(shows("Cover") && shows("Not uploaded"))
+        tap(SellerTestTags.ADD_PHOTO)
+        assertEquals(1, picker.asked, "the picker is asked for as many as still fit")
+        assertEquals(listOf("a.jpg", "b.jpg"), assertIs<ComposeIntent.AddPhotos>(intents.single()).pictures.map { it.source.fileName })
+        tap(SellerTestTags.photoMenu(2))
+        onNodeWithText("Upload again").performClick()
+        tap(SellerTestTags.photoMenu(2))
+        onNodeWithText("Move earlier").performClick()
+        tap(SellerTestTags.photoMenu(1))
+        onNodeWithText("Remove").performClick()
+        waitForIdle()
+        assertEquals(listOf(ComposeIntent.RetryPhoto(2), ComposeIntent.MovePhoto(2, -1), ComposeIntent.RemovePhoto(1)), intents.drop(1))
+        // The first photo has nowhere earlier to go; a stored one has nothing to retry or edit.
+        tap(SellerTestTags.photoMenu(1))
+        assertFalse(shows("Move earlier") || shows("Upload again") || shows("Edit"))
+        // A full set takes no more.
+        show(form(ComposeStep.Photos).copy(photos = photos + ComposePhoto(3, ref = "/media/3.webp"), photosRefused = 2))
+        onNodeWithTag(SellerTestTags.ADD_PHOTO).assertIsNotEnabled()
+        assertTrue(shows("No more than 3 photos: the rest were not added."))
+    }
+
+    @Test
+    fun theFieldsOfTheCategoryAreAskedByTheirKind() = runComposeUiTest {
+        val stage = Stage(this)
+        val state = form(ComposeStep.Details("Basics"))
+        val show = compose(state, stage = stage)
+        stage.eachVariant { variant -> assertTrue(shows("Condition *") && exists(SellerTestTags.field("age")), variant) }
+        tap(SellerTestTags.option("kind", "used"))
+        assertEquals(ComposeIntent.SetAnswer("kind", AttributeValue.Choice(listOf("used"))), intents.single())
+        type(SellerTestTags.field("age"), "7")
+        assertEquals(ComposeIntent.SetAnswer("age", AttributeValue.Number(7.0)), intents.last())
+
+        intents.clear()
+        val used = state.content.copy(answers = mapOf("kind" to AttributeValue.Choice(listOf("used")), "colour" to AttributeValue.Choice(listOf("blue"))))
+        show(form(ComposeStep.More, used))
+        onNodeWithTag(SellerTestTags.option("colour", "red")).assertIsNotEnabled()
+        tap(SellerTestTags.option("colour", "blue"))
+        assertEquals(ComposeIntent.SetAnswer("colour", null), intents.single())
+        tap(SellerTestTags.option("boxed", "false"))
+        assertEquals(ComposeIntent.SetAnswer("boxed", AttributeValue.Flag(false)), intents.last())
+        // More options than fit on a glance open as a list.
+        tap(SellerTestTags.field("maker"))
+        tap(SellerTestTags.option("maker", "g"))
+        assertEquals(ComposeIntent.SetAnswer("maker", AttributeValue.Choice(listOf("g"))), intents.last())
+        // A kind this library does not draw is named and says why it has no control.
+        assertTrue(shows("Made on") && shows("This field cannot be filled in here yet"))
+    }
+
+    @Test
+    fun theLastStepAsksThePriceAndThePlaceAndPublishes() = runComposeUiTest {
+        val state = form(ComposeStep.Finish).copy(save = SaveState.Saved)
+        val show = compose(state)
+        assertTrue(shows("Draft saved") && shows("Publish") && shows("EUR"))
+        type(SellerTestTags.PRICE, "45")
+        type(SellerTestTags.PLACE, "Riverside")
+        tap(SellerTestTags.NO_PRICE)
+        tap(SellerTestTags.PUBLISH)
+        assertEquals(
+            listOf(ComposeIntent.SetPrice("45"), ComposeIntent.SetPlace(ListingPlace("Riverside")), ComposeIntent.SetNoPrice(true), ComposeIntent.Publish),
+            intents,
+        )
+        show(state.copy(status = ListingStatus.Published, block = ComposeBlock.PhotosPending, content = state.content.copy(noPrice = true)))
+        assertTrue(shows("Publish changes") && exists(SellerTestTags.BLOCK) && shows("Wait until the photos finish uploading."))
+        // A listing without a price takes none.
+        assertTrue(
+            onAllNodes(hasTestTag(SellerTestTags.PRICE) or hasAnyAncestor(hasTestTag(SellerTestTags.PRICE)), useUnmergedTree = true).fetchSemanticsNodes()
+                .any { androidx.compose.ui.semantics.SemanticsProperties.Disabled in it.config },
+        )
+        show(state.copy(publishError = offline, save = SaveState.Failed(offline)))
+        assertTrue(exists(SellerTestTags.PUBLISH_ERROR) && shows("Draft not saved"))
+    }
+
+    @Test
+    fun theHostsPartsOfTheFormAreDrawnWhereTheFormAsksForThem() = runComposeUiTest {
+        val picked = mutableListOf<Pair<String, String?>>()
+        val slots = ComposeSlots(
+            category = { held, label, onPick -> stapel.ui.StapelButton("pick ${held.orEmpty()} ${label.orEmpty()}", { onPick("44", "Lamps"); picked += "44" to "Lamps" }, testTag = "host.category", event = stapel.runtime.Untracked("the test's")) },
+            place = { place, _, onPlace -> stapel.ui.StapelButton("place ${place?.label.orEmpty()}", { onPlace(ListingPlace("Harbour", "p1", "1.5", "2.5")) }, testTag = "host.place", event = stapel.runtime.Untracked("the test's")) },
+            contacts = { _, error, onAnswered -> stapel.ui.StapelButton("contacts ${error.orEmpty()}", { onAnswered(true) }, testTag = "host.contacts", event = stapel.runtime.Untracked("the test's")) },
+        )
+        val state = form(ComposeStep.Category, DraftContent(categoryId = "12", categoryLabel = "Desks"))
+        val show = compose(state, slots)
+        assertTrue(shows("pick 12 Desks"))
+        assertFalse(exists(SellerTestTags.CATEGORY))
+        tap("host.category")
+        show(state.copy(fields = FieldsState.Loading))
+        assertTrue(onAllNodes(androidx.compose.ui.test.hasContentDescription("Loading the details of this category…")).fetchSemanticsNodes().isNotEmpty())
+        show(state.copy(fields = FieldsState.Failed(offline)))
+        assertTrue(exists(SellerTestTags.FIELDS_ERROR))
+        show(state.copy(step = ComposeStep.Finish, offer = offer.copy(contacts = FieldRule.Required), flagged = setOf(ComposeStep.Finish), issues = listOf(DraftIssue(ComposeField.Contacts, AttributeProblem.Missing))))
+        assertTrue(shows("contacts Required"))
+        tap("host.place")
+        tap("host.contacts")
+        assertEquals(
+            listOf(ComposeIntent.PickCategory("44", "Lamps"), ComposeIntent.SetPlace(ListingPlace("Harbour", "p1", "1.5", "2.5")), ComposeIntent.ContactsAnswered(true)),
+            intents,
+        )
+        // Contacts the deployment does not offer are not drawn, whatever the host gave.
+        show(state.copy(step = ComposeStep.Finish))
+        assertFalse(exists("host.contacts"))
+    }
+
+    @Test
+    fun theAssistantIsANoticeBesideTheForm() = runComposeUiTest {
+        val state = form(ComposeStep.Describe)
+        val show = compose(state.copy(assist = AssistState.Working))
+        assertTrue(shows("Filling in from your photos…") && exists(SellerTestTags.TITLE), "the form is there while the assistant works")
+        onNodeWithText("I will fill it in myself").performClick()
+        show(state.copy(assist = AssistState.Failed(offline)))
+        onNodeWithText("Try again").performClick()
+        waitForIdle()
+        assertEquals(listOf(ComposeIntent.AssistOptOut, ComposeIntent.AssistAgain), intents)
+        show(state.copy(assist = AssistState.Done))
+        assertFalse(exists(SellerTestTags.ASSIST), "nothing to say when nothing was written")
+        show(state.copy(assist = AssistState.Done, assistedParts = setOf(ComposeField.Title)))
+        assertTrue(exists(SellerTestTags.ASSIST))
+        show(state.copy(assist = AssistState.Off))
+        assertFalse(exists(SellerTestTags.ASSIST))
+    }
+
+    private fun mine(id: Int, status: ListingStatus, moves: List<ListingStatus> = emptyList(), moderation: ModerationState = ModerationState.NotSubmitted) =
+        MyListing(id, "Item $id", "/media/$id.webp", ListingPrice("1200", "EUR"), status, moderation, moves)
+
+    private fun rows(vararg listings: MyListing, tab: MyListingsTab = MyListingsTab.Active, counters: MyCounters? = MyCounters(2, 1, 0, 0)) =
+        MyListingsState(tab = tab, counters = counters, rows = PagingState(Resource.Ready(listings.toList(), Freshness.network(0)), AppendStatus.EndReached))
+
+    private fun ComposeUiTest.listings(state: MyListingsState, stage: Stage = Stage(this), onOpen: (MyListing) -> Unit = {}, onEdit: (MyListing) -> Unit = {}, onCompose: (() -> Unit)? = {}): (MyListingsState) -> Unit {
+        var shown by mutableStateOf(state)
+        stage.show { MyListingsScreen(shown, { mineIntents += it }, onOpen, onEdit, onCompose, onSignIn = {}) }
+        waitForIdle()
+        return { shown = it; waitForIdle() }
+    }
+
+    @Test
+    fun ownListingsAreShownByTabWithWhatMayBeDoneToEach() = runComposeUiTest {
+        val stage = Stage(this)
+        val opened = mutableListOf<Int>()
+        val edited = mutableListOf<Int>()
+        val live = mine(1, ListingStatus.Published, listOf(ListingStatus.Paused, ListingStatus.Sold, ListingStatus.Archived), ModerationState.Pending)
+        val show = listings(rows(live, mine(2, ListingStatus.Pending)), stage, { opened += it.id }, { edited += it.id })
+        stage.eachVariant { variant -> assertTrue(exists(SellerTestTags.row(1)) && exists(SellerTestTags.row(2)) && exists(SellerTestTags.TABS), variant) }
+        // The removed listings have no tab while there are none.
+        assertTrue(shows("Active 2") && shows("Drafts 1") && shows("Archive 0") && !shows("Removed 0"))
+        assertTrue(shows("Published; changes are under review") && shows("Awaiting review"))
+        onNodeWithText("Drafts 1").performClick()
+        tap(SellerTestTags.row(1))
+        tap(SellerTestTags.rowMenu(1))
+        // A listing on the board is taken down, never deleted.
+        assertFalse(shows("Delete"))
+        onNodeWithText("Take down").performClick()
+        tap(SellerTestTags.rowMenu(1))
+        onNodeWithText("Edit").performClick()
+        waitForIdle()
+        assertEquals(listOf(MyListingsIntent.Select(MyListingsTab.Drafts), MyListingsIntent.Move(1, ListingStatus.Paused)), mineIntents)
+        assertEquals(listOf(1) to listOf(1), opened to edited)
+        // Nothing is asked twice of a listing something is being done to.
+        show(rows(live).copy(busy = setOf(1), errors = mapOf(1 to offline)))
+        assertFalse(exists(SellerTestTags.rowMenu(1)))
+        assertTrue(exists(SellerTestTags.rowError(1)))
+        assertEquals(
+            mapOf("id" to "1", "action" to "paused"),
+            stage.recorder.tracked.last { it.first == "listings.mine.action.pressed" && it.second["action"] == "paused" }.second,
+        )
+    }
+
+    @Test
+    fun aDraftOpensInTheFormAndIsDeletedOnlyAfterTheSellerSaidSo() = runComposeUiTest {
+        val edited = mutableListOf<Int>()
+        val draft = mine(3, ListingStatus.Draft)
+        val show = listings(rows(draft, tab = MyListingsTab.Drafts), onEdit = { edited += it.id })
+        tap(SellerTestTags.row(3))
+        assertEquals(listOf(3), edited)
+        tap(SellerTestTags.rowMenu(3))
+        onNodeWithText("Delete").performClick()
+        waitForIdle()
+        assertEquals(listOf<MyListingsIntent>(MyListingsIntent.AskDelete(draft)), mineIntents)
+        assertFalse(exists(SellerTestTags.DELETE_DIALOG))
+        show(rows(draft, tab = MyListingsTab.Drafts).copy(deleting = draft))
+        assertTrue(exists(SellerTestTags.DELETE_DIALOG) && shows("Delete this listing?") && shows("It cannot be restored."))
+        tap(SellerTestTags.DELETE_CONFIRM)
+        assertEquals(MyListingsIntent.ConfirmDelete, mineIntents.last())
+    }
+
+    @Test
+    fun anEmptyTabAFailedReadAndASignedOutReaderEachSaySo() = runComposeUiTest {
+        var composed = 0
+        val show = listings(rows(tab = MyListingsTab.Drafts), onCompose = { composed++ })
+        assertTrue(exists(SellerTestTags.MINE_EMPTY) && shows("No drafts"))
+        onNodeWithText("Post a listing").performClick()
+        assertEquals(1, composed)
+        show(MyListingsState(rows = PagingState(Resource.Failed(offline)), countersFailed = true))
+        assertTrue(exists(SellerTestTags.MINE_ERROR) && exists(SellerTestTags.COUNTERS_ERROR))
+        // Without the numbers the tabs still work.
+        assertTrue(shows("Active") && shows("Drafts"))
+        show(MyListingsState(signInRequired = true))
+        assertTrue(exists(SellerTestTags.MINE_SIGN_IN))
+        assertFalse(exists(SellerTestTags.TABS))
+        show(rows(mine(9, ListingStatus.Blocked), tab = MyListingsTab.Removed, counters = MyCounters(0, 0, 0, 1)))
+        assertTrue(shows("Removed 1"))
+    }
+}

@@ -3,7 +3,7 @@
 - **Material-free:** only `stapel-ui` wrappers and slots; Material reaches tests only.
 - **Stateless screens:** `ListingScreen`, `FavouritesScreen`, `ListingCardView` take the domain presenters' states
   and emit their intents; navigation leaves through callbacks. `ListingsScreens` is the override table.
-- **What the host overrides:** `ListingsBrick(signIn, slots, images, screens, favouritesMeasure)`; nothing else is a seam. What
+- **What the host overrides:** `ListingsBrick(signIn, slots, images, screens, favouritesMeasure, seller, composeSlots, onPublished)`; nothing else is a seam. What
   it is given holds for the whole app: a `ListingCardView` on any page (search results, a shelf) draws its photo by the
   brick's `images` and its date in the device's time zone (`BrickSeams`, carried by the brick's presenter factory).
   `LocalListingsImages`, `LocalListingsScreens`, `LocalFavouritesMeasure` and `LocalListingsTimeZone` are null unless a subtree wants something
@@ -31,9 +31,26 @@
   listing is recorded.
 - **Strings:** `ListingsUiBundle` (en, ru), the web pair's key names where it says the same. A text the server marks
   as a translation key is looked up in the app's strings, and falls back to what stands for it.
-- **Navigation:** `listingsNavContribution`, equal to the web manifest except the seller's `listings.compose` and
-  `listings.mine` (`WebParityTest`). A listing is public; the favourites need a session.
+- **Navigation:** `listingsNavContribution`, equal to the web manifest (`WebParityTest`). A listing is public; the
+  favourites and the seller's two destinations need a session. `ListingsBrick(seller = null)` registers neither of the
+  seller's. A listing is edited at `/new?id=<id>`.
+- **The form** (`ComposeListingScreen`) is one step at a time and usable throughout: nothing of it is drawn before
+  `ComposeState.offer`; a text field is the seller's own and takes the form's text only when `ComposeState.edition`
+  says something else wrote it; what a step owes is said once the seller tried to leave it, what the server refused
+  at once. Nothing a seller writes is recorded.
+- **Seams left to the app** (`ComposeSlots`): the category picker (`CategoryPicker` of `stapel-categories-ui` fits;
+  without one the form asks for the id as text, a stand-in), the place control (without one, a line of text and no
+  coordinates; this library asks no location), the contact step (without one, none). Pictures are picked by the
+  app's `LocalStapelImagePicker` and edited by its `ImageEditRenderer` (`LocalListingsImageEditRenderer`, which the
+  brick takes from the graph); without them the form offers no adding, or no editing.
+- **After publishing** the listing's page takes the form's place (`navigator.replace`): the answer of a form that was
+  left meanwhile moves nothing. A host's `onPublished` that must land wherever the reader is asks
+  `navigator.unbound`; so does whatever its `signIn` does once the person is signed in. The form itself follows the
+  session and needs no navigation after a sign-in.
+- **Own listings** (`MyListingsScreen`): a listing on the board opens its page, any other opens in the form; the menu
+  lists what the server allows now (`MyListing.moves`), deleting asks first.
 - **Do not:** add Material or Coil; write literal user-facing text; navigate from a screen; offer a way to reach the
   seller of a listing that is off the board.
-- **Not here (v0):** composing and editing a listing, the seller's own listings, the badges on a card, a public
-  address by slug (the contract has none), a back button (it is the app shell's).
+- **Not here (v0):** the badges on a card, a public address by slug (the contract has none), a back button (it is
+  the app shell's); in the form: photos dropped or pasted (`StapelImagePicker.arrivals`), dragging a photo to another
+  place (it moves by its menu), the owner's actions on a listing's own page.

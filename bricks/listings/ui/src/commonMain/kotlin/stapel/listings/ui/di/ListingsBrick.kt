@@ -1,21 +1,30 @@
 package stapel.listings.ui.di
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import org.koin.core.module.Module
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
 import stapel.i18n.I18nBundle
+import stapel.image.edit.ImageEditRenderer
 import stapel.listings.StapelListings
 import stapel.listings.di.listingsModule
+import stapel.listings.model.ListingStatus
+import stapel.listings.seller.SellerConfig
+import stapel.listings.ui.ComposeListingPage
+import stapel.listings.ui.ComposeSlots
 import stapel.listings.ui.DefaultListingsScreens
 import stapel.listings.ui.FavouritesPage
 import stapel.listings.ui.ListingPage
+import stapel.listings.ui.ListingRoute
 import stapel.listings.ui.ListingSlots
 import stapel.listings.ui.ListingsImages
 import stapel.listings.ui.ListingsPresenterFactory
 import stapel.listings.ui.ListingsScreens
 import stapel.listings.ui.ListingsUiBundle
+import stapel.listings.ui.LocalListingsImageEditRenderer
+import stapel.listings.ui.MyListingsPage
 import stapel.listings.ui.generated.StapelBuildInfo
 import stapel.listings.ui.internal.BrickSeams
 import stapel.listings.ui.internal.BrickSeamsFactory
@@ -41,6 +50,10 @@ import stapel.ui.PaneMeasure
  * @param images what the deployment's photo references mean.
  * @param screens the screen table (replace single screens by delegation to [DefaultListingsScreens]).
  * @param favouritesMeasure how wide the favourites may grow; [PaneMeasure.Full] for an app whose pages take the whole window.
+ * @param seller the switches of the seller's side (the form a listing is written in, the seller's own listings);
+ *   null for an app nobody sells in: neither destination is registered.
+ * @param composeSlots the app's parts of the form (category picker, place, contacts), in the scope of the page.
+ * @param onPublished where to go once a listing is published; null puts the listing's page in the form's place.
  */
 public class ListingsBrick(
     private val signIn: (ScreenScope.() -> Unit)? = null,
@@ -48,6 +61,9 @@ public class ListingsBrick(
     private val images: ListingsImages = ListingsImages.Addresses,
     private val screens: ListingsScreens = DefaultListingsScreens,
     private val favouritesMeasure: PaneMeasure = PaneMeasure.Wide,
+    private val seller: SellerConfig? = SellerConfig(),
+    private val composeSlots: @Composable ScreenScope.() -> ComposeSlots = { ComposeSlots() },
+    private val onPublished: (ScreenScope.(id: Int, status: ListingStatus) -> Unit)? = null,
 ) : StapelBrick {
     /** `listings`, the backend library key. */
     override val key: String = "listings"
@@ -58,16 +74,31 @@ public class ListingsBrick(
     /** The contract's English texts and the Russian ones ([listingsErrorCatalogs]). */
     override val errorCatalogs: List<ErrorCatalog> = listingsErrorCatalogs()
 
-    /** `listingsModule()`. */
-    override fun modules(): List<Module> = listOf(listingsModule())
+    /** `listingsModule()` with the seller's switches. */
+    override fun modules(): List<Module> = listOf(listingsModule(seller ?: SellerConfig()))
 
-    /** The two destinations over the app's [StapelListings]. */
+    /** The destinations over the app's [StapelListings]: a listing and the favourites, and the seller's two unless switched off. */
     override fun navigation(context: BrickContext): NavContribution {
         fun listings(): StapelListings = context.koin.get()
         return listingsNavContribution(
             version = StapelBuildInfo.VERSION,
             detail = { route -> ListingPage(remember(context) { listings() }, route, slots(), onSignInRequired = { signIn?.invoke(this) }) },
             favourites = { FavouritesPage(remember(context) { listings() }, signIn?.let { open -> { open(this) } }) },
+            compose = seller?.let {
+                { route ->
+                    // Editing a photo needs the app's renderer; without one the form offers no editing.
+                    val renderer = remember(context) { context.koin.getOrNull<ImageEditRenderer>() }
+                    val published = onPublished
+                    CompositionLocalProvider(LocalListingsImageEditRenderer provides renderer) {
+                        ComposeListingPage(
+                            remember(context) { listings() }, route, composeSlots(),
+                            onPublished = { id, status -> if (published != null) published(id, status) else navigator.replace(ListingRoute.of(id)) },
+                            onSignInRequired = signIn?.let { open -> { open(this) } },
+                        )
+                    }
+                }
+            },
+            mine = seller?.let { { MyListingsPage(remember(context) { listings() }, onSignInRequired = signIn?.let { open -> { open(this) } }) } },
         )
     }
 

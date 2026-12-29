@@ -222,7 +222,7 @@ private val RU: Map<String, String> = mapOf(
 ) + months(MONTHS_RU)
 
 /** This library's copy in English and Russian. */
-public val ListingsUiBundle: I18nBundle = I18nBundle(namespace = "listings", locales = mapOf("en" to { EN }, "ru" to { RU }))
+public val ListingsUiBundle: I18nBundle = I18nBundle(namespace = "listings", locales = mapOf("en" to { EN + SELLER_EN }, "ru" to { RU + SELLER_RU }))
 
 /** The error catalogs of this library: the contract's English texts, the Russian ones ([ListingsErrorTextsRu]) and both for its own codes. */
 public fun listingsErrorCatalogs(): List<ErrorCatalog> = listOf(ListingsErrorCatalog, ListingsErrorTextsRu, ClientErrorTexts)

@@ -1,0 +1,378 @@
+package stapel.listings.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import stapel.i18n.CoreUiStrings
+import stapel.listings.attributes.AttributeProblem
+import stapel.listings.attributes.AttributeState
+import stapel.listings.presentation.AssistState
+import stapel.listings.presentation.ComposeBlock
+import stapel.listings.presentation.ComposeIntent
+import stapel.listings.presentation.ComposeState
+import stapel.listings.presentation.ComposeStep
+import stapel.listings.presentation.FieldsState
+import stapel.listings.presentation.SaveState
+import stapel.listings.seller.ComposeField
+import stapel.listings.seller.DraftIssue
+import stapel.listings.seller.FieldRule
+import stapel.listings.seller.ListingPlace
+import stapel.listings.ui.internal.AttributeControl
+import stapel.listings.ui.internal.ComposePhotos
+import stapel.listings.ui.internal.FormOnly
+import stapel.listings.ui.internal.boundField
+import stapel.listings.ui.internal.plain
+import stapel.ui.EmptyState
+import stapel.ui.ErrorState
+import stapel.ui.PaneMeasure
+import stapel.ui.skin.ProgressKind
+import stapel.ui.SectionHeader
+import stapel.ui.SectionHeaderSize
+import stapel.ui.StapelBanner
+import stapel.ui.StapelButton
+import stapel.ui.StapelIconIds
+import stapel.ui.StapelPage
+import stapel.ui.StapelProgress
+import stapel.ui.StapelText
+import stapel.ui.StapelTextField
+import stapel.ui.StapelTheme
+import stapel.ui.StapelToggle
+import stapel.ui.StapelTone
+import stapel.ui.TrackedAction
+import stapel.ui.skin.ButtonSpec
+import stapel.ui.skin.ButtonVariant
+import stapel.ui.skin.IconButtonSpec
+import stapel.ui.skin.TextFieldKind
+import stapel.ui.skin.ToggleKind
+import stapel.ui.stapelString
+
+/**
+ * The form a listing is written in (`listings.compose`), one step at a time: the photos, the title and the text,
+ * the category, the category's own fields, then the price, the place and publishing. Nothing optional is drawn
+ * before the deployment said what it offers; the form is usable while photos upload, fields load, the draft is
+ * saved and the assistant works.
+ *
+ * @param slots the host's parts of the form.
+ * @param onSignIn opens the app's sign-in for a reader without an account; null offers none.
+ * @param measure how wide the page may grow.
+ */
+@Composable
+public fun ComposeListingScreen(
+    state: ComposeState,
+    onIntent: (ComposeIntent) -> Unit,
+    slots: ComposeSlots,
+    onSignIn: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    measure: PaneMeasure = PaneMeasure.Reading,
+) {
+    val ready = state.offer != null && !state.loading && !state.signInRequired && state.loadError == null
+    StapelPage(
+        modifier.testTag(SellerTestTags.COMPOSE),
+        bottomBar = if (ready) ({ Bar(state, onIntent) }) else null,
+        measure = measure,
+        title = stapelString(if (state.address == null) SellerStrings.NewTitle else SellerStrings.EditTitle),
+        navigation = IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Close), { onIntent(ComposeIntent.Close) }, event = ListingsUiEvents.ComposeClosed),
+    ) {
+        val loadError = state.loadError
+        when {
+            state.signInRequired -> EmptyState(
+                stapelString(SellerStrings.NavCompose),
+                Modifier.fillMaxWidth(),
+                description = stapelString(SellerStrings.ComposeSignIn),
+                icon = StapelIconIds.LogIn,
+                action = onSignIn?.let { ButtonSpec(stapelString(ListingsStrings.SignIn), it, event = ListingsUiEvents.SignInOpened) },
+                testTag = SellerTestTags.COMPOSE_SIGN_IN,
+            )
+            loadError != null -> ErrorState(
+                loadError,
+                Modifier.fillMaxWidth(),
+                retry = TrackedAction({ onIntent(ComposeIntent.Retry) }, ListingsUiEvents.LoadRetried.with("screen" to "compose", "part" to "first")),
+                testTag = SellerTestTags.COMPOSE_ERROR,
+            )
+            !ready -> StapelProgress(label = stapelString(CoreUiStrings.Loading))
+            else -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
+                Progress(state)
+                Notices(state, onIntent)
+                // A step's fields are its own: the text of one never shows up in another's.
+                key(state.step) { Step(state, onIntent, slots) }
+                Owed(state)
+            }
+        }
+    }
+}
+
+/** What an issue is about, as the form calls it. */
+@Composable
+private fun partName(state: ComposeState, issue: DraftIssue): String = when (issue.field) {
+    ComposeField.Photos -> stapelString(SellerStrings.StepPhotos)
+    ComposeField.Title -> stapelString(SellerStrings.TitleLabel)
+    ComposeField.Description -> stapelString(SellerStrings.DescriptionLabel)
+    ComposeField.Category -> stapelString(SellerStrings.StepCategory)
+    ComposeField.Attribute -> issue.slug?.let { state.schema?.field(it)?.name } ?: stapelString(SellerStrings.StepDetails)
+    ComposeField.Price -> stapelString(SellerStrings.PriceLabel)
+    ComposeField.Place -> stapelString(SellerStrings.PlaceLabel)
+    ComposeField.Contacts -> stapelString(SellerStrings.ContactsLabel)
+}
+
+/** What is wrong, in the words of the part it is about. */
+@Composable
+private fun problemText(issue: DraftIssue): String {
+    val bound = issue.bound?.let(::plain).orEmpty()
+    return when (issue.problem) {
+        AttributeProblem.Missing -> when (issue.field) {
+            ComposeField.Photos -> stapelString(SellerStrings.PhotoRequired)
+            ComposeField.Category -> stapelString(SellerStrings.CategoryRequired)
+            else -> stapelString(SellerStrings.ProblemMissing)
+        }
+        AttributeProblem.Below -> stapelString(SellerStrings.ProblemBelow, "bound" to bound)
+        AttributeProblem.Above -> when (issue.field) {
+            ComposeField.Photos -> stapelString(SellerStrings.PhotosRefused, "max" to bound)
+            ComposeField.Title -> stapelString(SellerStrings.TitleTooLong, "max" to bound)
+            else -> stapelString(SellerStrings.ProblemAbove, "bound" to bound)
+        }
+        AttributeProblem.Format -> when (issue.field) {
+            ComposeField.Price -> stapelString(SellerStrings.PriceInvalid)
+            ComposeField.Place -> stapelString(SellerStrings.PlaceIncomplete)
+            else -> stapelString(SellerStrings.ProblemFormat)
+        }
+        AttributeProblem.NotAnOption -> stapelString(SellerStrings.ProblemOption)
+        AttributeProblem.Unsupported -> stapelString(SellerStrings.ProblemUnsupported)
+        AttributeProblem.Refused -> stapelString(SellerStrings.ProblemRefused)
+    }
+}
+
+/** What to say under the part [field] (and, for a field of the category, [slug]) on the step on screen. */
+@Composable
+private fun errorOf(state: ComposeState, field: ComposeField, slug: String? = null): String? =
+    state.shown(state.step).firstOrNull { it.field == field && it.slug == slug }?.let { problemText(it) }
+
+@Composable
+private fun stepName(step: ComposeStep): String = when (step) {
+    ComposeStep.Photos -> stapelString(SellerStrings.StepPhotos)
+    ComposeStep.Describe -> stapelString(SellerStrings.StepDescribe)
+    ComposeStep.Category -> stapelString(SellerStrings.StepCategory)
+    is ComposeStep.Details -> step.group ?: stapelString(SellerStrings.StepDetails)
+    ComposeStep.More -> stapelString(SellerStrings.StepMore)
+    ComposeStep.Finish -> stapelString(SellerStrings.StepFinish)
+}
+
+private fun stepId(step: ComposeStep): String = when (step) {
+    ComposeStep.Photos -> "photos"
+    ComposeStep.Describe -> "describe"
+    ComposeStep.Category -> "category"
+    is ComposeStep.Details -> "details"
+    ComposeStep.More -> "more"
+    ComposeStep.Finish -> "finish"
+}
+
+@Composable
+private fun Progress(state: ComposeState) {
+    val index = state.steps.indexOf(state.step) + 1
+    val name = stepName(state.step)
+    Column(Modifier.fillMaxWidth().testTag(SellerTestTags.STEP), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+        SectionHeader(name, caption = stapelString(SellerStrings.StepOf, "index" to index, "total" to state.steps.size))
+        StapelProgress(ProgressKind.Linear, Modifier.fillMaxWidth(), fraction = index.toFloat() / state.steps.size)
+    }
+}
+
+/** What happened beside the form: the assistant, a category that dropped answers, photos that did not fit, why publishing waits or failed. */
+@Composable
+private fun Notices(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
+    fun answered(answer: String) = ListingsUiEvents.ComposeAssist.with("answer" to answer)
+    val optOut = ButtonSpec(stapelString(SellerStrings.AssistOptOut), { onIntent(ComposeIntent.AssistOptOut) }, ButtonVariant.Text, event = answered("opt_out"))
+    when (val assist = state.assist) {
+        AssistState.Working -> StapelBanner(StapelTone.Info, stapelString(SellerStrings.AssistWorking), Modifier.fillMaxWidth(), action = optOut, testTag = SellerTestTags.ASSIST)
+        AssistState.Done -> if (state.assisted > 0) {
+            StapelBanner(StapelTone.Success, stapelString(SellerStrings.AssistDone), Modifier.fillMaxWidth(), testTag = SellerTestTags.ASSIST)
+        }
+        is AssistState.Failed -> StapelBanner(
+            StapelTone.Warning, stapelString(SellerStrings.AssistFailed), Modifier.fillMaxWidth(),
+            action = ButtonSpec(stapelString(SellerStrings.AssistAgain), { onIntent(ComposeIntent.AssistAgain) }, ButtonVariant.Text, event = answered("again")),
+            onDismiss = { onIntent(ComposeIntent.AssistOptOut) },
+            testTag = SellerTestTags.ASSIST,
+        )
+        AssistState.Off, AssistState.Idle, AssistState.OptedOut -> Unit
+    }
+    val dismiss = { onIntent(ComposeIntent.DismissNotices) }
+    if (state.dropped > 0) StapelBanner(StapelTone.Info, stapelString(SellerStrings.CategoryDropped, "count" to state.dropped), Modifier.fillMaxWidth(), onDismiss = dismiss)
+    if (state.photosRefused > 0) {
+        StapelBanner(StapelTone.Warning, stapelString(SellerStrings.PhotosRefused, "max" to (state.offer?.maxPhotos ?: 0)), Modifier.fillMaxWidth(), onDismiss = dismiss)
+    }
+    val block = when (state.block) {
+        ComposeBlock.PhotosPending -> SellerStrings.BlockedPhotosPending
+        ComposeBlock.PhotosFailed -> SellerStrings.BlockedPhotosFailed
+        ComposeBlock.FieldsUnavailable -> SellerStrings.BlockedDetails
+        ComposeBlock.Incomplete -> SellerStrings.BlockedIncomplete
+        null -> null
+    }
+    if (block != null) StapelBanner(StapelTone.Warning, stapelString(block), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, onDismiss = dismiss, testTag = SellerTestTags.BLOCK)
+    state.publishError?.let { ErrorState(it, Modifier.fillMaxWidth(), onDismiss = dismiss, testTag = SellerTestTags.PUBLISH_ERROR) }
+}
+
+@Composable
+private fun Step(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
+        when (val step = state.step) {
+            ComposeStep.Photos -> ComposePhotos(state, errorOf(state, ComposeField.Photos), onIntent)
+            ComposeStep.Describe -> Describe(state, onIntent)
+            ComposeStep.Category -> Category(state, onIntent, slots)
+            is ComposeStep.Details, ComposeStep.More -> Fields(state, step, onIntent)
+            ComposeStep.Finish -> Finish(state, onIntent, slots)
+        }
+    }
+}
+
+@Composable
+private fun Describe(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
+    val mark = stapelString(SellerStrings.AssistMark)
+    val title = boundField(state.content.title, state.edition) { onIntent(ComposeIntent.SetTitle(it)) }
+    StapelTextField(
+        title, stapelString(SellerStrings.TitleLabel) + " *", Modifier.fillMaxWidth(),
+        supportingText = mark.takeIf { ComposeField.Title in state.assistedParts }, error = errorOf(state, ComposeField.Title), testTag = SellerTestTags.TITLE,
+    )
+    val text = boundField(state.content.description, state.edition) { onIntent(ComposeIntent.SetDescription(it)) }
+    StapelTextField(
+        text, stapelString(SellerStrings.DescriptionLabel) + " *", Modifier.fillMaxWidth(), TextFieldKind.Multiline,
+        supportingText = mark.takeIf { ComposeField.Description in state.assistedParts }, error = errorOf(state, ComposeField.Description),
+        minLines = 4, maxLines = 12, testTag = SellerTestTags.DESCRIPTION,
+    )
+}
+
+@Composable
+private fun Category(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots) {
+    val error = errorOf(state, ComposeField.Category)
+    val slot = slots.category
+    if (slot != null) {
+        slot.Content(state.content.categoryId, state.content.categoryLabel) { id, label -> onIntent(ComposeIntent.PickCategory(id, label)) }
+        if (error != null) StapelText(error, style = StapelTheme.type.caption, color = StapelTheme.colors.error)
+    } else {
+        val id = boundField(state.content.categoryId.orEmpty(), state.edition) { typed -> typed.trim().takeIf(String::isNotEmpty)?.let { onIntent(ComposeIntent.PickCategory(it)) } }
+        StapelTextField(id, stapelString(SellerStrings.StepCategory) + " *", Modifier.fillMaxWidth(), error = error, testTag = SellerTestTags.CATEGORY)
+    }
+    if (ComposeField.Category in state.assistedParts && error == null) {
+        StapelText(stapelString(SellerStrings.AssistMark), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
+    }
+    when (val fields = state.fields) {
+        FieldsState.Loading -> StapelProgress(label = stapelString(SellerStrings.DetailsLoading))
+        is FieldsState.Failed -> ErrorState(
+            fields.error,
+            Modifier.fillMaxWidth(),
+            retry = TrackedAction({ onIntent(ComposeIntent.Retry) }, ListingsUiEvents.LoadRetried.with("screen" to "compose", "part" to "fields")),
+            testTag = SellerTestTags.FIELDS_ERROR,
+        )
+        FieldsState.None, is FieldsState.Ready -> Unit
+    }
+}
+
+@Composable
+private fun Fields(state: ComposeState, step: ComposeStep, onIntent: (ComposeIntent) -> Unit) {
+    for (field in state.fieldsOf(step)) {
+        key(field.slug) {
+            AttributeControl(
+                field = field,
+                value = state.content.answers[field.slug],
+                state = state.attributes[field.slug] ?: AttributeState(),
+                error = errorOf(state, ComposeField.Attribute, field.slug),
+                assisted = field.slug in state.assistedAnswers,
+                edition = state.edition,
+                onAnswer = { onIntent(ComposeIntent.SetAnswer(field.slug, it)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Finish(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots) {
+    val offer = state.offer ?: return
+    if (state.live) StapelBanner(StapelTone.Info, stapelString(SellerStrings.LiveNote), Modifier.fillMaxWidth())
+    if (offer.price != FieldRule.Off) {
+        val required = offer.price == FieldRule.Required
+        val price = boundField(state.content.price, state.edition) { onIntent(ComposeIntent.SetPrice(it)) }
+        StapelTextField(
+            price, stapelString(SellerStrings.PriceLabel) + if (required) " *" else "", Modifier.fillMaxWidth(), TextFieldKind.Number,
+            error = errorOf(state, ComposeField.Price), enabled = !state.content.noPrice, suffix = offer.currency, testTag = SellerTestTags.PRICE,
+        )
+        StapelToggle(
+            ToggleKind.Checkbox, state.content.noPrice, { onIntent(ComposeIntent.SetNoPrice(it)) }, stapelString(SellerStrings.NoPriceToggle),
+            Modifier.fillMaxWidth(), testTag = SellerTestTags.NO_PRICE, event = FormOnly,
+        )
+    }
+    if (offer.place != FieldRule.Off) {
+        val error = errorOf(state, ComposeField.Place)
+        val slot = slots.place
+        if (slot != null) {
+            SectionHeader(stapelString(SellerStrings.PlaceLabel) + if (offer.place == FieldRule.Required) " *" else "", size = SectionHeaderSize.Small)
+            slot.Content(state.content.place, error) { onIntent(ComposeIntent.SetPlace(it)) }
+        } else {
+            val place = boundField(state.content.place?.label.orEmpty(), state.edition) { typed -> onIntent(ComposeIntent.SetPlace(typed.takeIf(String::isNotBlank)?.let { ListingPlace(it) })) }
+            StapelTextField(
+                place, stapelString(SellerStrings.PlaceLabel) + if (offer.place == FieldRule.Required) " *" else "", Modifier.fillMaxWidth(),
+                error = error, leadingIcon = StapelIconIds.MapPin, testTag = SellerTestTags.PLACE,
+            )
+        }
+    }
+    val contacts = slots.contacts
+    if (offer.contacts != FieldRule.Off && contacts != null) {
+        SectionHeader(stapelString(SellerStrings.ContactsLabel) + if (offer.contacts == FieldRule.Required) " *" else "", size = SectionHeaderSize.Small)
+        contacts.Content(state.draftId, errorOf(state, ComposeField.Contacts)) { onIntent(ComposeIntent.ContactsAnswered(it)) }
+    }
+}
+
+/** What the step on screen still owes, once the seller tried to leave it. */
+@Composable
+private fun Owed(state: ComposeState) {
+    val owed = state.shown(state.step)
+    if (owed.isEmpty()) return
+    val names = owed.map { partName(state, it) }.distinct().joinToString(", ")
+    StapelBanner(
+        StapelTone.Warning, stapelString(SellerStrings.Owed, "fields" to names),
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, testTag = SellerTestTags.OWED,
+    )
+}
+
+/** The bar under the form: where saving stands, back, and next or publish. */
+@Composable
+private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
+    val first = state.steps.firstOrNull() == state.step
+    val last = state.steps.lastOrNull() == state.step
+    Column(Modifier.fillMaxWidth().padding(StapelTheme.spacing.s3), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+        val save = when (state.save) {
+            SaveState.Idle -> null
+            SaveState.Saving -> SellerStrings.Saving
+            SaveState.Saved -> SellerStrings.Saved
+            is SaveState.Failed -> SellerStrings.SaveFailed
+        }
+        if (save != null && state.offer?.drafts == true) {
+            StapelText(
+                stapelString(save), Modifier.testTag(SellerTestTags.SAVE), style = StapelTheme.type.caption,
+                color = if (state.save is SaveState.Failed) StapelTheme.colors.error else StapelTheme.colors.textMuted,
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+            fun opened(by: String) = ListingsUiEvents.ComposeStepOpened.with("step" to stepId(state.step), "by" to by)
+            if (!first) {
+                StapelButton(
+                    stapelString(CoreUiStrings.Back), { onIntent(ComposeIntent.Back) }, Modifier.weight(1f),
+                    variant = ButtonVariant.Secondary, fillWidth = true, testTag = SellerTestTags.BACK, event = opened("back"),
+                )
+            }
+            if (last) {
+                StapelButton(
+                    stapelString(if (state.live) SellerStrings.PublishChanges else SellerStrings.Publish), { onIntent(ComposeIntent.Publish) }, Modifier.weight(1f),
+                    loading = state.publishing, fillWidth = true, testTag = SellerTestTags.PUBLISH, event = ListingsUiEvents.ComposePublished.with("live" to state.live.toString()),
+                )
+            } else {
+                StapelButton(stapelString(SellerStrings.Next), { onIntent(ComposeIntent.Next) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.NEXT, event = opened("next"))
+            }
+        }
+    }
+}

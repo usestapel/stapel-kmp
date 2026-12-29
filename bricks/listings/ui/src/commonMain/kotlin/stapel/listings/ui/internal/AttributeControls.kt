@@ -1,0 +1,267 @@
+package stapel.listings.ui.internal
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.flow.drop
+import stapel.i18n.CoreUiStrings
+import stapel.listings.attributes.AttributeField
+import stapel.listings.attributes.AttributeKind
+import stapel.listings.attributes.AttributeOption
+import stapel.listings.attributes.AttributeState
+import stapel.listings.attributes.AttributeValue
+import stapel.listings.ui.ListingsStrings
+import stapel.listings.ui.SellerStrings
+import stapel.listings.ui.SellerTestTags
+import stapel.runtime.Untracked
+import stapel.ui.SectionHeader
+import stapel.ui.SectionHeaderSize
+import stapel.ui.StapelChipGroup
+import stapel.ui.StapelDialog
+import stapel.ui.StapelListItem
+import stapel.ui.StapelSelectField
+import stapel.ui.StapelText
+import stapel.ui.StapelTextField
+import stapel.ui.StapelTheme
+import stapel.ui.skin.ButtonSpec
+import stapel.ui.skin.ChipKind
+import stapel.ui.skin.ChipSpec
+import stapel.ui.skin.ListItemAccessory
+import stapel.ui.skin.TextFieldKind
+import stapel.ui.skin.ToggleKind
+import stapel.ui.stapelString
+
+/** An answer changes the form, and the form records nothing a seller wrote. */
+internal val FormOnly = Untracked("changes the form; what a seller writes is never recorded")
+
+/** As many options as are shown as chips; more open a list. */
+private const val CHIPS = 6
+
+/**
+ * A text field that is the seller's own: what is typed goes to [onChange]; the form's [value] replaces the text
+ * only when [edition] says something else wrote it.
+ */
+@Composable
+internal fun boundField(value: String, edition: Int, onChange: (String) -> Unit): TextFieldState {
+    val field = rememberTextFieldState(value)
+    val emit by rememberUpdatedState(onChange)
+    val known by rememberUpdatedState(value)
+    var followed by remember { mutableIntStateOf(edition) }
+    LaunchedEffect(edition) {
+        if (followed != edition) {
+            followed = edition
+            if (field.text.toString() != known) field.setTextAndPlaceCursorAtEnd(known)
+        }
+    }
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.drop(1).collect { if (it != known) emit(it) } }
+    return field
+}
+
+/** A number as a person writes it: no exponent, no trailing zeroes. */
+internal fun plain(number: Double): String {
+    val whole = number.toLong()
+    return if (whole.toDouble() == number) whole.toString() else number.toString()
+}
+
+/** The number [text] says; a comma is a decimal point too. */
+private fun number(text: String): Double? = text.trim().replace(',', '.').takeIf { NUMBER.matches(it) }?.toDoubleOrNull()
+
+private val NUMBER = Regex("-?\\d+(\\.\\d+)?")
+
+/**
+ * One field of a category's form.
+ *
+ * @param value the answer the form holds.
+ * @param state what the other answers make of the field.
+ * @param error what is wrong with the answer, ready to show.
+ * @param assisted the answer is the assistant's.
+ * @param edition see [boundField].
+ */
+@Composable
+internal fun AttributeControl(
+    field: AttributeField,
+    value: AttributeValue?,
+    state: AttributeState,
+    error: String?,
+    assisted: Boolean,
+    edition: Int,
+    onAnswer: (AttributeValue?) -> Unit,
+) {
+    val label = if (state.required) "${field.name} *" else field.name
+    val hint = if (assisted && error == null) stapelString(SellerStrings.AssistMark) else field.help
+    val tag = SellerTestTags.field(field.slug)
+    when (val kind = field.kind) {
+        AttributeKind.Caption -> SectionHeader(field.name, size = SectionHeaderSize.Small, description = field.help, testTag = tag)
+        is AttributeKind.Text -> when {
+            kind.closed -> Options(
+                field.slug, label, hint, error, kind.options.map { AttributeOption(it, it) }, setOfNotNull((value as? AttributeValue.Text)?.text), emptySet(), single = true,
+            ) { picked -> onAnswer(picked.firstOrNull()?.let { AttributeValue.Text(it) }) }
+            else -> {
+                val text = boundField((value as? AttributeValue.Text)?.text.orEmpty(), edition) { onAnswer(it.takeIf(String::isNotEmpty)?.let(AttributeValue::Text)) }
+                StapelTextField(
+                    text, label, Modifier.fillMaxWidth(), if (kind.multiline) TextFieldKind.Multiline else TextFieldKind.Text,
+                    placeholder = field.example, supportingText = hint, error = error, minLines = if (kind.multiline) 3 else 1, maxLines = if (kind.multiline) 8 else 1, testTag = tag,
+                )
+            }
+        }
+        is AttributeKind.Number -> when {
+            kind.closed -> Options(
+                field.slug, label, hint, error, kind.options.map { AttributeOption(plain(it), listOfNotNull(kind.prefix, plain(it), kind.postfix).joinToString(" ")) },
+                setOfNotNull((value as? AttributeValue.Number)?.let { plain(it.number) }), emptySet(), single = true,
+            ) { picked -> onAnswer(picked.firstOrNull()?.toDoubleOrNull()?.let { AttributeValue.Number(it) }) }
+            else -> Amount((value as? AttributeValue.Number)?.number, edition, label, field.example, hint, error, kind.postfix, tag) { onAnswer(it?.let(AttributeValue::Number)) }
+        }
+        is AttributeKind.Flag -> {
+            val yes = kind.yes ?: stapelString(ListingsStrings.Yes)
+            val no = kind.no ?: stapelString(ListingsStrings.No)
+            val on = (value as? AttributeValue.Flag)?.on
+            Options(field.slug, label, hint, error, listOf(AttributeOption("true", yes), AttributeOption("false", no)), setOfNotNull(on?.toString()), emptySet(), single = true) { picked ->
+                onAnswer(picked.firstOrNull()?.let { AttributeValue.Flag(it == "true") })
+            }
+        }
+        is AttributeKind.Choice -> Options(
+            field.slug, label, hint, error, kind.options, (value as? AttributeValue.Choice)?.codes.orEmpty().toSet(), state.forbidden, single = kind.single,
+        ) { picked -> onAnswer(kind.options.map { it.code }.filter { it in picked }.takeIf { it.isNotEmpty() }?.let(AttributeValue::Choice)) }
+        is AttributeKind.Measure -> {
+            val held = value as? AttributeValue.Measure
+            val unit = held?.unit ?: kind.units.firstOrNull()
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
+                Amount(held?.amount, edition, label, field.example, hint, error, unit, tag) { onAnswer(it?.let { amount -> AttributeValue.Measure(amount, unit) }) }
+                if (kind.units.size > 1) {
+                    StapelChipGroup(
+                        kind.units.map { option ->
+                            ChipSpec(
+                                option, ChipKind.Choice, selected = option == unit, onClick = { held?.let { onAnswer(it.copy(unit = option)) } },
+                                enabled = held != null, testTag = SellerTestTags.option(field.slug, option), event = FormOnly,
+                            )
+                        },
+                        label = field.name,
+                    )
+                }
+            }
+        }
+        is AttributeKind.Unsupported -> StapelListItem(
+            label,
+            Modifier.fillMaxWidth(),
+            supporting = error ?: stapelString(SellerStrings.ProblemUnsupported),
+            testTag = tag,
+        )
+    }
+}
+
+/** A number typed as text; text that is no number is no answer, and says so. */
+@Composable
+private fun Amount(
+    value: Double?,
+    edition: Int,
+    label: String,
+    placeholder: String?,
+    hint: String?,
+    error: String?,
+    suffix: String?,
+    tag: String,
+    onAmount: (Double?) -> Unit,
+) {
+    var unread by remember { mutableStateOf(false) }
+    val text = boundField(value?.let(::plain).orEmpty(), edition) { typed ->
+        val read = number(typed)
+        unread = read == null && typed.isNotBlank()
+        // "1." and "1.0" are the number the form already holds.
+        if (read != value) onAmount(read)
+    }
+    StapelTextField(
+        text, label, Modifier.fillMaxWidth(), TextFieldKind.Number,
+        placeholder = placeholder, supportingText = hint, error = if (unread) stapelString(SellerStrings.ProblemFormat) else error, suffix = suffix, testTag = tag,
+    )
+}
+
+/** One or several of a list: chips while they fit on a glance, a list in a dialog beyond. */
+@Composable
+private fun Options(
+    slug: String,
+    label: String,
+    hint: String?,
+    error: String?,
+    options: List<AttributeOption>,
+    picked: Set<String>,
+    forbidden: Set<String>,
+    single: Boolean,
+    onPicked: (Set<String>) -> Unit,
+) {
+    fun toggled(code: String): Set<String> = when {
+        code in picked -> picked - code
+        single -> setOf(code)
+        else -> picked + code
+    }
+    val tag = SellerTestTags.field(slug)
+    if (options.size <= CHIPS) {
+        Column(Modifier.fillMaxWidth().testTag(tag), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
+            SectionHeader(label, size = SectionHeaderSize.Small)
+            StapelChipGroup(
+                options.map { option ->
+                    ChipSpec(
+                        option.label, if (single) ChipKind.Choice else ChipKind.Filter, selected = option.code in picked, onClick = { onPicked(toggled(option.code)) },
+                        enabled = option.code !in forbidden || option.code in picked, testTag = SellerTestTags.option(slug, option.code), event = FormOnly,
+                    )
+                },
+                label = label,
+            )
+            Note(hint, error)
+        }
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    val shown = options.filter { it.code in picked }.joinToString(", ") { it.label }.ifEmpty { null }
+    StapelSelectField(
+        label, shown, { open = true }, Modifier.fillMaxWidth(),
+        placeholder = stapelString(SellerStrings.Choose), supportingText = hint, error = error, testTag = tag, event = Untracked("opens the options of a field"),
+    )
+    if (open) {
+        StapelDialog(
+            onDismiss = { open = false },
+            title = label,
+            scrollContent = true,
+            actions = listOf(ButtonSpec(stapelString(CoreUiStrings.Done), { open = false }, event = Untracked("closes the options of a field"))),
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                for (option in options) {
+                    val on = option.code in picked
+                    StapelListItem(
+                        option.label,
+                        onClick = null,
+                        enabled = option.code !in forbidden || on,
+                        accessory = ListItemAccessory.Toggle(if (single) ToggleKind.Radio else ToggleKind.Checkbox, on) {
+                            onPicked(toggled(option.code))
+                            if (single) open = false
+                        },
+                        testTag = SellerTestTags.option(slug, option.code),
+                        event = FormOnly,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** What stands under a control that has no line of its own for it. */
+@Composable
+internal fun Note(hint: String?, error: String?) {
+    when {
+        error != null -> StapelText(error, style = StapelTheme.type.caption, color = StapelTheme.colors.error)
+        hint != null -> StapelText(hint, style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
+    }
+}
