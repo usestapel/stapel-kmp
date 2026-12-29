@@ -118,4 +118,7 @@ tasks.withType<Test>().configureEach {
         rootDir.parentFile.resolve("scripts/apple-proof.sh"),
         rootDir.parentFile.resolve("scripts/ios-gate.sh"),
     ).withPropertyName("ciWorkflow").withPathSensitivity(PathSensitivity.RELATIVE)
+    // BrickPartsTest reads the committed manifests of the brick UIs.
+    inputs.files(fileTree(rootDir.parentFile.resolve("bricks")) { include("*/ui/nav-manifest.json") })
+        .withPropertyName("navManifests").withPathSensitivity(PathSensitivity.RELATIVE)
 }

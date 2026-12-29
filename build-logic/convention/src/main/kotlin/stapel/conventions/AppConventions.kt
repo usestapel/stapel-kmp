@@ -259,7 +259,7 @@ abstract class CheckNavParity : DefaultTask() {
                     "or the registry in stapel-tools and re-pin $COMPOSITION_DIR.",
             )
         }
-        val exempt = navParityExemptions(manifest)
+        val exempt = navParityExemptions(manifest) + listOfNotNull(unpairedPart(reg, brick.get(), part.get()))
         exempt.forEach { logger.lifecycle("checkNavParity (${projectPath.get()}): not compared: $it") }
         out.writeText((listOf("ok") + exempt).joinToString("\n", postfix = "\n"))
     }
@@ -276,14 +276,35 @@ internal val SHARED_NAV_FIELDS = listOf(
 internal val MOBILE_ONLY_NAV_FIELDS = setOf("presentation", "pane", "flow", "pageSlots", "requires", "aliases")
 internal val SHARED_EMBED_FIELDS = listOf("slot", "order", "surface", "opens", "scopeNavEntry", "routeProps", "breakpoints", "props")
 
+/** One link a destination answers: [key] is equal for two patterns that match the same URLs. */
+private class NavLink(val kind: String, val pattern: String, val key: String)
+
+/**
+ * The path and the aliases of a destination, placed as `resolveNav` places them: under its parent, at the root
+ * (absolute, or a public top), else in the member area. A `:param` matches whatever its name.
+ */
+private fun navLinks(d: Map<String, Any?>): List<NavLink> {
+    fun key(area: String, pattern: String) =
+        area + "/" + pattern.split('/').filter { it.isNotEmpty() }.joinToString("/") { if (it.startsWith(":")) ":" else it }
+    val path = d["path"].toString()
+    val area = when {
+        d["parentId"] != null -> "${d["parentId"]}:"
+        path.startsWith("/") || (d["surface"] ?: if (d["requiresAuth"] == true) "member" else "public") == "public" -> ""
+        else -> "member:"
+    }
+    @Suppress("UNCHECKED_CAST")
+    val aliases = (d["aliases"] as List<String>?).orEmpty()
+    return listOf(NavLink("path", path, key(area, path))) + aliases.map { NavLink("alias", it, key("", it)) }
+}
+
 /**
  * Names a part's manifest takes that another UI library of its brick already has: destination and embed ids,
- * and a path under the same parent. An app installs a part next to the main UI, so a clash would stop it at start.
+ * and links (a path or an alias that matches the same URLs). An app installs a part next to the main UI: a second
+ * id or alias stops it at start, a second path does not, and links then open whichever destination is found first.
  */
 @Suppress("UNCHECKED_CAST")
 fun navPartClashes(manifest: Map<String, Any?>, siblings: List<Map<String, Any?>>): List<String> {
     fun entries(m: Map<String, Any?>, what: String) = (m[what] as List<Map<String, Any?>>?).orEmpty()
-    fun place(d: Map<String, Any?>) = listOf(d["parentId"], d["surface"].takeIf { d["parentId"] == null }, d["path"])
     val errors = mutableListOf<String>()
     for (other in siblings) {
         val owner = (other["artifact"] as String).substringAfterLast(':')
@@ -292,8 +313,9 @@ fun navPartClashes(manifest: Map<String, Any?>, siblings: List<Map<String, Any?>
             if (theirs.any { it["id"] == d["id"] }) {
                 errors += "destination '${d["id"]}' is already declared by $owner: a destination lives in one module of the brick"
             } else {
-                theirs.firstOrNull { place(it) == place(d) }?.let {
-                    errors += "destination '${d["id"]}': path '${d["path"]}' is already the path of '${it["id"]}' in $owner"
+                for (link in navLinks(d)) for (t in theirs) navLinks(t).firstOrNull { it.key == link.key }?.let {
+                    errors += "destination '${d["id"]}': ${link.kind} '${link.pattern}' matches the same links as the " +
+                        "${it.kind} '${it.pattern}' of '${t["id"]}' in $owner"
                 }
             }
         }
@@ -362,11 +384,19 @@ fun navParityExemptions(manifest: Map<String, Any?>): List<String> =
         (d["aliases"] as List<String>?).orEmpty().map { "destination '${d["id"]}': alias '$it' is mobile-only, the web has no route for it" }
     }
 
+/** The line for a [part] whose artifact, entries and embeds nothing compares: the registry has no block for it. */
+@Suppress("UNCHECKED_CAST")
+internal fun unpairedPart(registry: Map<String, Any?>, brick: String, part: String): String? {
+    val entry = (registry["bricks"] as Map<String, Map<String, Any?>>)[brick]
+    val kmp = (entry?.get("platforms") as Map<String, Any?>?)?.get("kmp") as Map<String, Any?>?
+    return "the registry has no platforms.kmp.parts.$part".takeIf { part.isNotEmpty() && (kmp?.get("parts") as Map<String, Any?>?)?.get(part) == null }
+}
+
 /**
  * The registry's `platforms.kmp` block is what the scaffold's KMP emitter mounts: its artifact, entries
  * and embeds must be exactly what the library exports, or a generated app references a destination the
  * library lacks (or silently leaves one out). A brick without the block has no KMP pair yet. A part is held
- * to the same block under `platforms.kmp.parts.<part>`, once the registry has one.
+ * to the same block under `platforms.kmp.parts.<part>`, once the registry has one ([unpairedPart] until then).
  */
 @Suppress("UNCHECKED_CAST")
 internal fun kmpPlatformErrors(entry: Map<String, Any?>, manifest: Map<String, Any?>, part: String = ""): List<String> {

@@ -99,7 +99,7 @@ never instead of it. Do not stop other checkouts' daemons (`./gradlew --stop`, k
 `java`).
 
 Run `scripts/ios-gate.sh` under the same lock: it is what keeps other simulator runs
-away. The gate itself refuses to start (exit 2, naming the processes) only when a Gradle
+away. Beside other work, it refuses to start (exit 2, naming the processes) only when a Gradle
 wrapper client works in its own checkout (the wrapper jar, the working directory or
 `-p` / `--project-dir` lies in it, or the working directory cannot be read) or when
 another `ios-gate.sh` is running, since two gates share simulators and stand ports. A

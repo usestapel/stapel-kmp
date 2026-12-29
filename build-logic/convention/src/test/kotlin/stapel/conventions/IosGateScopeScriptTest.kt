@@ -75,6 +75,17 @@ class IosGateScopeScriptTest {
     /** Returns once the stand-in has printed its first line: its command line is in place. */
     private fun Process.up() = apply { assertEquals("up", inputStream.bufferedReader().readLine()) }
 
+    /** Returns once `ps` shows [process] with ios-gate.sh on its command line. */
+    private fun visible(process: Process) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
+        while (true) {
+            val ps = ProcessBuilder("ps", "-ww", "-o", "command=", "-p", process.pid().toString()).start()
+            if ("ios-gate.sh" in ps.inputStream.bufferedReader().readText()) return
+            check(process.isAlive && System.nanoTime() < deadline) { "the queued stand-in did not appear" }
+            Thread.sleep(50)
+        }
+    }
+
     /** A process whose command line is a wrapper JVM's. */
     private fun client(cwd: File, jar: String, vararg args: String): Process = start(
         cwd,
@@ -149,6 +160,8 @@ class IosGateScopeScriptTest {
         val jar = wrapperJar(dir("tools"))
         for (args in listOf(
             listOf("-p", "../kmp", "check"),
+            listOf("-p../kmp", "check"),
+            listOf("-p${root.path}/samples/shop mobile", "check"),
             listOf("--project-dir", root.path),
             listOf("--project-dir=${root.path}/samples/shop mobile", "check", "--continue"),
         )) {
@@ -203,6 +216,31 @@ class IosGateScopeScriptTest {
     }
 
     @Test
+    fun `a gate started from above by a relative path with spaces is refused in its own directory`() {
+        val body = "cd \"\$(dirname \"\$0\")/..\"\necho up\nread -r _"
+        otherGate("my checkouts/kmp", body)
+        for ((cwd, path) in listOf(tmp to "my checkouts/kmp", tmp to "./my checkouts/kmp", dir("elsewhere") to "../my checkouts/kmp")) {
+            val other = start(cwd, "bash", "$path/scripts/ios-gate.sh").up()
+            assertRefused(otherRunning, other)
+            other.outputStream.close()
+            other.waitFor(10, TimeUnit.SECONDS)
+        }
+    }
+
+    @Test
+    fun `a gate is refused with any shell and shell options`() {
+        val other = otherGate("other")
+        for (shell in listOf("bash --norc", "bash --noprofile --norc -u", "bash -o pipefail", "bash -euo pipefail", "bash -eu +o posix", "zsh", "/bin/sh -e")) {
+            val words = shell.split(' ')
+            // The command line is the subject; the process is a bash whatever shell it names.
+            val gate = start(other, "bash", "-c", "exec -a \"\$0\" bash \"\$@\"", words[0], *words.drop(1).toTypedArray(), "scripts/ios-gate.sh").up()
+            assertRefused(otherRunning, gate)
+            gate.outputStream.close()
+            gate.waitFor(10, TimeUnit.SECONDS)
+        }
+    }
+
+    @Test
     fun `a gate queued for the machine lock is not running`() {
         val ran = tmp.resolve("ran")
         val other = otherGate("other", "touch '${ran.path}'\nread -r _")
@@ -211,6 +249,7 @@ class IosGateScopeScriptTest {
         val locker = if (File("/usr/bin/lockf").exists()) listOf("/usr/bin/lockf", "-k", lock) else listOf("flock", lock)
         start(tmp, *(locker + listOf("sh", "-c", "echo up; read -r _")).toTypedArray()).up()
         val queued = start(other, *(locker + "scripts/ios-gate.sh").toTypedArray())
+        visible(queued)
         assertStarts()
         assertTrue(queued.isAlive && !ran.exists(), "the queued gate was not waiting")
     }

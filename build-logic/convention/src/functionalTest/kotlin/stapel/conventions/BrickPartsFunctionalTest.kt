@@ -49,13 +49,14 @@ class BrickPartsFunctionalTest {
             .module("bricks/shop/parts/seller/domain", domain())
             .module("bricks/shop/parts/seller/ui", ui())
             .module("bricks/shop/parts/returns/domain", domain("implementation(projects.stapelShopSeller)"))
-            .module("bricks/shop/parts/returns/ui", ui("implementation(projects.stapelChatUi)"))
+            .module("bricks/shop/parts/returns/ui", ui("implementation(projects.stapelChatUi)\nimplementation(projects.stapelShopSeller)"))
             .module("bricks/chat/domain", domain("implementation(projects.stapelShop)"))
             .module("bricks/chat/ui", ui())
             .fails("checkDependencyDirection", "--continue")
         assertContains(r.output, "stapel-shop-push -> stapel-shop-seller via commonMainImplementation: a brick's main modules never depend on its part 'seller'")
         assertContains(r.output, "stapel-shop-ui -> stapel-shop-seller-ui via commonMainImplementation: a brick's main modules never depend on its part 'seller'")
         assertContains(r.output, "stapel-shop-returns -> stapel-shop-seller via commonMainImplementation: the part 'returns' never depends on another part ('seller')")
+        assertContains(r.output, "stapel-shop-returns-ui -> stapel-shop-seller via commonMainImplementation: the part 'returns' never depends on another part ('seller')")
         assertContains(r.output, "stapel-shop-returns-ui -> stapel-chat-ui via commonMainImplementation: a brick never depends on another brick, and neither does its part 'returns' (D6)")
         assertContains(r.output, "stapel-chat (BRICK_DOMAIN) -> stapel-shop (BRICK_DOMAIN) via commonMainImplementation: forbidden by the layer table")
         assertFalse("stapel-shop-seller ->" in r.output || "stapel-shop-seller-ui ->" in r.output, "the part's automatic edges are allowed")
@@ -97,6 +98,15 @@ class BrickPartsFunctionalTest {
     }
 
     @Test
+    fun `a part of domain only is refused when its brick has no main ui`() {
+        val r = FixtureBuild("brick-part-no-ui").discovered()
+            .module("bricks/shop/domain", domain())
+            .module("bricks/shop/parts/seller/domain", domain())
+            .fails("help")
+        assertContains(r.output, "is the part 'seller' of the brick 'shop', which has no main module stapel-shop-ui (bricks/shop/ui)")
+    }
+
+    @Test
     fun `the registry keeps both uis and a part's destination may not clash with the main ui`() {
         fun nav(id: String, path: String) =
             """{"id":"$id","labelKey":"$id","icon":"home","path":"$path","level":"top","parentId":null,"menuVisibleDefault":true,"requiresAuth":true,"surface":"member","order":1}"""
@@ -111,7 +121,9 @@ class BrickPartsFunctionalTest {
             .file("gradle/composition/composition-registry.json", """{"icons":["home"],"slots":[],"bricks":{"shop":{"nav":[$catalog,$offers],"embeds":[]}}}""")
             .file("bricks/shop/ui/nav-manifest.json", manifest("stapel-shop-ui", catalog))
             .file("bricks/shop/parts/seller/ui/nav-manifest.json", manifest("stapel-shop-seller-ui", offers))
-        fx.succeeds("checkNavParity", "exportKmpRegistry")
+        val exported = fx.succeeds("checkNavParity", "exportKmpRegistry").output
+        assertContains(exported, "checkNavParity (:stapel-shop-seller-ui:checkNavParity): not compared: the registry has no platforms.kmp.parts.seller")
+        assertFalse("checkNavParity (:stapel-shop-ui:checkNavParity): not compared" in exported, "the main ui is no part")
         val (main, part) = fx.dir.resolve("kmp-registry.json").readText().substringAfter("\"bricks\": {")
             .replace(Regex("\\s"), "").split("\"parts\":{\"seller\":{").also { assertEquals(2, it.size, it.toString()) }
         assertContains(main, "\"ui\":\"stapel-shop-ui\"")

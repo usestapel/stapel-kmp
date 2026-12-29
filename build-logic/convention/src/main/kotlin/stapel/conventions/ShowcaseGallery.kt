@@ -250,7 +250,7 @@ abstract class CheckDemoCoverage : DefaultTask() {
         val problems = demoCoverageViolations(brickUis.get(), demoBricks.get().toSet(), catalogModules.get(), catalogs, slots, screens, brickHomes.get())
         if (problems.isNotEmpty()) {
             throw GradleException(
-                "checkDemoCoverage failed (docs/adding-a-module.md §7, stories):\n" + problems.joinToString("\n") { "  - $it" },
+                "checkDemoCoverage failed (docs/adding-a-module.md §5, stories):\n" + problems.joinToString("\n") { "  - $it" },
             )
         }
         stamp.get().asFile.apply { parentFile.mkdirs() }.writeText("ok\n")

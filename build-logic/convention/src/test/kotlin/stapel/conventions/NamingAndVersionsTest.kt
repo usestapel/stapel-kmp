@@ -37,10 +37,12 @@ class NamingAndVersionsTest {
 
     @Test
     fun `a part's name that collides with the brick's own modules or packages is refused`() {
-        for (part in listOf("ui", "demo", "e2e", "testing", "domain", "api", "di", "seller-ui", "ui-kit", "seller-demo")) {
+        for (part in listOf("ui", "demo", "e2e", "testing", "domain", "api", "di", "seller-ui", "ui-kit", "seller-demo",
+            "room", "chat-room", "jvm", "android", "iosarm64", "wasm-js", "gradle-plugin")) {
             val e = assertFailsWith<GradleException>(part) { names("bricks/shop/parts/$part/domain") }
             assertContains(e.message.orEmpty(), "bricks/shop/parts/$part: a part's name may not contain")
         }
+        assertContains(assertFailsWith<GradleException> { names("bricks/chat-room/domain") }.message.orEmpty(), "may not end in '-room'")
         assertContains(assertFailsWith<GradleException> { names("bricks/shop/parts/Seller/domain") }.message.orEmpty(), "kebab-case")
         for (kind in listOf("testing", "e2e", "adapters")) {
             assertContains(assertFailsWith<GradleException> { names("bricks/shop/parts/seller/$kind") }.message.orEmpty(), "outside the layout")

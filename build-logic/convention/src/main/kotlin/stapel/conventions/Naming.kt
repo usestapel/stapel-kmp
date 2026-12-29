@@ -38,11 +38,13 @@ internal fun brickDir(rel: String): BrickDir? {
 }
 
 /**
- * Words no dash-separated segment of a part's name may be: they name the brick's own modules
- * (`stapel-<brick>-ui`) or packages (`stapel.<brick>.api`), which the part would collide with.
+ * Words no dash-separated segment of a part's name may be. They name the brick's own modules (`stapel-<brick>-ui`),
+ * packages (`stapel.<brick>.api`) or published platform artifacts (`stapel-<brick>-jvm`), which the part would collide
+ * with, or a kind of artifact that checks treat by its suffix (`*-room`, `*-gradle-plugin`).
  */
 internal val RESERVED_PART_WORDS =
-    setOf("domain", "ui", "demo", "e2e", "testing", "adapters", "parts", "api", "di", "generated")
+    setOf("domain", "ui", "demo", "e2e", "testing", "adapters", "parts", "api", "di", "generated") +
+        setOf("jvm", "android", "iosarm64", "iossimulatorarm64", "wasm", "room", "gradle")
 
 private fun checkPartName(brick: String, part: String) {
     if (!Regex("[a-z][a-z0-9]*(-[a-z0-9]+)*").matches(part)) {
@@ -52,7 +54,7 @@ private fun checkPartName(brick: String, part: String) {
     if (reserved.isNotEmpty()) {
         throw GradleException(
             "bricks/$brick/parts/$part: a part's name may not contain '${reserved.first()}': stapel-$brick-$part would " +
-                "collide with the brick's own modules or packages. Rename the part (reserved: ${RESERVED_PART_WORDS.joinToString()}).",
+                "take the name of the brick's own modules, packages or artifacts, or of a kind of artifact with its own rules. Rename the part (reserved: ${RESERVED_PART_WORDS.joinToString()}).",
         )
     }
 }
@@ -83,6 +85,9 @@ fun deriveNames(rootDir: File, projectDir: File, projectName: String, root: Stri
             if (rel.size < 3) fail()
             val brick = rel[1]
             val b = dotted(brick)
+            if (brick.endsWith("-room")) {
+                throw GradleException("bricks/$brick: a brick's name may not end in '-room': the Room rules exempt `*-room` artifacts. Rename the brick.")
+            }
             when {
                 rel.size == 3 && rel[2] == "domain" -> StapelNames("stapel-$brick", "$root.$b", brick)
                 rel.size == 3 && rel[2] == "ui" -> StapelNames("stapel-$brick-ui", "$root.$b.ui", brick)

@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Parts of a brick (`bricks/<brick>/parts/<part>`): the edges they may have, their registry entry and their navigation names. */
 class BrickPartsTest {
@@ -69,8 +70,11 @@ class BrickPartsTest {
         assertContains(assertNotNull(edge(sellerUi, adapter)), "forbidden by the layer table")
     }
 
-    private fun destination(id: String, path: String = id, parentId: String? = null) =
-        mapOf("id" to id, "path" to path, "parentId" to parentId, "surface" to "member", "presentation" to "screen", "requires" to emptyList<String>())
+    private fun destination(id: String, path: String = id, parentId: String? = null, surface: String? = "member", aliases: List<String> = emptyList()) =
+        mapOf(
+            "id" to id, "path" to path, "parentId" to parentId, "surface" to surface, "requiresAuth" to true, "aliases" to aliases,
+            "presentation" to "screen", "requires" to emptyList<String>(),
+        )
 
     private fun manifest(artifact: String, destinations: List<Map<String, Any?>>, embeds: List<String> = emptyList(), axes: List<Any>? = null) =
         linkedMapOf<String, Any?>("artifact" to "g:$artifact").apply {
@@ -187,7 +191,7 @@ class BrickPartsTest {
         assertEquals(
             listOf(
                 "destination 'shop.catalog' is already declared by stapel-shop-ui: a destination lives in one module of the brick",
-                "destination 'shop.my_orders': path 'orders' is already the path of 'shop.orders' in stapel-shop-ui",
+                "destination 'shop.my_orders': path 'orders' matches the same links as the path 'orders' of 'shop.orders' in stapel-shop-ui",
                 "embed 'shop.badge' is already declared by stapel-shop-ui: an embed lives in one module of the brick",
             ),
             navPartClashes(
@@ -195,6 +199,67 @@ class BrickPartsTest {
                 listOf(main),
             ),
         )
+    }
+
+    private fun clashes(mine: Map<String, Any?>, main: Map<String, Any?>) =
+        navPartClashes(manifest("stapel-shop-seller-ui", listOf(mine)), listOf(manifest("stapel-shop-ui", listOf(main))))
+
+    @Test
+    fun `an absolute path clashes whatever the surface and a relative one only in its area`() {
+        assertEquals(
+            listOf("destination 'shop.offer': path '/new' matches the same links as the path '/new' of 'shop.create' in stapel-shop-ui"),
+            clashes(destination("shop.offer", "/new", surface = null), destination("shop.create", "/new")),
+        )
+        assertEquals(1, clashes(destination("shop.offer", "new", surface = null), destination("shop.create", "new")).size, "a signed-in entry is a member one")
+        assertEquals(1, clashes(destination("shop.offer", "/new"), destination("shop.create", "new", surface = "public")).size, "a public top sits at the root")
+        assertEquals(emptyList(), clashes(destination("shop.offer", "/new"), destination("shop.create", "new")))
+        assertEquals(emptyList(), clashes(destination("shop.offer", "new", "account.root"), destination("shop.create", "new")))
+    }
+
+    @Test
+    fun `a parameter's name does not hide a clash`() {
+        assertEquals(
+            listOf("destination 'shop.offer': path '/x/:slug' matches the same links as the path '/x/:id' of 'shop.item' in stapel-shop-ui"),
+            clashes(destination("shop.offer", "/x/:slug"), destination("shop.item", "/x/:id")),
+        )
+        assertEquals(emptyList(), clashes(destination("shop.offer", "/x/new"), destination("shop.item", "/x/:id")))
+        assertEquals(emptyList(), clashes(destination("shop.offer", "/x"), destination("shop.item", "/x/:id")))
+    }
+
+    @Test
+    fun `an alias clashes with an alias and with a path`() {
+        val main = destination("shop.item", "/x/:id", aliases = listOf("/i/:id"))
+        assertEquals(
+            listOf("destination 'shop.offer': alias '/i/:offer' matches the same links as the alias '/i/:id' of 'shop.item' in stapel-shop-ui"),
+            clashes(destination("shop.offer", "offers", aliases = listOf("/i/:offer")), main),
+        )
+        assertEquals(
+            listOf("destination 'shop.offer': path '/i/:slug' matches the same links as the alias '/i/:id' of 'shop.item' in stapel-shop-ui"),
+            clashes(destination("shop.offer", "/i/:slug"), main),
+        )
+        assertEquals(emptyList(), clashes(destination("shop.offer", "offers", aliases = listOf("/o/:offer")), main))
+    }
+
+    @Test
+    fun `no destination of the repository's bricks would clash with another of its brick`() {
+        val manifests = File(System.getProperty("stapel.repoRoot"), "bricks").listFiles().orEmpty().map { File(it, "ui/nav-manifest.json") }.filter { it.isFile }
+        assertTrue(manifests.size >= 7, manifests.toString())
+        for (file in manifests) {
+            @Suppress("UNCHECKED_CAST")
+            val all = (JsonSlurper().parse(file) as Map<String, Any?>)["destinations"] as List<Map<String, Any?>>
+            for (d in all) assertEquals(emptyList(), navPartClashes(manifest("a", listOf(d)), listOf(manifest("b", all - d))), file.path)
+        }
+    }
+
+    @Test
+    fun `a part the composition registry does not pair is named`() {
+        fun registry(kmp: Map<String, Any?>?) = mapOf("bricks" to mapOf("shop" to if (kmp == null) emptyMap() else mapOf("platforms" to mapOf("kmp" to kmp))))
+        val line = "the registry has no platforms.kmp.parts.seller"
+        assertEquals(line, unpairedPart(registry(null), "shop", "seller"))
+        assertEquals(line, unpairedPart(registry(mapOf("ui" to "stapel-shop-ui")), "shop", "seller"))
+        assertEquals(line, unpairedPart(registry(mapOf("parts" to mapOf("returns" to emptyMap<String, Any?>()))), "shop", "seller"))
+        assertNull(unpairedPart(registry(mapOf("parts" to mapOf("seller" to emptyMap<String, Any?>()))), "shop", "seller"))
+        assertNull(unpairedPart(registry(null), "shop", ""), "a main ui")
     }
 
     @Test

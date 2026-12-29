@@ -73,6 +73,7 @@ class BrickDomainPlugin : Plugin<Project> {
         val names = stapelNames()
         if (names.part != null) {
             val main = mainModuleOfPart(names, "")
+            mainModuleOfPart(names, "-ui") // kmp-registry.json lists bricks by their UI: without one the part would be missing from it
             kmp.sourceSets.getByName("commonMain").dependencies { api(project(main.path)) }
             return@with
         }

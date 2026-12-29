@@ -235,6 +235,8 @@ own build file; the root lifecycle picks them up by name.
      `./gradlew :showcase:gallery:checkDemoCoverage` (part of
      `stapelCheckFast`) fails while a brick UI has no demo catalogue or a
      screen-table member has no story;
+   - a test that renders every story passes an explicit `testTimeout` (`RENDER_TIMEOUT` in the existing
+     `*StoriesTest`): the 60 s default measures the machine's load;
    - knobs (`Knob.Flag`, `Knob.enumOf`, `Knob.Text`, `Knob.Number`,
      `Knob.Color`) for what a reviewer should be able to vary, and named
      `StoryState`s for the fixed combinations worth a snapshot;
@@ -277,6 +279,19 @@ Allowed edges (`checkDependencyDirection`):
 plus the substrate, as for any brick module. "Given" edges come from the family plugin; the main UI is a line you write
 when the part draws the brick's screens or components. What two parts share goes into the main modules.
 
+The brick has both main modules, domain and UI; the build refuses a part without them.
+
+```kotlin
+// bricks/shop/parts/seller/domain/build.gradle.kts -> stapel-shop-seller
+plugins {
+    id("stapel.brick-domain") // gives api(stapel-shop), and no stapelGenerate
+}
+
+stapel {
+    description = "Seller side of the shop brick: offers and their state."
+}
+```
+
 ```kotlin
 // bricks/shop/parts/seller/ui/build.gradle.kts -> stapel-shop-seller-ui
 plugins {
@@ -299,16 +314,24 @@ kotlin {
 - **Generated code stays in the main domain.** The brick has one contract and one generated client; a part's domain has no
   `stapelGenerate` and uses the client through the main domain.
 - **Descriptor**: `stapel.shop.seller.ui.di.ShopSellerBrick`, `key = "shop-seller"`. An app installs it next to the main
-  one: `bricks(ShopBrick(), ShopSellerBrick())`. It binds its own classes only; what the main module binds is there already.
+  one: `bricks(ShopBrick(), ShopSellerBrick())`. Its domain's Koin factory is `shopSellerModule()` in `stapel.shop.seller.di`. It
+  binds its own classes only; what the main module binds is there already.
 - **Navigation**: the part commits its own `nav-manifest.json`. Its destinations keep the brick's ids from the shared
   registry (`shop.my_offers`, not `shop-seller.…`): an id does not change when a screen moves into a part.
-  `checkNavParity` compares them with the brick's registry entry and fails on an id, a path under the same parent, or an
-  embed that the main UI or another part already declares.
-- **Registry**: `kmp-registry.json` lists it at `bricks.shop.parts.seller` with the fields of a brick's UI.
+  Each id must already be in the brick's entry of the pinned registry (`gradle/composition/`): a new one goes into
+  stapel-tools first, then the pin moves. `checkNavParity` compares them with that entry and fails on an id, an embed or a
+  link (a path or an alias that matches the same URLs) that the main UI or another part already declares.
+- **Moving a screen out of the main UI** also changes the main UI's exports: where the registry has a `platforms.kmp`
+  block for the brick, take the id out of its `entries` in stapel-tools and re-pin, or `checkNavParity` fails on the main UI.
+- **The scaffold does not mount parts yet**: stapel-tools has no `platforms.kmp.parts`. An app adds the part itself, and
+  `checkNavParity` prints `not compared: the registry has no platforms.kmp.parts.seller`.
+- **Registry**: `kmp-registry.json` lists it at `bricks.shop.parts.seller` with the fields of a brick's UI. Export
+  the manifests and the registry as in section 5, step 6, and the ABI dump as in section 7, for its domain and its UI.
 - **Demo and size**: the catalogue id is `shop-seller`, the screen table `ShopSellerScreens`, and the part has its own line
   `brick.shop-seller=default` in `showcase/web/web-size-budget.properties`. What it adds to the web build is
   `checkWebSize -Pstapel.showcase.bricks=shop,shop-seller` against `-Pstapel.showcase.bricks=shop`.
-- **Names**: kebab-case, and no segment may be a word the brick's own modules use (`ui`, `demo`, `testing`, `api`, …); a part
+- **Names**: kebab-case, and no segment may be a word the brick's own modules use (`ui`, `demo`, `testing`, `api`, …) or that names
+  a kind of artifact (`jvm`, `android`, `room`, …; `RESERVED_PART_WORDS`); a part
   may not derive the name of an adapter or of another brick. The build names both directories when they clash.
 
 ## 7. Before you hand over
