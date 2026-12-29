@@ -11,7 +11,7 @@ Rank 0 substrate, no dependencies. Everything here is pure data and pure functio
 | `TransportCarrier` | the one `Transport(failure)` variant each generated brick error type declares; it implements every `<Op>Error` of the brick |
 | `TransportFailure` | produced only by the network layer (`stapel-network`, `stapel-wire` transports) |
 | `classifyFailure(envelope, challenge, retryAfterHeader, isDomainCode)` | the one rule deciding domain vs transport for a failed response; transports call it, nobody re-implements it |
-| `ErrorCatalog` | generated per brick and for backend core codes; `ClientErrorCatalog` is the floor for `stapel.*` codes |
+| `ErrorCatalog` | generated per brick and for backend core codes; `ClientErrorCatalog` is the floor for `stapel.*` codes and the two server faults every contract repeats (`error.500.internal`, `error.503.mandate_unavailable`), whose stock English the resolver skips |
 | `ErrorTextResolver` | UI (`errorText()`), i18n engines |
 | `Resource<T>` / `Freshness` | `stapel-cache` produces, presenters and UI consume |
 | `ErrorSnapshot` | storage of a failure (offline queue), logs |

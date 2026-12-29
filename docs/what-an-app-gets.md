@@ -38,6 +38,7 @@ Every artifact targets Android, iOS (arm64, simulator arm64; minimum iOS 15.0) a
 | gdpr | `stapel-gdpr`, `stapel-gdpr-ui` (closing the account, cancelling it from the sign-in screen; off until installed) | stapel-gdpr 0.10.3 |
 | cdn | `stapel-cdn` (no UI: the app's `MediaUploader` for avatars and images) | stapel-cdn 0.31.3 |
 | notifications | `stapel-notifications` + adapter `stapel-notifications-push` (device registry, mark-read on open, typed push payload) | stapel-notifications 0.31.1 |
+| chat | `stapel-chat`, `stapel-chat-ui`. Switches, on by default: `ChatBrick(sendPictures = , sendVoice = )`; off, received pictures and voice are still shown and played | stapel-chat 0.19.1 |
 | analytics | generated client inside `stapel-analytics-collector` | stapel-analytics 0.8.4 |
 
 Plus `stapel-bom` and `stapel-catalog` (one train version), and the `codegen` / `tokens` Gradle

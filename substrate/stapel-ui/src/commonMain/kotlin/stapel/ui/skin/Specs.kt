@@ -232,7 +232,7 @@ public enum class DialogHeaderAlignment {
 
 /** How a dialog lays out [DialogSpec.actions]. */
 public enum class DialogActionsLayout {
-    /** One row aligned to the end, the main action last (at the end). */
+    /** One row aligned to the end, the main action last (at the end); drawn as [Stacked] when the buttons do not fit in it. */
     End,
 
     /** A column of full-width buttons, the main action first (on top): a phone sheet's prompt. */

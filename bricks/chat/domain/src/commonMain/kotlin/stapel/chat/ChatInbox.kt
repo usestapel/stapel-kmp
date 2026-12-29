@@ -248,7 +248,7 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
     }
 
     /** The unfiltered list and every filtered list this session observed, each in the workspace it was observed in. */
-    private suspend fun forEachHeldList(action: suspend (ConversationFilter, QuerySpec<List<ConversationResponse>>) -> Unit) {
+    private suspend inline fun forEachHeldList(action: suspend (ConversationFilter, QuerySpec<List<ConversationResponse>>) -> Unit) {
         action(ConversationFilter.None, spec(ConversationFilter.None))
         observed.entries.toList().forEach { (key, filter) ->
             if (!filter.isEmpty) action(filter, ChatSpecs.conversations(filter, observedIn[key]))
@@ -275,6 +275,12 @@ public class ChatInbox internal constructor(private val chat: StapelChat) {
             },
             onErr = { StapelResult.Err(it) },
         )
+    }
+
+    /** The row of [conversationId] on a list this device holds, or null. */
+    internal suspend fun heldRow(conversationId: String): ConversationResponse? {
+        forEachHeldList { _, spec -> deps.cache.peek(spec)?.data?.firstOrNull { it.id == conversationId }?.let { return it } }
+        return null
     }
 
     /** The viewer's direct conversation with [userId] on the held list (not one about a subject), or null. */

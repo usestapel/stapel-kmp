@@ -71,15 +71,18 @@ public fun Modifier.stapelToggle(
 
 /**
  * [DialogSpec.actions] in drawing order (start to end, top to bottom): the main action (the first) at
- * the end of an `End` row, on top of a `Stacked` column, where every button fills the width.
+ * the end of an `End` row, on top of a `Stacked` column, where every button fills the width. [DialogActions]
+ * draws an `End` row that does not fit as a column too.
  */
 public val DialogSpec.drawnActions: List<ButtonSpec>
     get() = when (actionsLayout) {
         DialogActionsLayout.End -> actions.asReversed()
-        DialogActionsLayout.Stacked -> actions.map {
-            ButtonSpec(it.label, it.onClick, it.variant, it.size, it.enabled, it.loading, it.gatedReason, it.leadingIcon, fillWidth = true, testTag = it.testTag, event = SkinDrawn)
-        }
+        DialogActionsLayout.Stacked -> actions.map { it.filling() }
     }
+
+/** This button drawn over the whole width it is given. */
+internal fun ButtonSpec.filling(): ButtonSpec =
+    ButtonSpec(label, onClick, variant, size, enabled, loading, gatedReason, leadingIcon, fillWidth = true, testTag = testTag, event = SkinDrawn)
 
 /** The refresh as an accessibility action named [PullToRefreshSpec.label] (absent while refreshing). */
 public fun Modifier.refreshAction(spec: PullToRefreshSpec): Modifier =

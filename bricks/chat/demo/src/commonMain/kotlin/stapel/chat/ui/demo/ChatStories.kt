@@ -291,6 +291,13 @@ private val chatStories: List<Story> = listOf(
             { event(it.toString()) }, { event("back") },
         )
     },
+    chat("thread.load_failed_named", "Thread, first load failed, the conversation known from the list", "Thread", "Thread") {
+        val none = S.thread(messages = emptyList(), shown = false, stream = null)
+        ThreadScreen(
+            none.copy(thread = none.thread.copy(error = ChatApiError.Transport(TransportFailure.ServerFault(ErrorEnvelope.synthesized(500, "req-demo"))))),
+            { event(it.toString()) }, { event("back") },
+        )
+    },
     chat("thread.room_of_two", "Thread, a room with two people in it", "Thread", "Thread") {
         val room = S.group.copy(title = "Garage", participants = S.direct(online = true).participants)
         ThreadScreen(S.thread(messages = S.groupMessages, conversation = room, peerRead = 20), { event(it.toString()) }, { event("back") })

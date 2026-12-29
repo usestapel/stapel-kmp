@@ -116,6 +116,8 @@ abstract fun interface stapel.navigation/RouteGuard { // stapel.navigation/Route
 abstract interface stapel.navigation/Navigator { // stapel.navigation/Navigator|null[0]
     abstract val state // stapel.navigation/Navigator.state|{}state[0]
         abstract fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.navigation/NavState> // stapel.navigation/Navigator.state.<get-state>|<get-state>(){}[0]
+    open val isInFront // stapel.navigation/Navigator.isInFront|{}isInFront[0]
+        open fun <get-isInFront>(): kotlin/Boolean // stapel.navigation/Navigator.isInFront.<get-isInFront>|<get-isInFront>(){}[0]
     open val unbound // stapel.navigation/Navigator.unbound|{}unbound[0]
         open fun <get-unbound>(): stapel.navigation/Navigator // stapel.navigation/Navigator.unbound.<get-unbound>|<get-unbound>(){}[0]
 
@@ -801,6 +803,8 @@ final class stapel.navigation/StackEntry { // stapel.navigation/StackEntry|null[
 final class stapel.navigation/StapelNavigator : stapel.navigation/Navigator { // stapel.navigation/StapelNavigator|null[0]
     constructor <init>(stapel.navigation/ResolvedNav, stapel.navigation/NavPolicy, stapel.navigation/NavAuthSource, kotlinx.coroutines/CoroutineScope, stapel.navigation/DeepLinkResolver? = ..., stapel.navigation/RouteGuard = ..., stapel.navigation/NavState? = ..., stapel.runtime/StapelLogger = ...) // stapel.navigation/StapelNavigator.<init>|<init>(stapel.navigation.ResolvedNav;stapel.navigation.NavPolicy;stapel.navigation.NavAuthSource;kotlinx.coroutines.CoroutineScope;stapel.navigation.DeepLinkResolver?;stapel.navigation.RouteGuard;stapel.navigation.NavState?;stapel.runtime.StapelLogger){}[0]
 
+    final val isInFront // stapel.navigation/StapelNavigator.isInFront|{}isInFront[0]
+        final fun <get-isInFront>(): kotlin/Boolean // stapel.navigation/StapelNavigator.isInFront.<get-isInFront>|<get-isInFront>(){}[0]
     final val lastRefusal // stapel.navigation/StapelNavigator.lastRefusal|{}lastRefusal[0]
         final fun <get-lastRefusal>(): kotlinx.coroutines.flow/StateFlow<stapel.navigation/GuardDecision?> // stapel.navigation/StapelNavigator.lastRefusal.<get-lastRefusal>|<get-lastRefusal>(){}[0]
     final val nav // stapel.navigation/StapelNavigator.nav|{}nav[0]

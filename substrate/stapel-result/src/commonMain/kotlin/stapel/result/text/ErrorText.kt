@@ -84,7 +84,8 @@ public fun interpolate(template: String, params: Map<String, String>): String =
  * 4. the raw code.
  *
  * Templates are looked up for the display tag, then its language, then `en`; within one locale
- * step, [catalogs] are consulted in order and [floor] last, so any catalog overrides the floor.
+ * step, [catalogs] are consulted in order and [floor] last, so any catalog overrides the floor. Not counted:
+ * the contracts' own English for the server faults [ClientErrorCatalog] words better, which every brick repeats.
  *
  * The detail line is produced only for client-synthesized codes or a status-floor hit, and only
  * when a response status exists.
@@ -154,12 +155,17 @@ public class ErrorTextResolver(
     /** The template for [code] in [locale] (tag, then language, then `en`), or null. */
     public fun template(code: ErrorCode, locale: LocaleTag): String? {
         for (step in localeSteps(locale)) {
-            chain.firstNotNullOfOrNull { it.template(code, step) }?.let { return it }
+            chain.firstNotNullOfOrNull { it.template(code, step)?.takeIf { text -> text != CONTRACT_STOCK[code.value] } }?.let { return it }
         }
         return null
     }
 
     private companion object {
+        /** What every brick's contract says of these codes; it names no next step. */
+        val CONTRACT_STOCK = mapOf(
+            "error.500.internal" to "Something went wrong",
+            "error.503.mandate_unavailable" to "Cannot verify workspace mandate right now",
+        )
         const val DETAIL_FALLBACK = "HTTP {status}"
         const val DETAIL_WITH_REQUEST_FALLBACK = "HTTP {status} · {request_id}"
         val HTTP_CODE = Regex("""^stapel\.http\.(\d)\d{2}$""")

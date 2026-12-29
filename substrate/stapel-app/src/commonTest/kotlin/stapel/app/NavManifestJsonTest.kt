@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import stapel.app.di.BrickAxis
 import stapel.navigation.CapabilityKey
 import stapel.navigation.DestinationId
 import stapel.navigation.DestinationSpec
@@ -89,5 +90,13 @@ class NavManifestJsonTest {
         fun destination(m: NavManifest) = Json.parseToJsonElement(navManifestJson(m, "g:a")).jsonObject.getValue("destinations").jsonArray.single().jsonObject
         assertEquals(listOf("/s/:x"), destination(aliased).getValue("aliases").jsonArray.map { it.jsonPrimitive.content })
         assertEquals(false, "aliases" in destination(manifest))
+    }
+
+    @Test
+    fun theBricksSwitchesAreExportedOnlyWhenThereAreAny() {
+        val o = Json.parseToJsonElement(navManifestJson(manifest, "g:a", listOf(BrickAxis("sendVoice", default = true, value = false)))).jsonObject
+        assertEquals(listOf("artifact", "axes", "destinations", "embeds"), o.keys.toList())
+        assertEquals("""[{"name":"sendVoice","default":true}]""", o.getValue("axes").toString())
+        assertEquals(false, "axes" in Json.parseToJsonElement(navManifestJson(manifest, "g:a")).jsonObject)
     }
 }

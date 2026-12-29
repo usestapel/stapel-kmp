@@ -137,18 +137,53 @@ public fun DialogIconDisc(icon: DialogIcon, modifier: Modifier = Modifier) {
 }
 
 /**
- * [DialogSpec.actions] laid out by [DialogSpec.actionsLayout] ([drawnActions]): a row at the end or a
- * column of full-width buttons. [button] draws one action through the skin. Draws nothing without actions.
+ * [DialogSpec.actions] laid out by [DialogSpec.actionsLayout] ([drawnActions]): a row at the end, or a
+ * column of full-width buttons. A row the buttons do not fit in at their full label width (a narrow screen, a
+ * large font, long words) becomes that column, the main action on top. [button] draws one action through the
+ * skin. Draws nothing without actions.
  */
 @Composable
 public fun DialogActions(spec: DialogSpec, button: @Composable (ButtonSpec, Modifier) -> Unit) {
     if (spec.actions.isEmpty()) return
     when (spec.actionsLayout) {
-        DialogActionsLayout.End -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2, Alignment.End)) {
-            spec.drawnActions.forEach { button(it, Modifier) }
+        DialogActionsLayout.End -> RowOrColumn(StapelTheme.spacing.s2) {
+            // Each fills the width it is measured with: its label's in the row, the dialog's in the column.
+            spec.drawnActions.forEach { button(it.filling(), Modifier) }
         }
         DialogActionsLayout.Stacked -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
             spec.drawnActions.forEach { button(it, Modifier.fillMaxWidth()) }
+        }
+    }
+}
+
+/** [content] in one row at the end, each part at its natural width; as a full-width column, last part on top, when the row does not fit. */
+@Composable
+private fun RowOrColumn(gap: Dp, content: @Composable () -> Unit) {
+    Layout(content) { parts, constraints ->
+        val space = gap.roundToPx()
+        val widths = parts.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val row = widths.sum() + space * (parts.size - 1).coerceAtLeast(0)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.constrainWidth(row)
+        val fits = row <= width
+        val placed = parts.mapIndexed { i, part ->
+            val own = if (fits) widths[i] else width
+            part.measure(Constraints(minWidth = own, maxWidth = own, maxHeight = constraints.maxHeight))
+        }
+        val height = if (fits) placed.maxOfOrNull { it.height } ?: 0 else placed.sumOf { it.height } + space * (placed.size - 1).coerceAtLeast(0)
+        layout(width, constraints.constrainHeight(height)) {
+            if (fits) {
+                var x = width - row
+                for (part in placed) {
+                    part.placeRelative(x, 0)
+                    x += part.width + space
+                }
+            } else {
+                var y = 0
+                for (part in placed.asReversed()) {
+                    part.placeRelative(0, y)
+                    y += part.height + space
+                }
+            }
         }
     }
 }

@@ -25,6 +25,8 @@ abstract interface stapel.app.di/NavigatingBrick : stapel.app.di/StapelBrick { /
 abstract interface stapel.app.di/StapelBrick { // stapel.app.di/StapelBrick|null[0]
     abstract val key // stapel.app.di/StapelBrick.key|{}key[0]
         abstract fun <get-key>(): kotlin/String // stapel.app.di/StapelBrick.key.<get-key>|<get-key>(){}[0]
+    open val axes // stapel.app.di/StapelBrick.axes|{}axes[0]
+        open fun <get-axes>(): kotlin.collections/List<stapel.app.di/BrickAxis> // stapel.app.di/StapelBrick.axes.<get-axes>|<get-axes>(){}[0]
     open val errorCatalogs // stapel.app.di/StapelBrick.errorCatalogs|{}errorCatalogs[0]
         open fun <get-errorCatalogs>(): kotlin.collections/List<stapel.result.text/ErrorCatalog> // stapel.app.di/StapelBrick.errorCatalogs.<get-errorCatalogs>|<get-errorCatalogs>(){}[0]
     open val requires // stapel.app.di/StapelBrick.requires|{}requires[0]
@@ -36,6 +38,17 @@ abstract interface stapel.app.di/StapelBrick { // stapel.app.di/StapelBrick|null
     abstract fun navigation(stapel.app.di/BrickContext): stapel.navigation.compose/NavContribution? // stapel.app.di/StapelBrick.navigation|navigation(stapel.app.di.BrickContext){}[0]
     open fun presenters(stapel.app.di/BrickContext, stapel.mvi.compose/PresenterFactory): stapel.mvi.compose/PresenterFactory // stapel.app.di/StapelBrick.presenters|presenters(stapel.app.di.BrickContext;stapel.mvi.compose.PresenterFactory){}[0]
     open fun session(stapel.app.di/BrickContext): stapel.app.di/BrickSession? // stapel.app.di/StapelBrick.session|session(stapel.app.di.BrickContext){}[0]
+}
+
+final class stapel.app.di/BrickAxis { // stapel.app.di/BrickAxis|null[0]
+    constructor <init>(kotlin/String, kotlin/Boolean, kotlin/Boolean = ...) // stapel.app.di/BrickAxis.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val default // stapel.app.di/BrickAxis.default|{}default[0]
+        final fun <get-default>(): kotlin/Boolean // stapel.app.di/BrickAxis.default.<get-default>|<get-default>(){}[0]
+    final val name // stapel.app.di/BrickAxis.name|{}name[0]
+        final fun <get-name>(): kotlin/String // stapel.app.di/BrickAxis.name.<get-name>|<get-name>(){}[0]
+    final val value // stapel.app.di/BrickAxis.value|{}value[0]
+        final fun <get-value>(): kotlin/Boolean // stapel.app.di/BrickAxis.value.<get-value>|<get-value>(){}[0]
 }
 
 final class stapel.app.di/BrickContext { // stapel.app.di/BrickContext|null[0]
@@ -92,12 +105,14 @@ final class stapel.app.di/StapelAppBuilder { // stapel.app.di/StapelAppBuilder|n
 final const val stapel.app.di/APP_LOG_TAG // stapel.app.di/APP_LOG_TAG|{}APP_LOG_TAG[0]
     final fun <get-APP_LOG_TAG>(): kotlin/String // stapel.app.di/APP_LOG_TAG.<get-APP_LOG_TAG>|<get-APP_LOG_TAG>(){}[0]
 
+final val stapel.app.di/stapel_app_di_BrickAxis$stableprop // stapel.app.di/stapel_app_di_BrickAxis$stableprop|#static{}stapel_app_di_BrickAxis$stableprop[0]
 final val stapel.app.di/stapel_app_di_BrickContext$stableprop // stapel.app.di/stapel_app_di_BrickContext$stableprop|#static{}stapel_app_di_BrickContext$stableprop[0]
 final val stapel.app.di/stapel_app_di_StapelApp$stableprop // stapel.app.di/stapel_app_di_StapelApp$stableprop|#static{}stapel_app_di_StapelApp$stableprop[0]
 final val stapel.app.di/stapel_app_di_StapelAppBuilder$stableprop // stapel.app.di/stapel_app_di_StapelAppBuilder$stableprop|#static{}stapel_app_di_StapelAppBuilder$stableprop[0]
 
 final fun stapel.app.di/StapelAppContent(stapel.app.di/StapelApp, androidx.compose.ui/Modifier?, kotlin/Function1<stapel.navigation/StapelNavigator, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.app.di/StapelAppContent|StapelAppContent(stapel.app.di.StapelApp;androidx.compose.ui.Modifier?;kotlin.Function1<stapel.navigation.StapelNavigator,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun stapel.app.di/stapelApp(stapel.runtime/PlatformContext, kotlin/Function1<stapel.app.di/StapelAppBuilder, kotlin/Unit>): stapel.app.di/StapelApp // stapel.app.di/stapelApp|stapelApp(stapel.runtime.PlatformContext;kotlin.Function1<stapel.app.di.StapelAppBuilder,kotlin.Unit>){}[0]
+final fun stapel.app.di/stapel_app_di_BrickAxis$stableprop_getter(): kotlin/Int // stapel.app.di/stapel_app_di_BrickAxis$stableprop_getter|stapel_app_di_BrickAxis$stableprop_getter(){}[0]
 final fun stapel.app.di/stapel_app_di_BrickContext$stableprop_getter(): kotlin/Int // stapel.app.di/stapel_app_di_BrickContext$stableprop_getter|stapel_app_di_BrickContext$stableprop_getter(){}[0]
 final fun stapel.app.di/stapel_app_di_StapelApp$stableprop_getter(): kotlin/Int // stapel.app.di/stapel_app_di_StapelApp$stableprop_getter|stapel_app_di_StapelApp$stableprop_getter(){}[0]
 final fun stapel.app.di/stapel_app_di_StapelAppBuilder$stableprop_getter(): kotlin/Int // stapel.app.di/stapel_app_di_StapelAppBuilder$stableprop_getter|stapel_app_di_StapelAppBuilder$stableprop_getter(){}[0]

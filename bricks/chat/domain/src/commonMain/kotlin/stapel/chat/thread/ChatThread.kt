@@ -84,7 +84,8 @@ import kotlin.coroutines.EmptyCoroutineContext
  * @property activity what the other participants are doing now (typing, recording), already expired ones
  *   removed; never the viewer's own.
  * @property conversation the conversation row: participants with read/delivery markers and presence
- *   (`online`, `last_seen_at` — the other person's own sockets, never this client's).
+ *   (`online`, `last_seen_at` — the other person's own sockets, never this client's). While nothing is [shown]
+ *   it is the row the conversation list holds, if any: good for a title, its markers and presence may be old.
  * @property hasOlder older history can be loaded with [ChatThread.loadOlder].
  * @property stream the thread socket's status (`Live`, `Reconnecting`, `Resync`, `Refused`, …).
  * @property shown a thread is on screen (from the cache or the server); false only before the first load.
@@ -312,6 +313,9 @@ internal class ThreadCore(
     private val job = SupervisorJob(deps.scope.coroutineContext[Job])
     private val scope = CoroutineScope(deps.scope.coroutineContext + job)
     private var snapshot = ThreadSnapshot(conversationId)
+
+    /** The conversation list's row, what the thread is titled with until its own is loaded. */
+    private var preview: ConversationResponse? = null
     private var activities = mapOf<String, Activity>()
     private val closed = MutableStateFlow(false)
     private val subscriptionRef = MutableStateFlow<RealtimeSubscription?>(null)
@@ -368,6 +372,9 @@ internal class ThreadCore(
         }
         val cached = store()?.peek()?.data
         mutex.withLock { if (cached != null && snapshot.conversation == null) snapshot = cached }
+        if (snapshot.conversation == null) {
+            preview = chat.inbox.heldRow(conversationId).takeIf { account == chat.accountChanges.value }
+        }
         publish(shown = snapshot.conversation != null)
         val loaded = if (snapshot.conversation == null) hydrate() else refreshConversation()
         if (loaded is StapelResult.Err && snapshot.conversation == null) {
@@ -753,6 +760,7 @@ internal class ThreadCore(
         activities = emptyMap()
         if (reason == ChatKickReason.AccessRevoked) {
             mutex.withLock { snapshot = ThreadSnapshot(conversationId) }
+            preview = null
             deps.cache.remove(KeyPattern.exact(spec.key))
             chat.inbox.drop(conversationId)
             chat.outbox.dropConversation(conversationId)
@@ -808,7 +816,7 @@ internal class ThreadCore(
         _state.update {
             it.copy(
                 messages = held.messages,
-                conversation = held.conversation,
+                conversation = held.conversation ?: preview,
                 hasOlder = held.hasOlder,
                 activity = activities.values.sortedBy { a -> a.userId },
                 shown = shown ?: it.shown || held.conversation != null,

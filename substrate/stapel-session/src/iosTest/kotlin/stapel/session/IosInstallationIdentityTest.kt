@@ -79,6 +79,9 @@ class IosInstallationIdentityTest {
     fun theSessionModuleMovesTheSdksIdsWhenItStarts() = runTest {
         val keys = SDK_NAMESPACES.map(::installationIdKey)
         try {
+            // Test executables share the simulator's home: an app another module's tests built leaves its id here, and
+            // an id already in the store wins over the preferences.
+            keys.forEach { store.write(it, null) }
             keys.forEach { defaults.setObject("id of $it", it) }
             defaults.setObject("the app's own", key)
             val scope = module {

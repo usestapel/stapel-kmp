@@ -5,7 +5,9 @@ import stapel.result.ErrorCode
 /**
  * The floor: display text for the codes the client synthesizes (`stapel.http.*`,
  * `stapel.transport.failed`, `stapel.error.*`, `stapel.action.blocked.*`,
- * `stapel.contract.decode`, `stapel.media.source_unreadable`) in en/ru/es.
+ * `stapel.contract.decode`, `stapel.media.source_unreadable`) in en/ru/es, and for the two server faults every
+ * brick's contract carries (`error.500.internal`, `error.503.mandate_unavailable`): the contract's sentence says
+ * nothing about what to do, so [ErrorTextResolver] takes it for no text of its own.
  *
  * The sentences are deliberately generic and never carry a protocol number; the status goes to the
  * separate detail line. The table mirrors `@stapel/core`'s `coreErrors.ts`; the keys it adds
@@ -50,6 +52,8 @@ public object ClientErrorCatalog : ErrorCatalog {
             "stapel.http.502" to "Something went wrong on our side. Please try again in a moment.",
             "stapel.http.503" to "The service is temporarily unavailable. Please try again shortly.",
             "stapel.http.504" to "The server took too long to respond. Please try again.",
+            "error.500.internal" to "Something went wrong on our side. Please try again in a moment.",
+            "error.503.mandate_unavailable" to "We could not check your access to this workspace. Please try again in a moment.",
         ),
         "ru" to mapOf(
             "stapel.error.unknown" to "Что-то пошло не так. Попробуйте ещё раз.",
@@ -75,6 +79,8 @@ public object ClientErrorCatalog : ErrorCatalog {
             "stapel.http.502" to "На нашей стороне произошла ошибка. Попробуйте ещё раз через минуту.",
             "stapel.http.503" to "Сервис временно недоступен. Попробуйте чуть позже.",
             "stapel.http.504" to "Сервер слишком долго не отвечал. Попробуйте ещё раз.",
+            "error.500.internal" to "На нашей стороне произошла ошибка. Попробуйте ещё раз через минуту.",
+            "error.503.mandate_unavailable" to "Не удалось проверить доступ к рабочему пространству. Попробуйте ещё раз через минуту.",
         ),
         "es" to mapOf(
             "stapel.error.unknown" to "Algo salió mal. Inténtalo de nuevo.",
@@ -100,6 +106,8 @@ public object ClientErrorCatalog : ErrorCatalog {
             "stapel.http.502" to "Algo salió mal de nuestro lado. Inténtalo de nuevo en un momento.",
             "stapel.http.503" to "El servicio no está disponible temporalmente. Inténtalo de nuevo en breve.",
             "stapel.http.504" to "El servidor tardó demasiado en responder. Inténtalo de nuevo.",
+            "error.500.internal" to "Algo salió mal de nuestro lado. Inténtalo de nuevo en un momento.",
+            "error.503.mandate_unavailable" to "No pudimos comprobar tu acceso a este espacio de trabajo. Inténtalo de nuevo en un momento.",
         ),
     )
 }

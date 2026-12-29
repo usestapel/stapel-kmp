@@ -590,6 +590,7 @@ class FlowAndPaneUiTest {
         val embed = checkNotNull(embedNavigator)
         // The second of two fast taps, one on a row and one on the embed: the page is no longer in front.
         runOnIdle { embed.navigate(DetailRoute("late")) }
+        runOnIdle { embed.replace(DetailRoute("late")) }
         assertEquals(listOf(ProfileRoute, PickerRoute), h.routes())
     }
 

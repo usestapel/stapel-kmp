@@ -81,8 +81,8 @@ private fun exists(audio: RecordedAudio) = SystemFileSystem.exists(Path(audio.ha
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceTest {
-    private fun TestScope.open(store: MediaUploader?): Pair<Fixture, ThreadPresenter> {
-        val fx = Fixture(this, media = store)
+    private fun TestScope.open(store: MediaUploader?, sendVoice: Boolean = true): Pair<Fixture, ThreadPresenter> {
+        val fx = Fixture(this, media = store, sendVoice = sendVoice)
         fx.api.on(Ops.GET) { FakeAnswer.Value(conversation()) }
         fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1))) }
         fx.api.on(Ops.ACTIVITY) { FakeAnswer.Failure(TransportFailure.Offline()) }
@@ -198,6 +198,27 @@ class VoiceTest {
         runCurrent()
         assertEquals("stapel.media.source_unreadable", presenter.state.value.thread.pending.single().failure)
         assertEquals(1, store.purposes.size)
+    }
+
+    @Test
+    fun anAppThatSendsNoVoiceRefusesItWithTheUploaderBoundAndTheServerWilling() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store, sendVoice = false)
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        assertTrue(presenter.state.value.thread.shown)
+        assertFalse(fx.chat.canSendVoice)
+        assertFalse(presenter.state.value.canRecord)
+        val sent = recording()
+        val staged = recording()
+        presenter.dispatch(ThreadIntent.SendVoice(sent))
+        presenter.dispatch(ThreadIntent.StageVoice(staged))
+        runCurrent()
+        assertTrue(presenter.state.value.thread.pending.isEmpty())
+        assertNull(presenter.state.value.voiceDraft)
+        assertEquals(0, store.purposes.size)
+        assertFalse(exists(sent) || exists(staged), "a recording that cannot be sent is not left behind")
     }
 
     @Test

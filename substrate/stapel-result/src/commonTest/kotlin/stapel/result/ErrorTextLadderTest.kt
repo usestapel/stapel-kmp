@@ -123,6 +123,23 @@ class ErrorTextLadderTest {
         assertEquals("The importer crashed.", r.message(domain("error.500.internal", status = 500, text = "boom"), en))
     }
 
+    /** Every brick's contract says "Something went wrong" of a 500: that names no next step, so the floor's words are shown. */
+    @Test
+    fun aServerFaultSaysWhatToDoNextWhateverTheContractSays() {
+        val contract = ErrorTextResolver(
+            listOf(MapCatalog(mapOf("en" to mapOf("error.500.internal" to "Something went wrong", "error.503.mandate_unavailable" to "Cannot verify workspace mandate right now")))),
+        )
+        val next = mapOf("en" to "try again", "ru" to "попробуйте", "es" to "inténtalo")
+        for ((code, status) in listOf("error.500.internal" to 500, "error.503.mandate_unavailable" to 503)) {
+            for ((locale, words) in next) {
+                val shown = contract.message(domain(code, status = status), LocaleTag(locale))
+                assertTrue(shown.contains(words, ignoreCase = true), "$code in $locale: $shown")
+            }
+        }
+        val floor = (listOf("5xx") + listOf(500, 502, 503, 504)).map { "stapel.http.$it" } + "stapel.transport.failed"
+        for ((locale, words) in next) for (key in floor) assertTrue(ClientErrorCatalog.entries(locale).getValue(key).contains(words, ignoreCase = true), "$key in $locale")
+    }
+
     @Test
     fun untranslatedBackendCodeFallsToTheStatusFloorWithDetail() {
         val e = domain("error.503.service_unavailable", status = 503)

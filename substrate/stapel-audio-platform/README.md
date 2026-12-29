@@ -27,7 +27,8 @@ What the app adds:
 
 - **Android:** nothing to bind. The artifact's manifest merges `android.permission.RECORD_AUDIO` and a
   transparent permission activity; `requestPermission()` shows the prompt from the activity on screen.
-  `PlatformContext(application)` must be the one passed to `runtimeModule`.
+  `PlatformContext(application)` must be the one passed to `runtimeModule`. An app that only plays removes the
+  permission with one manifest line ([MODULE.md](MODULE.md), "Playing without recording").
 - **iOS:** `NSMicrophoneUsageDescription` in the app's Info.plist (iOS terminates an app that asks for
   the microphone without it). No background mode is needed (a recording ends when the app leaves the
   foreground); add `UIBackgroundModes: audio` only if the app wants playback to continue in the background.

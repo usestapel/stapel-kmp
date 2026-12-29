@@ -22,7 +22,13 @@ protocol; this file says how the client half keeps it.
 - `ChatDependencies`: `ChatApi`, the app's `StapelCache` (threads, the inbox page and the outbox are
   entries in it: durable with `cacheRoomModule()` or, on the web, `cacheIndexedDbModule()`, wiped with the account), the app's `RealtimeClient`,
   the app scope, `Clock`, `IdGenerator` (`client_msg_id`).
-- `ChatConfig`: the HTTP base URL socket URLs are built beside, the viewer id, page size, the inbox route.
+- `ChatConfig`: the HTTP base URL socket URLs are built beside, the viewer id, page size, the inbox route, and the two
+  switches `sendPictures` / `sendVoice` (`chatModule(sendPictures = …, sendVoice = …)`, on by default). Off, the thread
+  presenter offers nothing and refuses the intents whatever is bound and whatever the server takes; received pictures
+  and voice are in the thread as before, and what already waits in the outbox still goes (`UploadsTest`, `VoiceTest`).
+  They bound the composer: an app's own `ChatThread.send` / `sendVoice` call is the app's decision.
+- **First load failed:** `ThreadState.conversation` is the row the conversation list holds (null without one) while
+  `shown` stays false; the thread's own row replaces it (`ConsumerDefectsTest`).
 - **Pictures** (`ChatUploads`): the chat never depends on the media brick. `chatModule()` hands the thread
   presenter a bound `ChatUploadsFactory` if there is one, else `ChatUploadsFactory.over` (a `MediaUploaderQueue`) a bound
   `stapel.wire.MediaUploader` (stapel-cdn's `cdnModule()` binds `CdnUploader`: prepare with the app's

@@ -544,6 +544,7 @@ public abstract interface class stapel/navigation/Navigator {
 	public static synthetic fun finishFlowWithResult-6JygYb8$default (Lstapel/navigation/Navigator;Lstapel/navigation/ResultKey;Ljava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)Z
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getUnbound ()Lstapel/navigation/Navigator;
+	public fun isInFront ()Z
 	public abstract fun navigate (Lstapel/navigation/Route;ZZ)V
 	public static synthetic fun navigate$default (Lstapel/navigation/Navigator;Lstapel/navigation/Route;ZZILjava/lang/Object;)V
 	public abstract fun open (Ljava/lang/String;)Z
@@ -561,6 +562,7 @@ public final class stapel/navigation/Navigator$DefaultImpls {
 	public static synthetic fun finishFlow-ciJ38V0$default (Lstapel/navigation/Navigator;Ljava/lang/String;ILjava/lang/Object;)Z
 	public static synthetic fun finishFlowWithResult-6JygYb8$default (Lstapel/navigation/Navigator;Lstapel/navigation/ResultKey;Ljava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)Z
 	public static fun getUnbound (Lstapel/navigation/Navigator;)Lstapel/navigation/Navigator;
+	public static fun isInFront (Lstapel/navigation/Navigator;)Z
 	public static synthetic fun navigate$default (Lstapel/navigation/Navigator;Lstapel/navigation/Route;ZZILjava/lang/Object;)V
 	public static synthetic fun replace$default (Lstapel/navigation/Navigator;Lstapel/navigation/Route;ZILjava/lang/Object;)V
 	public static fun tryNavigate (Lstapel/navigation/Navigator;Lstapel/navigation/Route;ZZ)Z
@@ -817,6 +819,7 @@ public final class stapel/navigation/StapelNavigator : stapel/navigation/Navigat
 	public final fun getTwoPane ()Z
 	public synthetic fun getUnbound ()Lstapel/navigation/Navigator;
 	public fun getUnbound ()Lstapel/navigation/StapelNavigator;
+	public fun isInFront ()Z
 	public final fun linkTarget-QkqdHiI (Ljava/lang/String;)Ljava/lang/String;
 	public fun navigate (Lstapel/navigation/Route;ZZ)V
 	public fun open (Ljava/lang/String;)Z
