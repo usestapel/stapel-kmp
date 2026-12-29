@@ -626,12 +626,13 @@ internal class DefaultSessionManager(
                 val marked = StoredSession(pair, session.kind, rotationStartedAt = deps.clock.now())
                 lock.withLock { if (current === session) persist(marked) }
             }
-            val outcome = try {
-                if (pair != null) refresher.refresh(pair) else refresher.refreshCookies()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                RefreshOutcome.Transient(e::class.simpleName)
+            val asked = deps.clock.now()
+            val first = exchange(pair)
+            val outcome = if (first is RefreshOutcome.Transient && first.answer == null && mayAskAgain(session, asked)) {
+                deps.logger.info(TAG) { "refresh without an answer (${first.detail}), asked once more" }
+                exchange(pair)
+            } else {
+                first
             }
             return when (outcome) {
                 is RefreshOutcome.Rotated -> {
@@ -697,6 +698,26 @@ internal class DefaultSessionManager(
                 }
             }
         }
+    }
+
+    private suspend fun exchange(pair: TokenPair?): RefreshOutcome = try {
+        if (pair != null) refresher.refresh(pair) else refresher.refreshCookies()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        RefreshOutcome.Transient(e::class.simpleName)
+    }
+
+    /**
+     * Rule 4a: whether a refresh sent at [asked] and left without an answer is repeated now. It may have been carried out: then
+     * the server still answers the same token, but only for a short while. Waits for the network within that time.
+     */
+    private suspend fun mayAskAgain(session: Live, asked: Instant): Boolean {
+        val left = REPEAT_WITHIN - (deps.clock.now() - asked)
+        if (left <= Duration.ZERO || left > REPEAT_WITHIN) return false
+        val connectivity = deps.connectivity
+        if (connectivity != null) withTimeoutOrNull(left) { connectivity.status.first { it != NetworkStatus.Offline } } ?: return false
+        return lock.withLock { current === session && !ending && !leaving }
     }
 
     /**
@@ -1019,6 +1040,9 @@ private val SAME_RETURN = 300.milliseconds
 
 /** How long a sign-in waits for the word whose the cookies are. */
 private val IDENTITY_PATIENCE = 3.seconds
+
+/** Less than the 10 s for which the backend answers a refresh token it has just rotated; after that it ends the session. */
+private val REPEAT_WITHIN = 8.seconds
 
 /** The pauses between questions without a verdict (rule 11); the last one repeats. */
 private val RETRY_BACKOFF = listOf(2.seconds, 5.seconds, 15.seconds, 30.seconds, 60.seconds)

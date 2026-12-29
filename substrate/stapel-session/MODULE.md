@@ -16,13 +16,24 @@
 ## Invariants (each has a test; see the KDoc of `SessionManager` for the list)
 Born `Initializing`; single-flight refresh; compare-before-rotate, per session (a 401 for a request of an ended session is `SessionEnded`, never the current session's token: the credential carries the session's generation, and a rotation never joins another session's refresh); three outcomes (a transient
 refresh never signs out: `RefreshOutcome.Transient` with the endpoint's `answer` gives
-`RefreshVerdict.Deferred`, so calls read as the server's answer; without one, `Unavailable`, read as the connection); rotated pair persisted before any waiter gets it, rotation marker before
+`RefreshVerdict.Deferred`, so calls read as the server's answer; without one, `Unavailable`, read as the connection); a refresh without an
+answer is sent once more within 8 s, same credential, same single flight (`LostRefreshTest`: the backend answers a rotated token for 10 s, later it ends the session); rotated pair persisted before any waiter gets it, rotation marker before
 the call; explicit sign-out runs the farewell hooks first (once per session, concurrently, one shared budget;
 a refresh rejected meanwhile does not change the cause from `Logout`); teardown order tokens dropped (new requests see no session at once) → vault cleared → every logout hook, concurrently, one shared `SessionConfig.logoutHookTimeout` budget → state published → event, `sessionLost` a no-op during logout, the next `adopt` waits for the teardown;
 proactive refresh before `exp` on the request path (none offline); unreadable vault (a record that
 exists but cannot be read) = `StorageLost`, never plaintext; a wiped or never-written vault, and an
 iOS process with no Keychain at all (`errSecMissingEntitlement` / `errSecNotAvailable`: nothing can
 have been written) = `Empty`, no session and no "session lost" (a write there still fails and is logged).
+
+## A refresh without an answer (rule 4a, `LostRefreshTest`)
+The backend answers a refresh token it has just rotated with the same new one for 10 s; later the old token counts as stolen
+and the session is revoked. So a refresh whose connection broke is sent once more at once. Three cases stay uncovered:
+- **A silent loss.** The connection says nothing, and the loss is noticed only by the transport's timeout (30 s). After 8 s nothing is repeated.
+  If the server had rotated the token, the next refresh ends the session.
+- **Both lost.** The person stays signed in and the next call tries again. If that comes more than 10 s after the rotation,
+  the session ends.
+- **A request delivered late.** The first request reaches the server after the repetition did. Within 10 s of the
+  rotation it changes nothing; later the server takes it for a stolen token and revokes the session.
 
 ## A sign-in over a live session (rule 16, `AdoptOverLiveSessionTest`)
 `adopt()` of another account ends the live one through the same teardown as a change of the cookies: vault, `LogoutHook`s once
