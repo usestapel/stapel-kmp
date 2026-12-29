@@ -12,6 +12,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +45,7 @@ import stapel.network.SessionMode
 import stapel.runtime.AppPhase
 import stapel.runtime.NetworkStatus
 import stapel.runtime.SessionTelemetryEvent
+import stapel.runtime.error
 import stapel.runtime.info
 import stapel.runtime.warn
 import stapel.session.vault.StoredSession
@@ -98,7 +100,10 @@ internal class Live(
 }
 
 /** What a session that ends for a sign-in is followed by; [stored] is null when nothing is kept (cookies). */
-private class Successor(val stored: StoredSession?)
+private class Successor(val stored: StoredSession?) {
+    /** The vault did not take [stored] and the sign-in fails for it: nobody follows (rule 17). */
+    var refused = false
+}
 
 /** What asking about the browser's cookies found. */
 private sealed interface CookieFinding {
@@ -479,8 +484,8 @@ internal class DefaultSessionManager(
             vault.read()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            VaultRead.Unreadable(e::class.simpleName ?: "read failed")
+        } catch (e: Throwable) {
+            VaultRead.Unreadable(vaultFailure(e)::class.simpleName ?: "read failed")
         }
         return when (read) {
             is VaultRead.Present -> read.session.tokens.takeUnless { legacyDone }
@@ -496,9 +501,9 @@ internal class DefaultSessionManager(
         legacyDone = true
         try {
             deps.legacyVault?.clear()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            if (e is CancellationException) currentCoroutineContext().ensureActive()
+            vaultFailure(e)
             deps.logger.warn(TAG, e) { "legacy vault clear failed" }
         }
     }
@@ -520,26 +525,41 @@ internal class DefaultSessionManager(
         // The browser's session is the one this app already has: the answer is of nobody who is signed in.
         if (other != null && lock.withLock { current }?.let { sameAccount(it.accountId, account) } == true) return
         val stored = StoredSession(tokens, kind).takeUnless { cookies }
+        val member = account.takeIf { kind == SessionKind.Authenticated }
         var from: String? = null
         var persisted = false
+        var refused = false
         while (true) {
             // The previous session's local erasure finishes (or is cut off) before the next session starts.
             lock.withLock { teardownJob }?.join()
             val before = lock.withLock { current }
             if (before?.differsFrom(account) == true) {
-                if (!teardown(SessionEnd.AccountChanged, explicit = false, expected = before, next = Successor(stored))) continue
+                val successor = Successor(stored)
+                if (!teardown(SessionEnd.AccountChanged, explicit = false, expected = before, next = successor)) continue
+                if (successor.refused) return
                 from = before.accountId
                 persisted = true
+            }
+            if (inBrowser && stored != null && !persisted) {
+                // Before anybody is told of the account: a refused pair leaves no hook waiting for a session.
+                if (!lock.withLock { persist(stored, signIn = true) }) return failSignIn(member)
+                // A refresh of the session it replaces may still write its own pair: then it is written again below.
+                persisted = before == null
             }
             if (before == null || from != null || !sameAccount(before.accountId, account)) announce(account)
             val next = lock.withLock {
                 if (ending || current?.differsFrom(account) == true) return@withLock null
-                if (stored != null && !persisted) persist(stored)
+                if (stored != null && !persisted && !persist(stored, signIn = true) && inBrowser) {
+                    refused = true
+                    return@withLock null
+                }
                 name(
                     other?.live(++generation)
                         ?: Live.of(tokens, kind, keepTokens = !cookies, rotation = 1, generation = ++generation),
                 )
-            } ?: continue
+            }
+            if (refused) return failSignIn(member)
+            if (next == null) continue
             if (!next.renewable) watchAccessExpiry(next)
             break
         }
@@ -548,6 +568,16 @@ internal class DefaultSessionManager(
             from != null && account != null -> mutableEvents.tryEmit(SessionEvent.AccountSwitched(from, account, signedInHere = other == null))
             other != null -> mutableEvents.tryEmit(SessionEvent.Discovered(account))
         }
+    }
+
+    /**
+     * Rule 17, over nobody or over a session of the same account: that one ends as well, its pair may be superseded.
+     * [member]: the account the server has just named as a member's, who can come back even if its session here was a guest's.
+     */
+    private suspend fun failSignIn(member: String?) {
+        if (!teardown(SessionEnd.StorageLost, explicit = false, expected = null, member = member)) clearVault()
+        lock.withLock { teardownJob }?.join()
+        lock.withLock { if (current == null && !ending) mutableState.value = SessionState.Unauthenticated(SessionEnd.StorageLost) }
     }
 
     /**
@@ -781,6 +811,8 @@ internal class DefaultSessionManager(
     override fun keepsUnsent(cause: SessionEnd): Boolean = !discarding && when (cause) {
         SessionEnd.AccountChanged -> true
         SessionEnd.Expired -> !cookies && !endedGuest
+        // Rule 17: the vault refused the pair of the same account. Elsewhere this end is the app's own word (sessionLost).
+        SessionEnd.StorageLost -> inBrowser && !cookies && !endedGuest
         else -> false
     }
 
@@ -841,6 +873,7 @@ internal class DefaultSessionManager(
         expected: Live?,
         session: Long? = null,
         next: Successor? = null,
+        member: String? = null,
     ): Boolean {
         val finished = Job()
         val ended = lock.withLock {
@@ -853,7 +886,7 @@ internal class DefaultSessionManager(
                 else -> {
                     ending = true
                     discarding = live.generation in departing
-                    endedGuest = live.kind == SessionKind.Anonymous
+                    endedGuest = live.kind == SessionKind.Anonymous && (member == null || !sameAccount(live.accountId, member))
                     current = null
                     epoch++
                     returnsAtEnd = returnsSeen.value
@@ -867,12 +900,17 @@ internal class DefaultSessionManager(
             withContext(NonCancellable) {
                 // The successor takes the record's place in one write: a process that ends in the hooks starts again as the
                 // successor and sets aside what this account had not sent; as nobody it would delete it.
-                if (next?.stored == null || !persist(next.stored)) clearVault()
+                val stored = next?.stored
+                if (stored == null || !persist(stored, signIn = true)) {
+                    clearVault()
+                    next?.refused = inBrowser && stored != null
+                }
                 runHooks("logout", hooks.value) { it.onSessionEnd(end) }
                 if (ended.accountId != null && keepsUnsent(end)) lock.withLock { kept[ended.generation] = ended.accountId }
-                if (next == null) {
-                    mutableState.value = SessionState.Unauthenticated(end)
-                    mutableEvents.tryEmit(SessionEvent.Ended(end))
+                val settled = if (next?.refused == true) SessionEnd.StorageLost else end
+                if (next == null || next.refused) {
+                    mutableState.value = SessionState.Unauthenticated(settled)
+                    mutableEvents.tryEmit(SessionEvent.Ended(settled))
                 }
             }
         } finally {
@@ -979,31 +1017,47 @@ internal class DefaultSessionManager(
         }
     }
 
+    /** A read that timed out is not [VaultRead.Unreadable]: that would delete a session the vault still has. */
     private suspend fun readVault(): VaultRead = try {
         deps.vault.read()
     } catch (e: CancellationException) {
         throw e
-    } catch (e: Exception) {
-        VaultRead.Unreadable(e::class.simpleName ?: "read failed")
+    } catch (e: Throwable) {
+        VaultRead.Unreadable(vaultFailure(e)::class.simpleName ?: "read failed")
     }
 
-    /** Writes [session]; false when it failed: a failing vault keeps the session in memory for this process only. */
-    private suspend fun persist(session: StoredSession): Boolean = try {
+    /**
+     * [e], when it is a failure of the vault; rethrown when it is not. What JavaScript throws is no [Exception]
+     * (a full or forbidden browser storage), so in a browser every throwable is one.
+     * Callers that write or delete rethrow a cancellation only when they were cancelled themselves: a timeout of the
+     * vault's own is a failure too.
+     */
+    private fun vaultFailure(e: Throwable): Throwable = if (e is Exception || inBrowser) e else throw e
+
+    /**
+     * Writes [session]; false when it failed: a failing vault keeps the session in memory for this process only, except that
+     * in a browser a [signIn] fails for it (rule 17).
+     */
+    private suspend fun persist(session: StoredSession, signIn: Boolean = false): Boolean = try {
         deps.vault.write(session)
         true
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        deps.logger.warn(TAG, e) { "vault write failed; the session lives in memory until the process ends" }
+    } catch (e: Throwable) {
+        if (e is CancellationException) currentCoroutineContext().ensureActive()
+        vaultFailure(e)
+        if (signIn && inBrowser) {
+            deps.logger.error(TAG, e) { "$SIGN_IN_REFUSED $BROWSER_SESSION_CHOICES" }
+        } else {
+            deps.logger.warn(TAG, e) { "vault write failed; the session lives in memory until the process ends" }
+        }
         false
     }
 
     private suspend fun clearVault() {
         try {
             deps.vault.clear()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            if (e is CancellationException) currentCoroutineContext().ensureActive()
+            vaultFailure(e)
             deps.logger.warn(TAG, e) { "vault clear failed" }
         }
     }
@@ -1013,6 +1067,10 @@ internal class DefaultSessionManager(
         SessionKind.Anonymous -> SessionState.Anonymous(live.generation, live.accountId)
     }
 }
+
+/** Rule 17, in the log of a page whose vault did not take the pair. */
+private const val SIGN_IN_REFUSED =
+    "sign-in failed: the TokenVault refused the token pair, and a browser session is not kept in page memory alone."
 
 /** Events closer than this are one return of the person (a tab shown reports its visibility and its focus). */
 private val SAME_RETURN = 300.milliseconds

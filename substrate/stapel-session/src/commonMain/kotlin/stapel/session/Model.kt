@@ -55,7 +55,10 @@ public enum class SessionEnd {
     /** The account is disabled (`error.401.account_disabled`). */
     AccountDisabled,
 
-    /** The vault could not be read (Keystore key invalidated, Keychain item unreadable). */
+    /**
+     * The vault could not be read (Keystore key invalidated, Keychain item unreadable), or, in a browser, refused the pair
+     * of a sign-in, which then failed (rule 17 of [SessionManager]).
+     */
     StorageLost,
 
     /**
@@ -230,6 +233,15 @@ public const val AUTH_HINT_COOKIE: String = "stapel_auth_hint"
 
 /** The platform's [SessionHint]: the [AUTH_HINT_COOKIE] of the page in a browser, [SessionHint.Absent] elsewhere. */
 public expect fun platformSessionHint(): SessionHint
+
+/** Whether this target runs in a browser page. The target's own fact: a hand-built `ClientInfo` cannot change it. */
+internal expect val inBrowser: Boolean
+
+/** The two sessions a browser app can have, for the messages that ask for a choice. */
+internal const val BROWSER_SESSION_CHOICES: String =
+    "In a browser choose one: SessionConfig(mode = SessionMode.HttpOnlyCookies), where the backend's httpOnly cookies carry the " +
+        "session; or SessionConfig(mode = SessionMode.BearerTokens) together with a TokenVault of your own, because the " +
+        "platform's vault keeps no tokens in a browser."
 
 /** What the refresh endpoint answered. */
 public sealed interface RefreshOutcome {

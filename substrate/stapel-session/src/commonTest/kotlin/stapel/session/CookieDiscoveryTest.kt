@@ -346,7 +346,7 @@ class CookieDiscoveryTest {
 
     @Test
     fun aBearerSessionAsksNothing() = runTest {
-        val h = Harness(this, hinted = true, config = SessionConfig(), legacy = legacy())
+        val h = Harness(this, hinted = true, config = Bearer, legacy = legacy())
         h.manager.restore()
         assertEquals<SessionState>(SessionState.Unauthenticated(null), h.manager.recheck())
         assertTrue(h.calls.isEmpty())

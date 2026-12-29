@@ -64,6 +64,9 @@ public enum class AuthNotice {
 
     /** The account is closed. */
     AccountClosed,
+
+    /** The sign-in or the session could not be kept on this device (its store refused it or lost it). */
+    NotKept,
 }
 
 /** The guest entry under the sign-in form; present only when the server allows guests. */

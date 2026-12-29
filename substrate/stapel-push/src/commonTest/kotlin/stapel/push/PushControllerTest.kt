@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import stapel.network.SessionMode
 import stapel.push.testing.FakeDeviceRegistry
 import stapel.push.testing.FakePushProvider
 import stapel.push.testing.pushMessage
@@ -39,6 +40,7 @@ import stapel.runtime.LocaleProvider
 import stapel.runtime.TimeZoneProvider
 import stapel.session.InstallationIdentity
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
@@ -97,6 +99,7 @@ class PushControllerTest {
                 TestClock(),
             ),
             { RefreshOutcome.Transient("offline") },
+            SessionConfig(mode = SessionMode.BearerTokens),
         )
         /** While true the controller's store refuses writes (a full quota); [store] keeps what it had. */
         var failSaves = false
@@ -191,6 +194,7 @@ class PushControllerTest {
             val tabSessions = SessionManager(
                 SessionDependencies(InMemoryTokenVault(StoredSession(tokensOf(account), SessionKind.Authenticated)), scope.backgroundScope, TestClock()),
                 { RefreshOutcome.Transient("offline") },
+                SessionConfig(mode = SessionMode.BearerTokens),
             )
             tabSessions.restore()
             val tabLifecycle = FakeAppLifecycle(AppPhase.Foreground)
@@ -1488,6 +1492,7 @@ class PushControllerTest {
                     val sessions = SessionManager(
                         SessionDependencies(InMemoryTokenVault(StoredSession(tokensOf("alice"), SessionKind.Authenticated)), scope, TestClock()),
                         { RefreshOutcome.Transient("offline") },
+                        SessionConfig(mode = SessionMode.BearerTokens),
                     )
                     val registry = FakeDeviceRegistry(account = { (sessions.state.value as? SessionState.Authenticated)?.accountId }, journal = journal)
                     val zone = MutableStateFlow("Europe/Berlin")

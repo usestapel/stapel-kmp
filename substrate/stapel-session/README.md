@@ -11,6 +11,7 @@ val session = SessionManager(
     SessionDependencies(platformTokenVault(platform, dispatchers), appScope, systemClock(), connectivity),
     refresher = authTokenRefresher,      // the auth brick's TokenRefresher over the bare transport
 )
+// In a browser name the mode, SessionConfig(mode = SessionMode.HttpOnlyCookies): without one the factory throws.
 session.restore()                        // settles SessionState.Initializing
 val api = StapelTransport(deps, authenticator = session.authenticator)
 session.registerLogoutHook { cause -> cache.wipe() }

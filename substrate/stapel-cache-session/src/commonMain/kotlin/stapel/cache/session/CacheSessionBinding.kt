@@ -31,8 +31,8 @@ import kotlin.time.Duration.Companion.seconds
  * - session end (logout, expiry, revocation, any cause): the account's partition is wiped from a
  *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out. Under
  *   [SessionEnd.AccountChanged] (another account took over, nobody signed out here) and when a bearer session
- *   expired ([SessionManager.keepsUnsent]) what the account has not sent yet, its `local` entries, is set aside without an
- *   age limit and is back when that account signs in again, or deleted when the person gives it up
+ *   expired, or in a browser lost its storage ([SessionManager.keepsUnsent]), what the account has not sent yet, its
+ *   `local` entries, is set aside without an age limit and is back when that account signs in again, or deleted when the person gives it up
  *   ([LogoutHook.onUnsentDiscarded]);
  * - first settled state: partitions of other accounts are wiped. With a session of an account, what the others had not
  *   sent yet is set aside first, as under [SessionEnd.AccountChanged]: the account may have changed while the app was

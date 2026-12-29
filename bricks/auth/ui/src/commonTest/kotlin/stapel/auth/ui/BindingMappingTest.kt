@@ -67,6 +67,7 @@ class BindingMappingTest {
     fun signOutReasonsNameTheNotice() {
         assertEquals(AuthNotice.SignedOutElsewhere, SignOutReason.Revoked.toNotice())
         assertEquals(AuthNotice.SessionExpired, SignOutReason.Expired.toNotice())
+        assertEquals(AuthNotice.NotKept, SignOutReason.StorageLost.toNotice(), "nothing expired")
         assertEquals(AuthNotice.SignedOut, SignOutReason.UserRequested.toNotice())
         assertEquals(AuthNotice.AccountDisabled, SignOutReason.AccountDisabled.toNotice())
     }

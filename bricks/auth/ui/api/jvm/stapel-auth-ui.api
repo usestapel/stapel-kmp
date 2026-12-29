@@ -78,6 +78,7 @@ public final class stapel/auth/ui/AuthNavKt {
 public final class stapel/auth/ui/AuthNotice : java/lang/Enum {
 	public static final field AccountClosed Lstapel/auth/ui/AuthNotice;
 	public static final field AccountDisabled Lstapel/auth/ui/AuthNotice;
+	public static final field NotKept Lstapel/auth/ui/AuthNotice;
 	public static final field SessionExpired Lstapel/auth/ui/AuthNotice;
 	public static final field SignedOut Lstapel/auth/ui/AuthNotice;
 	public static final field SignedOutElsewhere Lstapel/auth/ui/AuthNotice;
@@ -267,6 +268,7 @@ public final class stapel/auth/ui/AuthUiStrings {
 	public final fun getNoticeAccountClosed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeAccountDisabled-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeExpired-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNoticeNotKept-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeRevoked-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoticeSignedOut-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getOr-GpgQ0-4 ()Ljava/lang/String;

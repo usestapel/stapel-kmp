@@ -10,7 +10,8 @@ realtime: a socket is never opened without the credential that is due; before, a
 - **Who was exposed.** Web targets only: one in bearer mode, when the session ended while a subscription was open or before it
   connected; and, in the standard cookie mode, a `RealtimeClient.subscribe` made while no account was known, a chat thread
   opened then included. Bearer mode on the web is `SessionConfig(mode = BearerTokens)`, or a `SessionManager(…)` created
-  without a mode, or a hand-built `ClientInfo` of another platform: check these three. Android, iOS and desktop attach no
+  without a mode, or a hand-built `ClientInfo` of another platform: check these three (from this release on only the first is
+  bearer mode in a browser, see "in a browser a bearer session is an explicit choice of the host"). Android, iOS and desktop attach no
   cookies; there the same handshake was only refused.
 - **What to do.** Nothing with `sessionModule()` and `realtimeModule()` when the page and the API share an origin and the
   server is current. **If a web app's API is on another origin, or its server does not report the check, the account is not

@@ -27,7 +27,7 @@ class AdoptOverLiveSessionTest {
     private class Harness(scope: TestScope, stored: TokenPair? = tokens("a")) {
         val vault = RecordingVault(stored?.let { StoredSession(it, SessionKind.Authenticated) })
         val refresher = ScriptedRefresher { RefreshOutcome.Transient("not scripted") }
-        val manager = SessionManager(SessionDependencies(vault, scope.backgroundScope, scope.virtualTimeClock()), refresher)
+        val manager = SessionManager(SessionDependencies(vault, scope.backgroundScope, scope.virtualTimeClock()), refresher, Bearer)
         val journal = mutableListOf<String>()
         val states = mutableListOf<SessionState>()
         val events = mutableListOf<SessionEvent>()
@@ -155,7 +155,7 @@ class AdoptOverLiveSessionTest {
         backgroundScope.launch { h.signIn("b") }
         runCurrent()
         assertFalse("clear" in h.vault.log, "a start here finds nobody and deletes what a had not sent: ${h.vault.log}")
-        val next = SessionManager(SessionDependencies(RecordingVault(h.vault.record), backgroundScope, virtualTimeClock()), h.refresher)
+        val next = SessionManager(SessionDependencies(RecordingVault(h.vault.record), backgroundScope, virtualTimeClock()), h.refresher, Bearer)
         next.restore()
         assertEquals("b", (next.state.value as SessionState.Authenticated).accountId)
     }
@@ -165,8 +165,9 @@ class AdoptOverLiveSessionTest {
         val h = live()
         h.vault.refuseWriteOf = tokens("b").accessToken
         h.signIn("b")
-        assertEquals("b", h.account())
         assertNull(h.vault.record, "the next start is a again, over what b did")
+        // In a browser the sign-in fails for it (rule 17, BrowserBearerTest); elsewhere it goes on in memory.
+        assertEquals(if (inBrowser) null else "b", h.account())
     }
 
     @Test
