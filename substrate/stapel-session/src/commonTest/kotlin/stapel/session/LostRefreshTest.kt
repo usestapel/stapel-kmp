@@ -78,6 +78,7 @@ class LostRefreshTest {
     ) = SessionManager(
         SessionDependencies(vault, backgroundScope, clock),
         TokenRefresher { server.refresh(it.refreshToken) },
+        Bearer,
     ).also { it.restore() }
 
     @Test

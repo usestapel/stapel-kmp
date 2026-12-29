@@ -31,7 +31,8 @@ private const val MAX_IDLE = 5
  * - when an exchange fails, every idle one is closed: whatever closed that one has probably closed the others;
  * - a write that was given an HTTP/1 connection idle for longer than [ConnectionPolicy.keepIdleForWrites] is refused it
  *   before a byte is written, that connection is closed, and the write takes the next one or opens its own;
- * - after a sleep of the device, which only [clock] sees (the pool's timer stands still), every idle one is closed.
+ * - after a sleep of the device, which only [clock] sees (the pool's timer stands still), every idle one is closed;
+ * - OkHttp sends a request again by itself when a 503 says `Retry-After: 0`, a write too: that header is not shown to it.
  *
  * All of it runs on OkHttp's threads: closing a TLS socket writes to it.
  */
@@ -55,9 +56,12 @@ internal fun OkHttpClient.Builder.keepConnections(policy: ConnectionPolicy, cloc
             val idle = releases.idle(connection)
             if (idle != null && idle > policy.keepIdleForWrites) throw IdleTooLong()
         }
-        chain.proceed(chain.request())
+        chain.proceed(chain.request()).withoutInvitationToRepeat()
     }
 }
+
+private fun Response.withoutInvitationToRepeat(): Response =
+    if (code == 503 && header("Retry-After")?.toIntOrNull() == 0) newBuilder().removeHeader("Retry-After").build() else this
 
 /** Each refusal closed the connection it was about, so the next round gets another one or a new one. */
 private fun Interceptor.Chain.proceedPastRefusals(pool: ConnectionPool): Response {

@@ -127,7 +127,7 @@ public enum class AuthErrorReason {
     /** The user cancelled a step (step-up). */
     Cancelled,
 
-    /** The client cannot complete this (no captcha solver installed, method not supported). */
+    /** The client cannot complete this (no captcha solver installed, method not supported, no store in a browser for a bearer pair). */
     Unsupported,
 
     /** Anything else; [AuthError.cause] carries the code. */

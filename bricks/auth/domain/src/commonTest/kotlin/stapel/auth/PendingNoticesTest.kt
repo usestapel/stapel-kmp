@@ -106,7 +106,7 @@ class PendingNoticesTest {
         val sessions = SessionManager(
             SessionDependencies(vault, scope, clock),
             if (cookies) AuthTokenRefresher(api) else TokenRefresher { RefreshOutcome.Transient("not scripted") },
-            if (cookies) SessionConfig(mode = SessionMode.HttpOnlyCookies) else SessionConfig(),
+            SessionConfig(mode = if (cookies) SessionMode.HttpOnlyCookies else SessionMode.BearerTokens),
         )
         private val cache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope, clock = clock, storeFactory = disk))
 

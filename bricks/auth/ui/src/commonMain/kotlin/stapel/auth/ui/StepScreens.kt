@@ -203,6 +203,8 @@ public fun LockedScreen(state: LockedState, onEvent: (SignInEvent) -> Unit, modi
         AuthHeading(stapelString(AuthUiStrings.LockedTitle))
         val retryIn = state.retryIn
         if (retryIn != null && retryIn <= Duration.ZERO) {
+            // The button takes the place of the wait without a word of its own.
+            PoliteAnnouncement(stapelString(AuthUiStrings.Retry))
             StapelButton(
                 stapelString(AuthUiStrings.Retry),
                 onClick = { onEvent(SignInEvent.Resend) },

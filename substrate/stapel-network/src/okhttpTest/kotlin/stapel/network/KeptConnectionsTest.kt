@@ -110,7 +110,8 @@ class KeptConnectionsTest {
                         delay(pause / row.scale)
                         assertIs<StapelResult.Ok<*>>(client.api.execute(operation, OperationCall()), case)
                         assertEquals(1, server.reached.size, "$case: arrivals")
-                        if (operation === write) assertEquals(1, client.sends.get(), "$case: attempts")
+                        // The common limits start at 60 s: under them a read meets no closed connection either.
+                        if (operation === write || row.server >= 60.seconds) assertEquals(1, client.sends.get(), "$case: attempts")
                     }
                 }
             }

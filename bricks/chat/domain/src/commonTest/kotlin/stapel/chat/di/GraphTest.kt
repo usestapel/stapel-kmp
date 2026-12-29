@@ -20,6 +20,7 @@ import stapel.chat.StapelChat
 import stapel.chat.presentation.ThreadPresenter
 import stapel.di.stapelKoin
 import stapel.mvi.PresenterContext
+import stapel.network.SessionMode
 import stapel.network.di.networkModule
 import stapel.realtime.di.realtimeModule
 import stapel.result.StapelError
@@ -28,6 +29,7 @@ import stapel.result.TransportFailure
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.SessionManager
@@ -61,7 +63,7 @@ class GraphTest {
             modules = listOf(
                 runtimeModule(object : PlatformContext {}),
                 networkModule(testEnvironment()),
-                sessionModule(),
+                sessionModule(SessionConfig(mode = SessionMode.BearerTokens)),
                 cacheModule(),
                 realtimeModule(),
                 module { single<TokenRefresher> { TokenRefresher { RefreshOutcome.Transient("tests") } } },
@@ -103,7 +105,7 @@ class GraphTest {
                 modules = listOf(
                     runtimeModule(object : PlatformContext {}),
                     networkModule(testEnvironment()),
-                    sessionModule(),
+                    sessionModule(SessionConfig(mode = SessionMode.BearerTokens)),
                     cacheModule(),
                     realtimeModule(),
                     module {
@@ -185,7 +187,7 @@ class GraphTest {
                 modules = listOf(
                     runtimeModule(object : PlatformContext {}),
                     networkModule(testEnvironment()),
-                    sessionModule(),
+                    sessionModule(SessionConfig(mode = SessionMode.BearerTokens)),
                     cacheModule(),
                     realtimeModule(),
                     module {

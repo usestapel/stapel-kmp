@@ -87,6 +87,8 @@ public sealed interface OtpSignInState {
         val until: Instant?,
         /** The refusal. */
         val error: AuthError,
+        /** Time until [OtpSignInIntent.Resend] is accepted, counted down; zero when it is; null when the end is unknown. */
+        val retryIn: Duration? = null,
     ) : OtpSignInState
 
     /** A second factor or first-login step is required. */
@@ -136,7 +138,7 @@ public sealed interface OtpSignInIntent {
         val proveForCurrentAccount: Boolean = false,
     ) : OtpSignInIntent
 
-    /** Requests another code; ignored while the resend timer runs, or before the known end of a lock ([OtpSignInState.Locked.until]). */
+    /** Requests another code; ignored while the resend timer runs, or until a lock is over ([OtpSignInState.Locked.retryIn] is zero). */
     public data object Resend : OtpSignInIntent
 
     /** Submits [code]. */
@@ -188,7 +190,7 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
             }
             OtpSignInIntent.Resend -> when (val s = state.value) {
                 is OtpSignInState.CodeSent -> if (s.canResend && !s.verifying) request(s.channel, s.identifier)
-                is OtpSignInState.Locked -> if (s.until != null && s.until <= auth.clock.now()) request(s.channel, s.identifier)
+                is OtpSignInState.Locked -> if (s.retryIn == Duration.ZERO) request(s.channel, s.identifier)
                 else -> Unit
             }
             is OtpSignInIntent.SubmitCode -> submit(intent.code.trim())
@@ -276,12 +278,12 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                             isMock = otp?.isMock(channel) ?: false,
                         )
                     }
-                    startTimer(now + params.resendCooldown)
+                    startTimer(now + params.resendCooldown) { (this as? OtpSignInState.CodeSent)?.copy(resendIn = it) }
                 }
                 is StapelResult.Err -> {
                     if (leftSignedIn(answer.error, channel, identifier)) return@launch
                     val error = AuthError.of(answer.error)
-                    reduce { lockedOr(error, channel, identifier) { OtpSignInState.RequestFailed(channel, identifier, error) } }
+                    fail(error, channel, identifier) { OtpSignInState.RequestFailed(channel, identifier, error) }
                 }
             }
         }
@@ -321,29 +323,31 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
                         return@launch
                     }
                     val error = AuthError.of(answer.error)
-                    reduce { lockedOr(error, sent.channel, sent.identifier) { sent.copy(verifying = false, error = error) } }
+                    fail(error, sent.channel, sent.identifier) { sent.copy(verifying = false, error = error) }
                 }
             }
         }
     }
 
-    private fun startTimer(resendAt: Instant) {
+    /** Counts down to [end] by one clock, for what is shown and for what [OtpSignInIntent.Resend] accepts. */
+    private fun startTimer(end: Instant, tick: OtpSignInState.(Duration) -> OtpSignInState?) {
         launch(KEY_TIMER) {
             while (true) {
-                val remaining = (resendAt - auth.clock.now()).coerceAtLeast(Duration.ZERO)
-                reduce { (this as? OtpSignInState.CodeSent)?.copy(resendIn = remaining) ?: this }
+                val remaining = (end - auth.clock.now()).coerceAtLeast(Duration.ZERO)
+                reduce { tick(remaining) ?: this }
                 if (remaining == Duration.ZERO) break
                 delay(remaining.coerceAtMost(1.seconds))
             }
         }
     }
 
-    private fun lockedOr(error: AuthError, channel: OtpChannel, identifier: String, otherwise: () -> OtpSignInState): OtpSignInState =
-        if (error.reason in LOCKING) {
-            OtpSignInState.Locked(channel, identifier, error.retryAfter?.let { auth.clock.now() + it }, error)
-        } else {
-            otherwise()
-        }
+    private fun fail(error: AuthError, channel: OtpChannel, identifier: String, otherwise: () -> OtpSignInState) {
+        if (error.reason !in LOCKING) return reduce { otherwise() }
+        val wait = error.retryAfter
+        val until = wait?.let { auth.clock.now() + it }
+        reduce { OtpSignInState.Locked(channel, identifier, until, error, wait) }
+        if (until == null) launch(KEY_TIMER) {} else startTimer(until) { (this as? OtpSignInState.Locked)?.copy(retryIn = it) }
+    }
 
     override fun challengeState(step: ChallengeStep): OtpSignInState = OtpSignInState.Challenge(step)
 

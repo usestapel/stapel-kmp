@@ -18,10 +18,12 @@ import stapel.cache.QuerySpec
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
 import stapel.cache.session.CacheSessionBinding
+import stapel.network.SessionMode
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.session.LogoutHook
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
@@ -62,6 +64,7 @@ class GivenUpWorkTest {
         val sessions: SessionManager = SessionManager(
             SessionDependencies(InMemoryTokenVault(), scope.backgroundScope, clock),
             TokenRefresher { RefreshOutcome.Rejected(SessionEnd.Expired) },
+            SessionConfig(mode = SessionMode.BearerTokens),
         )
         val cache: ManagedStapelCache = StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock, storeFactory = stores))
         private val transport = object : ApiTransport by server {

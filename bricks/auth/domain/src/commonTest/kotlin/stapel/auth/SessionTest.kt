@@ -69,11 +69,17 @@ class SessionTest {
             FakeAnswer.Failure(TransportFailure.ServerFault(ErrorEnvelope(ErrorCode("stapel.http.500"), 500, ErrorParams.Empty))),
             FakeAnswer.Failure(TransportFailure.RateLimited(null, ErrorEnvelope(ErrorCode("error.429.rate_limit"), 429, ErrorParams.Empty))),
             refusal("error.400.bad_request", 400),
+            refusal("error.403.forbidden", 403),
+            refusal("error.403.csrf_failed", 403),
+            FakeAnswer.Failure(TransportFailure.ContractViolation("refresh", "unreadable", 200)),
         )
         for (answer in transient) assertIs<RefreshOutcome.Transient>(refresherAnswering(answer))
         // Only a refresh that reached no server carries no answer; every answered one carries the server's.
         val answers = transient.map { (refresherAnswering(it) as RefreshOutcome.Transient).answer?.status }
-        assertEquals(listOf(null, 500, 429, 400), answers)
+        assertEquals(listOf(null, 500, 429, 400, 403, 403, null), answers)
+        // What a cookie start gives up on after a few tries.
+        val repeatable = transient.map { (refresherAnswering(it) as RefreshOutcome.Transient).repeatable }
+        assertEquals(listOf(true, true, true, false, false, false, false), repeatable)
     }
 
     @Test

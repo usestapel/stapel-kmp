@@ -181,7 +181,9 @@ class PresenterTest {
         p.dispatch(OtpSignInIntent.Resend)
         runCurrent()
         assertEquals(2, f.calls(Ops.EMAIL_REQUEST), "asked again for the same address")
-        assertEquals("a@example.com", assertIs<OtpSignInState.Locked>(p.state.value).identifier)
+        val again = assertIs<OtpSignInState.Locked>(p.state.value)
+        assertEquals("a@example.com", again.identifier)
+        assertEquals(30.seconds, again.retryIn, "a new refusal counts from its own wait")
 
         p.dispatch(OtpSignInIntent.EditIdentifier)
         runCurrent()

@@ -1,5 +1,6 @@
 package stapel.auth.ui.demo
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -12,6 +13,7 @@ import stapel.navigation.NavState
 import stapel.navigation.PathCodec
 import stapel.navigation.Route
 import stapel.navigation.StapelNavigator
+import stapel.navigation.Surface
 import stapel.navigation.NavIcons
 import stapel.navigation.compose.navContribution
 import stapel.navigation.resolveNav
@@ -27,6 +29,9 @@ import kotlin.time.Duration.Companion.seconds
 /** A second step of the sign-in flow (a multi-screen sign-in an app adds to the auth flow). */
 @Serializable
 data object CodeStepRoute : Route
+
+@Serializable
+data object PublicRoute : Route
 
 /**
  * [stapel.auth.ui.AuthNavBridge] against the real navigator and session manager, no backend: what it
@@ -44,6 +49,38 @@ class AuthNavBridgeTest {
             id = "test.login_code", path = "/login/code", labelKey = "test.login_code", icon = NavIcons.Login,
             codec = PathCodec.constant(CodeStepRoute), menuVisibleDefault = false, requiresAuth = false, flow = AuthNavIds.SignInFlow,
         ) {}
+    }
+
+    private val start = navContribution("test:start", "0") {
+        destination<PublicRoute>(
+            id = "test.start", path = "/start", labelKey = "test.start", icon = NavIcons.Home,
+            codec = PathCodec.constant(PublicRoute), requiresAuth = false, surface = Surface.Public, order = 0,
+        ) {}
+    }
+
+    /** An app whose start is public: the screen says why, instead of a jump home. */
+    @Test
+    fun aMembersSessionThatEndedByItselfOpensSignInOverAPublicStart(): Unit = runBlocking {
+        for ((end, told) in listOf(SessionEnd.Expired to true, SessionEnd.Revoked to true, SessionEnd.Logout to false)) {
+            DemoStack("http://127.0.0.1:9/", "bridge-public-$end").use { stack ->
+                val nav = resolveNav(listOf(boundAuthContribution(stack.auth), demoContribution(stack.auth), start).map { it.manifest })
+                val policy = NavPolicy(signIn = AuthNavIds.Login, home = DestinationId("test.start"), publicStart = true)
+                val navigator = StapelNavigator(nav, policy, stack.navBridge, stack.scope)
+                stack.navBridge.attach(navigator)
+                stack.auth.session.restore()
+                assertEquals(PublicRoute, navigator.await { it.auth == NavAuthState.Anonymous && it.top != null }.top?.route, "a start tells nothing")
+                stack.sessions.adopt(TokenPair(access(), "r-1"), SessionKind.Authenticated)
+                navigator.await { it.auth == NavAuthState.Member }
+                navigator.navigate(SettingsRoute)
+                stack.sessions.sessionLost(end)
+                navigator.await { it.auth == NavAuthState.Anonymous }
+                if (told) navigator.await { it.top?.route == stapel.auth.ui.SignInRoute } else delay(300)
+                val shown = navigator.state.value
+                assertEquals(if (told) stapel.auth.ui.SignInRoute else PublicRoute, shown.top?.route, "$end")
+                assertTrue(SettingsRoute !in shown.allRoutes(), "$end: ${shown.allRoutes()}")
+                assertEquals(told, stack.navBridge.returnTo.value != null, "$end")
+            }
+        }
     }
 
     private fun NavState.allRoutes(): List<Route> = (root + overlays + tabStacks.values.flatten()).map { it.route }

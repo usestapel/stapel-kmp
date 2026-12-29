@@ -144,7 +144,7 @@ class PipelineSessionTest {
         val deps = NetworkDependencies(environment, clock, SequentialIdGenerator(), random = Random(1))
         val bare = StapelTransport(deps, transport = backend)
         val vault = RecordingVault(StoredSession(initial, SessionKind.Authenticated))
-        val session = SessionManager(SessionDependencies(vault, scope.backgroundScope, clock), BareRefresher(bare))
+        val session = SessionManager(SessionDependencies(vault, scope.backgroundScope, clock), BareRefresher(bare), Bearer)
         val api = StapelTransport(deps, authenticator = session.authenticator, transport = backend)
     }
 

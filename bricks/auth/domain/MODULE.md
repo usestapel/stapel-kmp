@@ -33,7 +33,7 @@
 - A method the client cannot complete (passkey, OAuth, magic link, SSO, QR in v0) is never offered,
   even when the server enables it and an adapter is present.
 - Resend is ignored while the cooldown (from capabilities) runs; one request after it. From `Locked` it asks for another code
-  once `until` has passed, and is ignored before.
+  once `retryIn` is zero (counted down like `resendIn`), and is ignored before.
 - A refused sign-in or a pending challenge writes no tokens; an expired challenge is refused locally.
 - `logout()` refreshes first when the access token is past expiry, then runs the session's farewell
   hooks (`SessionManager.farewell()`: push unregister, …) while the bearer is valid — the server
@@ -44,7 +44,11 @@
   with `LocalOnly`, and neither that account's cookies nor its device registration is touched (`CookieAuthTest`) (`SessionTest`; on the wire: stapel-notifications-e2e E-1/E-4).
 - Cookie sessions (the web). `AuthTokenRefresher.cookieStatus()` is the one place that asks whose session the browser
   holds (`GET /jwt/status/`); another endpoint replaces it there. `AuthState.Undetermined` (no verdict yet) is never
-  signed out: `ensureGuest()` mints nothing in it, `recheck()` asks at once. `logout()` always calls the server, with
+  signed out: `ensureGuest()` mints nothing in it, `recheck()` asks at once. It is asked again by itself after no answer, 408,
+  429 and 5xx; after any other answer (and a 200 this client cannot read) five times, then once per return of the
+  person or the network, and by `recheck()`.
+  A refresh answered `error.403.refresh_origin_unproven` ends the session as `Expired`, unsent work kept; any other 403,
+  `error.403.forbidden` included, ends nothing. `logout()` always calls the server, with
   or without a local session, and repeats a failed call once; `LogoutResult.LocalOnly` says both failed.
   A code request or a code check refused with `error.409.email_taken`, `error.409.phone_taken` or
   `error.403.change_requires_current` asks whose session it is: a member's session ends the flow as `Done` with

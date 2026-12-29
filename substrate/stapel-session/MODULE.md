@@ -27,7 +27,9 @@ have been written) = `Empty`, no session and no "session lost" (a write there st
 
 ## A refresh without an answer (rule 4a, `LostRefreshTest`)
 The backend answers a refresh token it has just rotated with the same new one for 10 s; later the old token counts as stolen
-and the session is revoked. So a refresh whose connection broke is sent once more at once. Three cases stay uncovered:
+and the session is revoked. So a refresh whose connection broke is sent once more at once: only for a session that is still the current one, never
+after an answer (a refusal, a 5xx, a 200 that cannot be read), and not by a cookie start, which asks again by rule 11. Another tab's
+sign-in or sign-out is not known here: under cookies the browser sends what it then holds, and the answer decides (rule 13). Three cases stay uncovered:
 - **A silent loss.** The connection says nothing, and the loss is noticed only by the transport's timeout (30 s). After 8 s nothing is repeated.
   If the server had rotated the token, the next refresh ends the session.
 - **Both lost.** The person stays signed in and the next call tries again. If that comes more than 10 s after the rotation,
@@ -68,8 +70,9 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
   may not call `adopt` (it waits for the teardown that runs the hook), and neither may a `SessionStartHook`.
 - **Which end.** `AccountChanged` is also a sign-in made here over a live session: nobody asked to sign out.
 - **Unsent work** outlives an end when `SessionManager.keepsUnsent(cause)` says so (`UnsentWorkTest`): `AccountChanged`, and a
-  member's `Expired` with bearer tokens. A hook of yours that deletes unsent work should ask it. Under cookies `Expired` may be a
-  sign-out made in another tab, and a guest cannot come back, so nothing is kept. What is kept has no age limit: it waits until the
+  member's `Expired` with bearer tokens, and in a browser its `StorageLost`. A hook of yours that deletes unsent work should ask it. Under cookies `Expired` may be a
+  sign-out made in another tab, and a guest cannot come back, so nothing is kept; except when the server says that this page
+  may never renew (`RefreshOutcome.Rejected.unasked`), which is no sign-out, also when a start finds it. What is kept has no age limit: it waits until the
   account signs in again. A `SessionManager` of your own that does not say deletes on `Expired`.
 - **The person's own sign-out deletes** whatever ends the session on the way. Requests sent before `logout()` run inside
   `signingOut(generation) { }`: a refresh refused there ends the session as `Logout`. If it had expired before the person said
@@ -80,13 +83,31 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
 ## Session modes (`SessionConfig.mode`, rule 10)
 | Mode | Where the credential lives | Default on |
 |---|---|---|
-| `SessionMode.BearerTokens` | the pair in the platform vault; `Authorization: Bearer` | Android, iOS, desktop |
-| `SessionMode.HttpOnlyCookies` | the backend's httpOnly cookies, in the browser's jar; the manager keeps the kind, the account id and the access expiry read from the claims of the pair an answer's body held, and drops the pair (no vault read or write) | `ClientPlatform.Web` |
+| `SessionMode.BearerTokens` | the pair in the platform vault; `Authorization: Bearer` | Android, iOS, desktop; in a browser never by default, see below |
+| `SessionMode.HttpOnlyCookies` | the backend's httpOnly cookies, in the browser's jar; the manager keeps the kind, the account id and the access expiry read from the claims of the pair an answer's body held, and drops the pair (no vault read or write) | every browser app, `ClientPlatform.Web` |
+
+**In a browser a bearer session is the host's explicit choice** (rule 17, `BrowserBearerTest`, `RefusedPairTest` in `stapel-auth`).
+Tokens in page memory are readable by every script of the page. What decides is the target the code runs on, not `ClientInfo`:
+- `sessionModule()` without a mode is `HttpOnlyCookies`, also without a `StapelEnvironment` and with a hand-built `ClientInfo`
+  of another platform.
+- `SessionManager(...)` without a mode throws `IllegalArgumentException` when it is created. It has no graph to take the
+  transport from, so it does not guess.
+- The bearer mode takes both `SessionConfig(mode = SessionMode.BearerTokens)` and a `TokenVault` of the host's own. The
+  platform's refuses writes. `InMemoryTokenVault` is legal: the session then ends with the page.
+- A vault that refuses the pair of a sign-in fails it: state `Unauthenticated(StorageLost)`, an error in the log, nothing in
+  memory, no `SessionStartHook`. `Ended(StorageLost)` comes only when a session was live; it ends too. Another
+  account's gets `AccountChanged` in its `LogoutHook`s (unsent work kept), the same account's gets `StorageLost`
+  (kept too, for a member: nobody signed out).
+  `stapel-auth` answers `AuthError(Unsupported)`.
+- A refreshed pair the host's vault refuses does not end the session: it goes on in memory, as on the other platforms.
+- What a vault throws counts as a refusal whatever its type: a JavaScript error is a `Throwable`, no `Exception`. A timeout of
+  the vault's own (`withTimeout` in `write` or `clear`) is a failure of the vault on every platform, not a cancellation.
+- On Android, iOS and desktop a refused sign-in write is logged and the session lives until the process ends.
 
 One manager, one set of rules: the authenticator's `credential()` is `SessionCredential.Bearer` or
 `SessionCredential.Cookies(rotation)` (the rotation count is rule 3's "current token"); a refresh calls
 `TokenRefresher.refresh(pair)` or `TokenRefresher.refreshCookies()`. `sessionModule()` binds the
-`SessionMode` (from `SessionConfig.mode` or the environment's client platform) that `networkModule()` builds
+`SessionMode` (from `SessionConfig.mode`, the browser target or the environment's client platform) that `networkModule()` builds
 its transport for, and the platform `SessionHint` (the page's readable `stapel_auth_hint` cookie).
 "Am I signed in" at a cookie start, by `SessionConfig.cookieProbe`:
 - `HintThenStatus` (default): with the hint, the refresh endpoint; without it (a visitor, or a page on another host
@@ -96,6 +117,13 @@ its transport for, and the platform `SessionHint` (the page's readable `stapel_a
 - States: `Initializing` → `Authenticated` / `Anonymous` (found), `Unauthenticated(null)` (a definite "nobody", no
   `SessionEvent.Ended`), or `Undetermined` (no verdict). `Undetermined` is asked again after 2, 5, 15, 30, then every
   60 s, at once when the network returns or the app comes to the front; a request made meanwhile does not wait.
+  After 5 answers in a row that asking again cannot change (`RefreshOutcome.Transient.repeatable`,
+  `CookieStatus.Unknown.repeatable`: false) only `recheck()` asks, and one question each time the person or the network
+  comes back. The session stays unknown: no end, nothing deleted. A sign-in made meanwhile is followed by a status call
+  when an older question is answered after it: that answer may have set another account's cookies.
+- A refresh refused with `RefreshOutcome.Rejected(unasked = true)` (the page may never renew) ends the session and keeps
+  what the account had not sent; a start that is refused so settles `Unauthenticated` with the cause.
+- A refusal is logged with its code and the page's origin, never with a token or a cookie.
 - `recheck()` asks now, whatever the hint says, also inside a deferred write's `deliver { }`: the question is the session's, not a call of that account. A session found late is announced as `SessionEvent.Discovered`.
 - A refused refresh while `cookieStatus()` says the access cookie is valid keeps the session until that expires,
   without further proactive refreshes, and then asks again.
@@ -136,7 +164,7 @@ refresh. `Unauthenticated(AccountChanged)` is what an app shows a notice from; t
 |---|---|---|---|
 | Desktop | owner-only file (`0600`, dir `0700`), atomic replace | jvm test (permissions, corrupt file → `Unreadable`) | Windows ACL path |
 | Android | AES-256-GCM key in `AndroidKeyStore`, ciphertext under `noBackupFilesDir` | host test of the envelope and file with a JVM key (no plaintext on disk, wrong key / tampered → `Unreadable`) | **the Keystore itself** (needs a device; no emulator image) |
-| Web | none: the vault refuses writes; `HttpOnlyCookies` never uses it | browser test (nothing reaches web storage) | |
+| Web | none: the vault refuses writes, so a bearer sign-in over it fails; `HttpOnlyCookies` never uses it | browser test (nothing reaches web storage, nothing stays in memory) | |
 | iOS | Keychain item `AfterFirstUnlockThisDeviceOnly`; `NSUserDefaults` marker wipes it after a reinstall | simulator test of the vault logic over the Keychain seam and the reinstall wipe with real `NSUserDefaults`; **the real Keychain in a host app on the simulator**: the reference app's XCUITest (`samples/shop-mobile`, `ios-smoke.sh --uitest`) signs in, relaunches into the stored session, signs out and relaunches signed out | the Keychain on a device (accessibility class, Secure Enclave-backed storage, restore from backup); a bare simulator test process has no keychain (`errSecNotAvailable`) |
 
 ## The installation id and backups

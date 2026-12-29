@@ -81,6 +81,10 @@ internal class DefaultAuthSession(
 
     @Volatile
     private var adopting = false
+
+    /** The member or guest a sign-in made here replaces; whose end it is when that sign-in fails and nobody follows. */
+    @Volatile
+    private var replacing: String? = null
     private val cookies: Boolean get() = sessions.mode == SessionMode.HttpOnlyCookies
 
     override val changes: SharedFlow<SessionChange> = changeFlow.asSharedFlow()
@@ -106,7 +110,7 @@ internal class DefaultAuthSession(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             sessions.events.collect { event ->
                 if (event is SessionEvent.Ended) {
-                    val ended = actingUserId
+                    val ended = replacing?.takeIf { event.cause == SessionEnd.StorageLost } ?: actingUserId
                     // A sign-in adopted between the end and this handler owns the user now: keep it.
                     if (sessions.state.value is SessionState.Unauthenticated) {
                         actingUserId = null
@@ -312,6 +316,7 @@ internal class DefaultAuthSession(
             actingUserId = next.id
             signedInId = next.id
             adopting = true
+            replacing = previousId.takeIf { before.isLive() }
             try {
                 sessions.adopt(
                     TokenPair(accessToken = response.tokens.access, refreshToken = response.tokens.refresh),
@@ -321,6 +326,8 @@ internal class DefaultAuthSession(
                 adopting = false
             }
         }
+        if ((sessions.state.value as? SessionState.Unauthenticated)?.cause == SessionEnd.StorageLost) return@withLock notKept(next.id)
+        replacing = null
         val acting = sessions.state.value.accountId()
         if (cookies && acting != null && !sameAccount(acting, next.id)) return@withLock overtaken(next.id, acting)
         // The former account's profile may have been answered while its session was ending.
@@ -338,6 +345,19 @@ internal class DefaultAuthSession(
         }
         changeFlow.emit(change)
         StapelResult.Ok(SignInOutcome.Session(next, kind, removed, released))
+    }
+
+    /**
+     * The session's store refused the pair of the sign-in as [answered], and nobody is signed in: in a browser with bearer
+     * tokens the host brings a `TokenVault` that keeps them. The end of a session it replaced is told by its own event.
+     */
+    private suspend fun notKept(answered: String): StapelResult<SignInOutcome.Session, AuthError> {
+        signedInId = null
+        actingUserId = null
+        user.value = null
+        // What the server removed stays removed: it is said at the next sign-in as this account.
+        notices.sessionEnded(answered, keep = true)
+        return StapelResult.Err(AuthError(AuthErrorReason.Unsupported, null))
     }
 
     /** The cookies are [acting]'s and not those of the sign-in as [answered]; the session's own event tells of the change. */

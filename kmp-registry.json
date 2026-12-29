@@ -651,7 +651,17 @@
       },
       "requires": {
         "chat.conversations": []
-      }
+      },
+      "axes": [
+        {
+          "name": "sendPictures",
+          "default": true
+        },
+        {
+          "name": "sendVoice",
+          "default": true
+        }
+      ]
     },
     "gdpr": {
       "brick": "gdpr",

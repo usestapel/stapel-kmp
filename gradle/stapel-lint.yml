@@ -11,6 +11,7 @@ stapel:
       - '**/substrate/stapel-showcase/**'
       - '**/showcase/**'
       - '**/bricks/*/demo/**'
+      - '**/bricks/*/parts/*/demo/**'
   StapelHardcodedText:
     extraExemptPaths:
       - '**/substrate/stapel-showcase/**'

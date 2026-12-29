@@ -664,6 +664,32 @@ class PipelineTest {
     }
 
     @Test
+    fun anAttemptAPluginRecoversOrFailsIsLoggedToo() = runTest {
+        for (recovery in listOf(Recovery.Retry(), Recovery.Fail(TransportFailure.Unexpected("no")))) {
+            val lines = LinesOf(if (recovery is Recovery.Retry) LogLevel.Info else LogLevel.Warn)
+            val plugin = object : NetworkPlugin {
+                override val id = "test.recover"
+                override suspend fun recover(context: RequestContext, error: stapel.result.StapelError) = recovery
+            }
+            wire.enqueue { dropped(reused = false) }
+            wire.enqueue(200, """{"id":"u1"}""")
+            StapelTransport(deps(logger = lines), transport = wire, authenticator = FakeAuthenticator(token = "t0ken"), plugins = listOf(plugin))
+                .execute(getMe, OperationCall())
+            assertEquals(1, lines.lines.size, "$recovery: ${lines.lines}")
+        }
+    }
+
+    @Test
+    fun aDeviceKnownToHaveNoNetworkIsNotAskedAgain() = runTest {
+        val connectivity = ReportedConnectivity()
+        wire.fallback = { WireOutcome.Failure(TransportFailure.Offline("no network address"), false) }
+        val error = (transport(connectivity = connectivity).execute(getMe, OperationCall()) as StapelResult.Err).error.failure()
+        assertIs<TransportFailure.Offline>(error)
+        assertEquals(1, wire.requests.size)
+        assertEquals(listOf("down"), connectivity.reports)
+    }
+
+    @Test
     fun aLoggedMessageHasNoUrlPastTheHost() {
         assertEquals(
             "timed out [url=https://api.example.com request_timeout=5 ms] at http://127.0.0.1:80",

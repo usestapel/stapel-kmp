@@ -30,7 +30,9 @@ import kotlin.time.Duration.Companion.seconds
  *    changes (an unmeasured refresh never signs anybody out).
  * 4a. A refresh left without any answer is sent once more at once, with the same credential and for the same waiters: the
  *    server may have rotated it, and answers the old one only for a short while (10 s). Not when 8 s have passed since it
- *    was sent; a second one without an answer is transient.
+ *    was sent, when the session is no longer the current one, or after an answer that could not be read
+ *    ([RefreshOutcome.Transient.repeatable]); a second one without an answer is transient. A start that does not know the session yet
+ *    has its own pauses (rule 11) and never does this.
  * 5. The rotated pair is in the vault before any waiter receives it; a rotation marker is written
  *    before the refresh call so a process killed mid-rotation is detected on the next start.
  * 6. Teardown: tokens dropped (new requests see no session at once) → vault cleared → every [LogoutHook],
@@ -56,10 +58,13 @@ import kotlin.time.Duration.Companion.seconds
  *    (a definite "nobody" settles signed out quietly, without [SessionEvent.Ended]); rules 2–7 hold as
  *    above (rule 5's marker is the browser's: the cookie is stored before the answer reaches the app).
  * 11. A cookie probe without a verdict settles [SessionState.Undetermined] and is repeated after 2, 5, 15, 30 and
- *    then every 60 seconds, at once when the network returns or the app comes to the foreground.
+ *    then every 60 seconds, at once when the network returns or the app comes to the foreground. After 5 answers in a
+ *    row that asking again cannot change ([RefreshOutcome.Transient.repeatable], [CookieStatus.Unknown.repeatable]) it is
+ *    repeated only by [recheck] and, once each time, when the person comes back or the network does (rule 15). The state stays [SessionState.Undetermined]: nobody is signed out and nothing is deleted.
  * 12. A refused cookie refresh ends the session only when [TokenRefresher.cookieStatus] does not say that the
  *    access cookie is still valid; while it is, the session goes on without refreshing and is re-checked when
- *    that cookie expires.
+ *    that cookie expires. A start that finds the page may never renew ([RefreshOutcome.Rejected.unasked]) settles
+ *    [SessionState.Unauthenticated] with the refusal's cause.
  * 13. A cookie answer that names another account ends this account's session ([SessionEnd.AccountChanged], the
  *    logout hooks included) and adopts the other one under a new generation. Every answer that names an account is
  *    compared (ids without regard to letter case): a refresh, the status call, [recheck], rule 15 and a write the
@@ -79,6 +84,11 @@ import kotlin.time.Duration.Companion.seconds
  *    names no account, ends nothing. With cookies, when another account is the current one or the person was away since the
  *    last session ended, one status call (3 s at most) asks whose the cookies are first: if another tab's sign-in came
  *    last, its account is the session, not the one of the pair. A caller reads [state] for who that is.
+ * 17. In a browser a bearer session exists only where the host chose it: [SessionConfig.mode] must be named, and the
+ *    [TokenVault] must be the host's own, since the platform's refuses every write there. A vault that refuses the pair of an
+ *    [adopt] in a browser fails it: nothing is kept in memory and the state is [SessionState.Unauthenticated] with
+ *    [SessionEnd.StorageLost]. A live session it was made over ends too. On the other platforms such a session goes on in
+ *    memory until the process ends, and so does a browser session whose refreshed pair the host's vault refuses.
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -106,7 +116,8 @@ public interface SessionManager {
 
     /**
      * Adopts a freshly issued pair (sign-in, guest, QR, deep link): persists, then publishes a new generation. A live session
-     * of another account is ended first (rule 16). Not cancellable once it began.
+     * of another account is ended first (rule 16). Not cancellable once it began. In a browser it can fail: the state is then
+     * [SessionState.Unauthenticated] with [SessionEnd.StorageLost] (rule 17).
      */
     public suspend fun adopt(tokens: TokenPair, kind: SessionKind)
 
@@ -149,8 +160,10 @@ public interface SessionManager {
      * Asked in a [LogoutHook]: whether what the ending account has not sent yet stays on the device for the account to sign in
      * again. The cache, the chat's outbox and its recordings follow it; a hook of yours that deletes unsent work should ask too.
      *
-     * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]) and, with
-     * [SessionMode.BearerTokens], when a member's session expired: nobody signed out in either case. It says no for a
+     * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]), when the server refused the
+     * refresh for a reason that is no sign-out ([RefreshOutcome.Rejected.unasked]) and, with
+     * [SessionMode.BearerTokens], when a member's session expired, or ended in a browser because the vault refused the pair of
+     * a new sign-in as the same account ([SessionEnd.StorageLost], rule 17): nobody signed out in any of these. It says no for a
      * sign-out, for one under way ([signingOut]), for a guest's expiry (a guest cannot come back) and for every other end.
      * Under [SessionMode.HttpOnlyCookies] an expiry is a no too: a sign-out in another tab reaches this one as
      * [SessionEnd.Expired], and what the person chose to delete there must not come back.
@@ -242,9 +255,11 @@ public data class SessionConfig(
      */
     val logoutHookTimeout: Duration = 3.seconds,
     /**
+     * In a browser the default is cookies; bearer only by explicit choice (this mode + a [TokenVault] of your own).
+     *
      * Where the credential lives; null = the platform's ([SessionMode.defaultFor], resolved by
-     * `sessionModule()` from the environment's client platform). The plain [SessionManager] factory reads
-     * null as [SessionMode.BearerTokens].
+     * `sessionModule()` from the environment's client platform; in a browser always [SessionMode.HttpOnlyCookies]). The
+     * plain [SessionManager] factory reads null as [SessionMode.BearerTokens], and in a browser refuses it.
      */
     val mode: SessionMode? = null,
     /** When a cookie session looks for its cookies at start ([SessionMode.HttpOnlyCookies] only). */
@@ -256,12 +271,20 @@ public data class SessionConfig(
     val returnProbePause: Duration = 2.seconds,
 )
 
-/** Creates the session manager. Plain function: usable without a DI container. */
+/**
+ * Creates the session manager. Plain function: usable without a DI container.
+ *
+ * @throws IllegalArgumentException in a browser when [SessionConfig.mode] is null: a page never gets a bearer session
+ *   nobody asked for.
+ */
 public fun SessionManager(
     deps: SessionDependencies,
     refresher: TokenRefresher,
     config: SessionConfig = SessionConfig(),
-): SessionManager = DefaultSessionManager(deps, refresher, config)
+): SessionManager {
+    require(config.mode != null || !inBrowser) { "SessionManager(...) needs a session mode here. $BROWSER_SESSION_CHOICES" }
+    return DefaultSessionManager(deps, refresher, config)
+}
 
 /**
  * Largest share of an access token's lifetime the proactive window may cover: the token is used

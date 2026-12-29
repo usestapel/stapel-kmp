@@ -162,13 +162,16 @@ sealed interface stapel.session/CookieStatus { // stapel.session/CookieStatus|nu
     }
 
     final class Unknown : stapel.session/CookieStatus { // stapel.session/CookieStatus.Unknown|null[0]
-        constructor <init>(kotlin/String? = ...) // stapel.session/CookieStatus.Unknown.<init>|<init>(kotlin.String?){}[0]
+        constructor <init>(kotlin/String? = ..., kotlin/Boolean = ...) // stapel.session/CookieStatus.Unknown.<init>|<init>(kotlin.String?;kotlin.Boolean){}[0]
 
         final val detail // stapel.session/CookieStatus.Unknown.detail|{}detail[0]
             final fun <get-detail>(): kotlin/String? // stapel.session/CookieStatus.Unknown.detail.<get-detail>|<get-detail>(){}[0]
+        final val repeatable // stapel.session/CookieStatus.Unknown.repeatable|{}repeatable[0]
+            final fun <get-repeatable>(): kotlin/Boolean // stapel.session/CookieStatus.Unknown.repeatable.<get-repeatable>|<get-repeatable>(){}[0]
 
         final fun component1(): kotlin/String? // stapel.session/CookieStatus.Unknown.component1|component1(){}[0]
-        final fun copy(kotlin/String? = ...): stapel.session/CookieStatus.Unknown // stapel.session/CookieStatus.Unknown.copy|copy(kotlin.String?){}[0]
+        final fun component2(): kotlin/Boolean // stapel.session/CookieStatus.Unknown.component2|component2(){}[0]
+        final fun copy(kotlin/String? = ..., kotlin/Boolean = ...): stapel.session/CookieStatus.Unknown // stapel.session/CookieStatus.Unknown.copy|copy(kotlin.String?;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/CookieStatus.Unknown.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.session/CookieStatus.Unknown.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.session/CookieStatus.Unknown.toString|toString(){}[0]
@@ -183,16 +186,19 @@ sealed interface stapel.session/CookieStatus { // stapel.session/CookieStatus|nu
 
 sealed interface stapel.session/RefreshOutcome { // stapel.session/RefreshOutcome|null[0]
     final class Rejected : stapel.session/RefreshOutcome { // stapel.session/RefreshOutcome.Rejected|null[0]
-        constructor <init>(stapel.session/SessionEnd, kotlin/String? = ...) // stapel.session/RefreshOutcome.Rejected.<init>|<init>(stapel.session.SessionEnd;kotlin.String?){}[0]
+        constructor <init>(stapel.session/SessionEnd, kotlin/String? = ..., kotlin/Boolean = ...) // stapel.session/RefreshOutcome.Rejected.<init>|<init>(stapel.session.SessionEnd;kotlin.String?;kotlin.Boolean){}[0]
 
         final val cause // stapel.session/RefreshOutcome.Rejected.cause|{}cause[0]
             final fun <get-cause>(): stapel.session/SessionEnd // stapel.session/RefreshOutcome.Rejected.cause.<get-cause>|<get-cause>(){}[0]
         final val code // stapel.session/RefreshOutcome.Rejected.code|{}code[0]
             final fun <get-code>(): kotlin/String? // stapel.session/RefreshOutcome.Rejected.code.<get-code>|<get-code>(){}[0]
+        final val unasked // stapel.session/RefreshOutcome.Rejected.unasked|{}unasked[0]
+            final fun <get-unasked>(): kotlin/Boolean // stapel.session/RefreshOutcome.Rejected.unasked.<get-unasked>|<get-unasked>(){}[0]
 
         final fun component1(): stapel.session/SessionEnd // stapel.session/RefreshOutcome.Rejected.component1|component1(){}[0]
         final fun component2(): kotlin/String? // stapel.session/RefreshOutcome.Rejected.component2|component2(){}[0]
-        final fun copy(stapel.session/SessionEnd = ..., kotlin/String? = ...): stapel.session/RefreshOutcome.Rejected // stapel.session/RefreshOutcome.Rejected.copy|copy(stapel.session.SessionEnd;kotlin.String?){}[0]
+        final fun component3(): kotlin/Boolean // stapel.session/RefreshOutcome.Rejected.component3|component3(){}[0]
+        final fun copy(stapel.session/SessionEnd = ..., kotlin/String? = ..., kotlin/Boolean = ...): stapel.session/RefreshOutcome.Rejected // stapel.session/RefreshOutcome.Rejected.copy|copy(stapel.session.SessionEnd;kotlin.String?;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RefreshOutcome.Rejected.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.session/RefreshOutcome.Rejected.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.session/RefreshOutcome.Rejected.toString|toString(){}[0]
@@ -212,16 +218,19 @@ sealed interface stapel.session/RefreshOutcome { // stapel.session/RefreshOutcom
     }
 
     final class Transient : stapel.session/RefreshOutcome { // stapel.session/RefreshOutcome.Transient|null[0]
-        constructor <init>(kotlin/String? = ..., stapel.result/TransportFailure.Answered? = ...) // stapel.session/RefreshOutcome.Transient.<init>|<init>(kotlin.String?;stapel.result.TransportFailure.Answered?){}[0]
+        constructor <init>(kotlin/String? = ..., stapel.result/TransportFailure.Answered? = ..., kotlin/Boolean = ...) // stapel.session/RefreshOutcome.Transient.<init>|<init>(kotlin.String?;stapel.result.TransportFailure.Answered?;kotlin.Boolean){}[0]
 
         final val answer // stapel.session/RefreshOutcome.Transient.answer|{}answer[0]
             final fun <get-answer>(): stapel.result/TransportFailure.Answered? // stapel.session/RefreshOutcome.Transient.answer.<get-answer>|<get-answer>(){}[0]
         final val detail // stapel.session/RefreshOutcome.Transient.detail|{}detail[0]
             final fun <get-detail>(): kotlin/String? // stapel.session/RefreshOutcome.Transient.detail.<get-detail>|<get-detail>(){}[0]
+        final val repeatable // stapel.session/RefreshOutcome.Transient.repeatable|{}repeatable[0]
+            final fun <get-repeatable>(): kotlin/Boolean // stapel.session/RefreshOutcome.Transient.repeatable.<get-repeatable>|<get-repeatable>(){}[0]
 
         final fun component1(): kotlin/String? // stapel.session/RefreshOutcome.Transient.component1|component1(){}[0]
         final fun component2(): stapel.result/TransportFailure.Answered? // stapel.session/RefreshOutcome.Transient.component2|component2(){}[0]
-        final fun copy(kotlin/String? = ..., stapel.result/TransportFailure.Answered? = ...): stapel.session/RefreshOutcome.Transient // stapel.session/RefreshOutcome.Transient.copy|copy(kotlin.String?;stapel.result.TransportFailure.Answered?){}[0]
+        final fun component3(): kotlin/Boolean // stapel.session/RefreshOutcome.Transient.component3|component3(){}[0]
+        final fun copy(kotlin/String? = ..., stapel.result/TransportFailure.Answered? = ..., kotlin/Boolean = ...): stapel.session/RefreshOutcome.Transient // stapel.session/RefreshOutcome.Transient.copy|copy(kotlin.String?;stapel.result.TransportFailure.Answered?;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RefreshOutcome.Transient.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.session/RefreshOutcome.Transient.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.session/RefreshOutcome.Transient.toString|toString(){}[0]

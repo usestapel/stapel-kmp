@@ -64,6 +64,9 @@ public enum class AuthNotice {
 
     /** The account is closed. */
     AccountClosed,
+
+    /** The sign-in or the session could not be kept on this device (its store refused it or lost it). */
+    NotKept,
 }
 
 /** The guest entry under the sign-in form; present only when the server allows guests. */
@@ -99,10 +102,23 @@ public data class SignInState(
     val loadError: StapelError? = null,
     /** Where the flow of the selected method stands. */
     val step: SignInStep = SignInStep.Form(),
+    /**
+     * Whether somebody is signed in could not be found out: "try again" ([SignInEvent.Retry]) and a way to the form
+     * ([SignInEvent.SignInAnyway]) instead of the form. Null: known. [loadError] is set too, for a screen that does not know this.
+     */
+    val unopened: UnopenedSession? = null,
 ) {
     /** The method actually shown. */
     val activeMethod: SignInMethod? get() = selected?.takeIf { it in zones.all } ?: zones.main.firstOrNull() ?: zones.all.firstOrNull()
 }
+
+/**
+ * The session of the last run could not be opened, and is not known to be over.
+ *
+ * @property asking the person's "try again" is running.
+ */
+@Immutable
+public data class UnopenedSession(val asking: Boolean = false)
 
 /** Where a sign-in flow stands. Each step but [Form] and [Done] has its own screen in [AuthScreens]. */
 public sealed interface SignInStep {
@@ -226,7 +242,7 @@ public data class ForcedPasswordChangeState(
  * A refusal for a while.
  *
  * @property error what the server said (`error.422.blocked`, `error.423.account_locked`, `error.429.rate_limit`).
- * @property retryIn how long until another attempt may succeed, counted down by the binding; zero: now; null when unknown.
+ * @property retryIn how long until another attempt may succeed, counted down by the presenter; zero: now; null when unknown.
  */
 @Immutable
 public data class LockedState(
@@ -316,8 +332,11 @@ public sealed interface SignInEvent {
     /** Hide the notice. */
     public data object DismissNotice : SignInEvent
 
-    /** Reload the capabilities after a failed load. */
+    /** Reload the capabilities after a failed load; ask about the session again ([SignInState.unopened]). */
     public data object Retry : SignInEvent
+
+    /** Show the form although the session could not be opened ([SignInState.unopened]). Signs nobody out. */
+    public data object SignInAnyway : SignInEvent
 }
 
 /** The guest wall: a guest opened something that needs an account. */

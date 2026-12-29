@@ -32,6 +32,7 @@ import stapel.session.SessionHint
 import stapel.session.SessionManager
 import stapel.session.SessionState
 import stapel.session.TokenRefresher
+import stapel.session.inBrowser
 import stapel.session.moveEarlierInstallationIds
 import stapel.session.platformSessionHint
 import stapel.session.vault.TokenVault
@@ -51,8 +52,11 @@ public object SessionQualifiers {
 }
 
 /**
+ * In a browser the default is cookies; bearer only by explicit choice ([SessionConfig.mode] + a [TokenVault] of your own).
+ *
  * Binds the graph's [SessionMode] ([SessionConfig.mode], else the platform's: [SessionMode.HttpOnlyCookies]
- * for a `ClientPlatform.Web` environment, [SessionMode.BearerTokens] elsewhere; `networkModule()` builds the
+ * in a browser, whatever the environment says and without one, and for a `ClientPlatform.Web` environment;
+ * [SessionMode.BearerTokens] elsewhere; `networkModule()` builds the
  * transport for it), the platform [SessionHint], [SessionManager] (with every contributed [LogoutHook] registered), the [RequestAuthenticator]
  * that turns bearer auth on in `networkModule()` (declared as [SessionSupport.Sessions]), the [ActiveAccount], the platform
  * [TokenVault] and the Koin [SessionScopeHandle] (a session scope per generation, closed when the
@@ -61,7 +65,10 @@ public object SessionQualifiers {
  */
 public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVaultConfig = TokenVaultConfig()): Module = module {
     single<SessionMode> {
-        config.mode ?: getOrNull<StapelEnvironment>()?.client?.platform?.let(SessionMode::defaultFor) ?: SessionMode.BearerTokens
+        config.mode
+            ?: SessionMode.HttpOnlyCookies.takeIf { inBrowser }
+            ?: getOrNull<StapelEnvironment>()?.client?.platform?.let(SessionMode::defaultFor)
+            ?: SessionMode.BearerTokens
     }
     single<SessionHint> { platformSessionHint() }
     single<TokenVault> { platformTokenVault(get(), get(), vault) }

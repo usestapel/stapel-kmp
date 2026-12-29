@@ -14,7 +14,10 @@ import stapel.network.internal.causeOf
 import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
 import java.net.ConnectException
+import java.net.NetworkInterface
 import java.net.NoRouteToHostException
+import java.net.ProtocolException
+import java.net.SocketException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
@@ -70,14 +73,31 @@ internal fun okHttpTransport(
             extra()
         }
     }
-    return KtorTransport(engine, ::classifyOkHttpFailure) { if (ktorCookies) install(HttpCookies) }
+    return KtorTransport(engine, { classifyOkHttpFailure(it) }) { if (ktorCookies) install(HttpCookies) }
 }
 
-/** The failure of [e], with what OkHttp saw of the exchange: no request line written is a request provably not sent. */
-internal fun classifyOkHttpFailure(e: Throwable): WireOutcome.Failure {
+/**
+ * The failure of [e], with what OkHttp saw of the exchange: no request line written is a request provably not sent.
+ * Calls that shared an HTTP/2 connection may share the exception: sent if any was, and a kept connection only if all say so.
+ */
+internal fun classifyOkHttpFailure(e: Throwable, hasNetwork: () -> Boolean = ::hasNetworkAddress): WireOutcome.Failure {
     val failure = classifyByType(e)
-    val seen = generateSequence(e) { it.cause }.take(MAX_CAUSES).firstNotNullOfOrNull { c -> c.suppressed.firstNotNullOfOrNull { it as? ExchangeSeen } }
-    return WireOutcome.Failure(failure.error, failure.requestSent && seen?.written != false, causeOf(e, seen?.reused))
+    val seen = generateSequence(e) { it.cause }.take(MAX_CAUSES).map { c -> c.suppressed.filterIsInstance<ExchangeSeen>() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    // The text of a protocol error quotes what the server sent.
+    val cause = causeOf(e, seen.map { it.reused }.distinct().singleOrNull()).let { if (e is ProtocolException) FailureCause(it.type, null, it.connectionReused) else it }
+    val sent = failure.requestSent && (seen.isEmpty() || seen.any { it.written })
+    if (seen.none { it.written } && (e is UnknownHostException || e is NoRouteToHostException) && !hasNetwork()) {
+        return WireOutcome.Failure(TransportFailure.Offline("no network address"), false, cause)
+    }
+    return WireOutcome.Failure(failure.error, sent, cause)
+}
+
+/** Whether an interface that is up has an address of more than this device or this cable; true when it cannot be told. */
+private fun hasNetworkAddress(): Boolean = try {
+    NetworkInterface.getNetworkInterfaces()?.asSequence().orEmpty().filter { it.isUp }.flatMap { it.inetAddresses.asSequence() }
+        .any { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+} catch (_: SocketException) {
+    true
 }
 
 private const val MAX_CAUSES = 8

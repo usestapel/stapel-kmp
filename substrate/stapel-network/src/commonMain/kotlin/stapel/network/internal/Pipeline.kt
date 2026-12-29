@@ -330,12 +330,14 @@ internal class Pipeline(
                 when (val recovery = plugin.recover(context, failed.error)) {
                     Recovery.Pass -> Unit
                     is Recovery.Retry -> {
+                        if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = true)
                         used += plugin.id
                         recovery.mutate(context)
                         transportAttempts--
                         continue@attempts
                     }
                     is Recovery.Fail -> {
+                        if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = false)
                         reportUnreached(outcome)
                         final = Final.Failed(recovery.failure, recovery.failure.envelope)
                         break@attempts
@@ -393,7 +395,7 @@ internal class Pipeline(
         // A closed kept connection is no sign of trouble at the server: the first repetition, on a new one, does not wait.
         val backoff = { if (failed.lostKeptConnection && sent == 1) Duration.ZERO else backoff(sent) }
         return when {
-            failure is TransportFailure.TlsRejected -> null
+            failure is TransportFailure.TlsRejected || failure is TransportFailure.Offline -> null
             failure is TransportFailure.NoResponse && !failed.requestSent -> backoff()
             failure is TransportFailure.NoResponse && query -> backoff()
             failure is TransportFailure.Unavailable && query -> backoff()

@@ -5,8 +5,10 @@ import stapel.app.di.stapelApp
 import stapel.cache.session.CacheSessionBinding
 import stapel.chat.StapelChat
 import stapel.chat.ui.di.ChatBrick
+import stapel.network.SessionMode
 import stapel.realtime.RealtimeConfig
 import stapel.runtime.PlatformContext
+import stapel.session.SessionConfig
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
 import stapel.testing.FakeApiTransport
@@ -20,6 +22,7 @@ import kotlin.test.assertTrue
 /** An app of [brick] and [modules] over fakes. */
 internal fun chatApp(brick: ChatBrick, vararg modules: org.koin.core.module.Module) = stapelApp(PlatformContext()) {
     environment(testEnvironment())
+    session(SessionConfig(mode = SessionMode.BearerTokens))
     bricks(brick)
     modules(*modules)
     overrides(module {

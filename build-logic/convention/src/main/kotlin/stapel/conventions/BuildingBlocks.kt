@@ -35,6 +35,7 @@ internal fun Project.applyStapelBase(family: StapelFamily): StapelExtension {
     ext.brick.finalizeValue()
     extensions.extraProperties.set(FAMILY_PROPERTY, family.name)
     extensions.extraProperties.set(BRICK_PROPERTY, names.brick ?: "")
+    extensions.extraProperties.set(PART_PROPERTY, names.part ?: "")
 
     group = mavenGroup(this)
     version = versionName(this)
@@ -48,6 +49,7 @@ internal fun Project.applyStapelBase(family: StapelFamily): StapelExtension {
 
 internal const val FAMILY_PROPERTY = "stapel.family"
 internal const val BRICK_PROPERTY = "stapel.brick"
+internal const val PART_PROPERTY = "stapel.part"
 
 /**
  * `stapelCheckFast` / `stapelCheckWeb` / `stapelCheck` in every project; `./gradlew stapelCheckFast` runs them

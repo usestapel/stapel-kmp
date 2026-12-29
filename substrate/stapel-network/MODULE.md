@@ -62,7 +62,8 @@
   server (`src/engineTest`, runs on jvm and in the iOS simulator), with inversions showing the
   harness sees a cookie when a client keeps one.
 - **Engine retries and redirects are off.** OkHttp's `retryOnConnectionFailure` is forced off (Ktor's
-  engine default turns it on; the stale keep-alive test shows the default re-sends a POST). A 3xx is
+  engine default turns it on; the stale keep-alive test shows the default re-sends a POST). OkHttp's own repetition after a 503
+  with `Retry-After: 0` is off too: the header is taken away, and the call fails without `retryAfter`. A 3xx is
   returned, never followed (it would carry the bearer elsewhere).
 - **Kept connections** (`KeptConnectionsTest`, on real sockets, desktop and Android host; the whole app in
   `AssembledConnectionsTest`, stapel-app). Two limits, both in `NetworkConfig.connections`:
@@ -76,7 +77,8 @@
     connections longer may raise it, below the server's limit.
   - Over HTTP/2 `keepIdle` applies to writes too: a server that closes says so (GOAWAY), and the client hears it while idle.
   - What no limit excludes: the server closes while the request is on its way, or the connection went silent (a NAT forgot it, no
-    GOAWAY, no FIN; `KeptHttp2Test`). A read goes again; a write ends as `ConnectionFailed` or, after `TimeoutPolicy.socket`,
+    GOAWAY, no FIN; `KeptHttp2Test`). A read goes again, but over HTTP/2 it can meet the same dead connection while parallel
+    calls still use it, and then fails too; a write ends as `ConnectionFailed` or, after `TimeoutPolicy.socket`,
     `Timeout`, which the person sees, and is never sent twice.
   - The pool's timer stands still while the device sleeps: when the injected `Clock` shows such a pause, the pool is emptied.
   - **iOS and the browser** pool by themselves and take no setting; `NSURLSession` leaves a closed connection alone, repeats a
@@ -85,11 +87,13 @@
   one whose answer was lost, so a write (the token refresh included) then fails once and is not repeated. "Provably not
   sent" on OkHttp is the event listener's word: writing the request never began.
 - **"Offline" is said by a call that gave up**, once, not by an attempt: without an OS observer (desktop) the report marks the
-  device offline, and the call's own next attempt would be refused. A kept connection that turned out to be closed or silent is
+  device offline, and the call's own next attempt would be refused. On OkHttp a name that does not resolve, or a missing route, on a device
+  whose interfaces have no address beyond itself is `Offline` at once, without another attempt; a virtual interface with
+  an address (a VPN, a container bridge) hides that, and the call makes all its attempts. A kept connection that turned out to be closed or silent is
   not reported at all.
 - **The cause of a failed attempt is in the log**: `StapelLogger`, tag `stapel.network`, `<operation id>: attempt <n> failed, …:
   <exception>: <message> (kept connection | new connection | connection unknown)`; Info when the call goes on, Warn when it gives up. URLs in a
-  message are cut after the host, and the message of anything but an I/O fault is left out (it may quote a header).
+  message are cut after the host, and the message of anything but an I/O fault is left out (it may quote a header), as is a protocol error's (it quotes the server).
 - **Upload progress reaches the caller.** `OperationCall.onProgress` travels as `WireRequest.onUpload`
   to Ktor's body progress; a multipart upload reports up to the whole body (`EngineWireTest`, per
   engine) and the pipeline hands the listener over (`PipelineTest`).
