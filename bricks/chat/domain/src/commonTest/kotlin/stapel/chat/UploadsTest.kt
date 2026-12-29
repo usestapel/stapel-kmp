@@ -62,8 +62,8 @@ private fun stored(name: String): StapelResult<StoredMedia, StapelError> = Stape
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UploadsTest {
-    private fun kotlinx.coroutines.test.TestScope.open(uploader: ScriptedUploader?): Pair<Fixture, ThreadPresenter> {
-        val fx = Fixture(this)
+    private fun kotlinx.coroutines.test.TestScope.open(uploader: ScriptedUploader?, sendPictures: Boolean = true): Pair<Fixture, ThreadPresenter> {
+        val fx = Fixture(this, sendPictures = sendPictures)
         fx.api.on(Ops.GET) { FakeAnswer.Value(conversation()) }
         fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1))) }
         fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
@@ -338,6 +338,25 @@ class UploadsTest {
         presenter.dispatch(ThreadIntent.Attach(listOf(picked("a.jpg"))))
         runCurrent()
         assertEquals(emptyList(), presenter.state.value.staged)
+    }
+
+    @Test
+    fun anAppThatSendsNoPicturesRefusesThemWithTheQueueBoundAndTheServerWilling() = runTest {
+        val (fx, presenter) = open(ScriptedUploader(), sendPictures = false)
+        fx.signIn()
+        runCurrent()
+        assertTrue(presenter.state.value.thread.shown)
+        assertFalse(presenter.state.value.canAttach)
+        presenter.dispatch(ThreadIntent.Attach(listOf(picked("a.jpg"))))
+        presenter.dispatch(ThreadIntent.AttachAndSend(listOf(picked("b.jpg"))))
+        runCurrent()
+        assertEquals(emptyList(), presenter.state.value.staged)
+        assertFalse(presenter.state.value.sendQueued)
+        assertEquals(0, fx.calls(Ops.SEND).size)
+        // Leaving an edit gives back what the app allows, not more.
+        presenter.dispatch(ThreadIntent.StartEdit(null))
+        runCurrent()
+        assertFalse(presenter.state.value.canAttach)
     }
 
     @Test

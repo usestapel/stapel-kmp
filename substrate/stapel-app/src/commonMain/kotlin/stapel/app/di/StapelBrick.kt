@@ -33,6 +33,9 @@ public interface StapelBrick {
     /** UI string bundles, registered after the core floor in this brick's order. */
     public val strings: List<I18nBundle> get() = emptyList()
 
+    /** The on/off switches of the constructor, for whoever chooses them for an app (the manifest export writes them to `nav-manifest.json`). */
+    public val axes: List<BrickAxis> get() = emptyList()
+
     /** Error-text catalogs for this brick's error codes, consulted before the client floor. */
     public val errorCatalogs: List<ErrorCatalog> get() = emptyList()
 
@@ -52,6 +55,15 @@ public interface StapelBrick {
     /** Presenter creation for this brick's screens, chained before [next]. */
     public fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory = next
 }
+
+/**
+ * One on/off switch of a brick.
+ *
+ * @property name the descriptor's constructor parameter (`sendVoice`).
+ * @property default what the parameter is when the app says nothing.
+ * @property value what this descriptor was built with.
+ */
+public class BrickAxis(public val name: String, public val default: Boolean, public val value: Boolean = default)
 
 /** A brick that moves the app's navigation by itself, not from one of its screens. */
 public interface NavigatingBrick : StapelBrick {

@@ -10,6 +10,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import stapel.app.di.BrickAxis
 import stapel.navigation.NavManifest
 import stapel.navigation.Placement
 import stapel.result.InternalStapelApi
@@ -21,15 +22,28 @@ private val prettyJson = Json { prettyPrint = true }
  * and embed in the shape of stapel-tools' `composition-registry.json` (`level`/`parentId` flat, `null`
  * for an absent parent or surface), plus the mobile fields `presentation`, `requires` and, when any are
  * declared, `aliases` (the extra link paths of a destination, which the web route plan does not have). [artifact]
- * is the `group:artifact` the build publishes, not what the library passes at runtime. No version: the
+ * is the `group:artifact` the build publishes, not what the library passes at runtime. [axes] (the brick's
+ * switches, `name` and `default`) are written when there are any. No version: the
  * file is committed, and its version is the train's (`kmp-registry.json` `train`, the published
  * artifact's own coordinates), so a version bump never makes it drift.
  * Deterministic: destinations and embeds in declaration order, sets sorted, one trailing newline.
  */
 @InternalStapelApi
-public fun navManifestJson(manifest: NavManifest, artifact: String): String {
+public fun navManifestJson(manifest: NavManifest, artifact: String, axes: List<BrickAxis> = emptyList()): String {
     val root = buildJsonObject {
         put("artifact", artifact)
+        if (axes.isNotEmpty()) {
+            putJsonArray("axes") {
+                for (axis in axes) {
+                    add(
+                        buildJsonObject {
+                            put("name", axis.name)
+                            put("default", axis.default)
+                        },
+                    )
+                }
+            }
+        }
         putJsonArray("destinations") {
             for (d in manifest.destinations) {
                 add(

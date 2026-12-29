@@ -105,6 +105,9 @@ public interface Navigator {
      *
      * Never dropped, whoever asks: a link names where to go from anywhere (a tapped push), so it also closes a
      * dialog or sheet over the asking screen. Before the session is known, or signed out, it opens once it can.
+     *
+     * A screen that opens a link after waiting for something (an answer, a delay) therefore checks [isInFront]
+     * first: `if (navigator.isInFront) navigator.open(uri)`. The person may have gone elsewhere meanwhile.
      */
     public fun open(uri: String): Boolean
 

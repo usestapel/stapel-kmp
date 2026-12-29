@@ -242,6 +242,13 @@ public val LocalStapelReduceMotion: androidx.compose.runtime.ProvidableCompositi
 public val LocalStapelErrorText: androidx.compose.runtime.ProvidableCompositionLocal<ErrorTextResolver> =
     staticCompositionLocalOf { ErrorTextResolver(emptyList()) }
 
+/**
+ * Whether [ErrorState] shows the technical line under its sentence (`HTTP 502 · <request id>`, what support asks
+ * for). True by default; an app provides false around its content to show the sentence alone.
+ */
+public val LocalStapelErrorDetail: androidx.compose.runtime.ProvidableCompositionLocal<Boolean> =
+    staticCompositionLocalOf { true }
+
 /** The direction a project set explicitly on an enclosing [StapelTheme], inherited by nested ones. */
 private val LocalExplicitLayoutDirection = staticCompositionLocalOf<LayoutDirection?> { null }
 

@@ -126,7 +126,7 @@ public final class stapel/ui/ComposerKeys_androidKt {
 public final class stapel/ui/CompositesKt {
 	public static final fun ConfirmDialog (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZLjava/lang/String;Lstapel/runtime/Tracking;Landroidx/compose/runtime/Composer;II)V
 	public static final fun EmptyState (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lstapel/ui/StapelIcon;Lstapel/ui/skin/ButtonSpec;Ljava/lang/String;Lstapel/ui/skin/ButtonSpec;Lstapel/ui/StatusSize;Landroidx/compose/runtime/Composer;II)V
-	public static final fun ErrorState (Lstapel/result/StapelError;Landroidx/compose/ui/Modifier;Lstapel/ui/TrackedAction;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ErrorState (Lstapel/result/StapelError;Landroidx/compose/ui/Modifier;Lstapel/ui/TrackedAction;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun LoadBoundary (Lstapel/result/state/Resource;Landroidx/compose/ui/Modifier;Lstapel/ui/TrackedAction;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun LoadList (Lstapel/result/state/Resource;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lstapel/ui/TrackedAction;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun StapelSnackbarHost (Lstapel/ui/StapelSnackbarHostState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
@@ -684,6 +684,7 @@ public final class stapel/ui/StapelTheme {
 
 public final class stapel/ui/StapelThemeKt {
 	public static final fun StapelTheme (Lstapel/ui/skin/StapelSkin;Lstapel/tokens/StapelTokens;Lstapel/tokens/ThemeMode;Lstapel/ui/StapelFontResolver;Lstapel/ui/StapelIconSet;Lstapel/i18n/StapelStrings;Lstapel/ui/StapelLayout;ZLandroidx/compose/ui/unit/LayoutDirection;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalStapelErrorDetail ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalStapelErrorText ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalStapelReduceMotion ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalStapelStrings ()Landroidx/compose/runtime/ProvidableCompositionLocal;

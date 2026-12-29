@@ -176,4 +176,40 @@ class GraphTest {
         override suspend fun upload(purpose: MediaPurpose, file: FilePart, onProgress: ((sent: Long, total: Long?) -> Unit)?): StapelResult<StoredMedia, StapelError> =
             StapelResult.Err(TransportFailure.Offline())
     }
+
+    /** Each switch reaches its own side of the chat. */
+    @Test
+    fun theSendingSwitchesReachTheChat() = runTest {
+        for ((pictures, voice) in listOf(true to true, false to true, true to false)) {
+            val app = stapelKoin(
+                modules = listOf(
+                    runtimeModule(object : PlatformContext {}),
+                    networkModule(testEnvironment()),
+                    sessionModule(),
+                    cacheModule(),
+                    realtimeModule(),
+                    module {
+                        single<TokenRefresher> { TokenRefresher { RefreshOutcome.Transient("tests") } }
+                        single<MediaUploader> { Offline }
+                    },
+                    chatModule(sendPictures = pictures, sendVoice = voice),
+                ),
+                overrides = listOf(
+                    testOverridesModule(
+                        appScope = backgroundScope,
+                        dispatchers = TestDispatchers(StandardTestDispatcher(testScheduler)),
+                        transport = FakeTransport(),
+                        vault = InMemoryTokenVault(),
+                    ),
+                ),
+                global = false,
+            )
+            try {
+                val chat = app.koin.get<StapelChat>()
+                assertEquals(pictures to voice, chat.config.sendPictures to chat.canSendVoice)
+            } finally {
+                app.close()
+            }
+        }
+    }
 }

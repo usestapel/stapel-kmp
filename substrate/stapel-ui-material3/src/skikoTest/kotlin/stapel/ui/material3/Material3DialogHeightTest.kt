@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import stapel.runtime.Untracked
 import stapel.tokens.ThemeMode
@@ -75,5 +76,34 @@ class Material3DialogHeightTest {
         onNodeWithTag("field").assertIsNotDisplayed()
         onNodeWithTag("field").performScrollTo().assertIsDisplayed()
         actionsAreOnScreen()
+    }
+
+    private fun twoActions(width: Float, textScale: Float, check: (main: DpRect, other: DpRect) -> Unit) =
+        runSkikoComposeUiTest(size = Size(width, 667f), density = Density(1f, textScale)) {
+            setContent {
+                StapelMaterialTheme(mode = ThemeMode.Light, skin = Material3Skin) {
+                    StapelDialog(
+                        {}, title = "Leave?",
+                        actions = listOf(
+                            ButtonSpec("Close the account", {}, testTag = "main", event = Untracked("test")),
+                            ButtonSpec("Keep my account", {}, testTag = "other", event = Untracked("test")),
+                        ),
+                    ) {}
+                }
+            }
+            check(onNodeWithTag("main").getBoundsInRoot(), onNodeWithTag("other").getBoundsInRoot())
+        }
+
+    @Test
+    fun actionsThatFitAreOneRowAtTheEndTheMainOneLast() = twoActions(width = 800f, textScale = 1f) { main, other ->
+        assertTrue(other.right < main.left && other.top == main.top, "$other $main")
+        assertTrue(main.right - main.left < 250.dp, "as wide as its label: $main")
+    }
+
+    @Test
+    fun actionsThatDoNotFitInARowAreStackedOverTheWidthTheMainOneOnTop() = twoActions(width = 320f, textScale = 1.5f) { main, other ->
+        assertTrue(main.bottom <= other.top, "$main $other")
+        assertTrue(main.left == other.left && main.right == other.right && main.right - main.left > 200.dp, "over the dialog's width: $main $other")
+        assertTrue(main.bottom - main.top < 90.dp, "a label is not broken into letters: $main")
     }
 }

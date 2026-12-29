@@ -163,6 +163,7 @@ public final class stapel/workspaces/ui/di/WorkspacesBrick : stapel/app/di/Navig
 	public fun <init> (ZLjava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/workspaces/ui/di/WorkspaceNavigationReset;Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;Lstapel/workspaces/ui/WorkspacesScreens;Z)V
 	public synthetic fun <init> (ZLjava/util/Set;Lkotlin/jvm/functions/Function1;Lstapel/workspaces/ui/di/WorkspaceNavigationReset;Ljava/util/Set;Ljava/lang/String;Ljava/util/Set;Ljava/util/Map;Lstapel/workspaces/ui/WorkspacesScreens;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun attach (Lstapel/app/di/BrickContext;Lstapel/navigation/StapelNavigator;)V
+	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;
 	public fun getRequires ()Ljava/util/Set;

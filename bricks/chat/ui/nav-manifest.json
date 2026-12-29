@@ -1,5 +1,15 @@
 {
     "artifact": "io.github.usestapel:stapel-chat-ui",
+    "axes": [
+        {
+            "name": "sendPictures",
+            "default": true
+        },
+        {
+            "name": "sendVoice",
+            "default": true
+        }
+    ],
     "destinations": [
         {
             "id": "chat.conversations",

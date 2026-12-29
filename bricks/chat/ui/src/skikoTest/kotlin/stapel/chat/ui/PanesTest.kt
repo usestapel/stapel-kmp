@@ -223,6 +223,9 @@ internal class ChatHost(
     private val slots: ChatThreadSlots = ChatThreadSlots(),
     /** Adds a sign-in screen, for links opened without a session. */
     private val signIn: Boolean = false,
+    /** Draws the destination as this descriptor binds it, over a graph with every media seam ([recorder] when given). */
+    private val brick: stapel.chat.ui.di.ChatBrick? = null,
+    private val recorder: stapel.audio.AudioRecorder? = null,
 ) {
     /**
      * The app's main dispatcher as the runtime provides it. It has to be `immediate`: on iOS the test itself
@@ -244,10 +247,12 @@ internal class ChatHost(
     val server = FakeRealtimeServer()
     private val realtime = RealtimeClient(RealtimeDependencies(server, RequestAuthenticator.None, CredentialOrigins(setOf("https://api.test")), scope, Clock.System, Random(1)))
     private var ids = 0
+    val uploader = InstantUploader()
+
     /** The signed-in account; [switchTo] hands the app to another one without a sign-out. */
     private var viewer = ME
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(gated), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }),
+        ChatDependencies(ChatApiClient(gated), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }, media = uploader.takeIf { brick != null }),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }),
     )
     var width by mutableStateOf(WidthClass.Phone)
@@ -258,10 +263,27 @@ internal class ChatHost(
         override val isWindowFocused: Boolean get() = focused
     }
     val players = FakePlayers()
-    val uploader = InstantUploader()
     val renderer = FakeRenderer()
     private val uploads = stapel.chat.upload.ChatUploadsFactory { scope -> stapel.chat.upload.MediaUploaderQueue(uploader, scope, { stapel.wire.CallAccount("u1") }) }
-    private val contribution = chatNavContribution("0") { route -> ChatConversations(chat, route, if (pictures) uploads else null) }
+    private val contribution = brick?.navigation(stapel.app.di.BrickContext(graph(), scope))
+        ?: chatNavContribution("0") { route -> ChatConversations(chat, route, if (pictures) uploads else null) }
+
+    private fun graph() = org.koin.dsl.koinApplication {
+        modules(
+            org.koin.dsl.module {
+                single { chat }
+                single<Clock> { Clock.System }
+                single<stapel.runtime.TimeZoneProvider> {
+                    object : stapel.runtime.TimeZoneProvider {
+                        override val timeZoneId = MutableStateFlow("UTC")
+                    }
+                }
+                single<stapel.audio.AudioPlayers> { players }
+                recorder?.let { bound -> single<stapel.audio.AudioRecorder> { bound } }
+                single { uploads }
+            },
+        )
+    }.koin
     lateinit var navigator: StapelNavigator
     private var back: DirectNavigationEventInput? = null
     private val strings = StapelStrings { initialLocale = "en"; register(CoreUiBundle); register(ChatUiBundle) }
@@ -312,7 +334,7 @@ internal class ChatHost(
                 LocalChatPeopleDirectory provides directory,
                 androidx.compose.ui.platform.LocalWindowInfo provides windowInfo,
                 LocalChatThreadSlots provides slots,
-                stapel.ui.LocalStapelImagePicker provides if (pictures) OnePick else stapel.ui.StapelImagePicker.None,
+                stapel.ui.LocalStapelImagePicker provides if (pictures || brick != null) OnePick else stapel.ui.StapelImagePicker.None,
             ) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout) {
                     val n = rememberStapelNavigator(contributions, policy, auth, deepLinks)

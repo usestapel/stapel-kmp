@@ -176,6 +176,33 @@ class AndroidAudioTest {
         assertEquals(MicPermission.DeniedPermanently, access.status(), "remembered: send the person to the settings")
     }
 
+    /** An app that removed RECORD_AUDIO from its merged manifest: this package declares none. */
+    @Test
+    fun aMessagePlaysInAnAppWithoutTheMicrophonePermission() {
+        assertTrue(Manifest.permission.RECORD_AUDIO !in app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty())
+        val dispatchers = object : stapel.runtime.StapelDispatchers {
+            override val main = Dispatchers.Unconfined
+            override val default = Dispatchers.Unconfined
+            override val io = Dispatchers.Unconfined
+        }
+        val audio = PlatformAudio(
+            PlatformContext(app), stapel.testing.FakeAppLifecycle(), kotlin.time.Clock.System,
+            stapel.runtime.IdGenerator { "id" }, dispatchers,
+        )
+        try {
+            val path = File(app.cacheDir, "received.m4a").apply { writeBytes(ByteArray(16)) }.path
+            ShadowMediaPlayer.addMediaInfo(org.robolectric.shadows.util.DataSource.toDataSource(path), ShadowMediaPlayer.MediaInfo(2_000, 0))
+            val player = audio.players.create()
+            player.play(stapel.audio.AudioSource.Stored(AudioHandle(path)))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertIs<stapel.audio.PlaybackState.Playing>(player.state.value)
+            player.close()
+            assertEquals(MicPermission.Unsupported, runBlocking { audio.recorder.permission() }, "and nothing prompts")
+        } finally {
+            audio.close()
+        }
+    }
+
     @Test
     fun theDirectoriesAreTheAppsOwn() {
         val dirs = audioDirectories(PlatformContext(app))

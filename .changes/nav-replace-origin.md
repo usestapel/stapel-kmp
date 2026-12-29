@@ -25,8 +25,11 @@ Upgrade:
   first: ask for the second with `navigator.unbound.replaceAll(route)`.
 - **After sign-in or a workspace switch use `navigator.unbound`.** A screen's callback that runs then
   (`AuthSignIn(onSignedIn = …)`, a picker that navigates once the workspace has changed) asks for a screen
-  that may be gone: signing in removes the sign-in entry, `StartOver` gives every tab a new one. Write
-  `onSignedIn = { navigator.unbound.replaceAll(route) }`.
+  that may be gone: signing in removes the sign-in entry, `StartOver` gives every tab a new one. After sign-in
+  that is `onSignedIn = { navigator.unbound.replaceAll(route) }`, **only when nothing was waiting for sign-in**: a
+  link or a screen that asked for it has just been opened again, and `replaceAll` closes it. What waits is
+  `navigator.state.value.pendingReturn`, not null until the session appears and cleared with it, so read it before
+  (stapel-auth-ui's MODULE.md, "Navigating after sign-in").
 - Unchanged: the app's own navigator, links, sign-in and sign-out, `dispatch`, chrome-slot embeds, and
   `finishFlow(flow)` with a named flow.
 - In two panes a list-pane screen's `replace(route)` beside an open detail replaces the detail pane's stack also

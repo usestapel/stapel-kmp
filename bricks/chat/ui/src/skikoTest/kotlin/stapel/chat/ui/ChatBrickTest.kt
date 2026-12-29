@@ -17,18 +17,22 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+/** An app of [brick] and [modules] over fakes. */
+internal fun chatApp(brick: ChatBrick, vararg modules: org.koin.core.module.Module) = stapelApp(PlatformContext()) {
+    environment(testEnvironment())
+    bricks(brick)
+    modules(*modules)
+    overrides(module {
+        single<TokenVault> { InMemoryTokenVault() }
+        single<ApiTransport> { FakeApiTransport() }
+        single<stapel.session.TokenRefresher> { stapel.session.TokenRefresher { stapel.session.RefreshOutcome.Transient("test") } }
+    })
+    global(false)
+}
+
 /** `ChatBrick()` is the whole chat wiring of an app. */
 class ChatBrickTest {
-    private fun app(brick: ChatBrick = ChatBrick()) = stapelApp(PlatformContext()) {
-        environment(testEnvironment())
-        bricks(brick)
-        overrides(module {
-            single<TokenVault> { InMemoryTokenVault() }
-            single<ApiTransport> { FakeApiTransport() }
-            single<stapel.session.TokenRefresher> { stapel.session.TokenRefresher { stapel.session.RefreshOutcome.Transient("test") } }
-        })
-        global(false)
-    }
+    private fun app(brick: ChatBrick = ChatBrick()) = chatApp(brick)
 
     @Test
     fun theDescriptorAloneWiresTheDomainNavigationStringsAndErrorTexts() {

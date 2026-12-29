@@ -20,7 +20,19 @@
   already. A host that places `AuthSignIn` itself does that in `onSignedIn`.
 - **Navigating after sign-in:** by the time `onSignedIn` runs, the new session may already have removed the sign-in
   screen's entry, and what a screen that left asks for is dropped (stapel-navigation, "Who asks"). A host that opens
-  something there asks as no screen: `onSignedIn = { navigator.unbound.replaceAll(route) }`.
+  something there asks as no screen (`navigator.unbound`), and **only when nothing was waiting**: a link or a screen
+  that asked for sign-in is opened again as the session appears, and `replaceAll` would close it. What waits is
+  `navigator.state.value.pendingReturn`; it is cleared in the same step as the session appears, so in `onSignedIn` it
+  is too late to ask. Keep the last answer from before:
+
+  ```kotlin
+  val before = remember { navigator.state.value.auth }
+  var waiting by remember { mutableStateOf(navigator.state.value.pendingReturn != null) }
+  LaunchedEffect(navigator) {
+      navigator.state.collect { if (it.auth == before) waiting = it.pendingReturn != null }
+  }
+  AuthSignIn(auth, onSignedIn = { if (!waiting) navigator.unbound.replaceAll(route) })
+  ```
 - **A disabled account:** `AuthSignIn(disabledAccount = )` draws another library's `DisabledAccountPanel` under the notice
   at every step (`AuthSlots.account`) and tells it which identifier is refused; `AuthBrick` takes the bound one. When the
   panel resolves it, the refusal is dropped and the form is back.

@@ -47,8 +47,8 @@
 - **A person or a room:** a `direct` conversation, and a `support` one of two, show the other person (picture,
   presence) in the header and the inbox row. A `group`, an unknown kind and a `membership=scope` room, two
   people included, show their title and, in the header, a room glyph.
-- **Failed first load:** the error's words with a retry (`ThreadIntent.Reload`, `ChatTestTags.THREAD_ERROR`)
-  under a neutral title.
+- **Failed first load:** the error's words with a retry (`ThreadIntent.Reload`, `ChatTestTags.THREAD_ERROR`),
+  titled with the row the conversation list holds (name and picture, no presence: it may be old), else a neutral title.
 - **Text length** (`ThreadViewState.maxBodyLength`, capability `max_body_length`): the composer counts near the
   limit (`LENGTH_COUNTER`), over it sends nothing and says why (`TOO_LONG`); the text is never cut. Unknown
   capability = no limit.
@@ -105,6 +105,16 @@
   (words for system markers), `systemLineAction` (from a marker, what tapping that system line does: the line
   becomes a button in the accent colour; a marker it does not answer stays plain text; `SystemLinesTest`). Nothing is drawn for an empty slot; an attachment nobody renders is the
   neutral "Attachment" line. Video is not here (the picture editor is, below).
+- **Sending pictures and voice are switches of the app:** `ChatBrick(sendPictures = false, sendVoice = false)`, both
+  on by default, whatever is bound (`StapelBrick.axes`, `nav-manifest.json`). Off: no button, the presenter refuses
+  the intent (`ThreadViewState.canAttach` / `canRecord` false) and the microphone is never asked for. What others
+  send is shown and played as before (`SendAxesTest`). On: each still needs its parts bound and the server's
+  `attachments`. An app that replaces the bound `StapelChat` sets both in its `ChatConfig` too.
+- **Playing without recording:** voice bubbles need an `AudioPlayers` only. Keep `audioModule(…)` bound (it is the
+  players' module as well; playing never touches the microphone), pass `sendVoice = false`, and on Android take the
+  permission out of the app's manifest
+  (`<uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />`, stapel-audio-platform's
+  MODULE.md, which also says what stays on iOS).
 - **Pictures:** the attach button (paper clip, `ChatTestTags.ATTACH`) is drawn only when
   `LocalStapelImagePicker` is available and the presenter can attach (an upload queue is wired, the server is
   known to take attachments, no edit in progress) and `composerLeading` is empty (the app's slot wins). When

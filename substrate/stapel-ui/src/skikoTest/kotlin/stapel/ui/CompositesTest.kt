@@ -109,6 +109,25 @@ class CompositesTest {
     }
 
     @Test
+    fun theTechnicalLineOfAnErrorCanBeHidden() = runComposeUiTest {
+        val error = stapel.result.TransportFailure.ServerFault(stapel.result.ErrorEnvelope.synthesized(502, "req-1"))
+        var mode by mutableStateOf(0)
+        themed {
+            when (mode) {
+                0 -> ErrorState(error)
+                1 -> ErrorState(error, showDetail = false)
+                else -> androidx.compose.runtime.CompositionLocalProvider(LocalStapelErrorDetail provides false) { ErrorState(error) }
+            }
+        }
+        for ((case, lines) in listOf(0 to 1, 1 to 0, 2 to 0)) {
+            mode = case
+            waitForIdle()
+            assertEquals(lines, onAllNodesWithText("HTTP 502", substring = true).fetchSemanticsNodes().size, "case $case")
+            assertEquals(1, onAllNodesWithText("on our side", substring = true).fetchSemanticsNodes().size, "case $case: the sentence stays")
+        }
+    }
+
+    @Test
     fun aHugePickerComposesOnlyVisibleRows() = runComposeUiTest {
         val many = (0 until 10_000).map { "Option $it" }
         themed { PickerSheet("Big", many, { it }, emptySet(), {}, TestEvent, {}, "Close", testTag = "big") }
