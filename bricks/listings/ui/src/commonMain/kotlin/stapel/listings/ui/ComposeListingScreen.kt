@@ -18,6 +18,7 @@ import stapel.i18n.CoreUiStrings
 import stapel.listings.attributes.AttributeProblem
 import stapel.listings.attributes.AttributeState
 import stapel.listings.presentation.AssistState
+import stapel.listings.model.ListingText
 import stapel.listings.presentation.ComposeBlock
 import stapel.listings.presentation.ComposeIntent
 import stapel.listings.presentation.ComposeState
@@ -33,6 +34,7 @@ import stapel.listings.ui.internal.ComposePhotos
 import stapel.listings.ui.internal.FormOnly
 import stapel.listings.ui.internal.boundField
 import stapel.listings.ui.internal.plain
+import stapel.listings.ui.internal.words
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
 import stapel.ui.PaneMeasure
@@ -121,7 +123,7 @@ private fun partName(state: ComposeState, issue: DraftIssue): String = when (iss
     ComposeField.Title -> stapelString(SellerStrings.TitleLabel)
     ComposeField.Description -> stapelString(SellerStrings.DescriptionLabel)
     ComposeField.Category -> stapelString(SellerStrings.StepCategory)
-    ComposeField.Attribute -> issue.slug?.let { state.schema?.field(it)?.name } ?: stapelString(SellerStrings.StepDetails)
+    ComposeField.Attribute -> issue.slug?.let { state.schema?.field(it) }?.let { words(ListingText(it.name, it.translatable)) } ?: stapelString(SellerStrings.StepDetails)
     ComposeField.Price -> stapelString(SellerStrings.PriceLabel)
     ComposeField.Place -> stapelString(SellerStrings.PlaceLabel)
     ComposeField.Contacts -> stapelString(SellerStrings.ContactsLabel)

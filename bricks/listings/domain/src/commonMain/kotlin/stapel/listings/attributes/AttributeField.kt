@@ -70,8 +70,8 @@ public sealed interface AttributeKind {
      * @property max the most.
      * @property options numbers to pick from.
      * @property closed only one of [options] is an answer.
-     * @property prefix what stands before the number: a translation key or words.
-     * @property postfix what stands after it, a unit for one.
+     * @property prefix what stands before the number: a translation key, or words where nobody translated it.
+     * @property postfix what stands after it, a unit for one: a translation key or words, like [prefix].
      */
     public data class Number(
         val whole: Boolean,
@@ -86,8 +86,8 @@ public sealed interface AttributeKind {
     /**
      * Yes or no.
      *
-     * @property yes what "yes" is called here, when the field says.
-     * @property no what "no" is called here.
+     * @property yes what "yes" is called here, when the field says: a translation key, or words where nobody translated it.
+     * @property no what "no" is called here, like [yes].
      */
     public data class Flag(val yes: String? = null, val no: String? = null) : AttributeKind
 
@@ -268,7 +268,7 @@ private fun parseKind(type: String, config: JsonObject): AttributeKind = when (t
         },
         min = (config["minSelected"] as? JsonPrimitive)?.intOrNull ?: 0,
         max = (config["maxSelected"] as? JsonPrimitive)?.intOrNull,
-        translatable = config.flag("translatableOptions") ?: true,
+        translatable = config.flag("translatable_options") ?: true,
     )
     "convertible_unit" -> AttributeKind.Measure(
         units = listOfNotNull(config.text("unit_m"), config.text("unit_i")),

@@ -29,6 +29,8 @@ kotlin {
             implementation(projects.stapelTesting)
             implementation(projects.stapelNetwork)
             implementation(projects.stapelConfig)
+            // The form of a category as the categories library hands it over, for the test that reads it.
+            implementation(projects.stapelCategories)
         }
     }
 }
