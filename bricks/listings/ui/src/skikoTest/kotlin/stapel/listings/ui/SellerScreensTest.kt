@@ -267,6 +267,9 @@ class SellerScreensTest {
         )
         show(state.copy(publishError = offline, save = SaveState.Failed(offline)))
         assertTrue(exists(SellerTestTags.PUBLISH_ERROR) && shows("Draft not saved"))
+        // The price is named in the listing's own currency, not the app's.
+        show(state.copy(content = state.content.copy(currency = "GBP")))
+        assertTrue(shows("GBP") && !shows("EUR"))
     }
 
     @Test

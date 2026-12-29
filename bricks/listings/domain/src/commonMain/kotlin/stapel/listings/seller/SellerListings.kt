@@ -105,7 +105,7 @@ public class SellerListings internal constructor(
         val answer = api.createListings(
             ListingDraftRequest(
                 categoryId = content.categoryId,
-                currency = setup.config.currency,
+                currency = content.currency ?: setup.config.currency,
                 titleDraft = content.title.trim().takeIf { it.fits() },
                 descriptionDraft = content.description,
                 priceDraft = content.decimalPrice(),
@@ -123,7 +123,10 @@ public class SellerListings internal constructor(
         return answer.map { it.toDraft() }.mapError { ListingsError.of(it) }
     }
 
-    /** Writes [content] into the listing [id]: every field whole, so a repeat changes nothing. */
+    /**
+     * Writes [content] into the listing [id]: every field whole, so a repeat changes nothing. The currency is the
+     * listing's own and is never written here: the app's is given to a listing only when it is created.
+     */
     public suspend fun save(id: Int, content: DraftContent, schema: AttributeSchema?, token: String? = null): StapelResult<SellerDraft, ListingsError> {
         val place = content.place
         val features: Maybe<Map<String, FeatureDto>?> = if (schema == null) Maybe.Absent
@@ -133,7 +136,6 @@ public class SellerListings internal constructor(
             id,
             PatchedListingDraft(
                 categoryId = Maybe.Present(content.categoryId),
-                currency = Maybe.Present(setup.config.currency),
                 titleDraft = if (title.fits()) Maybe.Present(title) else Maybe.Absent,
                 descriptionDraft = Maybe.Present(content.description),
                 priceDraft = if (content.priceSendable()) Maybe.Present(content.decimalPrice()) else Maybe.Absent,
@@ -307,6 +309,7 @@ private fun ListingDraft.toDraft(): SellerDraft {
             photos = imagesDraft.orEmpty().filter { it.isNotBlank() },
             place = if (label.isBlank() && latDraft == null) null else ListingPlace(label, locationIdDraft?.ifBlank { null }, latDraft?.text, lonDraft?.text),
             answers = AttributeSchema.answers(answers),
+            currency = currency?.ifBlank { null },
         ),
         status = status.toDomain(),
         moderation = moderationStatus.toDomain(),

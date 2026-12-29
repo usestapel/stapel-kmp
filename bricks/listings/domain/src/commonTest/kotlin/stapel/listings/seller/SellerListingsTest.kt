@@ -47,7 +47,7 @@ class SellerListingsTest {
         assertEquals(setOf("kind"), sent.featuresDraft?.keys)
         // What the server keeps comes back as the same form.
         val opened = f.seller.open(100).ok()
-        assertEquals(content.copy(price = "45", answers = mapOf("kind" to AttributeValue.Choice(listOf("new")))), opened.content)
+        assertEquals(content.copy(price = "45", currency = "USD", answers = mapOf("kind" to AttributeValue.Choice(listOf("new")))), opened.content)
     }
 
     @Test

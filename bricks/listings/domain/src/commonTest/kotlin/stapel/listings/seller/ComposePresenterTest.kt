@@ -353,6 +353,27 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun aListingKeepsItsOwnCurrencyThroughEverySave() = runTest {
+        // The app's currency is USD; the listing was written elsewhere in another one.
+        val f = SellerFixture(this, form = SIMPLE)
+        f.draft(7, category = "12", title = "Lamp", description = "Works.", price = "1000.00", images = listOf("stored/a"), status = ListingStatusEnum.Published, currency = "EUR")
+        val p = compose(f, "7")
+        assertEquals("EUR", p.state.value.content.currency)
+        send(p, ComposeIntent.SetTitle("Lamps"))
+        rest()
+        assertEquals(1, f.count(SellerOps.PATCH))
+        assertEquals(Maybe.Absent, (f.bodies(SellerOps.PATCH).single() as PatchedListingDraft).currency)
+        assertEquals("Lamps" to "EUR", f.drafts.getValue(7).let { it.titleDraft to it.currency })
+        send(p, ComposeIntent.Publish)
+        assertEquals("EUR", f.drafts.getValue(7).currency)
+        // A new listing gets the app's.
+        val fresh = compose(f)
+        send(fresh, ComposeIntent.SetTitle("Chair"))
+        rest()
+        assertEquals("USD", (f.bodies(SellerOps.CREATE).single() as ListingDraftRequest).currency)
+    }
+
+    @Test
     fun anotherAccountStartsWithAnEmptyForm() = runTest {
         val f = SellerFixture(this, form = SIMPLE)
         val p = compose(f)

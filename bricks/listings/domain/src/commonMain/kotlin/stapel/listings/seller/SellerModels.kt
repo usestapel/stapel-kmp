@@ -32,6 +32,8 @@ public data class ListingPlace(val label: String, val id: String? = null, val la
  * @property photos the stored photos, in order; the first is the cover.
  * @property place where the listing is.
  * @property answers the answers to the category's fields, by slug.
+ * @property currency the currency the price is in, as the listing holds it; null for a listing not created yet,
+ *   which gets the app's.
  */
 public data class DraftContent(
     val title: String = "",
@@ -43,6 +45,7 @@ public data class DraftContent(
     val photos: List<String> = emptyList(),
     val place: ListingPlace? = null,
     val answers: Map<String, AttributeValue> = emptyMap(),
+    val currency: String? = null,
 )
 
 /** Where a listing stands with the moderators. */

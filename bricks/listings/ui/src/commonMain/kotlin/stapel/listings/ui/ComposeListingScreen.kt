@@ -299,7 +299,7 @@ private fun Finish(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots
         val price = boundField(state.content.price, state.edition) { onIntent(ComposeIntent.SetPrice(it)) }
         StapelTextField(
             price, stapelString(SellerStrings.PriceLabel) + if (required) " *" else "", Modifier.fillMaxWidth(), TextFieldKind.Number,
-            error = errorOf(state, ComposeField.Price), enabled = !state.content.noPrice, suffix = offer.currency, testTag = SellerTestTags.PRICE,
+            error = errorOf(state, ComposeField.Price), enabled = !state.content.noPrice, suffix = state.content.currency ?: offer.currency, testTag = SellerTestTags.PRICE,
         )
         StapelToggle(
             ToggleKind.Checkbox, state.content.noPrice, { onIntent(ComposeIntent.SetNoPrice(it)) }, stapelString(SellerStrings.NoPriceToggle),

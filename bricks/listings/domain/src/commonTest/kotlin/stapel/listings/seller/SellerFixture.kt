@@ -147,7 +147,7 @@ internal class SellerFixture(
             val id = nextId++
             draft(
                 id, body.categoryId, body.titleDraft, body.descriptionDraft, body.priceDraft?.text, body.imagesDraft, body.featuresDraft, body.draftMeta,
-                label = body.locationLabelDraft,
+                label = body.locationLabelDraft, currency = body.currency ?: "USD",
             ).let { FakeAnswer.Value(it) }
         }
         fake.on(SellerOps.PATCH) { call ->
@@ -157,6 +157,7 @@ internal class SellerFixture(
             val meta = JsonObject((held.draftMeta as? JsonObject).orEmpty() + (body.draftMeta.getOrNull() as? JsonObject).orEmpty())
             val next = held.copy(
                 categoryId = body.categoryId.or(held.categoryId),
+                currency = (body.currency as? stapel.wire.Maybe.Present)?.value ?: held.currency,
                 titleDraft = body.titleDraft.or(held.titleDraft),
                 descriptionDraft = body.descriptionDraft.or(held.descriptionDraft),
                 priceDraft = body.priceDraft.or(held.priceDraft),
@@ -217,8 +218,9 @@ internal class SellerFixture(
         meta: JsonElement? = null,
         status: ListingStatusEnum = ListingStatusEnum.Draft,
         label: String? = null,
+        currency: String = "USD",
     ): ListingDraft = ListingDraft(
-        id = id, categoryId = category, currency = "USD", titleDraft = title, descriptionDraft = description, priceDraft = price?.let(::Decimal),
+        id = id, categoryId = category, currency = currency, titleDraft = title, descriptionDraft = description, priceDraft = price?.let(::Decimal),
         imagesDraft = images, locationLabelDraft = label, geohashDraft = "", featuresDraft = features, draftMeta = meta, status = status,
         moderationStatus = ModerationStatus.NotSubmitted, createdAt = DAY, updatedAt = DAY,
     ).also { drafts[id] = it }
