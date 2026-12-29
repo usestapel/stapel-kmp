@@ -1,7 +1,6 @@
 package stapel.listings.seller
 
 import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
@@ -25,12 +24,14 @@ import stapel.listings.api.model.ListingTransitionRequest
 import stapel.listings.api.model.ModerationStatus
 import stapel.listings.api.model.MyListingCard
 import stapel.listings.api.model.PatchedListingDraft
+import stapel.listings.api.model.PublishResponse
 import stapel.listings.error.ListingsError
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
+import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.result.map
@@ -47,9 +48,9 @@ import stapel.wire.WireJson
  * The seller's side of the listings: a listing being written, publishing, and the seller's own listings with what
  * may be done to each. Everything here needs a session; nothing is kept on the device.
  *
- * Every write is made safe to ask for again as far as that goes without a key in the contract (what it cannot cover
- * is in `MODULE.md`): a new draft carries a token and is looked for before it is created a second time; a save writes
- * whole fields; a publication that got no answer is remembered and the listing is read before it is asked for again;
+ * A lost answer is not repeated blindly (what is guaranteed and what is not, without a key in the contract, is in
+ * `MODULE.md`): a new draft carries a token and is looked for before it is created a second time; a save writes
+ * whole fields; a publication that got no answer stays open and the listing is read before it is sent again;
  * a move and a deletion that the server refuses as already done are read back and count as done.
  *
  * A listing is given only pictures this client stored as the same account or that the listing already holds.
@@ -75,8 +76,8 @@ public class SellerListings(
     /** The drafts such a creation turned out to have made, by token: every later write of that form goes there. */
     private val found = HashMap<String, Int>()
 
-    /** Publications that got no answer, by listing: how the listing stood right before each was asked for. */
-    private val unsettled = HashMap<Int, Standing>()
+    /** What is known of publishing each listing: the one place that says "published". */
+    private val publications = Publications()
 
     /** The pictures this client stored, by the account each was stored as. */
     private val uploaded = HashMap<String, MutableSet<String>>()
@@ -176,6 +177,8 @@ public class SellerListings(
                 draftMeta = meta(content, token),
             ),
         )
+        // The draft of a form is one: a form that asks again, not having heard, comes back to it.
+        if (answer is StapelResult.Ok && token != null) found[token] = answer.value.id
         // An answer, a refusal included, says whether there is a draft; silence, and an answer that cannot be read, leave it open.
         if (answer is StapelResult.Ok || !ListingsError.of((answer as StapelResult.Err).error).unanswered) token?.let { unanswered -= it }
         return answer.map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
@@ -195,58 +198,85 @@ public class SellerListings(
         val features: Maybe<Map<String, FeatureDto>?> = if (schema == null) Maybe.Absent
         else Maybe.Present(schema.features(content))
         val title = content.title.trim()
-        return api.patchListings(
-            id,
-            PatchedListingDraft(
-                categoryId = Maybe.Present(content.categoryId),
-                titleDraft = if (title.fits()) Maybe.Present(title) else Maybe.Absent,
-                descriptionDraft = Maybe.Present(content.description),
-                priceDraft = if (content.priceSendable()) Maybe.Present(content.decimalPrice()) else Maybe.Absent,
-                imagesDraft = Maybe.Present(attachable(content.photos, has)),
-                locationIdDraft = Maybe.Present(place?.id.orEmpty()),
-                locationLabelDraft = if (place?.label.orEmpty().fits()) Maybe.Present(place?.label.orEmpty()) else Maybe.Absent,
-                latDraft = Maybe.Present(place?.latitude?.let(::decimal)),
-                lonDraft = Maybe.Present(place?.longitude?.let(::decimal)),
-                featuresDraft = features,
-                draftMeta = Maybe.Present(meta(content, token)),
-            ),
-        ).map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
+        return writing(id) {
+            api.patchListings(
+                id,
+                PatchedListingDraft(
+                    categoryId = Maybe.Present(content.categoryId),
+                    titleDraft = if (title.fits()) Maybe.Present(title) else Maybe.Absent,
+                    descriptionDraft = Maybe.Present(content.description),
+                    priceDraft = if (content.priceSendable()) Maybe.Present(content.decimalPrice()) else Maybe.Absent,
+                    imagesDraft = Maybe.Present(attachable(content.photos, has)),
+                    locationIdDraft = Maybe.Present(place?.id.orEmpty()),
+                    locationLabelDraft = if (place?.label.orEmpty().fits()) Maybe.Present(place?.label.orEmpty()) else Maybe.Absent,
+                    latDraft = Maybe.Present(place?.latitude?.let(::decimal)),
+                    lonDraft = Maybe.Present(place?.longitude?.let(::decimal)),
+                    featuresDraft = features,
+                    draftMeta = Maybe.Present(meta(content, token)),
+                ),
+            )
+        }.map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
     }
 
     /**
-     * Publishes the saved listing [id], after the app's [PublishGate]. No answer does not mean no publication: how
-     * the listing stood right before is kept, the listing is read, and a publication that turns out to have
-     * happened counts as done. While that cannot be read the publication stays open, and the next call settles
-     * it ([settle]) before anything is asked of the server again.
-     *
-     * A listing that was not on its way to the board shows a publication by being there. One that already was
-     * (on the board, or waiting for a verdict) shows it only by having changed since, which is told from the time of
-     * its last change alone.
-     *
-     * @param fresh the listing as a save answered it just now, nothing written since; without it the listing is read.
+     * Runs [write] on the listing [id]. Whatever may have reached the server ends what was asked of the text before
+     * it, a write whose answer was lost or whose caller is gone included; only a refusal leaves things as they were.
      */
-    public suspend fun publish(id: Int, fresh: SellerDraft? = null): PublishResult {
-        settle(id)?.let { return it }
+    private suspend fun <T, E : StapelError> writing(id: Int, write: suspend () -> StapelResult<T, E>): StapelResult<T, E> {
+        var refused = false
+        try {
+            return write().also { refused = it is StapelResult.Err && !ListingsError.of(it.error).unanswered }
+        } finally {
+            if (!refused) publications.on(id, PublicationEvent.Written)
+        }
+    }
+
+    /**
+     * Publishes the listing [id] as it was last saved, after the app's [PublishGate]: one [Attempt], from the press
+     * to the server's word. When an earlier attempt for this very text got no answer the listing is read first: what
+     * proves to have happened is the publication, while the listing cannot be read nothing is asked again, and
+     * otherwise the same attempt is sent again under its key. [Publication.next] alone decides which it is.
+     *
+     * @param saved the listing as a save answered it just now, nothing written since; null reads it.
+     */
+    internal suspend fun publish(id: Int, saved: SellerDraft? = null): PublishResult {
+        var before = saved?.takeIf { it.id == id }?.standing()
+        val was = publications[id]
+        val earlier = was as? Publication.Sent
+        if (earlier != null) {
+            val now = when (val read = open(id)) {
+                is StapelResult.Ok -> read.value.standing()
+                is StapelResult.Err -> return PublishResult.Failed(read.error)
+            }
+            (publications.on(id, PublicationEvent.Read(now)) as? Publication.Published)?.let { return done(id, it) }
+            before = now
+        }
         setup.gate?.let { gate ->
             (gate.beforePublish(id) as? StapelResult.Err)?.let { return PublishResult.Failed(ListingsError.of(it.error)) }
+            // Whatever the gate wrote to the listing is not the publication's doing.
+            before = null
         }
-        val before = fresh?.takeIf { it.id == id }?.let { Standing(it.status, it.updatedAt) } ?: when (val read = api.getListingsDraft(id)) {
-            is StapelResult.Ok -> Standing(statusOf(read.value.status.wire), read.value.updatedAt)
-            is StapelResult.Err -> return PublishResult.Failed(ListingsError.of(read.error))
+        val standing = before ?: when (val read = open(id)) {
+            is StapelResult.Ok -> read.value.standing()
+            is StapelResult.Err -> return PublishResult.Failed(read.error)
         }
-        // Open before it is asked for: a caller that is gone before the answer leaves it open too.
-        unsettled[id] = before
-        return when (val answer = api.listingsPublish(id)) {
-            is StapelResult.Ok -> {
-                unsettled -= id
-                listings.listings.refresh(id)
-                PublishResult.Done(answer.value.listingId, statusOf(answer.value.status))
-            }
+        val attempt = Attempt(if (earlier != null) earlier.attempt.key else newToken(), standing)
+        // Open before it is sent: a caller that is gone before the answer leaves it open.
+        publications.on(id, PublicationEvent.Send(attempt))
+        return when (val answer = send(id, attempt)) {
+            is StapelResult.Ok -> done(id, publications.on(id, PublicationEvent.Taken(statusOf(answer.value.status))))
             is StapelResult.Err -> {
                 val error = ListingsError.of(answer.error)
-                if (!error.unanswered) unsettled -= id
+                publications.on(
+                    id,
+                    when {
+                        error.unanswered -> PublicationEvent.Silence
+                        error.reason == ListingsErrorReason.SignInRequired -> PublicationEvent.NotSent(was)
+                        else -> PublicationEvent.Declined
+                    },
+                )
                 when {
-                    error.unanswered -> settle(id) as? PublishResult.Done ?: PublishResult.Failed(error)
+                    error.unanswered -> readBack(id) ?: PublishResult.Failed(error)
                     error.status == BAD_REQUEST -> PublishResult.Refused(verdicts(id), error)
                     else -> PublishResult.Failed(error)
                 }
@@ -254,21 +284,20 @@ public class SellerListings(
         }
     }
 
-    /**
-     * Settles a publication of [id] that got no answer, by reading the listing: [PublishResult.Done] when it
-     * happened, [PublishResult.Failed] while the listing cannot be read (nothing is asked again on a guess), null
-     * when none is open or it did not happen, and publishing may be asked for.
-     */
-    public suspend fun settle(id: Int): PublishResult? {
-        val before = unsettled[id] ?: return null
-        val now = when (val read = api.getListingsDraft(id)) {
-            is StapelResult.Ok -> read.value
-            is StapelResult.Err -> return PublishResult.Failed(ListingsError.of(read.error))
-        }
-        unsettled -= id
-        val status = statusOf(now.status.wire)
-        val happened = status.submitted && (!before.status.submitted || before.changed == null || now.updatedAt != before.changed)
-        return if (happened) PublishResult.Done(id, status).also { listings.listings.refresh(id) } else null
+    /** The one request of an attempt. The contract has no field for [Attempt.key] yet; when it has, it goes here. */
+    @Suppress("UNUSED_PARAMETER")
+    private suspend fun send(id: Int, attempt: Attempt): StapelResult<PublishResponse, StapelError> = api.listingsPublish(id)
+
+    /** Looks at the listing once, right after an attempt got no answer: often the server had taken it. */
+    private suspend fun readBack(id: Int): PublishResult? {
+        val now = (open(id) as? StapelResult.Ok)?.value?.standing() ?: return null
+        return (publications.on(id, PublicationEvent.Read(now)) as? Publication.Published)?.let { done(id, it) }
+    }
+
+    private suspend fun done(id: Int, publication: Publication): PublishResult = when (publication) {
+        is Publication.Published -> PublishResult.Done(id, publication.status).also { listings.listings.refresh(id) }
+        // The listing was written while the attempt was on its way: what is out is not what was saved last.
+        else -> PublishResult.Failed(ListingsError.of(TransportFailure.Unexpected("the listing was written while it was being published")))
     }
 
     /**
@@ -278,7 +307,7 @@ public class SellerListings(
     public suspend fun move(id: Int, to: ListingStatus): StapelResult<ListingStatus, ListingsError> {
         if (to !in setup.config.moves) return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("this app does not offer the move")))
         val target = ListingStatusEnum.of(to.wire ?: return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("no such move"))))
-        return when (val answer = api.listingsTransition(id, ListingTransitionRequest(target))) {
+        return when (val answer = writing(id) { api.listingsTransition(id, ListingTransitionRequest(target)) }) {
             is StapelResult.Ok -> StapelResult.Ok(statusOf(answer.value.status)).also { listings.listings.refresh(id) }
             is StapelResult.Err -> {
                 val error = ListingsError.of(answer.error)
@@ -337,9 +366,6 @@ public class SellerListings(
         val held = (api.getListingsDraft(id) as? StapelResult.Ok)?.value ?: return emptyList()
         return if (held.imagesDraft.isNullOrEmpty()) listOf(DraftIssue(ComposeField.Photos, AttributeProblem.Missing)) else emptyList()
     }
-
-    /** How a listing stood: its status and when it last changed. */
-    private class Standing(val status: ListingStatus, val changed: Instant?)
 
     private class Rows(override val items: List<MyListing>, override val nextCursor: PageCursor?) : Page<MyListing> {
         override val prevCursor: PageCursor? get() = null
@@ -425,6 +451,8 @@ private fun ListingDraft.toDraft(): SellerDraft {
         updatedAt = updatedAt,
     )
 }
+
+private fun SellerDraft.standing(): Standing = Standing(status, moderation, updatedAt)
 
 private fun MyListingCard.toDomain(config: SellerConfig): MyListing {
     val amount = price ?: priceDraft

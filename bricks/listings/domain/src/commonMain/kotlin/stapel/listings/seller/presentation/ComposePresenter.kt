@@ -438,20 +438,8 @@ public class ComposePresenter(
         }
     }
 
-    /**
-     * Saves and publishes. A publication asked for earlier that got no answer is settled first, before this
-     * form writes anything: one that happened is the publication, unless the form changed since.
-     */
+    /** Saves the form and publishes what was saved. */
     private suspend fun submit(): PublishResult? {
-        val s = state.value
-        val open = s.draftId
-        if (open != null) {
-            when (val earlier = asMaker { seller.settle(open) }) {
-                is PublishResult.Done -> if (s.content == saved && savedAnswers == (s.schema != null)) return earlier
-                is PublishResult.Failed -> return earlier
-                else -> Unit
-            }
-        }
         val written = write(force = true)
         val id = state.value.draftId
         if (written.error != null) return PublishResult.Failed(written.error)

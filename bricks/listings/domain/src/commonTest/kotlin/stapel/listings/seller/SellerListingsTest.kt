@@ -223,7 +223,9 @@ class SellerListingsTest {
         f.draft(8)
         f.fake.on(SellerOps.PUBLISH) { silence }
         assertIs<PublishResult.Failed>(f.seller.publish(8))
-        assertNull(f.seller.settle(8))
+        f.restorePublish()
+        assertEquals(PublishResult.Done(8, ListingStatus.Pending), f.seller.publish(8))
+        assertEquals(listOf(7, 9, 8), f.submissions)
     }
 
     @Test
@@ -238,13 +240,11 @@ class SellerListingsTest {
         // While the listing cannot be read nothing is asked again on a guess.
         f.draftHeard = { silence }
         assertIs<PublishResult.Failed>(f.seller.publish(7))
-        assertIs<PublishResult.Failed>(f.seller.settle(7))
         assertEquals(1, f.count(SellerOps.PUBLISH))
         // Once it can, the first publication is found: one listing on its way, once.
         f.draftHeard = { null }
         assertEquals(PublishResult.Done(7, ListingStatus.Pending), f.seller.publish(7))
         assertEquals(1 to listOf(7), f.count(SellerOps.PUBLISH) to f.submissions)
-        assertNull(f.seller.settle(7))
     }
 
     @Test
@@ -272,7 +272,9 @@ class SellerListingsTest {
         // It did not change: the server never saw the publication, and the next one is carried out.
         f.fake.on(SellerOps.PUBLISH) { silence }
         assertIs<PublishResult.Failed>(f.seller.publish(7))
-        assertNull(f.seller.settle(7))
+        f.restorePublish()
+        assertEquals(PublishResult.Done(7, ListingStatus.Published), f.seller.publish(7))
+        assertEquals(listOf(7, 7), f.submissions)
     }
 
     @Test

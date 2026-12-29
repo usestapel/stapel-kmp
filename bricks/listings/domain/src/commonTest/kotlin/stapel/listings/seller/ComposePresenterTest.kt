@@ -20,6 +20,7 @@ import stapel.listings.api.model.FeatureValidationResult
 import stapel.listings.api.model.FeatureValidationResultStatus
 import stapel.listings.api.model.ListingDraftRequest
 import stapel.listings.api.model.ListingStatusEnum
+import stapel.listings.api.model.ModerationStatus
 import stapel.listings.api.model.PatchedListingDraft
 import stapel.listings.model.ListingStatus
 import stapel.listings.refusal
@@ -490,8 +491,11 @@ class ComposePresenterTest {
         send(p, ComposeIntent.Publish)
         assertEquals(listOf(100), f.submissions)
         f.draftHeard = { null }
-        // The seller changes the text before pressing again: the listing on its way must carry it.
-        send(p, ComposeIntent.SetTitle("Desk lamp, brass"), ComposeIntent.Publish)
+        // The seller changes the text and it is saved before they press again: the listing on its way must carry it.
+        send(p, ComposeIntent.SetTitle("Desk lamp, brass"))
+        rest()
+        assertEquals(1, f.count(SellerOps.PATCH))
+        send(p, ComposeIntent.Publish)
         assertEquals("Desk lamp, brass", f.drafts.getValue(100).titleDraft)
         assertEquals(listOf(100, 100), f.submissions)
         assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
@@ -517,6 +521,43 @@ class ComposePresenterTest {
         assertEquals(true, f.drafts.getValue(7).featuresDraft.isNullOrEmpty())
         send(p, ComposeIntent.Publish)
         assertEquals(listOf(7), f.submissions)
+    }
+
+    @Test
+    fun anEditOfALiveListingIsNotTakenForItsLostPublication() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        f.draft(7, category = "12", title = "Lamp", description = "Works.", price = "45.00", images = listOf("stored/a"), status = ListingStatusEnum.Published)
+        val p = compose(f, "7")
+        val effects = effects(p)
+        f.next(SellerOps.PUBLISH, Fate.Missed)
+        send(p, ComposeIntent.Publish)
+        assertEquals(emptyList(), f.submissions)
+        // The save moves the time of the last change: that is this form's own doing.
+        send(p, ComposeIntent.SetTitle("Lamps"))
+        rest()
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf(7), f.submissions)
+        assertEquals(f.versions[7], f.board[7])
+        assertEquals(1, effects.size)
+    }
+
+    @Test
+    fun aVerdictBeforeTheReadDoesNotHideThePublication() = runTest {
+        for (word in listOf(ModerationStatus.Rejected, ModerationStatus.Approved)) {
+            val f = SellerFixture(this, form = SIMPLE)
+            val p = compose(f)
+            val effects = effects(p)
+            fill(p)
+            f.next(SellerOps.PUBLISH, Fate.Lost)
+            f.next(SellerOps.DRAFT, Fate.Ok, Fate.Lost)
+            rest()
+            send(p, ComposeIntent.Publish)
+            assertEquals(listOf(100) to 0, f.submissions to effects.size)
+            f.moderate(100, word)
+            send(p, ComposeIntent.Publish)
+            assertOnce(f)
+            assertEquals(1, effects.size)
+        }
     }
 
     @Test
