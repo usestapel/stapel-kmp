@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -31,6 +32,7 @@ import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
 import stapel.categories.StapelCategories
 import stapel.categories.api.CategoriesApiClient
+import stapel.categories.api.model.Category as CategoryDto
 import stapel.categories.ui.di.CategoriesBrick
 import stapel.i18n.CoreUiBundle
 import stapel.i18n.StapelStrings
@@ -57,7 +59,7 @@ import kotlin.time.Clock
 
 private val WINDOW = 1600.dp
 
-/** How wide the brick's own pages grow in a window wider than any measure. */
+/** What the brick was told about its own pages: how wide they grow in a window wider than any measure, their tiles and what is under them. */
 @OptIn(ExperimentalTestApi::class)
 class MeasureTest {
     /** The width does not wait for an answer. */
@@ -66,13 +68,13 @@ class MeasureTest {
         on("categories_api_v1_categories_by_slug_retrieve") { FakeAnswer.Failure(TransportFailure.Offline("test")) }
     }
 
-    private fun categories() = StapelCategories(
-        CategoriesApiClient(offline), StapelCache(StapelCacheConfig(json = WireJson, scope = CoroutineScope(Dispatchers.Default), clock = Clock.System)),
+    private fun categories(transport: FakeApiTransport) = StapelCategories(
+        CategoriesApiClient(transport), StapelCache(StapelCacheConfig(json = WireJson, scope = CoroutineScope(Dispatchers.Default), clock = Clock.System)),
     )
 
     /** The page at [route] as an app that installs [brick] shows it. */
-    private fun ComposeUiTest.open(brick: CategoriesBrick, route: Route? = null, subtree: PaneMeasure? = null) {
-        val koin = koinApplication { modules(module { single { categories() } }) }.koin
+    private fun ComposeUiTest.open(brick: CategoriesBrick, route: Route? = null, subtree: PaneMeasure? = null, transport: FakeApiTransport = offline) {
+        val koin = koinApplication { modules(module { single { categories(transport) } }) }.koin
         val store = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
         val signedOut = MutableStateFlow<NavAuthState>(NavAuthState.Anonymous)
         setContent {
@@ -136,5 +138,36 @@ class MeasureTest {
     fun aSubtreeMayHoldACategoryNarrowerThanTheBrickWasTold() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
         open(CategoriesBrick(measure = PaneMeasure.Full), CategoryRoute("c1"), subtree = PaneMeasure.Reading)
         assertEquals(720.dp, width(CategoriesTestTags.CATEGORY))
+    }
+
+    private fun row(id: Int, parent: Int? = null, children: List<Int> = emptyList()) = CategoryDto(
+        id = id, name = "Category $id", slug = "c$id", catalogIcon = "", carouselIcon = null, carouselEnabled = false, active = true,
+        childrenAs = null, childrenAxisLabel = "", childrenAxisTag = "", childrenExpandBy = "", childrenPks = children,
+        childrenCount = children.size, features = emptyList(), translatable = false, tnParent = parent, tnPriority = 0,
+        tnAncestorsPks = parent?.toString().orEmpty(), tnChildrenPks = children.joinToString(","), revision = 1, deleted = false,
+    )
+
+    private val online = FakeApiTransport().apply {
+        on("categories_api_v1_categories_roots_list") { FakeAnswer.Value(listOf(row(1, children = listOf(10)), row(2))) }
+        on("categories_api_v1_categories_by_slug_retrieve") { FakeAnswer.Value(row(1, children = listOf(10))) }
+        on("categories_api_v1_categories_children_list") { FakeAnswer.Value(listOf(row(10, parent = 1))) }
+    }
+
+    private val told = CategoriesBrick(minTileWidth = 400.dp, belowCatalog = { BasicText("ours") }, belowCategory = { BasicText("ours of ${it.slug}") })
+
+    private suspend fun ComposeUiTest.shown(text: String) = awaitUntil { onAllNodes(hasText(text)).fetchSemanticsNodes().size == 1 }
+
+    @Test
+    fun anAppPutsItsOwnUnderTheCatalogueAndSaysHowWideATileIs() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        open(told, transport = online)
+        shown("ours")
+        // Two tiles of 400 dp do not stand side by side on a page of 720 dp.
+        assertEquals(listOf(true, true), listOf("c1", "c2").map { onNodeWithTag(CategoriesTestTags.entry(it)).getUnclippedBoundsInRoot().width > 400.dp })
+    }
+
+    @Test
+    fun anAppPutsItsOwnUnderTheTilesOfACategory() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        open(told, CategoryRoute("c1"), transport = online)
+        shown("ours of c1")
     }
 }

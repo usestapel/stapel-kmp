@@ -3,11 +3,15 @@ package stapel.categories.ui.di
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import org.koin.core.module.Module
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
 import stapel.categories.StapelCategories
 import stapel.categories.di.categoriesModule
+import stapel.categories.model.Category
+import stapel.categories.ui.BrickPages
 import stapel.categories.ui.CategoriesPresenterFactory
 import stapel.categories.ui.CategoriesScreens
 import stapel.categories.ui.CategoriesUiBundle
@@ -16,7 +20,7 @@ import stapel.categories.ui.CategoryImages
 import stapel.categories.ui.CategoryPage
 import stapel.categories.ui.Catalog
 import stapel.categories.ui.DefaultCategoriesScreens
-import stapel.categories.ui.LocalBrickMeasure
+import stapel.categories.ui.LocalBrickPages
 import stapel.categories.ui.LocalCategoriesScreens
 import stapel.categories.ui.LocalCategoryImages
 import stapel.categories.ui.categoriesErrorCatalogs
@@ -37,13 +41,21 @@ import stapel.ui.PaneMeasure
  * @param images what the deployment's icon references mean.
  * @param screens the screen table (replace single screens by delegation to [DefaultCategoriesScreens]).
  * @param measure how wide both pages may grow; [PaneMeasure.Full] for an app whose pages take the whole window.
+ * @param minTileWidth the least width of a tile on both pages; a grid has fewer columns when a word of a caption needs more.
+ * @param belowCatalog the app's own content under the tiles of the catalogue, see `CatalogScreen(below)`.
+ * @param belowCategory the app's own content under the tiles of a category, see `CategoryScreen(below)`.
  */
 public class CategoriesBrick(
     private val feed: CategoryFeedSlot? = null,
     private val images: CategoryImages = CategoryImages.Addresses,
     private val screens: CategoriesScreens = DefaultCategoriesScreens,
-    private val measure: PaneMeasure = PaneMeasure.Reading,
+    measure: PaneMeasure = PaneMeasure.Reading,
+    minTileWidth: Dp = 104.dp,
+    belowCatalog: (@Composable () -> Unit)? = null,
+    belowCategory: (@Composable (Category) -> Unit)? = null,
 ) : StapelBrick {
+    private val pages = BrickPages(measure, minTileWidth, belowCatalog, belowCategory)
+
     /** `categories`, the backend library key. */
     override val key: String = "categories"
 
@@ -73,7 +85,7 @@ public class CategoriesBrick(
     @Composable
     private fun Seams(content: @Composable () -> Unit) {
         CompositionLocalProvider(
-            LocalCategoriesScreens provides screens, LocalCategoryImages provides images, LocalBrickMeasure provides measure,
+            LocalCategoriesScreens provides screens, LocalCategoryImages provides images, LocalBrickPages provides pages,
             content = content,
         )
     }

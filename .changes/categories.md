@@ -17,3 +17,7 @@ The categories brick: the category catalogue.
 - categories-ui: `CategoriesBrick(measure)` (`LocalCategoriesMeasure` for a subtree, `CatalogScreen(measure)`,
   `CategoryScreen(measure)`): how wide both pages may grow; `PaneMeasure.Reading` by default, `PaneMeasure.Full` for the
   whole window. The subtree's word stands over the brick's when not null.
+- categories-ui: a word of a tile's caption is not broken while the grid has a column to give up;
+  `CategoryTileGrid(minTileWidth)` and `CategoriesBrick(minTileWidth)` set the least width of a tile (104 dp by default).
+- categories-ui: `CatalogScreen(below)` and `CategoryScreen(below)`, `CategoriesBrick(belowCatalog, belowCategory)`: the
+  app's own content under the tiles, in the page's scroll. Nothing is drawn there by default.
