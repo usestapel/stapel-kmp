@@ -52,6 +52,61 @@ val LAYERS: List<LayerRule> = listOf(
     LayerRule(StapelFamily.CATALOG, FEATURE_FAMILIES),
 ) + CONSUMER_FAMILIES.map { LayerRule(it, FEATURE_FAMILIES + CONSUMER_FAMILIES) }
 
+/** One end of a project edge: module name, family, brick key and part key ("" when none). */
+data class EdgeEnd(val name: String, val family: StapelFamily, val brick: String = "", val part: String = "")
+
+/** Families of its own brick's main modules a part module may depend on, by the part module's family. */
+private val PART_MAY_USE_OF_MAIN: Map<StapelFamily, Set<StapelFamily>> = mapOf(
+    StapelFamily.BRICK_DOMAIN to setOf(StapelFamily.BRICK_DOMAIN),
+    StapelFamily.BRICK_UI to setOf(StapelFamily.BRICK_DOMAIN, StapelFamily.BRICK_UI),
+)
+
+/**
+ * Why the declared edge [from] -> [to] is forbidden, null when it is allowed: the layer table, the role
+ * rule, the same-brick rule with a brick's parts, and a capability UI's own-capability rule. Substrate
+ * ranks are checked by the task (they need the ranks file).
+ */
+fun projectEdgeError(from: EdgeEnd, to: EdgeEnd, conf: String): String? {
+    val (me, family, brick, part) = from
+    val (target, tFamily, tBrick, tPart) = to
+    val feature = family.role == FamilyRole.FEATURE
+    if (feature && tFamily.role == FamilyRole.CONSUMER) {
+        return "$me ($family, feature) -> $target ($tFamily, consumer) via $conf: a feature module never " +
+            "depends on a consumer module (showcase, demo, e2e, samples are end products). " +
+            "Fix: move the shared code into a feature module both can use."
+    }
+    if (feature && brick.isNotEmpty() && tBrick == brick) {
+        if (tPart.isNotEmpty() && part.isEmpty()) {
+            return "$me -> $target via $conf: a brick's main modules never depend on its part '$tPart' (an app without the " +
+                "part would carry it). Fix: move the shared code into the main module, or the code that needs the part into the part."
+        }
+        if (tPart.isNotEmpty() && part != tPart) {
+            return "$me -> $target via $conf: the part '$part' never depends on another part ('$tPart') of its brick. " +
+                "Fix: put the shared code into the brick's main domain or UI."
+        }
+        if (part.isNotEmpty() && tPart.isEmpty() && tFamily in PART_MAY_USE_OF_MAIN[family].orEmpty()) return null
+    }
+    if (feature && part.isNotEmpty() && tBrick.isNotEmpty() && tBrick != brick) {
+        return "$me -> $target via $conf: a brick never depends on another brick, and neither does its part '$part' (D6). " +
+            "Fix: put the shared interface in the substrate; the app wires both bricks."
+    }
+    val allowed = LAYERS.first { it.from == family }.mayDependOn
+    if (tFamily !in allowed) {
+        return "$me ($family) -> $target ($tFamily) via $conf: forbidden by the layer table " +
+            "($family may depend on ${allowed.joinToString()}). " +
+            "Fix: declare the interface in the substrate and wire the two in the app."
+    }
+    val sameBrickNeeded = feature && tFamily in setOf(StapelFamily.BRICK_DOMAIN, StapelFamily.BRICK_UI, StapelFamily.BRICK_ADAPTER)
+    if (sameBrickNeeded && tBrick != brick) {
+        return "$me -> $target via $conf: a brick never depends on another brick (D6). " +
+            "Fix: put the shared interface in the substrate; the app wires both bricks."
+    }
+    if (family == StapelFamily.CAPABILITY_UI && tFamily == StapelFamily.CAPABILITY && "$target-ui" != me) {
+        return "$me -> $target via $conf: a capability UI depends only on its own capability."
+    }
+    return null
+}
+
 /** Coordinates forbidden on a family's main classpaths, transitively. */
 data class ForbiddenCoordinate(
     val families: Set<StapelFamily>,
@@ -181,7 +236,10 @@ abstract class CheckDependencyDirection : DefaultTask() {
     /** Brick key ("" when none). */
     @get:Input abstract val selfBrick: Property<String>
 
-    /** Project edges: "configuration|target|targetFamily|targetBrick". */
+    /** Part key ("" for a main module and outside bricks). */
+    @get:Input abstract val selfPart: Property<String>
+
+    /** Project edges: "configuration|target|targetFamily|targetBrick|targetPart". */
     @get:Input abstract val edges: ListProperty<String>
 
     /** Resolved roots of main classpaths, by configuration name (compile ones end with "#compile"). */
@@ -205,38 +263,20 @@ abstract class CheckDependencyDirection : DefaultTask() {
 
         val me = self.get()
         val family = StapelFamily.valueOf(selfFamily.get())
-        val brick = selfBrick.get()
+        val from = EdgeEnd(me, family, selfBrick.get(), selfPart.get())
         val errors = mutableListOf<String>()
 
         // Sensor 1: project edges.
-        val allowed = LAYERS.first { it.from == family }.mayDependOn
         for (edge in edges.get().distinct()) {
-            val (conf, target, tFamilyName, tBrick) = edge.split("|")
+            val (conf, target, tFamilyName, tBrick, tPart) = edge.split("|")
             if (tFamilyName.isEmpty()) {
                 errors += "$me -> $target ($conf): target is not a stapel module (no family plugin)."
                 continue
             }
             val tFamily = StapelFamily.valueOf(tFamilyName)
-            if (family.role == FamilyRole.FEATURE && tFamily.role == FamilyRole.CONSUMER) {
-                errors += "$me ($family, feature) -> $target ($tFamily, consumer) via $conf: a feature module never " +
-                    "depends on a consumer module (showcase, demo, e2e, samples are end products). " +
-                    "Fix: move the shared code into a feature module both can use."
-                continue
-            }
-            val rule = "$family may depend on ${allowed.joinToString()}"
-            if (tFamily !in allowed) {
-                errors += "$me ($family) -> $target ($tFamily) via $conf: forbidden by the layer table ($rule). " +
-                    "Fix: declare the interface in the substrate and wire the two in the app."
-                continue
-            }
-            val sameBrickNeeded = family.role == FamilyRole.FEATURE && tFamily in setOf(StapelFamily.BRICK_DOMAIN, StapelFamily.BRICK_UI, StapelFamily.BRICK_ADAPTER)
-            if (sameBrickNeeded && tBrick != brick) {
-                errors += "$me -> $target via $conf: a brick never depends on another brick (D6). " +
-                    "Fix: put the shared interface in the substrate; the app wires both bricks."
-                continue
-            }
-            if (family == StapelFamily.CAPABILITY_UI && tFamily == StapelFamily.CAPABILITY && "$target-ui" != me) {
-                errors += "$me -> $target via $conf: a capability UI depends only on its own capability."
+            val problem = projectEdgeError(from, EdgeEnd(target, tFamily, tBrick, tPart), conf)
+            if (problem != null) {
+                errors += problem
                 continue
             }
             val sameKind = (family == StapelFamily.SUBSTRATE && tFamily == StapelFamily.SUBSTRATE) ||
@@ -319,6 +359,7 @@ internal fun Project.applyStapelDepcheck(ext: StapelExtension) {
         self.set(this@applyStapelDepcheck.name)
         selfFamily.set(ext.family.map { it.name })
         selfBrick.set(ext.brick.orElse(""))
+        selfPart.set(stapelNames().part ?: "")
         dataFiles.from(
             root.file("gradle/substrate-ranks.properties"),
             root.file("gradle/material-allowed.txt"),
@@ -332,13 +373,10 @@ internal fun Project.applyStapelDepcheck(ext: StapelExtension) {
                 }.flatMap { c ->
                     c.dependencies.withType(ProjectDependency::class.java).map { d ->
                         val target = root.project(d.path)
-                        val tFamily = target.extensions.extraProperties.let {
-                            if (it.has(FAMILY_PROPERTY)) it.get(FAMILY_PROPERTY).toString() else ""
+                        fun property(name: String): String = target.extensions.extraProperties.let {
+                            if (it.has(name)) it.get(name).toString() else ""
                         }
-                        val tBrick = target.extensions.extraProperties.let {
-                            if (it.has(BRICK_PROPERTY)) it.get(BRICK_PROPERTY).toString() else ""
-                        }
-                        "${c.name}|${target.name}|$tFamily|$tBrick"
+                        "${c.name}|${target.name}|${property(FAMILY_PROPERTY)}|${property(BRICK_PROPERTY)}|${property(PART_PROPERTY)}"
                     }
                 }.sorted()
             },

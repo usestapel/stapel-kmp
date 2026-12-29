@@ -226,7 +226,7 @@ client_of_this_checkout() { # pid command
         case "$jar" in /*) ;; *) jar="$cwd/$jar" ;; esac
         ! inside_checkout "$(dirname "$jar")" || return 0
     fi
-    for option in ' -p ' ' --project-dir ' ' --project-dir='; do
+    for option in ' -p ' ' -p' ' --project-dir ' ' --project-dir='; do
         case "$2" in
             *"$option"*) ! names_checkout "${2##*"$option"}" "$cwd" || return 0 ;;
         esac
@@ -234,11 +234,13 @@ client_of_this_checkout() { # pid command
     return 1
 }
 
-# A running gate is a shell whose script is ios-gate.sh. A job still queued for a lock (lockf, a queueing
-# script) names it further along its command line.
+# A running gate is a shell, started with any options but -c, whose script is ios-gate.sh. A job still queued for
+# a lock (lockf, a queueing script) names it further along its command line.
 running_gate() { # pid command
-    local script cwd
-    script="$(printf '%s\n' "$2" | sed -nE 's/^([^ ]*\/)?(ba)?sh( -[abd-zA-Z]+)* ((.*\/)?ios-gate\.sh)( .*)?$/\4/p')"
+    local script cwd checkout
+    script="$(printf '%s\n' "$2" |
+        sed -nE 's/^([^ ]*\/)?(ba|da|k|z)?sh( [-+][abd-np-zA-NP-Z]*[oO] [A-Za-z_]+| --(rcfile|init-file) [^ ]+| --[a-z-]+| [-+][abd-zA-Z]+)* //p' |
+        sed -nE 's/^((.*\/)?ios-gate\.sh)( .*)?$/\1/p')"
     [ -n "$script" ] || return 1
     case "$2 " in *' --list '*|*' --trailer '*|*' --help '*|*' -h '*) return 1 ;; esac
     case "$script" in
@@ -248,6 +250,12 @@ running_gate() { # pid command
                 *)
                     cwd="$(process_cwd "$1" || true)"
                     [ -n "$cwd" ] || return 0
+                    # A gate works in its checkout, below where it was started: its path then ends its directory.
+                    checkout="${script%scripts/ios-gate.sh}"
+                    while :; do
+                        case "$checkout" in ./*) checkout="${checkout#./}" ;; ../*) checkout="${checkout#../}" ;; *) break ;; esac
+                    done
+                    case "$cwd/" in *"/$checkout") [ ! -f "$cwd/scripts/ios-gate.sh" ] || return 0 ;; esac
                     script="$cwd/$script" ;;
             esac
             [ -f "$script" ] || return 1 ;;

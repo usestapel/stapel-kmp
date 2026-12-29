@@ -60,8 +60,11 @@ class BrickTestingPlugin : Plugin<Project> {
 internal fun pascal(key: String): String =
     key.split('-', '_', '.').joinToString("") { part -> part.replaceFirstChar { it.uppercaseChar() } }
 
-/** The `StapelBrick` descriptor a brick UI library exposes: `<pkg>.di.<Brick>Brick`. */
-internal fun Project.brickDescriptor(): String = "${stapelNames().packageName}.di.${pascal(stapelNames().brick!!)}Brick"
+/** The `StapelBrick` descriptor a brick UI library exposes: `<pkg>.di.<Brick>Brick`, a part's `<pkg>.di.<Brick><Part>Brick`. */
+internal fun Project.brickDescriptor(): String = brickDescriptor(stapelNames())
+
+internal fun brickDescriptor(names: StapelNames): String =
+    "${names.packageName}.di.${pascal(listOfNotNull(names.brick, names.part).joinToString("-"))}Brick"
 
 internal fun Project.brickDescriptorFile(): File {
     val fqn = brickDescriptor()
@@ -159,12 +162,20 @@ internal fun Project.registerNavManifestTasks(ext: StapelExtension) {
         }
     }
     val root = rootProject.layout.projectDirectory
+    val siblings = if (names.part == null) emptyList() else {
+        rootProject.subprojects.filter { p ->
+            p != this && brickDir(p.projectDir.relativeTo(rootDir).invariantSeparatorsPath)
+                .let { it?.brick == names.brick && it?.kind == "ui" }
+        }.map { File(it.projectDir, NAV_MANIFEST) }
+    }
     val parity = tasks.register("checkNavParity", CheckNavParity::class.java) {
         group = STAPEL_GATES
         description = "nav-manifest.json shared fields equal the pinned stapel-tools composition-registry.json."
         projectPath.set(path)
         brick.set(ext.brick)
+        part.set(names.part ?: "")
         manifestFile.from(manifest)
+        siblingManifests.from(siblings)
         registry.from(root.file("$COMPOSITION_DIR/composition-registry.json"))
         pin.from(root.file("$COMPOSITION_DIR/pin.json"))
         stamp.set(layout.buildDirectory.file("stapel-gates/checkNavParity"))
@@ -205,8 +216,14 @@ abstract class CheckNavParity : DefaultTask() {
     /** Brick key. */
     @get:Input abstract val brick: Property<String>
 
+    /** Part key ("" for a brick's main UI). */
+    @get:Input abstract val part: Property<String>
+
     /** The committed nav-manifest.json (may be absent). */
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val manifestFile: ConfigurableFileCollection
+
+    /** For a part: the manifests of its brick's main UI and other parts, whose names it may not take. */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val siblingManifests: ConfigurableFileCollection
 
     /** Vendored composition-registry.json. */
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val registry: ConfigurableFileCollection
@@ -231,7 +248,9 @@ abstract class CheckNavParity : DefaultTask() {
         val reg = JsonSlurper().parse(registry.singleFile) as Map<String, Any?>
         @Suppress("UNCHECKED_CAST")
         val manifest = JsonSlurper().parse(mf) as Map<String, Any?>
-        val errors = navParityErrors(reg, brick.get(), manifest)
+        @Suppress("UNCHECKED_CAST")
+        val siblings = siblingManifests.files.filter { it.isFile }.sorted().map { JsonSlurper().parse(it) as Map<String, Any?> }
+        val errors = navParityErrors(reg, brick.get(), manifest, part.get()) + navPartClashes(manifest, siblings)
         if (errors.isNotEmpty()) {
             throw GradleException(
                 "checkNavParity (${projectPath.get()}) failed against the pinned composition-registry.json:\n" +
@@ -240,7 +259,7 @@ abstract class CheckNavParity : DefaultTask() {
                     "or the registry in stapel-tools and re-pin $COMPOSITION_DIR.",
             )
         }
-        val exempt = navParityExemptions(manifest)
+        val exempt = navParityExemptions(manifest) + listOfNotNull(unpairedPart(reg, brick.get(), part.get()))
         exempt.forEach { logger.lifecycle("checkNavParity (${projectPath.get()}): not compared: $it") }
         out.writeText((listOf("ok") + exempt).joinToString("\n", postfix = "\n"))
     }
@@ -257,9 +276,60 @@ internal val SHARED_NAV_FIELDS = listOf(
 internal val MOBILE_ONLY_NAV_FIELDS = setOf("presentation", "pane", "flow", "pageSlots", "requires", "aliases")
 internal val SHARED_EMBED_FIELDS = listOf("slot", "order", "surface", "opens", "scopeNavEntry", "routeProps", "breakpoints", "props")
 
-/** Every difference between a KMP manifest and the neutral registry entry of its brick. */
+/** One link a destination answers: [key] is equal for two patterns that match the same URLs. */
+private class NavLink(val kind: String, val pattern: String, val key: String)
+
+/**
+ * The path and the aliases of a destination, placed as `resolveNav` places them: under its parent, at the root
+ * (absolute, or a public top), else in the member area. A `:param` matches whatever its name.
+ */
+private fun navLinks(d: Map<String, Any?>): List<NavLink> {
+    fun key(area: String, pattern: String) =
+        area + "/" + pattern.split('/').filter { it.isNotEmpty() }.joinToString("/") { if (it.startsWith(":")) ":" else it }
+    val path = d["path"].toString()
+    val area = when {
+        d["parentId"] != null -> "${d["parentId"]}:"
+        path.startsWith("/") || (d["surface"] ?: if (d["requiresAuth"] == true) "member" else "public") == "public" -> ""
+        else -> "member:"
+    }
+    @Suppress("UNCHECKED_CAST")
+    val aliases = (d["aliases"] as List<String>?).orEmpty()
+    return listOf(NavLink("path", path, key(area, path))) + aliases.map { NavLink("alias", it, key("", it)) }
+}
+
+/**
+ * Names a part's manifest takes that another UI library of its brick already has: destination and embed ids,
+ * and links (a path or an alias that matches the same URLs). An app installs a part next to the main UI: a second
+ * id or alias stops it at start, a second path does not, and links then open whichever destination is found first.
+ */
 @Suppress("UNCHECKED_CAST")
-fun navParityErrors(registry: Map<String, Any?>, brick: String, manifest: Map<String, Any?>): List<String> {
+fun navPartClashes(manifest: Map<String, Any?>, siblings: List<Map<String, Any?>>): List<String> {
+    fun entries(m: Map<String, Any?>, what: String) = (m[what] as List<Map<String, Any?>>?).orEmpty()
+    val errors = mutableListOf<String>()
+    for (other in siblings) {
+        val owner = (other["artifact"] as String).substringAfterLast(':')
+        val theirs = entries(other, "destinations")
+        for (d in entries(manifest, "destinations")) {
+            if (theirs.any { it["id"] == d["id"] }) {
+                errors += "destination '${d["id"]}' is already declared by $owner: a destination lives in one module of the brick"
+            } else {
+                for (link in navLinks(d)) for (t in theirs) navLinks(t).firstOrNull { it.key == link.key }?.let {
+                    errors += "destination '${d["id"]}': ${link.kind} '${link.pattern}' matches the same links as the " +
+                        "${it.kind} '${it.pattern}' of '${t["id"]}' in $owner"
+                }
+            }
+        }
+        val embeds = entries(other, "embeds").map { it["id"] }.toSet()
+        entries(manifest, "embeds").filter { it["id"] in embeds }.forEach {
+            errors += "embed '${it["id"]}' is already declared by $owner: an embed lives in one module of the brick"
+        }
+    }
+    return errors
+}
+
+/** Every difference between a KMP manifest and the neutral registry entry of its brick ([part] "" = the main UI). */
+@Suppress("UNCHECKED_CAST")
+fun navParityErrors(registry: Map<String, Any?>, brick: String, manifest: Map<String, Any?>, part: String = ""): List<String> {
     val errors = mutableListOf<String>()
     val bricks = registry["bricks"] as Map<String, Any?>
     val entry = bricks[brick] as Map<String, Any?>? ?: return listOf("brick '$brick' is unknown to the registry")
@@ -298,7 +368,7 @@ fun navParityErrors(registry: Map<String, Any?>, brick: String, manifest: Map<St
             if (e[field] != n[field]) errors += "embed '$id': $field = ${e[field]} (KMP) != ${n[field]} (registry)"
         }
     }
-    errors += kmpPlatformErrors(entry, manifest)
+    errors += kmpPlatformErrors(entry, manifest, part)
     return errors
 }
 
@@ -314,20 +384,31 @@ fun navParityExemptions(manifest: Map<String, Any?>): List<String> =
         (d["aliases"] as List<String>?).orEmpty().map { "destination '${d["id"]}': alias '$it' is mobile-only, the web has no route for it" }
     }
 
+/** The line for a [part] whose artifact, entries and embeds nothing compares: the registry has no block for it. */
+@Suppress("UNCHECKED_CAST")
+internal fun unpairedPart(registry: Map<String, Any?>, brick: String, part: String): String? {
+    val entry = (registry["bricks"] as Map<String, Map<String, Any?>>)[brick]
+    val kmp = (entry?.get("platforms") as Map<String, Any?>?)?.get("kmp") as Map<String, Any?>?
+    return "the registry has no platforms.kmp.parts.$part".takeIf { part.isNotEmpty() && (kmp?.get("parts") as Map<String, Any?>?)?.get(part) == null }
+}
+
 /**
  * The registry's `platforms.kmp` block is what the scaffold's KMP emitter mounts: its artifact, entries
  * and embeds must be exactly what the library exports, or a generated app references a destination the
- * library lacks (or silently leaves one out). A brick without the block has no KMP pair yet.
+ * library lacks (or silently leaves one out). A brick without the block has no KMP pair yet. A part is held
+ * to the same block under `platforms.kmp.parts.<part>`, once the registry has one ([unpairedPart] until then).
  */
 @Suppress("UNCHECKED_CAST")
-internal fun kmpPlatformErrors(entry: Map<String, Any?>, manifest: Map<String, Any?>): List<String> {
-    val kmp = (entry["platforms"] as Map<String, Any?>?)?.get("kmp") as Map<String, Any?>? ?: return emptyList()
+internal fun kmpPlatformErrors(entry: Map<String, Any?>, manifest: Map<String, Any?>, part: String = ""): List<String> {
+    val main = (entry["platforms"] as Map<String, Any?>?)?.get("kmp") as Map<String, Any?>? ?: return emptyList()
+    val kmp = if (part.isEmpty()) main else (main["parts"] as Map<String, Any?>?)?.get(part) as Map<String, Any?>? ?: return emptyList()
+    val block = if (part.isEmpty()) "platforms.kmp" else "platforms.kmp.parts.$part"
     val errors = mutableListOf<String>()
     val artifactId = (manifest["artifact"] as String).substringAfterLast(':')
-    if (kmp["ui"] != artifactId) errors += "platforms.kmp.ui = ${kmp["ui"]} (registry) != $artifactId (KMP manifest artifact)"
+    if (kmp["ui"] != artifactId) errors += "$block.ui = ${kmp["ui"]} (registry) != $artifactId (KMP manifest artifact)"
     fun compare(what: String, registryIds: Set<String>, libraryIds: Set<String>) {
-        (registryIds - libraryIds).sorted().forEach { errors += "platforms.kmp.$what lists '$it', which the library does not export" }
-        (libraryIds - registryIds).sorted().forEach { errors += "'$it' is exported but missing from the registry's platforms.kmp.$what" }
+        (registryIds - libraryIds).sorted().forEach { errors += "$block.$what lists '$it', which the library does not export" }
+        (libraryIds - registryIds).sorted().forEach { errors += "'$it' is exported but missing from the registry's $block.$what" }
     }
     compare(
         "entries",
@@ -360,7 +441,10 @@ internal fun registryFamily(f: StapelFamily): String = when (f) {
     else -> error("$f is not published")
 }
 
-/** `artifactId|family|brick|descriptorFqn|descriptorPresent|manifestPath|pluginId|web` per published feature module. */
+/**
+ * `artifactId|family|brick|descriptorFqn|descriptorPresent|manifestPath|pluginId|web` per published feature
+ * module; the brick column of a part's module is `<brick>/<part>`.
+ */
 internal fun Project.registryRows(): List<String> = rootProject.subprojects
     .filter { it.extensions.extraProperties.has(FAMILY_PROPERTY) }
     .mapNotNull { p ->
@@ -371,7 +455,8 @@ internal fun Project.registryRows(): List<String> = rootProject.subprojects
             StapelFamily.LINT_RULES -> lintRulesArtifact(p)
             else -> p.name
         }
-        val brick = p.extensions.extraProperties.get(BRICK_PROPERTY).toString()
+        val part = p.extensions.extraProperties.get(PART_PROPERTY).toString()
+        val brick = p.extensions.extraProperties.get(BRICK_PROPERTY).toString() + if (part.isEmpty()) "" else "/$part"
         val descriptor = if (f == StapelFamily.BRICK_UI) p.brickDescriptor() else ""
         val present = f == StapelFamily.BRICK_UI && p.brickDescriptorFile().isFile
         val manifest = if (f == StapelFamily.BRICK_UI) p.file(NAV_MANIFEST).absolutePath else ""
@@ -450,27 +535,14 @@ internal fun kmpRegistryJson(rows: List<String>, train: String, group: String, r
         if (r.family == "gradle-plugin") {
             plugins[r.pluginId.substringAfterLast('.')] = linkedMapOf("id" to r.pluginId, "artifact" to r.artifact, "version" to train)
         }
-        if (r.family != "brick-ui") continue
-        val mf = File(r.manifest)
-        val manifest = if (mf.isFile) JsonSlurper().parse(mf) as Map<String, Any?> else null
-        val destinations = (manifest?.get("destinations") as List<Map<String, Any?>>?).orEmpty()
-        val embeds = (manifest?.get("embeds") as List<Map<String, Any?>>?).orEmpty()
+        if (r.family != "brick-ui" || r.part.isNotEmpty()) continue
         val testing = "stapel-${r.brick}-testing"
         bricks[r.brick] = linkedMapOf(
             "brick" to r.brick,
             "domain" to "stapel-${r.brick}".takeIf { it in artifacts },
             "ui" to r.artifact,
             "testing" to testing.takeIf { it in artifacts },
-            "descriptor" to linkedMapOf(
-                "class" to r.descriptor,
-                "call" to "${r.descriptor}()",
-                "present" to r.present,
-            ),
-            "entries" to destinations.map { it["id"] },
-            "embeds" to embeds.map { it["id"] },
-            "presentation" to destinations.associate { it["id"] to it["presentation"] }.toSortedMap(compareBy { it.toString() }),
-            "requires" to destinations.associate { it["id"] to it["requires"] }.toSortedMap(compareBy { it.toString() }),
-        )
+        ) + registryUiFields(r) + registryParts(r.brick, parsed.map { Row(it) })
     }
     val doc = linkedMapOf(
         "version" to 1,
@@ -495,6 +567,44 @@ internal fun kmpRegistryJson(rows: List<String>, train: String, group: String, r
     )
     return JsonOutput.prettyPrint(JsonOutput.toJson(doc)).replace("    ", "  ")
         .replace(Regex("""\{\s+\}"""), "{}").replace(Regex("""\[\s+\]"""), "[]") + "\n"
+}
+
+/** What a brick UI library exposes, read from its row and its committed nav manifest; `axes` only when it has some. */
+@Suppress("UNCHECKED_CAST")
+private fun registryUiFields(r: Row): Map<String, Any?> {
+    val mf = File(r.manifest)
+    val manifest = if (mf.isFile) JsonSlurper().parse(mf) as Map<String, Any?> else null
+    val destinations = (manifest?.get("destinations") as List<Map<String, Any?>>?).orEmpty()
+    val embeds = (manifest?.get("embeds") as List<Map<String, Any?>>?).orEmpty()
+    val fields = linkedMapOf<String, Any?>(
+        "descriptor" to linkedMapOf(
+            "class" to r.descriptor,
+            "call" to "${r.descriptor}()",
+            "present" to r.present,
+        ),
+        "entries" to destinations.map { it["id"] },
+        "embeds" to embeds.map { it["id"] },
+        "presentation" to destinations.associate { it["id"] to it["presentation"] }.toSortedMap(compareBy { it.toString() }),
+        "requires" to destinations.associate { it["id"] to it["requires"] }.toSortedMap(compareBy { it.toString() }),
+    )
+    manifest?.get("axes")?.let { fields["axes"] = it }
+    return fields
+}
+
+/** `parts` of a brick's registry entry: per part its domain and, when it has one, its UI; empty for a brick without parts. */
+private fun registryParts(brick: String, rows: List<Row>): Map<String, Any?> {
+    val parts = rows.filter { it.brick == brick && it.part.isNotEmpty() }.groupBy { it.part }.toSortedMap()
+    if (parts.isEmpty()) return emptyMap()
+    return mapOf(
+        "parts" to parts.mapValues { (part, modules) ->
+            val ui = modules.firstOrNull { it.family == "brick-ui" }
+            linkedMapOf(
+                "part" to part,
+                "domain" to modules.firstOrNull { it.family == "brick-domain" }?.artifact,
+                "ui" to ui?.artifact,
+            ) + ui?.let { registryUiFields(it) }.orEmpty()
+        },
+    )
 }
 
 /**
@@ -546,7 +656,10 @@ internal fun webRegistryBlock(plugins: Map<String, Any?>): Map<String, Any?>? {
 private class Row(p: List<String>) {
     val artifact = p[0]
     val family = p[1]
-    val brick = p[2]
+    val brick = p[2].substringBefore('/')
+
+    /** Part key, empty for a main module. */
+    val part = p[2].substringAfter('/', "")
     val descriptor = p[3]
     val present = p[4].toBoolean()
     val manifest = p[5]

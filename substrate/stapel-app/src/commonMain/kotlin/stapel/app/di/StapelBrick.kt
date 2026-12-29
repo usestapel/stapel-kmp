@@ -18,14 +18,18 @@ import stapel.result.text.ErrorCatalog
  * error texts, and the capabilities it needs. Every brick UI library exposes exactly one public
  * implementation, named `<Brick>Brick` in its `di` package (`stapel.auth.ui.di.AuthBrick`), with a
  * constructor whose parameters all have defaults. [stapelApp] installs a list of them; an app that
- * wires by hand calls the same public factories the descriptor calls.
+ * wires by hand calls the same public factories the descriptor calls. An optional part of a brick
+ * (`stapel-<brick>-<part>-ui`) exposes its own, `<Brick><Part>Brick`, installed next to the brick's.
  *
  * A descriptor never starts anything itself: [modules] are plain factories, [navigation] only builds
  * data and composable lambdas (it is also called with an empty graph by the build's manifest export),
  * and [session] is asked once by the app.
  */
 public interface StapelBrick {
-    /** The backend library key (`auth`), the same key the scaffold and `kmp-registry.json` use. */
+    /**
+     * The backend library key (`auth`), the same key the scaffold and `kmp-registry.json` use; for a part of a
+     * brick `<brick>-<part>`. Unique in an app.
+     */
     public val key: String
 
     /** Capabilities this brick needs from the app; a destination missing one shows a named placeholder. */
