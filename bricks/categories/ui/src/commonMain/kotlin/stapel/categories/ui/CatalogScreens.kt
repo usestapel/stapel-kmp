@@ -22,10 +22,11 @@ import stapel.categories.presentation.CategoryIntent
 import stapel.categories.presentation.CategoryState
 import stapel.categories.presentation.ShelfIntent
 import stapel.categories.presentation.ShelfState
-import stapel.categories.ui.internal.CaptionScale
+import stapel.categories.ui.internal.LongestWord
 import stapel.categories.ui.internal.TileGrid
 import stapel.categories.ui.internal.captionOf
 import stapel.categories.ui.internal.pictureOf
+import stapel.categories.ui.internal.rememberLongestWord
 import stapel.categories.ui.internal.scrollsSideways
 import stapel.i18n.StringKey
 import stapel.image.Fit
@@ -104,8 +105,9 @@ public fun CatalogScreen(
  * other category is the host's [feed] under the path to it and a filter of its children.
  *
  * @param measure how wide the page may grow, the feed included.
- * @param below the host's own content under the tiles of a root and a failed refresh of them, in the page's scroll, given that root; null (the default), a
- *   page without tiles and a page with a [feed] draw none. It does not scroll vertically itself.
+ * @param below the host's own content under the tiles of a root and a failed refresh of them, in the page's scroll,
+ *   given that root; null (the default), a page without tiles and a page with a [feed] draw none. It does not scroll
+ *   vertically itself.
  */
 @Composable
 public fun CategoryScreen(
@@ -236,9 +238,10 @@ private fun SubcategoryChip(category: Category, onOpen: (Category) -> Unit) {
 
 /**
  * A grid of category tiles: the picture over the name, on a plain surface of the skin with no gradient or
- * pattern behind it; the tiles of a row are equally tall. There are as many columns as fit. When a word of a
- * caption does not fit its tile, the captions of the grid become a little smaller together (not for a person who enlarged
- * the system's font), and when that is not enough there are fewer columns. Entries with no category behind them (values) are not drawn: they are a filter.
+ * pattern behind it; the tiles of a row are equally tall. There are as many columns as fit. When a word of a caption
+ * does not fit its tile, the captions of the grid become a little smaller together (not for a person who enlarged the
+ * system's font), and when that is not enough there are fewer columns. Entries with no category behind them (values)
+ * are not drawn: they are a filter.
  *
  * @param entries the entries, in display order.
  * @param onOpen opens a category.
@@ -258,12 +261,13 @@ public fun CategoryTileGrid(
             is CategoryEntry.Value -> null
         }
     }
-    val padding = StapelTheme.spacing.s2
-    TileGrid(categories, minTileWidth, spacing = padding, inset = padding * 2, modifier.fillMaxWidth()) { category, scale -> CategoryTile(category, scale, onOpen) }
+    val space = StapelTheme.spacing.s2
+    val longest = rememberLongestWord(categories.map { categoryName(it) }, StapelTheme.type.label)
+    TileGrid(categories, minTileWidth, spacing = space, padding = space, longest, modifier.fillMaxWidth()) { CategoryTile(it, longest, onOpen) }
 }
 
 @Composable
-private fun CategoryTile(category: Category, scale: CaptionScale, onOpen: (Category) -> Unit) {
+private fun CategoryTile(category: Category, longest: LongestWord, onOpen: (Category) -> Unit) {
     val name = categoryName(category)
     val image = category.icon?.let { LocalCategoryImages.current.image(it) }
     StapelSurface(
@@ -279,7 +283,7 @@ private fun CategoryTile(category: Category, scale: CaptionScale, onOpen: (Categ
             verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1, if (image == null) Alignment.CenterVertically else Alignment.Top),
         ) {
             if (image != null) StapelAsyncImage(image, contentDescription = null, modifier = Modifier.pictureOf(PictureMaxWidth), fit = Fit.Contain, aspectRatio = 1f)
-            StapelText(name, Modifier.captionOf(scale).fillMaxWidth(), style = StapelTheme.type.label, textAlign = TextAlign.Center)
+            StapelText(name, Modifier.captionOf(longest).fillMaxWidth(), style = StapelTheme.type.label, textAlign = TextAlign.Center)
         }
     }
 }

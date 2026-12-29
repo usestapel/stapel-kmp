@@ -41,7 +41,8 @@ import stapel.ui.PaneMeasure
  * @param images what the deployment's icon references mean.
  * @param screens the screen table (replace single screens by delegation to [DefaultCategoriesScreens]).
  * @param measure how wide both pages may grow; [PaneMeasure.Full] for an app whose pages take the whole window.
- * @param minTileWidth the least width of a tile on both pages, 104 dp by default; a grid has fewer columns when a word of a caption needs more.
+ * @param minTileWidth the least width of a tile on both pages, 104 dp by default; a grid has fewer columns when a word
+ *   of a caption needs more.
  * @param belowCatalog the app's own content under the tiles of the catalogue, see `CatalogScreen(below)`.
  * @param belowCategory the app's own content under the tiles of a category, see `CategoryScreen(below)`.
  */

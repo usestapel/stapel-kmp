@@ -4,8 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -22,6 +26,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -138,6 +143,40 @@ class TilesTest {
 
     @Test
     fun aPhoneKeepsThreeColumnsWithMaterial() = aPhoneKeepsThreeColumns(390, material = true)
+
+    /** Every caption below this node, as [captionSizes] has it, read where it stands: nothing is waited for. */
+    private fun SemanticsNode.captionsNow(): List<Float> = children.flatMap { child ->
+        val own = if (SemanticsActions.GetTextLayoutResult in child.config) listOf(child.boundsInRoot.width / layoutOf(child).size.width) else emptyList()
+        own + child.captionsNow()
+    }
+
+    @Test
+    fun otherCaptionsHaveTheirSizeInTheFirstFrameThatShowsThem() = runSkikoComposeUiTest(size = Size(360f, 1600f), density = Density(1f)) {
+        // The other tiles are the very same: nothing but the size of their captions changes.
+        val short = roots.map { if (it.name == LONG) it.copy(name = "Дом") else it }
+        var shown by mutableStateOf(roots)
+        var root: SemanticsNode? = null
+        val frames = mutableListOf<List<Float>>()
+        show(360) {
+            // Reads what is shown, so every change of it draws this layer; the captions are looked at after they are drawn.
+            Box(Modifier.drawWithContent { drawContent(); if (shown.isNotEmpty()) root?.let { frames += it.captionsNow() } }) {
+                CategoryTileGrid(shown.map { CategoryEntry.Row(it) }, {})
+            }
+        }
+        waitForIdle()
+        root = onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val small = captionSizes(LONG).single()
+        assertTrue(small < 0.99f, "the long word makes the captions smaller: $small")
+        mainClock.autoAdvance = false
+        for ((list, size) in listOf(short to 1f, roots to small, short to 1f)) {
+            frames.clear()
+            shown = list
+            while (frames.isEmpty()) mainClock.advanceTimeByFrame()
+            val first = frames.first()
+            assertEquals(roots.size, first.size)
+            assertTrue(first.all { abs(it - size) < 0.02f }, "$size expected in the first frame: $first")
+        }
+    }
 
     /** The three answers of the grid to a word, whatever font it is set in. */
     @Test
