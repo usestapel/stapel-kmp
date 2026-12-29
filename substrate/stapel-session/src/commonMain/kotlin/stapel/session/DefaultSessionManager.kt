@@ -263,7 +263,7 @@ internal class DefaultSessionManager(
         val refreshFirst = hinted || config.cookieProbe == CookieProbe.Always
         val insist = force || legacy != null
         var finding = when {
-            refreshFirst -> refreshThenStatus(hinted)
+            refreshFirst -> refreshThenStatus()
             insist || config.cookieProbe == CookieProbe.HintThenStatus -> statusThenRefresh(insist)
             else -> CookieFinding.Nobody
         }
@@ -280,7 +280,7 @@ internal class DefaultSessionManager(
         }
         refusals = if ((finding as? CookieFinding.NoVerdict)?.repeatable == false) refusals + 1 else 0
         val found = adoptLock.withLock { lock.withLock {
-            if (epoch != asked || current != null || ending) return
+            if (epoch != asked || current != null || ending) return@withLock null
             when (finding) {
                 is CookieFinding.Session -> name(finding.live(++generation))
                 CookieFinding.Nobody -> {
@@ -301,25 +301,35 @@ internal class DefaultSessionManager(
                     null
                 }
             }
-        } } ?: return
+        } } ?: return overtaken(finding)
         if (!found.renewable) watchAccessExpiry(found)
         if (late) mutableEvents.tryEmit(SessionEvent.Discovered(found.accountId))
+    }
+
+    /**
+     * A sign-in was adopted while the cookies were asked about. The answer to a refresh sets cookies whoever is signed in by
+     * then: unless [late] is of the same account, the server says whose they are now, before anything goes on under them.
+     */
+    private suspend fun overtaken(late: CookieFinding) {
+        val live = lock.withLock { current } ?: return
+        if (late is CookieFinding.Session && late.accountId != null && !live.differsFrom(late.accountId)) return
+        recheckLive(live)
     }
 
     private val SessionState.settled: Boolean
         get() = this != SessionState.Initializing && this != SessionState.Undetermined
 
-    /** [hinted]: something says there was a session, so a page that may not renew it owes the person a reason. */
-    private suspend fun refreshThenStatus(hinted: Boolean): CookieFinding = when (val outcome = askRefresh { refresher.refreshCookies() }) {
+    private suspend fun refreshThenStatus(): CookieFinding = when (val outcome = askRefresh { refresher.refreshCookies() }) {
         is RefreshOutcome.Rotated -> sessionOf(outcome.tokens)
         is RefreshOutcome.Transient -> CookieFinding.NoVerdict(outcome.repeatable)
         is RefreshOutcome.Rejected -> when (val status = askStatus()) {
             is CookieStatus.Live -> if (status.accessValid) sessionOf(status, renewable = false) else outcome.finding()
             is CookieStatus.Unknown -> CookieFinding.NoVerdict(status.repeatable)
-            CookieStatus.SignedOut, null -> if (hinted) outcome.finding() else CookieFinding.Nobody
+            CookieStatus.SignedOut, null -> outcome.finding()
         }
     }
 
+    /** An origin is refused only with a refresh cookie: there was a session, whatever the hint says. */
     private fun RefreshOutcome.Rejected.finding(): CookieFinding = if (unasked) CookieFinding.Refused(cause) else CookieFinding.Nobody
 
     /** [insist]: a refresher without a status call is asked to refresh instead of answering "nobody" unasked. */
@@ -327,7 +337,7 @@ internal class DefaultSessionManager(
         is CookieStatus.Live -> identify(status)
         is CookieStatus.Unknown -> CookieFinding.NoVerdict(status.repeatable)
         CookieStatus.SignedOut -> CookieFinding.Nobody
-        null -> if (insist) refreshThenStatus(hinted = false) else CookieFinding.Nobody
+        null -> if (insist) refreshThenStatus() else CookieFinding.Nobody
     }
 
     /** A live answer names little; a refresh brings the claims, and its refusal leaves the access cookie. */
@@ -454,7 +464,15 @@ internal class DefaultSessionManager(
                 val seen = returnsSeen.value
                 try {
                     checkLock.withLock {
-                        lock.withLock { current }?.let { recheckLive(it) }
+                        val live = lock.withLock { current }
+                        when {
+                            live != null -> recheckLive(live)
+                            // Rule 11: the retries have ended; one more question, and they are back if it may help.
+                            mutableState.value == SessionState.Undetermined && !retrying -> {
+                                attempt(force = true, late = true)
+                                keepAsking()
+                            }
+                        }
                     }
                 } finally {
                     returnsAnswered.value = seen

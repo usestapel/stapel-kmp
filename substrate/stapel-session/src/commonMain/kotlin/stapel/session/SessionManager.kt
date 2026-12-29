@@ -55,7 +55,7 @@ import kotlin.time.Duration.Companion.seconds
  * 11. A cookie probe without a verdict settles [SessionState.Undetermined] and is repeated after 2, 5, 15, 30 and
  *    then every 60 seconds, at once when the network returns or the app comes to the foreground. After 5 answers in a
  *    row that asking again cannot change ([RefreshOutcome.Transient.repeatable], [CookieStatus.Unknown.repeatable]) it is
- *    repeated only by [recheck]. The state stays [SessionState.Undetermined]: nobody is signed out and nothing is deleted.
+ *    repeated only by [recheck] and, once each time, when the person comes back or the network does (rule 15). The state stays [SessionState.Undetermined]: nobody is signed out and nothing is deleted.
  * 12. A refused cookie refresh ends the session only when [TokenRefresher.cookieStatus] does not say that the
  *    access cookie is still valid; while it is, the session goes on without refreshing and is re-checked when
  *    that cookie expires. A start that finds the page may never renew ([RefreshOutcome.Rejected.unasked]) settles

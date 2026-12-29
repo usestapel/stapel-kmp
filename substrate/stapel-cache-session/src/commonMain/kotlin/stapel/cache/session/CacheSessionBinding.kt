@@ -36,7 +36,8 @@ import kotlin.time.Duration.Companion.seconds
  *   ([LogoutHook.onUnsentDiscarded]);
  * - first settled state: partitions of other accounts are wiped. With a session of an account, what the others had not
  *   sent yet is set aside first, as under [SessionEnd.AccountChanged]: the account may have changed while the app was
- *   closed. Without one, all of it goes: a sign-out may have been cut off;
+ *   closed. Without one, all of it goes: a sign-out may have been cut off. Unless the start itself ended the session as
+ *   [SessionEnd.Expired] and [SessionManager.keepsUnsent] says so: then it is set aside too;
  * - an account whose partition does not open (its last wipe is still unfinished) waits a moment and is tried once more;
  *   if it still does not open, the account works without a stored cache until the session changes again or the app
  *   restarts, and what it writes, its `local` entries included, lives in memory only; the cache reports it as
