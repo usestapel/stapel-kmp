@@ -1,6 +1,7 @@
 package stapel.listings.seller
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -36,6 +37,7 @@ import stapel.wire.Decimal
 import stapel.wire.Maybe
 import stapel.wire.Page
 import stapel.wire.PageCursor
+import stapel.wire.CallAccount
 import stapel.wire.WireJson
 import kotlin.time.Instant
 
@@ -47,6 +49,8 @@ import kotlin.time.Instant
  * looked for before it is created a second time; a save writes whole fields; a publication that got no answer is
  * remembered and the listing is read before it is asked for again; a move and a deletion that the server refuses as
  * already done are read back and count as done.
+ *
+ * A listing is given only pictures this client stored as the same account or that the listing already holds.
  */
 public class SellerListings internal constructor(
     private val api: ListingsApi,
@@ -61,6 +65,12 @@ public class SellerListings internal constructor(
 
     /** Publications that got no answer, by listing: how the listing stood right before each was asked for. */
     private val unsettled = HashMap<Int, Standing>()
+
+    /** The pictures this client stored, by the account each was stored as. */
+    private val uploaded = HashMap<String, MutableSet<String>>()
+
+    /** The pictures each listing holds, as the server last answered for it. */
+    private val held = HashMap<Int, Set<String>>()
 
     /** The app's switches. */
     public val config: SellerConfig get() = setup.config
@@ -85,12 +95,31 @@ public class SellerListings internal constructor(
     public fun photos(scope: CoroutineScope): ListingPhotos? {
         val uploader = setup.uploader ?: return null
         val account = setup.account ?: return null
-        return ListingPhotos(uploader, account, setup.config.photoPurpose, scope)
+        return ListingPhotos(uploader, account, setup.config.photoPurpose, scope, stored = ::uploaded)
     }
 
     /** The listing [id] as its seller edits it. */
     public suspend fun open(id: Int): StapelResult<SellerDraft, ListingsError> =
-        api.getListingsDraft(id).map { it.toDraft() }.mapError { ListingsError.of(it) }
+        api.getListingsDraft(id).map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
+
+    /** Notes that this client stored the picture [ref] as [account]. */
+    internal fun uploaded(account: CallAccount, ref: String) {
+        uploaded.getOrPut(account.name) { HashSet() } += ref
+    }
+
+    private fun holds(draft: SellerDraft) {
+        held[draft.id] = draft.content.photos.toSet()
+    }
+
+    /**
+     * The pictures of [photos] a listing may be given, in their order: the ones this client stored as the account
+     * the call is made as, and the ones the listing holds already ([has]). Anything else is left out.
+     */
+    private suspend fun attachable(photos: List<String>, has: Set<String>): List<String> {
+        val account = currentCoroutineContext()[CallAccount] ?: setup.account?.current()
+        val own = account?.let { uploaded[it.name] }.orEmpty()
+        return photos.filter { it in has || it in own }
+    }
 
     /**
      * Creates a draft holding [content]. Asked again with the same [token] after no answer came, the draft the
@@ -126,7 +155,7 @@ public class SellerListings internal constructor(
                 titleDraft = content.title.trim().takeIf { it.fits() },
                 descriptionDraft = content.description,
                 priceDraft = content.decimalPrice(),
-                imagesDraft = content.photos,
+                imagesDraft = attachable(content.photos, emptySet()),
                 locationIdDraft = content.place?.id,
                 locationLabelDraft = content.place?.label?.takeIf { it.fits() },
                 latDraft = content.place?.latitude?.let(::decimal),
@@ -137,7 +166,7 @@ public class SellerListings internal constructor(
         )
         // An answer, a refusal included, says whether there is a draft; silence, and an answer that cannot be read, leave it open.
         if (answer is StapelResult.Ok || !ListingsError.of((answer as StapelResult.Err).error).unanswered) token?.let { unanswered -= it }
-        return answer.map { it.toDraft() }.mapError { ListingsError.of(it) }
+        return answer.map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
     }
 
     /**
@@ -146,6 +175,11 @@ public class SellerListings internal constructor(
      */
     public suspend fun save(id: Int, content: DraftContent, schema: AttributeSchema?, token: String? = null): StapelResult<SellerDraft, ListingsError> {
         val place = content.place
+        // What the listing holds is asked of the server when this client has not read the listing yet.
+        val has = held[id] ?: when (val read = open(id)) {
+            is StapelResult.Ok -> read.value.content.photos.toSet()
+            is StapelResult.Err -> return read
+        }
         val features: Maybe<Map<String, FeatureDto>?> = if (schema == null) Maybe.Absent
         else Maybe.Present(schema.toWire(content.answers).mapValues { WireJson.decodeFromJsonElement(FeatureDto.serializer(), it.value) })
         val title = content.title.trim()
@@ -156,7 +190,7 @@ public class SellerListings internal constructor(
                 titleDraft = if (title.fits()) Maybe.Present(title) else Maybe.Absent,
                 descriptionDraft = Maybe.Present(content.description),
                 priceDraft = if (content.priceSendable()) Maybe.Present(content.decimalPrice()) else Maybe.Absent,
-                imagesDraft = Maybe.Present(content.photos),
+                imagesDraft = Maybe.Present(attachable(content.photos, has)),
                 locationIdDraft = Maybe.Present(place?.id.orEmpty()),
                 locationLabelDraft = if (place?.label.orEmpty().fits()) Maybe.Present(place?.label.orEmpty()) else Maybe.Absent,
                 latDraft = Maybe.Present(place?.latitude?.let(::decimal)),
@@ -164,7 +198,7 @@ public class SellerListings internal constructor(
                 featuresDraft = features,
                 draftMeta = Maybe.Present(meta(content, token)),
             ),
-        ).map { it.toDraft() }.mapError { ListingsError.of(it) }
+        ).map { it.toDraft().also(::holds) }.mapError { ListingsError.of(it) }
     }
 
     /**
@@ -304,6 +338,9 @@ public class SellerListings internal constructor(
         const val CONFLICT = 409
     }
 }
+
+/** Tells one account from another, as the server compares them. */
+private val CallAccount.name: String get() = id?.lowercase().orEmpty()
 
 private const val COMPOSE = "stapel_compose"
 private const val TOKEN = "token"

@@ -20,6 +20,7 @@ import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
 import stapel.listings.refusal
 import stapel.result.StapelResult
+import stapel.session.SessionState
 import stapel.result.TransportFailure
 import stapel.testing.FakeAnswer
 import stapel.wire.Maybe
@@ -38,6 +39,7 @@ class SellerListingsTest {
     @Test
     fun aDraftIsCreatedWithItsTokenAndReadBack() = runTest {
         val f = SellerFixture(this)
+        f.own("stored/a")
         val draft = f.seller.create(content.copy(answers = mapOf("kind" to AttributeValue.Choice(listOf("new")))), schema, "t-1").ok()
         assertEquals(100, draft.id)
         assertEquals(ListingStatus.Draft, draft.status)
@@ -53,6 +55,7 @@ class SellerListingsTest {
     @Test
     fun aCreationThatWasNotAnsweredIsLookedForBeforeItIsRepeated() = runTest {
         val f = SellerFixture(this)
+        f.own("stored/a")
         var created = 0
         f.fake.on(SellerOps.CREATE) { call ->
             val body = call.body as ListingDraftRequest
@@ -72,6 +75,7 @@ class SellerListingsTest {
     @Test
     fun aCreationThatNeverArrivedIsMadeAgainAndAFailedLookupCreatesNothing() = runTest {
         val f = SellerFixture(this)
+        f.own("stored/a")
         val made = f.fake
         var answers = 0
         made.on(SellerOps.CREATE) { call ->
@@ -90,6 +94,7 @@ class SellerListingsTest {
     @Test
     fun aRefusedCreationIsAnAnswerAndIsNotLookedFor() = runTest {
         val f = SellerFixture(this)
+        f.own("stored/a")
         f.fake.on(SellerOps.CREATE) { refusal("error.403.listing_anonymous_not_allowed", 403) }
         assertIs<StapelResult.Err<*>>(f.seller.create(content, null, "t-1"))
         assertIs<StapelResult.Err<*>>(f.seller.create(content, null, "t-1"))
@@ -99,6 +104,7 @@ class SellerListingsTest {
     @Test
     fun aSaveWritesWholeFieldsAndLeavesOutWhatItCannotVouchFor() = runTest {
         val f = SellerFixture(this)
+        f.own("stored/a")
         f.draft(7, category = "12", title = "Old")
         val long = "x".repeat(256)
         f.seller.save(7, content.copy(title = long, price = "4,5x", noPrice = false), schema = null).ok()
@@ -117,6 +123,42 @@ class SellerListingsTest {
         // A hidden answer is not sent.
         assertEquals(setOf("kind"), assertIs<Maybe.Present<Map<String, *>?>>(second.featuresDraft).value?.keys)
         assertTrue(f.seller.open(7).ok().content.noPrice)
+    }
+
+    @Test
+    fun aListingIsGivenOnlyPicturesStoredHereOrItsOwn() = runTest {
+        val f = SellerFixture(this)
+        f.own("stored/mine")
+        f.draft(7, category = "12", title = "Lamp", images = listOf("stored/a", "stored/b"))
+        f.draft(8, category = "12", title = "Chair", images = listOf("stored/chair"))
+        fun sent(operation: String) = when (val body = f.bodies(operation).last()) {
+            is PatchedListingDraft -> (body.imagesDraft as Maybe.Present).value
+            is ListingDraftRequest -> body.imagesDraft
+            else -> null
+        }
+        // Its own pictures in a new order, one stored here, one of another listing and one from nowhere.
+        val asked = listOf("stored/b", "stored/chair", "stored/mine", "https://elsewhere.example/x.jpg", "stored/a")
+        f.seller.save(7, content.copy(photos = asked), null).ok()
+        assertEquals(listOf("stored/b", "stored/mine", "stored/a"), sent(SellerOps.PATCH))
+        // A picture taken out is no longer the listing's.
+        f.seller.save(7, content.copy(photos = listOf("stored/a")), null).ok()
+        f.seller.save(7, content.copy(photos = listOf("stored/a", "stored/b")), null).ok()
+        assertEquals(listOf("stored/a"), sent(SellerOps.PATCH))
+        // A new listing holds nothing yet.
+        f.seller.create(content.copy(photos = listOf("stored/chair", "stored/mine")), null, "t-9").ok()
+        assertEquals(listOf("stored/mine"), sent(SellerOps.CREATE))
+        // What one account stored is not another's to attach.
+        f.sessions.value = SessionState.Authenticated(2, "u2")
+        f.seller.save(8, content.copy(photos = listOf("stored/chair", "stored/mine")), null).ok()
+        assertEquals(listOf("stored/chair"), sent(SellerOps.PATCH))
+        // A listing this client has not read is read before it is written, so that nothing of it is dropped.
+        f.draft(9, images = listOf("stored/nine"))
+        f.seller.save(9, content.copy(photos = listOf("stored/nine", "stored/a")), null).ok()
+        assertEquals(listOf("stored/nine"), sent(SellerOps.PATCH))
+        f.draftHeard = { silence }
+        f.draft(10, images = listOf("stored/ten"))
+        assertIs<StapelResult.Err<*>>(f.seller.save(10, content.copy(photos = emptyList()), null))
+        assertEquals(listOf("stored/ten"), f.drafts.getValue(10).imagesDraft)
     }
 
     @Test

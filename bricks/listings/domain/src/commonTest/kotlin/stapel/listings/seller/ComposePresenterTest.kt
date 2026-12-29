@@ -706,6 +706,43 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun aPictureTheFormDidNotStoreNeverReachesTheListing() = runTest {
+        // An assistant answers with pictures, in every place an answer has; the form takes none of them.
+        val foreign = "stored/elsewhere.jpg"
+        val assistant = ListingAssistant { _ ->
+            flow {
+                emit(
+                    AssistUpdate.Suggestion(
+                        answers = mapOf("images_draft" to fields("""[{"type":"string","value":"$foreign"}]""").single(), "photos" to fields("""[{"type":"select","value":["$foreign"]}]""").single()),
+                    ),
+                )
+            }
+        }
+        val f = SellerFixture(this, config = SellerConfig(assistance = true, place = FieldRule.Off), assistant = assistant, form = SIMPLE)
+        val p = compose(f)
+        send(p, ComposeIntent.AddPhotos(listOf(picture("a.jpg"))), ComposeIntent.PickCategory("12", "Lamps"))
+        rest()
+        rest()
+        assertEquals(AssistState.Done, p.state.value.assist)
+        fun attached() = f.bodies(SellerOps.PATCH).map { (it as PatchedListingDraft).imagesDraft } + f.bodies(SellerOps.CREATE).map { Maybe.Present((it as ListingDraftRequest).imagesDraft) }
+        assertTrue(attached().isNotEmpty() && attached().all { it == Maybe.Present(listOf("stored/a.jpg")) })
+        // A listing opened with the address of somebody else's pictures in its notes: the notes are not pictures.
+        val notes = fields("""[{"stapel_compose":{"token":"t","photos":["$foreign"],"images_draft":["$foreign"]},"images":["$foreign"]}]""").single()
+        f.draft(7, category = "12", title = "Lamp", description = "Works.", price = "45.00", images = listOf("stored/a"), meta = notes)
+        val q = compose(f, "7")
+        assertEquals(listOf("stored/a"), q.state.value.content.photos)
+        send(q, ComposeIntent.SetTitle("Lamps"), ComposeIntent.Publish)
+        assertEquals(listOf("stored/a"), f.drafts.getValue(7).imagesDraft)
+        // Whatever a form is made to show, the listing is given only what it holds or what was stored here.
+        val set = checkNotNull(f.seller.photos(backgroundScope))
+        set.adopt(listOf("stored/a", foreign))
+        assertEquals(listOf("stored/a", foreign), set.items.value.stored)
+        f.seller.save(7, DraftContent(title = "Lamps", photos = set.items.value.stored), null)
+        assertEquals(listOf("stored/a"), f.drafts.getValue(7).imagesDraft)
+        assertTrue(attached().none { (it as? Maybe.Present)?.value.orEmpty().contains(foreign) })
+    }
+
+    @Test
     fun anAssistantThatFailsIsNotAskedAgainUntilTheSellerAsks() = runTest {
         var asked = 0
         val assistant = ListingAssistant { _ ->

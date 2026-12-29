@@ -107,6 +107,7 @@ public class ListingPhotos internal constructor(
     private val purpose: MediaPurpose,
     private val scope: CoroutineScope,
     parallelism: Int = 3,
+    private val stored: (CallAccount, String) -> Unit = { _, _ -> },
 ) {
     private val slots = Semaphore(parallelism)
     private val makers = mutableMapOf<Long, CallAccount?>()
@@ -117,7 +118,10 @@ public class ListingPhotos internal constructor(
     /** The photos in the listing's order. */
     public val items: StateFlow<List<ComposePhoto>> = state.asStateFlow()
 
-    /** Puts the stored photos [refs] in place of everything here: what a listing opened for editing already has. */
+    /**
+     * Puts the stored photos [refs] in place of everything here: what a listing opened for editing already has.
+     * A reference that is not that listing's is shown here and is not attached when the listing is saved.
+     */
     public fun adopt(refs: List<String>) {
         clear()
         state.value = refs.map { ComposePhoto(nextId++, ref = it) }
@@ -191,7 +195,10 @@ public class ListingPhotos internal constructor(
                 // The late word of a picture that was replaced never lands on its successor.
                 fun report(change: (ComposePhoto) -> ComposePhoto) = publish(id) { if (it.picture === picture) change(it) else it }
                 when (val result = uploader.upload(purpose, file) { sent, total -> report { it.copy(phase = PhotoPhase.Uploading(sent, total)) } }) {
-                    is StapelResult.Ok -> report { it.copy(ref = result.value.ref, phase = PhotoPhase.Stored) }
+                    is StapelResult.Ok -> {
+                        stored(maker, result.value.ref)
+                        report { it.copy(ref = result.value.ref, phase = PhotoPhase.Stored) }
+                    }
                     is StapelResult.Err -> report { it.copy(phase = PhotoPhase.Failed(result.error, retryable(result.error))) }
                 }
             }

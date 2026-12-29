@@ -284,6 +284,11 @@ internal class SellerFixture(
         else -> emptyList()
     }
 
+    /** Makes [ref] a picture the signed-in account stored from this client. */
+    fun own(ref: String) {
+        seller.uploaded(CallAccount((sessions.value as SessionState.Authenticated).accountId), ref)
+    }
+
     fun count(operationId: String): Int = fake.calls.count { it.first == operationId }
 
     fun bodies(operationId: String): List<Any?> = fake.calls.filter { it.first == operationId }.map { it.second.body }
