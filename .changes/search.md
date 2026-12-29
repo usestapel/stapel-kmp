@@ -2,6 +2,8 @@
 level: minor
 modules: [stapel-search, stapel-search-ui]
 ---
+Breaking: an exhaustive `when` over `ActiveFilter` needs a branch for the new `ActiveFilter.Category`.
+
 The search brick: a search with its results, filters and suggestions.
 
 - search (new): the client generated from stapel-search 0.18.6; `SearchQuery`, one immutable search that is
@@ -17,8 +19,7 @@ The search brick: a search with its results, filters and suggestions.
   (`RangeAxis.currency`, `ActiveFilter.Between.currency`); `SearchHit` gives a host's card `publishedAt`,
   `description`, `badges` and `titleFeatures` (`SearchBadge`).
 - search, search-ui: the category of a search is one of its removable chips (`ActiveFilter.Category`,
-  `SearchAnswer.category`, `SearchState.category`), so a link into a category can be seen and widened. An
-  exhaustive `when` over `ActiveFilter` needs the new branch.
+  `SearchAnswer.category`, `SearchState.category`), so a link into a category can be seen and widened.
 - search-ui: `SearchFeed(…, onQueryChange)` hands every change of its filters and order to the page around it and
   shows the search it is given back, so a host can keep it in its own address and restore it after a reload.
 - search-ui: what `SearchBrick` is given holds for the whole app: `SearchFeed(query, onOpen)` on any page uses the
