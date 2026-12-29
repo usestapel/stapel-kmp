@@ -54,6 +54,7 @@ import stapel.ui.PaneMeasure
  *   null for an app nobody sells in: neither destination is registered.
  * @param composeSlots the app's parts of the form (category picker, place, contacts), in the scope of the page.
  * @param onPublished where to go once a listing is published; null puts the listing's page in the form's place.
+ * @param listingMeasure how wide a listing's page may grow; [PaneMeasure.Full] likewise.
  */
 public class ListingsBrick(
     private val signIn: (ScreenScope.() -> Unit)? = null,
@@ -64,6 +65,7 @@ public class ListingsBrick(
     private val seller: SellerConfig? = SellerConfig(),
     private val composeSlots: @Composable ScreenScope.() -> ComposeSlots = { ComposeSlots() },
     private val onPublished: (ScreenScope.(id: Int, status: ListingStatus) -> Unit)? = null,
+    private val listingMeasure: PaneMeasure = PaneMeasure.Wide,
 ) : StapelBrick {
     /** `listings`, the backend library key. */
     override val key: String = "listings"
@@ -104,7 +106,7 @@ public class ListingsBrick(
 
     /** [ListingsPresenterFactory] over the app's [StapelListings] with what this brick was given, chained before [next]. */
     override fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory = BrickSeamsFactory(
-        BrickSeams(images, screens, favouritesMeasure) { context.koin.get<TimeZoneProvider>() },
+        BrickSeams(images, screens, favouritesMeasure, listingMeasure) { context.koin.get<TimeZoneProvider>() },
         ListingsPresenterFactory(context.koin.get<StapelListings>(), next),
     )
 }

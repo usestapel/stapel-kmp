@@ -5757,6 +5757,8 @@ final class stapel.listings.favourite/Favourites { // stapel.listings.favourite/
     final object Companion { // stapel.listings.favourite/Favourites.Companion|null[0]
         final const val ACCOUNT_CHANGED // stapel.listings.favourite/Favourites.Companion.ACCOUNT_CHANGED|{}ACCOUNT_CHANGED[0]
             final fun <get-ACCOUNT_CHANGED>(): kotlin/String // stapel.listings.favourite/Favourites.Companion.ACCOUNT_CHANGED.<get-ACCOUNT_CHANGED>|<get-ACCOUNT_CHANGED>(){}[0]
+        final const val SESSION_UNDETERMINED // stapel.listings.favourite/Favourites.Companion.SESSION_UNDETERMINED|{}SESSION_UNDETERMINED[0]
+            final fun <get-SESSION_UNDETERMINED>(): kotlin/String // stapel.listings.favourite/Favourites.Companion.SESSION_UNDETERMINED.<get-SESSION_UNDETERMINED>|<get-SESSION_UNDETERMINED>(){}[0]
     }
 }
 

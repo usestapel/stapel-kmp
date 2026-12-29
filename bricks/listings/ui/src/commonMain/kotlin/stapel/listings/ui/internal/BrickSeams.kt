@@ -11,6 +11,7 @@ import stapel.listings.ui.DefaultListingsScreens
 import stapel.listings.ui.ListingsImages
 import stapel.listings.ui.ListingsScreens
 import stapel.listings.ui.LocalFavouritesMeasure
+import stapel.listings.ui.LocalListingMeasure
 import stapel.listings.ui.LocalListingsImages
 import stapel.listings.ui.LocalListingsScreens
 import stapel.listings.ui.LocalListingsTimeZone
@@ -26,6 +27,7 @@ internal class BrickSeams(
     val images: ListingsImages = ListingsImages.Addresses,
     val screens: ListingsScreens = DefaultListingsScreens,
     val favouritesMeasure: PaneMeasure = PaneMeasure.Wide,
+    val listingMeasure: PaneMeasure = PaneMeasure.Wide,
     zones: () -> TimeZoneProvider? = { null },
 ) {
     val zones: TimeZoneProvider? by lazy(zones)
@@ -74,6 +76,10 @@ internal fun listingsScreens(): ListingsScreens = LocalListingsScreens.current ?
 /** How wide the favourites may grow here: as the subtree says, else as the brick was told. */
 @Composable
 internal fun favouritesMeasure(): PaneMeasure = LocalFavouritesMeasure.current ?: brickSeams().favouritesMeasure
+
+/** How wide a listing's page may grow here: as the subtree says, else as the brick was told. */
+@Composable
+internal fun listingMeasure(): PaneMeasure = LocalListingMeasure.current ?: brickSeams().listingMeasure
 
 /** The time zone dates are written in here: the subtree's, else the device's, followed. */
 @Composable

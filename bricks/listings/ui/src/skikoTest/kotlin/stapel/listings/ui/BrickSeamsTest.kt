@@ -31,6 +31,7 @@ import stapel.listings.api.ListingsApiClient
 import stapel.listings.model.ListingCard
 import stapel.listings.presentation.FavouritesIntent
 import stapel.listings.presentation.FavouritesState
+import stapel.listings.presentation.ListingState
 import stapel.listings.ui.di.ListingsBrick
 import stapel.listings.ui.internal.listingsScreens
 import stapel.mvi.Presenter
@@ -144,6 +145,30 @@ class BrickSeamsTest {
     @Test
     fun aSubtreeMayHoldTheFavouritesNarrower() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
         assertEquals(720.dp, favouritesWidth(ListingsBrick(favouritesMeasure = PaneMeasure.Full), subtree = PaneMeasure.Reading))
+    }
+
+    /** How wide a listing's page is in a window wider than any measure. */
+    private fun ComposeUiTest.listingWidth(brick: ListingsBrick, subtree: PaneMeasure? = null): Dp {
+        page(brick, width = 1600.dp) {
+            CompositionLocalProvider(LocalListingMeasure provides subtree) { listingsScreens().Detail(ListingState("7"), {}, ListingSlots()) }
+        }
+        waitForIdle()
+        return onNodeWithTag(STAPEL_PAGE_CONTENT_TAG).getUnclippedBoundsInRoot().width
+    }
+
+    @Test
+    fun aListingIsAsWideAsADashboard() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        assertEquals(1200.dp, listingWidth(ListingsBrick()))
+    }
+
+    @Test
+    fun anAppMayGiveAListingTheWholeWindow() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        assertEquals(1600.dp, listingWidth(ListingsBrick(listingMeasure = PaneMeasure.Full)))
+    }
+
+    @Test
+    fun aSubtreeMayHoldAListingNarrower() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        assertEquals(720.dp, listingWidth(ListingsBrick(listingMeasure = PaneMeasure.Full), subtree = PaneMeasure.Reading))
     }
 
     @Test

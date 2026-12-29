@@ -78,6 +78,7 @@ private const val STACKED_FROM = 1.3f
  * ([insets]) and above the host's floating chrome ([LocalStapelBottomChromeInset]).
  *
  * @param insets what the window takes from the page.
+ * @param measure how wide the page may grow.
  */
 @Composable
 public fun ListingScreen(
@@ -86,6 +87,7 @@ public fun ListingScreen(
     slots: ListingSlots,
     modifier: Modifier = Modifier,
     insets: WindowInsets = WindowInsets.safeDrawing,
+    measure: PaneMeasure = PaneMeasure.Wide,
 ) {
     val listing = state.listing
     val images = listingsImages()
@@ -99,7 +101,7 @@ public fun ListingScreen(
             CompositionLocalProvider(LocalStapelBottomChromeInset provides if (bar) 0.dp else chrome) {
                 StapelPage(
                     Modifier.testTag(ListingsTestTags.DETAIL),
-                    measure = PaneMeasure.Wide,
+                    measure = measure,
                     insets = insets,
                     refresh = if (listing == null) null else PullToRefreshSpec(
                         state.refreshing, { onIntent(ListingIntent.Refresh) }, stapelString(CoreUiStrings.Refresh),

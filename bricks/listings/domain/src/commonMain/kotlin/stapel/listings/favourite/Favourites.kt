@@ -56,7 +56,8 @@ public sealed interface FavouriteOutcome {
 
     /**
      * It could not be done, and what is shown went back to what the server last said. With the code [Favourites.ACCOUNT_CHANGED]
-     * another account took over before the write was sent, so it was sent for neither.
+     * another account took over before the write was sent, so it was sent for neither; with [Favourites.SESSION_UNDETERMINED]
+     * it was pressed before the app knew who is signed in, and was sent for nobody.
      */
     public data class Failed(
         /** Why. */
@@ -71,8 +72,9 @@ public sealed interface FavouriteOutcome {
  * another and the last wish wins: a slow answer to an earlier tap never overrules a later one, and an answer to a
  * read that started before a write is not believed. Writes run in the app's scope, so leaving a screen does not
  * lose them. A write is sent as the account that asked for it or not at all: when the session ends first, it goes out
- * once the same account has signed in again, and is dropped with a word to the reader when anybody else follows. When
- * the session changes, everything known about the previous reader is forgotten.
+ * once the same account has signed in again, and is dropped with a word to the reader when anybody else follows. A
+ * press made before the app knows who is signed in belongs to no account: once it is known the press is dropped with
+ * a word of its own. When the session changes, everything known about the previous reader is forgotten.
  */
 public class Favourites internal constructor(
     private val api: ListingsApi,
@@ -180,7 +182,8 @@ public class Favourites internal constructor(
     private fun askAfter(asker: SessionState, id: Int, at: Long, saved: Boolean): Deferred<FavouriteOutcome> = when (session.after(asker)) {
         Successor.Same -> ask(id, at) { saved }
         Successor.Nobody -> CompletableDeferred(FavouriteOutcome.SignInRequired)
-        Successor.Another -> CompletableDeferred(FavouriteOutcome.Failed(ListingsError.of(AccountChanged)))
+        // Nobody was known behind the press: the account did not change, it was not known yet.
+        Successor.Another -> CompletableDeferred(FavouriteOutcome.Failed(ListingsError.of(if (asker.known) AccountChanged else SessionUndetermined)))
     }
 
     /** Sends wishes until the server holds the last one, or refuses it. */
@@ -223,7 +226,12 @@ public class Favourites internal constructor(
         return lock.withLock {
             follow()
             val wish = entry.wish ?: last
-            if (wish == null) null else askAfter(entry.session, id, wish.at, wish.saved)
+            when {
+                wish == null -> null
+                // The reader asked again after this wish and that was done with: an older wish is not sent in its place.
+                wish.at < entry.wishedAt -> CompletableDeferred(FavouriteOutcome.Settled(entry.held == true))
+                else -> askAfter(entry.session, id, wish.at, wish.saved)
+            }
         }?.await() ?: FavouriteOutcome.SignInRequired
     }
 
@@ -339,10 +347,13 @@ public class Favourites internal constructor(
         mutable.value = buildMap { for ((id, e) in this@Favourites.entries) (e.wish?.saved ?: e.held)?.let { put(id, it) } }
     }
 
-    /** Holder of [ACCOUNT_CHANGED]. */
+    /** Holder of [ACCOUNT_CHANGED] and [SESSION_UNDETERMINED]. */
     public companion object {
         /** The code of a [FavouriteOutcome.Failed] whose reader was followed by another account before the write was sent. */
         public const val ACCOUNT_CHANGED: String = "stapel.listings.account_changed"
+
+        /** The code of a [FavouriteOutcome.Failed] whose press was made before the app knew who is signed in. */
+        public const val SESSION_UNDETERMINED: String = "stapel.listings.session_undetermined"
 
         /** The most ids the server answers for in one call. */
         private const val BATCH = 100
@@ -359,6 +370,15 @@ public class Favourites internal constructor(
 /** Another account took over before the write was sent: nobody was asked, and the reader may press again. */
 private data object AccountChanged : StapelError {
     override val code: ErrorCode = ErrorCode(Favourites.ACCOUNT_CHANGED)
+    override val status: Int? get() = null
+    override val params: ErrorParams = ErrorParams(emptyMap())
+    override val remediation: Remediation get() = Remediation.Retry
+    override val envelope: ErrorEnvelope? get() = null
+}
+
+/** The press was made before the app knew who is signed in: nobody was asked, and the reader may press again. */
+private data object SessionUndetermined : StapelError {
+    override val code: ErrorCode = ErrorCode(Favourites.SESSION_UNDETERMINED)
     override val status: Int? get() = null
     override val params: ErrorParams = ErrorParams(emptyMap())
     override val remediation: Remediation get() = Remediation.Retry
