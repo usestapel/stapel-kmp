@@ -10,6 +10,7 @@ import okhttp3.CertificatePinner
 import okhttp3.CookieJar
 import okhttp3.OkHttpClient
 import stapel.network.internal.KtorTransport
+import stapel.network.internal.causeOf
 import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
 import java.net.ConnectException
@@ -17,10 +18,16 @@ import java.net.NoRouteToHostException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
+import kotlin.time.Clock
 
-public actual fun platformTransport(pins: CertificatePins, cookieOrigins: CredentialOrigins): HttpTransport {
+public actual fun platformTransport(
+    pins: CertificatePins,
+    cookieOrigins: CredentialOrigins,
+    connections: ConnectionPolicy,
+    clock: Clock?,
+): HttpTransport {
     require(cookieOrigins.isEmpty) { NO_COOKIE_JAR }
-    return okHttpTransport(pins)
+    return okHttpTransport(pins, connections = connections, clock = clock)
 }
 
 public actual fun platformImageClient(pins: CertificatePins, sameOriginCookies: Boolean): HttpClient {
@@ -44,20 +51,38 @@ private fun OkHttpClient.Builder.harden(pins: CertificatePins) {
 /**
  * [hardened] = false keeps Ktor's engine defaults (OkHttp's `retryOnConnectionFailure(true)`), and
  * [ktorCookies] installs Ktor's cookie plug-in; both exist only so the wire tests can show their
- * harness detects what the hardened transport forbids.
+ * harness detects what the hardened transport forbids. [extra] is what a test server needs of the client.
  */
-internal fun okHttpTransport(pins: CertificatePins, hardened: Boolean = true, ktorCookies: Boolean = false): HttpTransport {
+internal fun okHttpTransport(
+    pins: CertificatePins,
+    hardened: Boolean = true,
+    ktorCookies: Boolean = false,
+    connections: ConnectionPolicy = ConnectionPolicy(),
+    clock: Clock? = null,
+    extra: OkHttpClient.Builder.() -> Unit = {},
+): HttpTransport {
     val engine = OkHttp.create {
         if (!hardened) return@create
         config {
             retryOnConnectionFailure(false)
             harden(pins)
+            keepConnections(connections, clock)
+            extra()
         }
     }
     return KtorTransport(engine, ::classifyOkHttpFailure) { if (ktorCookies) install(HttpCookies) }
 }
 
-internal fun classifyOkHttpFailure(e: Throwable): WireOutcome.Failure = when (e) {
+/** The failure of [e], with what OkHttp saw of the exchange: no request line written is a request provably not sent. */
+internal fun classifyOkHttpFailure(e: Throwable): WireOutcome.Failure {
+    val failure = classifyByType(e)
+    val seen = generateSequence(e) { it.cause }.take(MAX_CAUSES).firstNotNullOfOrNull { c -> c.suppressed.firstNotNullOfOrNull { it as? ExchangeSeen } }
+    return WireOutcome.Failure(failure.error, failure.requestSent && seen?.written != false, causeOf(e, seen?.reused))
+}
+
+private const val MAX_CAUSES = 8
+
+private fun classifyByType(e: Throwable): WireOutcome.Failure = when (e) {
     is HttpRequestTimeoutException -> WireOutcome.Failure(TransportFailure.Timeout(TimeoutPhase.Request, "request timeout"), true)
     is ConnectTimeoutException -> WireOutcome.Failure(TransportFailure.Timeout(TimeoutPhase.Connect, "connect timeout"), false)
     // Ktor's SocketTimeoutException is java.net.SocketTimeoutException on the JVM.
