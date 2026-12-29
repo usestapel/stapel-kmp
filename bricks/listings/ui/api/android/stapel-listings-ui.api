@@ -409,6 +409,7 @@ public final class stapel/listings/ui/SellerStrings {
 	public final fun getNewTitle-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNext-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoPriceToggle-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getOffTheBoard-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getOwed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPhotoActions-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPhotoAdd-GpgQ0-4 ()Ljava/lang/String;
@@ -425,6 +426,7 @@ public final class stapel/listings/ui/SellerStrings {
 	public final fun getPhotosUnavailable-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlaceIncomplete-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlaceLabel-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceUnavailable-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPriceInvalid-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPriceLabel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getProblemAbove-GpgQ0-4 ()Ljava/lang/String;
@@ -468,6 +470,7 @@ public final class stapel/listings/ui/SellerTestTags {
 	public static final field DELETE_CONFIRM Ljava/lang/String;
 	public static final field DELETE_DIALOG Ljava/lang/String;
 	public static final field DESCRIPTION Ljava/lang/String;
+	public static final field DONE Ljava/lang/String;
 	public static final field FIELDS_ERROR Ljava/lang/String;
 	public static final field INSTANCE Lstapel/listings/ui/SellerTestTags;
 	public static final field MINE Ljava/lang/String;
@@ -477,9 +480,11 @@ public final class stapel/listings/ui/SellerTestTags {
 	public static final field MINE_SIGN_IN Ljava/lang/String;
 	public static final field NEXT Ljava/lang/String;
 	public static final field NO_PRICE Ljava/lang/String;
+	public static final field OFF_THE_BOARD Ljava/lang/String;
 	public static final field OWED Ljava/lang/String;
 	public static final field PHOTO_EDITOR Ljava/lang/String;
 	public static final field PLACE Ljava/lang/String;
+	public static final field PLACE_UNAVAILABLE Ljava/lang/String;
 	public static final field PRICE Ljava/lang/String;
 	public static final field PUBLISH Ljava/lang/String;
 	public static final field PUBLISH_ERROR Ljava/lang/String;
