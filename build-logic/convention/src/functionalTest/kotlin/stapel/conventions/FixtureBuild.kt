@@ -14,6 +14,7 @@ class FixtureBuild(private val name: String) {
     private val testKitHome = File(System.getProperty("stapel.testkitHome"))
     val dir: File = Files.createTempDirectory("stapel-fixture-$name").toFile()
     private val modules = mutableListOf<Pair<String, String>>()
+    private var repositoryDiscovery = false
 
     init {
         File(dir, "gradle").mkdirs()
@@ -44,6 +45,12 @@ class FixtureBuild(private val name: String) {
         return this
     }
 
+    /** Finds the modules with the repository's own settings script instead of naming each one. */
+    fun discovered(): FixtureBuild {
+        repositoryDiscovery = true
+        return this
+    }
+
     /** Writes a source file below the module directory. */
     fun file(path: String, content: String): FixtureBuild {
         File(dir, path).apply { parentFile.mkdirs() }.writeText(content.trimIndent() + "\n")
@@ -64,6 +71,7 @@ class FixtureBuild(private val name: String) {
                 "demo" -> "stapel-${p[1]}-ui-demo"
                 "testing" -> "stapel-${p[1]}-testing"
                 "adapters" -> "stapel-${p[1]}-${p[3]}"
+                "parts" -> "stapel-${p[1]}-${p[3]}" + mapOf("domain" to "", "ui" to "-ui", "demo" to "-ui-demo").getValue(p[4])
                 else -> error(path)
             }
             else -> error(path)
@@ -71,6 +79,13 @@ class FixtureBuild(private val name: String) {
     }
 
     private fun writeSettings() {
+        if (repositoryDiscovery) {
+            val settings = File(repoRoot, "settings.gradle.kts").readText()
+            val start = settings.indexOf("\nenableFeaturePreview(")
+            check(start >= 0) { "settings.gradle.kts has no top-level enableFeaturePreview call before its discovery" }
+            File(dir, "settings.gradle.kts").writeText(dependencyResolution + "\n" + settings.substring(start))
+            return
+        }
         val includes = modules.joinToString("\n") { (path, name) ->
             val gradlePath = if (name.startsWith(":")) name else ":$name"
             "include(\"$gradlePath\")\nproject(\"$gradlePath\").projectDir = file(\"$path\")"
@@ -109,9 +124,13 @@ class FixtureBuild(private val name: String) {
             .withProjectDir(dir)
             .withTestKitDir(testKitHome)
             .withPluginClasspath()
-            .withArguments(*args, "--stacktrace", "--console=plain")
+            .withArguments(*args, "--stacktrace", "--console=plain", *workers)
             .forwardOutput()
     }
+
+    /** `STAPEL_TESTKIT_MAX_WORKERS` bounds a fixture build on a shared machine; unset, Gradle's own default. */
+    private val workers: Array<String> =
+        System.getenv("STAPEL_TESTKIT_MAX_WORKERS")?.let { arrayOf("--max-workers=$it") } ?: emptyArray()
 
     /** Runs and expects success. */
     fun succeeds(vararg args: String): BuildResult = runner(*args).build()

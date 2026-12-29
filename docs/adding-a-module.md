@@ -18,6 +18,9 @@ the build owner for a one-line change.
 | Brick domain library | `bricks/<brick>/domain/` | `stapel-<brick>` | `stapel.<brick>` | `id("stapel.brick-domain")` |
 | Brick UI library | `bricks/<brick>/ui/` | `stapel-<brick>-ui` | `stapel.<brick>.ui` | `id("stapel.brick-ui")` |
 | Platform adapter of a brick | `bricks/<brick>/adapters/<x>/` | `stapel-<brick>-<x>` | `stapel.<brick>.<x>` | `id("stapel.brick-adapter")` |
+| Part of a brick, domain | `bricks/<brick>/parts/<part>/domain/` | `stapel-<brick>-<part>` | `stapel.<brick>.<part>` | `id("stapel.brick-domain")` |
+| Part of a brick, UI | `bricks/<brick>/parts/<part>/ui/` | `stapel-<brick>-<part>-ui` | `stapel.<brick>.<part>.ui` | `id("stapel.brick-ui")` |
+| Demos of a part's UI (unpublished) | `bricks/<brick>/parts/<part>/demo/` | `stapel-<brick>-<part>-ui-demo` | `stapel.<brick>.<part>.ui.demo` | `id("stapel.brick-demo")` |
 | Demos of a brick's UI (unpublished) | `bricks/<brick>/demo/` | `stapel-<brick>-ui-demo` | `stapel.<brick>.ui.demo` | `id("stapel.brick-demo")` |
 | End-to-end tests (unpublished) | `bricks/<brick>/e2e/` | `stapel-<brick>-e2e` | `stapel.<brick>.e2e` | `id("stapel.brick-e2e")` |
 | Test kit of a brick for apps | `bricks/<brick>/testing/` | `stapel-<brick>-testing` | `stapel.<brick>.testing` | `id("stapel.brick-testing")` |
@@ -81,7 +84,8 @@ What the family plugin gives you, so you do not write it:
   (`FAIL_ON_PROJECT_REPOS`); versions live in the catalog.
 - **Dependency direction** (`checkDependencyDirection`, docs/gates.md): domain →
   substrate only; UI → its own domain + substrate; a brick never depends on
-  another brick; substrate edges go downward by rank
+  another brick; a brick's part depends on its main modules, never the other way
+  round (section 6); substrate edges go downward by rank
   (`gradle/substrate-ranks.properties` — a new substrate module needs a rank
   there, ask the build owner).
 - **Koin** only in the package `<module package>.di`, holding the one public
@@ -251,7 +255,63 @@ own build file; the root lifecycle picks them up by name.
    { … }`): JUnit 5 silently skips a test method that returns a value
    (G-T1 catches it).
 
-## 6. Before you hand over
+## 6. A part of a brick
+
+A **part** is an optional side of a brick that many apps do not need, in modules of its own, so that an app
+without it does not carry it. Example: a `shop` brick has a catalogue every app shows and a seller side
+(create an offer, my offers) only some apps have: `bricks/shop/parts/seller/{domain,ui,demo}`.
+
+Make a part when the side is a whole of its own (its own screens and presenters), apps really ship without it,
+and it costs them something measured (`checkWebSize`, below). A switch inside the brick (`StapelBrick.axes`) is
+enough when only behaviour differs, a slot when the app draws its own; a side that works without the brick's main
+modules is a brick, not a part.
+
+Allowed edges (`checkDependencyDirection`):
+
+| From \ may depend on | main domain | main UI | own part's domain | another part | another brick |
+|---|---|---|---|---|---|
+| part domain | ✓ (given) | | | | |
+| part UI | ✓ (given) | ✓ | ✓ (given) | | |
+| main domain, UI, adapter, testing | as without parts | as without parts | | | |
+
+plus the substrate, as for any brick module. "Given" edges come from the family plugin; the main UI is a line you write
+when the part draws the brick's screens or components. What two parts share goes into the main modules.
+
+```kotlin
+// bricks/shop/parts/seller/ui/build.gradle.kts -> stapel-shop-seller-ui
+plugins {
+    id("stapel.brick-ui")
+}
+
+stapel {
+    description = "Seller side of the shop brick: create and manage offers."
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.stapelShopUi) // only if it draws the brick's own components
+        }
+    }
+}
+```
+
+- **Generated code stays in the main domain.** The brick has one contract and one generated client; a part's domain has no
+  `stapelGenerate` and uses the client through the main domain.
+- **Descriptor**: `stapel.shop.seller.ui.di.ShopSellerBrick`, `key = "shop-seller"`. An app installs it next to the main
+  one: `bricks(ShopBrick(), ShopSellerBrick())`. It binds its own classes only; what the main module binds is there already.
+- **Navigation**: the part commits its own `nav-manifest.json`. Its destinations keep the brick's ids from the shared
+  registry (`shop.my_offers`, not `shop-seller.…`): an id does not change when a screen moves into a part.
+  `checkNavParity` compares them with the brick's registry entry and fails on an id, a path under the same parent, or an
+  embed that the main UI or another part already declares.
+- **Registry**: `kmp-registry.json` lists it at `bricks.shop.parts.seller` with the fields of a brick's UI.
+- **Demo and size**: the catalogue id is `shop-seller`, the screen table `ShopSellerScreens`, and the part has its own line
+  `brick.shop-seller=default` in `showcase/web/web-size-budget.properties`. What it adds to the web build is
+  `checkWebSize -Pstapel.showcase.bricks=shop,shop-seller` against `-Pstapel.showcase.bricks=shop`.
+- **Names**: kebab-case, and no segment may be a word the brick's own modules use (`ui`, `demo`, `testing`, `api`, …); a part
+  may not derive the name of an adapter or of another brick. The build names both directories when they clash.
+
+## 7. Before you hand over
 
 ```sh
 source scripts/env.sh

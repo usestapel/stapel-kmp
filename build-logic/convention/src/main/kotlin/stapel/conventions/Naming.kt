@@ -11,8 +11,51 @@ import java.io.File
  * @property packageName Kotlin package every source file must live in (or below);
  *   also the Android namespace.
  * @property brick brick key for `bricks/<brick>/…`, null otherwise.
+ * @property part part key for `bricks/<brick>/parts/<part>/…`, null for the brick's main modules.
  */
-data class StapelNames(val artifactId: String, val packageName: String, val brick: String?)
+data class StapelNames(val artifactId: String, val packageName: String, val brick: String?, val part: String? = null)
+
+/**
+ * Where a brick module lives: `bricks/<brick>/<kind>`, or `bricks/<brick>/parts/<part>/<kind>`.
+ *
+ * @property key `<brick>` or `<brick>-<part>`: the artifact id without `stapel-` and without the kind's suffix.
+ * @property home the directory holding the module directories.
+ */
+internal data class BrickDir(val brick: String, val part: String?, val kind: String) {
+    val key: String get() = if (part == null) brick else "$brick-$part"
+    val home: String get() = if (part == null) "bricks/$brick" else "bricks/$brick/parts/$part"
+}
+
+/** The [BrickDir] of a directory relative to the root, null for anything else (adapters included). */
+internal fun brickDir(rel: String): BrickDir? {
+    val p = rel.split('/')
+    return when {
+        p[0] != "bricks" -> null
+        p.size == 3 -> BrickDir(p[1], null, p[2])
+        p.size == 5 && p[2] == "parts" -> BrickDir(p[1], p[3], p[4])
+        else -> null
+    }
+}
+
+/**
+ * Words no dash-separated segment of a part's name may be: they name the brick's own modules
+ * (`stapel-<brick>-ui`) or packages (`stapel.<brick>.api`), which the part would collide with.
+ */
+internal val RESERVED_PART_WORDS =
+    setOf("domain", "ui", "demo", "e2e", "testing", "adapters", "parts", "api", "di", "generated")
+
+private fun checkPartName(brick: String, part: String) {
+    if (!Regex("[a-z][a-z0-9]*(-[a-z0-9]+)*").matches(part)) {
+        throw GradleException("bricks/$brick/parts/$part: name a part in lower-case kebab-case.")
+    }
+    val reserved = part.split('-').filter { it in RESERVED_PART_WORDS }
+    if (reserved.isNotEmpty()) {
+        throw GradleException(
+            "bricks/$brick/parts/$part: a part's name may not contain '${reserved.first()}': stapel-$brick-$part would " +
+                "collide with the brick's own modules or packages. Rename the part (reserved: ${RESERVED_PART_WORDS.joinToString()}).",
+        )
+    }
+}
 
 internal fun packageRoot(project: Project): String =
     project.providers.gradleProperty("stapel.packageRoot").orElse("stapel").get()
@@ -48,6 +91,18 @@ fun deriveNames(rootDir: File, projectDir: File, projectName: String, root: Stri
                 rel.size == 3 && rel[2] == "testing" -> StapelNames("stapel-$brick-testing", "$root.$b.testing", brick)
                 rel.size == 4 && rel[2] == "adapters" ->
                     StapelNames("stapel-$brick-${rel[3]}", "$root.$b.${dotted(rel[3])}", brick)
+                rel.size == 5 && rel[2] == "parts" -> {
+                    val part = rel[3]
+                    checkPartName(brick, part)
+                    val artifact = "stapel-$brick-$part"
+                    val pkg = "$root.$b.${dotted(part)}"
+                    when (rel[4]) {
+                        "domain" -> StapelNames(artifact, pkg, brick, part)
+                        "ui" -> StapelNames("$artifact-ui", "$pkg.ui", brick, part)
+                        "demo" -> StapelNames("$artifact-ui-demo", "$pkg.ui.demo", brick, part)
+                        else -> fail()
+                    }
+                }
                 else -> fail()
             }
         }
