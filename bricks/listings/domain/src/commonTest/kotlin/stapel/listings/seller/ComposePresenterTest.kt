@@ -520,6 +520,50 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun aSaveIsNeverOvertakenByANewerOne() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        fill(p)
+        rest()
+        assertEquals(1, f.count(SellerOps.CREATE))
+        // A save is on its way when the seller moves on, writes more and moves on again: whoever asked for the
+        // first save is gone, the save is not, and the newer one waits for its answer.
+        val first = f.transport.holdNextLoosely(SellerOps.PATCH)
+        send(p, ComposeIntent.SetTitle("Desk lamp, brass"), ComposeIntent.GoTo(ComposeStep.Category))
+        assertEquals(1, f.count(SellerOps.PATCH))
+        send(p, ComposeIntent.SetTitle("Desk lamp, brass, heavy"), ComposeIntent.GoTo(ComposeStep.Finish))
+        assertEquals(1, f.count(SellerOps.PATCH))
+        // Publishing waits for it too.
+        send(p, ComposeIntent.Publish)
+        assertEquals(1 to 0, f.count(SellerOps.PATCH) to f.count(SellerOps.PUBLISH))
+        first.complete(Unit)
+        runCurrent()
+        assertEquals(2 to 1, f.count(SellerOps.PATCH) to f.count(SellerOps.PUBLISH))
+        assertEquals("Desk lamp, brass, heavy", f.drafts.getValue(100).titleDraft)
+        assertEquals(listOf(SellerOps.PATCH, SellerOps.PATCH, SellerOps.PUBLISH), f.fake.calls.map { it.first }.filter { it == SellerOps.PATCH || it == SellerOps.PUBLISH })
+    }
+
+    @Test
+    fun closingDoesNotWaitForeverForASave() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        val effects = effects(p)
+        fill(p)
+        val held = f.transport.holdNext(SellerOps.CREATE)
+        send(p, ComposeIntent.Close)
+        advanceTimeBy(4_000.milliseconds)
+        runCurrent()
+        assertEquals(emptyList(), effects)
+        advanceTimeBy(1_100.milliseconds)
+        runCurrent()
+        assertEquals(listOf<ComposeEffect>(ComposeEffect.Closed), effects)
+        // The save still comes to its answer.
+        held.complete(Unit)
+        runCurrent()
+        assertEquals("Desk lamp", f.drafts.getValue(100).titleDraft)
+    }
+
+    @Test
     fun aSessionThatEndsLeavesTheFormToTheSameSeller() = runTest {
         val f = SellerFixture(this, form = SIMPLE)
         val p = compose(f)

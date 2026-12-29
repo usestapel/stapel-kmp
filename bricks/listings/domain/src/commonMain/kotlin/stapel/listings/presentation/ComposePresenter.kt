@@ -1,5 +1,6 @@
 package stapel.listings.presentation
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import stapel.listings.StapelListings
 import stapel.listings.attributes.AttributeKind
@@ -36,6 +38,7 @@ import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.wire.CallAccount
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Writing a listing, step by step: a new one, or the listing at [address] opened again.
@@ -306,10 +309,16 @@ public class ComposePresenter(
     }
 
     /**
-     * Brings the server up to the form: creates the draft, or writes it. One save at a time; nothing is created for
-     * an empty form unless [force] says a listing is needed now.
+     * Brings the server up to the form: creates the draft, or writes it. One save at a time, in the order they
+     * were asked for, and each runs to its answer even when whoever asked for it has gone: a save given up halfway
+     * could reach the server after a newer one. Nothing is created for an empty form unless [force] says a listing
+     * is needed now.
      */
-    private suspend fun persist(force: Boolean = false): ListingsError? = saving.withLock { write(force).error }
+    private suspend fun persist(force: Boolean = false): ListingsError? {
+        val done = CompletableDeferred<Written>()
+        launch { done.complete(saving.withLock { write(force) }) }
+        return done.await().error
+    }
 
     /** [persist] for a caller that holds [saving]. */
     private suspend fun write(force: Boolean): Written {
@@ -353,7 +362,8 @@ public class ComposePresenter(
 
     private fun close() {
         launch(CLOSE) {
-            persist()
+            // The form is left once the save answered, or after a wait: the save itself goes on to its answer.
+            withTimeoutOrNull(CLOSE_WAIT) { persist() }
             emit(ComposeEffect.Closed)
         }
     }
@@ -502,6 +512,7 @@ public class ComposePresenter(
 
     private companion object {
         val NOTHING = Written()
+        val CLOSE_WAIT = 5.seconds
         const val FIELDS = "fields"
         const val PUBLISH = "publish"
         const val ASSIST = "assist"
