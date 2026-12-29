@@ -2,6 +2,8 @@
 
 package stapel.listings.seller
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -243,6 +245,21 @@ class SellerListingsTest {
         assertEquals(PublishResult.Done(7, ListingStatus.Pending), f.seller.publish(7))
         assertEquals(1 to listOf(7), f.count(SellerOps.PUBLISH) to f.submissions)
         assertNull(f.seller.settle(7))
+    }
+
+    @Test
+    fun aPublicationWhoseCallerIsGoneBeforeTheAnswerStaysOpen() = runTest {
+        val f = SellerFixture(this)
+        f.draft(7, category = "12", title = "Lamp")
+        // The server publishes; whoever asked is cancelled before the answer arrives.
+        f.transport.holdNextLoosely(SellerOps.PUBLISH)
+        val asked = launch { f.seller.publish(7) }
+        runCurrent()
+        assertEquals(listOf(7), f.submissions)
+        asked.cancel()
+        runCurrent()
+        assertEquals(PublishResult.Done(7, ListingStatus.Pending), f.seller.publish(7))
+        assertEquals(1 to listOf(7), f.count(SellerOps.PUBLISH) to f.submissions)
     }
 
     @Test

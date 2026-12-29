@@ -77,18 +77,24 @@
     the answer of the form's own save or by reading the listing, and the form holds its saves meanwhile. After no
     answer the listing is read: a publication that happened counts as done. While the listing cannot be read the
     publication stays open (`SellerListings.settle`) and nothing is asked again on a guess: the next press reads
-    first, before the form writes anything. A press while a publication is on its way does nothing.
+    first, before the form writes anything. It stays open too when whoever asked was gone before the answer. A press
+    while a publication is on its way does nothing, also when the session ended meanwhile and the same seller is back.
     **Guaranteed**: a listing that was not on its way to the board (a draft, a rejected, expired or archived one)
-    is published once and sent to the moderators once, whatever answers were lost, also when it is published
-    before it was ever saved (`drafts = false`).
-    **Not guaranteed** (the contract has no key for a publication): a listing that already is on the board or
-    waiting for a verdict, published again. Being there proves nothing, so a lost answer is told from the time of
-    the listing's last change alone: if anything else changed the listing in the same moment (another device of
-    the seller, a moderator), a publication that did not happen is taken for done, and the seller's changes then
-    wait in the draft until the next publication; and if the first request is still being carried out when the
-    listing is read, the next press sends a second one, which the server carries out as one more review of the same
-    listing, never as a second listing. An app that wires no `IdGenerator` has no token, and there a creation
-    that got no answer may be repeated.
+    is published once and sent to the moderators once when the answer was lost after the server had carried the
+    publication out, also when it is published before it was ever saved (`drafts = false`).
+    **Not guaranteed** (the contract has no key for a creation or a publication):
+    - A request the server is still carrying out when the client, having given up on it, reads: the listing does not
+      show the publication yet, so the next press sends a second one, one more review of the same listing; and the
+      draft is not there yet, so the next save makes a second draft.
+    - A listing that already is on the board or waiting for a verdict, published again: being there proves nothing,
+      so a lost answer is told from the time of the listing's last change alone. If anything else changed the listing
+      in the same moment (another device of the seller, a moderator), a publication that did not happen is taken for
+      done, and the seller's changes wait in the draft until the next publication.
+    - A lost creation after which more than four other drafts were made elsewhere before the form asks again: the
+      token is looked for among the five newest drafts only.
+    - What is remembered lives in memory: after the app was closed a form that got no answer is not come back to, and
+      what the server made of it is found among the seller's own listings.
+    - An app that wires no `IdGenerator` has no token: a creation that got no answer may be repeated.
   - *move*: a conflict, or no answer, is read back; a listing that is where it was asked to be was moved.
   - *delete*: "not found" is deleted.
 - **One save at a time, in the order asked for**, started once the form rests (`SellerConfig.autosave`), never for

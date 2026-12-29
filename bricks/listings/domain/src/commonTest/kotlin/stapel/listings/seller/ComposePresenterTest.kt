@@ -423,6 +423,32 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun aSessionThatEndsWhileAListingIsPublishedPublishesItOnce() = runTest {
+        for (drafts in listOf(true, false)) {
+            val f = SellerFixture(this, config = SellerConfig(place = FieldRule.Off, drafts = drafts), form = SIMPLE)
+            val p = compose(f)
+            val effects = effects(p)
+            fill(p)
+            if (drafts) rest()
+            // The server has published; its answer is still on its way when the session ends and the same seller is back.
+            val held = f.transport.holdNextLoosely(SellerOps.PUBLISH)
+            send(p, ComposeIntent.Publish)
+            assertEquals(listOf(100), f.submissions)
+            f.sessions.value = SessionState.Unauthenticated(null)
+            runCurrent()
+            f.sessions.value = SessionState.Authenticated(2, "u1")
+            runCurrent()
+            assertTrue(p.state.value.publishing)
+            send(p, ComposeIntent.Publish)
+            assertEquals(1, f.count(SellerOps.PUBLISH))
+            held.complete(Unit)
+            runCurrent()
+            assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+            assertOnce(f)
+        }
+    }
+
+    @Test
     fun aListingCreatedWithoutAnAnswerIsFoundAndPublishedOnce() = runTest {
         // Publishing before anything was saved: the creation's answer is lost, or cannot be read.
         for (heard in listOf(silence, garbled(SellerOps.CREATE))) {

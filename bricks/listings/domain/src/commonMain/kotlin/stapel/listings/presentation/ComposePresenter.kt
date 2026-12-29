@@ -101,7 +101,8 @@ public class ComposePresenter(
                         if (owner == null) startOver()
                         maker = null
                         saver?.cancel()
-                        reduce { copy(loading = false, signInRequired = true, publishing = false) }
+                        // A publication on its way goes on to its answer, and nothing else is published until then.
+                        reduce { copy(loading = false, signInRequired = true) }
                     }
                     member.key == owner -> {
                         maker = CallAccount(member.id)

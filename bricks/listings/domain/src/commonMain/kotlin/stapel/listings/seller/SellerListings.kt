@@ -45,10 +45,10 @@ import kotlin.time.Instant
  * The seller's side of the listings: a listing being written, publishing, and the seller's own listings with what
  * may be done to each. Everything here needs a session; nothing is kept on the device.
  *
- * Every write is safe to ask for again, though the contract has no key for it: a new draft carries a token and is
- * looked for before it is created a second time; a save writes whole fields; a publication that got no answer is
- * remembered and the listing is read before it is asked for again; a move and a deletion that the server refuses as
- * already done are read back and count as done.
+ * Every write is made safe to ask for again as far as that goes without a key in the contract (what it cannot cover
+ * is in `MODULE.md`): a new draft carries a token and is looked for before it is created a second time; a save writes
+ * whole fields; a publication that got no answer is remembered and the listing is read before it is asked for again;
+ * a move and a deletion that the server refuses as already done are read back and count as done.
  *
  * A listing is given only pictures this client stored as the same account or that the listing already holds.
  */
@@ -222,18 +222,19 @@ public class SellerListings internal constructor(
             is StapelResult.Ok -> Standing(read.value.status.toDomain(), read.value.updatedAt)
             is StapelResult.Err -> return PublishResult.Failed(ListingsError.of(read.error))
         }
+        // Open before it is asked for: a caller that is gone before the answer leaves it open too.
+        unsettled[id] = before
         return when (val answer = api.listingsPublish(id)) {
             is StapelResult.Ok -> {
+                unsettled -= id
                 changed(id)
                 PublishResult.Done(answer.value.listingId, statusOf(answer.value.status))
             }
             is StapelResult.Err -> {
                 val error = ListingsError.of(answer.error)
+                if (!error.unanswered) unsettled -= id
                 when {
-                    error.unanswered -> {
-                        unsettled[id] = before
-                        settle(id) as? PublishResult.Done ?: PublishResult.Failed(error)
-                    }
+                    error.unanswered -> settle(id) as? PublishResult.Done ?: PublishResult.Failed(error)
                     error.status == BAD_REQUEST -> PublishResult.Refused(verdicts(id), error)
                     else -> PublishResult.Failed(error)
                 }
