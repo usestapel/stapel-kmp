@@ -17,6 +17,8 @@ import kotlinx.coroutines.channels.Channel
  */
 public actual fun platformRealtimeTransport(): RealtimeTransport = BrowserRealtimeTransport
 
+internal actual val handshakeCarriesHeaders: Boolean = false
+
 internal object BrowserRealtimeTransport : RealtimeTransport {
     override suspend fun open(request: SocketRequest): SocketOpen {
         val events = Channel<SocketEvent>(Channel.UNLIMITED)

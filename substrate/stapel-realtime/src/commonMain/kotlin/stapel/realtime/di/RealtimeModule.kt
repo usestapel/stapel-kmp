@@ -16,13 +16,15 @@ import stapel.realtime.RealtimeConfig
 import stapel.realtime.RealtimeDependencies
 import stapel.realtime.RealtimeTransport
 import stapel.realtime.platformRealtimeTransport
+import stapel.runtime.NoopLogger
+import stapel.runtime.StapelLogger
 import kotlin.random.Random
 import kotlin.time.Clock
 
 /**
  * Binds the platform [RealtimeTransport] (unless the app bound one) and one [RealtimeClient] on the app
  * scope, authenticated by the bound [RequestAuthenticator]: `sessionModule()`'s, or [RequestAuthenticator.None]
- * when the app declares `noSessionsModule()` (anonymous sockets). Neither bound fails with that fix named.
+ * when the app declares `noSessionsModule()` (sockets without a credential). Neither bound fails with that fix named.
  * Sockets are renewed ahead of their bearer's expiry as a bound [CredentialExpiry] answers it (default:
  * the JWT's `exp`). Needs `runtimeModule()`.
  *
@@ -46,6 +48,7 @@ public fun realtimeModule(config: RealtimeConfig = RealtimeConfig(), origins: Cr
                 random = Random(clock.now().toEpochMilliseconds()),
                 credentialExpiry = getOrNull<CredentialExpiry>() ?: CredentialExpiry.Jwt,
                 expectedAccount = getOrNull<ExpectedAccountServices>(),
+                logger = getOrNull<StapelLogger>() ?: NoopLogger,
             ),
             config,
         )

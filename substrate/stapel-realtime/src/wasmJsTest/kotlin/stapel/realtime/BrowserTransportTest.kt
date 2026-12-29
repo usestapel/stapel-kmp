@@ -1,5 +1,7 @@
 package stapel.realtime
 
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.websocket.WebSockets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +21,8 @@ import stapel.network.CredentialOrigins
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCredential
+import stapel.runtime.LogLevel
+import stapel.testing.RecordingLogger
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -42,6 +46,28 @@ private external fun setCookie(cookie: String)
 
 @JsFun("(url) => fetch(url).then(r => r.text())")
 private external fun fetchText(url: String): kotlin.js.Promise<JsString>
+
+/** Every later `new WebSocket(url, protocols)` of the page is noted; the real one still opens. */
+@JsFun(
+    """() => {
+    const real = globalThis.WebSocket;
+    globalThis.__stapelSockets = [];
+    globalThis.WebSocket = new Proxy(real, {
+        construct(target, args) {
+            globalThis.__stapelSockets.push(args.length < 2 ? 'bare' : JSON.stringify(args[1]));
+            return new target(...args);
+        },
+    });
+    globalThis.__stapelRealSocket = real;
+}""",
+)
+private external fun noteSockets()
+
+@JsFun("() => { globalThis.WebSocket = globalThis.__stapelRealSocket; }")
+private external fun stopNotingSockets()
+
+@JsFun("() => globalThis.__stapelSockets.join(' ')")
+private external fun notedSockets(): String
 
 private suspend fun wsOrigin(): String {
     val text = fetchText(origin() + "/stapel-test/ports").await().toString()
@@ -126,7 +152,7 @@ class BrowserTransportTest {
 
         override suspend fun accessToken(): String? = null
 
-        override suspend fun credential(): SessionCredential = SessionCredential.Cookies(rotation)
+        override suspend fun credential(): SessionCredential = SessionCredential.Cookies(rotation, 1, "a")
 
         override suspend fun refresh(failedToken: String?): RefreshVerdict {
             refreshes++
@@ -135,11 +161,16 @@ class BrowserTransportTest {
         }
     }
 
-    private suspend fun withClient(auth: RequestAuthenticator, block: suspend (RealtimeClient) -> Unit) =
+    private suspend fun withClient(
+        auth: RequestAuthenticator,
+        transport: RealtimeTransport = platformRealtimeTransport(),
+        logger: RecordingLogger = RecordingLogger(),
+        block: suspend (RealtimeClient) -> Unit,
+    ) =
         withContext(Dispatchers.Default) {
             val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
             val client = RealtimeClient(
-                RealtimeDependencies(platformRealtimeTransport(), auth, originOf(wsOrigin()), scope, Clock.System, Random(1)),
+                RealtimeDependencies(transport, auth, originOf(wsOrigin()), scope, Clock.System, Random(1), logger = logger),
                 RealtimeConfig(backoff = BackoffPolicy(base = 10.milliseconds, max = 50.milliseconds)),
             )
             try {
@@ -183,5 +214,82 @@ class BrowserTransportTest {
             assertEquals(1L, frames.first { it.type == "live" }.envelopeSeq)
             assertNull(restarted.status.value.refusal)
         }
+    }
+
+    // A socket without its credential is authenticated by the page's cookies: in bearer mode none is constructed.
+
+    private class BearerSession(var token: String?) : RequestAuthenticator {
+        override suspend fun accessToken(): String? = token
+
+        override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.NoSession
+    }
+
+    @Test
+    fun aBearerSessionWithoutATokenConstructsNoSocket() = runTest {
+        val url = wsOrigin() + "/ws/rt/${key()}"
+        noteSockets()
+        try {
+            withClient(BearerSession(null)) { client ->
+                val sub = client.subscribe("first", url) { }
+                sub.status.first { it.state == StreamState.Refused || it.state == StreamState.Live }
+                assertEquals("", notedSockets(), "the first connect")
+                assertEquals(RealtimeRefusal.Session, sub.status.value.refusal)
+            }
+        } finally {
+            stopNotingSockets()
+        }
+    }
+
+    @Test
+    fun aBearerSessionThatEndedConstructsNoSocketWithoutTheBearerPair() = runTest {
+        val url = wsOrigin() + "/ws/rt/${key()}?closes=1012"
+        noteSockets()
+        try {
+            val auth = BearerSession("t0ken")
+            withClient(auth) { client ->
+                // The session ends while the socket is open; the server drops it right after the welcome.
+                val sub = client.subscribe("s", url) { if (it.type == "welcome") auth.token = null }
+                sub.status.first { it.state == StreamState.Live }
+                val after = sub.status.first { it.state == StreamState.Refused || (it.state == StreamState.Live && notedSockets().contains(' ')) }
+                assertEquals("""["bearer","t0ken"]""", notedSockets(), "the reconnect")
+                assertEquals(RealtimeRefusal.Session, after.refusal)
+            }
+        } finally {
+            stopNotingSockets()
+        }
+    }
+
+    @Test
+    fun theKtorTransportRefusesABearerInABrowser() = runTest {
+        val transport = KtorRealtimeTransport(HttpClient { install(WebSockets) })
+        val url = wsOrigin() + "/ws/echo"
+        noteSockets()
+        try {
+            val refused = runCatching { transport.open(request(url, bearer = "t0ken")) }
+            assertEquals("", notedSockets(), "a socket was opened without the bearer it was given")
+            assertIs<IllegalStateException>(refused.exceptionOrNull())
+        } finally {
+            stopNotingSockets()
+        }
+        val open = transport.open(request(url))
+        assertIs<SocketOpen.Opened>(open, "a cookie session's socket: $open").socket.close()
+    }
+
+    @Test
+    fun aStreamOverTheKtorTransportIsRefusedForABearerInABrowser() = runTest {
+        val url = wsOrigin() + "/ws/rt/${key()}"
+        val log = RecordingLogger()
+        noteSockets()
+        try {
+            withClient(BearerSession("t0ken"), KtorRealtimeTransport(HttpClient { install(WebSockets) }), log) { client ->
+                val refused = client.subscribe("s", url) { }.status.first { it.state != StreamState.Idle && it.state != StreamState.Connecting }
+                assertEquals(StreamState.Refused to RealtimeRefusal.Protocol, refused.state to refused.refusal)
+            }
+            assertEquals("", notedSockets(), "a socket was opened without the bearer it was given")
+        } finally {
+            stopNotingSockets()
+        }
+        assertEquals(listOf(LogLevel.Error), log.records.map { it.level })
+        assertTrue(log.contains("platformRealtimeTransport()"), "the log names the fix: ${log.records}")
     }
 }
