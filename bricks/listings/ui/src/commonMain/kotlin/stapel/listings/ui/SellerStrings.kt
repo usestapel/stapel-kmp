@@ -130,6 +130,12 @@ public object SellerStrings {
     /** The heading of the app's contact step. */
     public val ContactsLabel: StringKey = StringKey("listings.compose.contacts")
 
+    /** A place is owed and the app has no control to pick one with. */
+    public val PlaceUnavailable: StringKey = StringKey("listings.compose.problem.place_unavailable")
+
+    /** The listing was taken off the board or sold: the form saves it and does not publish it. */
+    public val OffTheBoard: StringKey = StringKey("listings.compose.problem.off_the_board")
+
     /** Publishes a new listing. */
     public val Publish: StringKey = StringKey("listings.compose.publish")
 
@@ -341,6 +347,8 @@ internal val SELLER_EN: Map<String, String> = mapOf(
     "listings.compose.problem.not_an_option" to "Choose one of the options",
     "listings.compose.blocked.unsupported_type" to "This field cannot be filled in here yet",
     "listings.compose.problem.refused" to "This value was not accepted",
+    "listings.compose.problem.place_unavailable" to "A listing needs a place on the map, and this app cannot pick one yet, so it cannot be published from here.",
+    "listings.compose.problem.off_the_board" to "This listing is off the board. Changes are saved; put it back from your listings to show it again.",
     "listings.compose.choose" to "Choose",
     "listings.compose.assist.working" to "Filling in from your photos…",
     "listings.compose.assist.done" to "Filled in from your photos. Check and correct anything.",
@@ -436,6 +444,8 @@ internal val SELLER_RU: Map<String, String> = mapOf(
     "listings.compose.problem.not_an_option" to "Выберите из списка",
     "listings.compose.blocked.unsupported_type" to "Это поле пока нельзя заполнить здесь",
     "listings.compose.problem.refused" to "Значение не принято",
+    "listings.compose.problem.place_unavailable" to "Объявлению нужно место на карте, а выбрать его в этом приложении пока нельзя, поэтому опубликовать отсюда не получится.",
+    "listings.compose.problem.off_the_board" to "Объявление снято с доски. Изменения сохраняются; чтобы показать его снова, верните его из своих объявлений.",
     "listings.compose.choose" to "Выбрать",
     "listings.compose.assist.working" to "Заполняем по вашим фото…",
     "listings.compose.assist.done" to "Заполнили по вашим фото. Проверьте и поправьте.",

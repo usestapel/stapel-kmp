@@ -258,8 +258,8 @@ private fun ListingRow(
                 Modifier.fillMaxWidth(),
                 tone = SurfaceTone.Raised,
                 bordered = true,
-                // A draft opens where it is written; a listing on the board opens its page.
-                onClick = { if (viewable) onOpen(listing) else onEdit(listing) },
+                // A draft opens where it is written; a listing on the board opens its page; a blocked one opens nothing.
+                onClick = { if (viewable) onOpen(listing) else if (listing.status != ListingStatus.Blocked) onEdit(listing) },
                 testTag = SellerTestTags.row(id),
                 event = action(id, if (viewable) "view" else "edit"),
             ) {

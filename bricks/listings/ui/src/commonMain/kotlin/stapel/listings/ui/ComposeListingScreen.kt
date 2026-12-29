@@ -83,7 +83,7 @@ public fun ComposeListingScreen(
     val exports = rememberCoroutineScope()
     StapelPage(
         modifier.testTag(SellerTestTags.COMPOSE),
-        bottomBar = if (ready) ({ Bar(state, onIntent) }) else null,
+        bottomBar = if (ready) ({ Bar(state, onIntent, placeless(state, slots)) }) else null,
         measure = measure,
         title = stapelString(if (state.address == null) SellerStrings.NewTitle else SellerStrings.EditTitle),
         navigation = IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Close), { onIntent(ComposeIntent.Close) }, event = ListingsUiEvents.ComposeClosed),
@@ -115,6 +115,12 @@ public fun ComposeListingScreen(
         }
     }
 }
+
+/**
+ * A point on the map is owed and this app has nothing to pick one with: a name typed into a field is not a place
+ * the server takes, so the listing cannot be published from here.
+ */
+private fun placeless(state: ComposeState, slots: ComposeSlots): Boolean = state.offer?.place == FieldRule.Required && slots.place == null
 
 /** What an issue is about, as the form calls it. */
 @Composable
@@ -218,6 +224,7 @@ private fun Notices(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
         ComposeBlock.PhotosFailed -> SellerStrings.BlockedPhotosFailed
         ComposeBlock.FieldsUnavailable -> SellerStrings.BlockedDetails
         ComposeBlock.Incomplete -> SellerStrings.BlockedIncomplete
+        ComposeBlock.OffTheBoard -> SellerStrings.OffTheBoard
         null -> null
     }
     if (block != null) StapelBanner(StapelTone.Warning, stapelString(block), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, onDismiss = dismiss, testTag = SellerTestTags.BLOCK)
@@ -300,6 +307,7 @@ private fun Fields(state: ComposeState, step: ComposeStep, onIntent: (ComposeInt
 private fun Finish(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots) {
     val offer = state.offer ?: return
     if (state.live) StapelBanner(StapelTone.Info, stapelString(SellerStrings.LiveNote), Modifier.fillMaxWidth())
+    if (!state.publishable) StapelBanner(StapelTone.Info, stapelString(SellerStrings.OffTheBoard), Modifier.fillMaxWidth(), testTag = SellerTestTags.OFF_THE_BOARD)
     if (offer.price != FieldRule.Off) {
         val required = offer.price == FieldRule.Required
         val price = boundField(state.content.price, state.edition) { onIntent(ComposeIntent.SetPrice(it)) }
@@ -318,6 +326,9 @@ private fun Finish(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots
         if (slot != null) {
             SectionHeader(stapelString(SellerStrings.PlaceLabel) + if (offer.place == FieldRule.Required) " *" else "", size = SectionHeaderSize.Small)
             slot.Content(state.content.place, error) { onIntent(ComposeIntent.SetPlace(it)) }
+        } else if (offer.place == FieldRule.Required) {
+            // Without the app's own control there is no point on the map to give, and a typed name would only be refused.
+            StapelBanner(StapelTone.Warning, stapelString(SellerStrings.PlaceUnavailable), Modifier.fillMaxWidth(), testTag = SellerTestTags.PLACE_UNAVAILABLE)
         } else {
             val place = boundField(state.content.place?.label.orEmpty(), state.edition) { typed -> onIntent(ComposeIntent.SetPlace(typed.takeIf(String::isNotBlank)?.let { ListingPlace(it) })) }
             StapelTextField(
@@ -347,7 +358,7 @@ private fun Owed(state: ComposeState) {
 
 /** The bar under the form: where saving stands, back, and next or publish. */
 @Composable
-private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
+private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit, placeless: Boolean) {
     val first = state.steps.firstOrNull() == state.step
     val last = state.steps.lastOrNull() == state.step
     Column(Modifier.fillMaxWidth().padding(StapelTheme.spacing.s3), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
@@ -371,10 +382,13 @@ private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
                     variant = ButtonVariant.Secondary, fillWidth = true, testTag = SellerTestTags.BACK, event = opened("back"),
                 )
             }
-            if (last) {
+            if (last && !state.publishable) {
+                // A listing off the board is saved here and put back from the seller's own listings.
+                StapelButton(stapelString(CoreUiStrings.Done), { onIntent(ComposeIntent.Close) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.DONE, event = ListingsUiEvents.ComposeClosed)
+            } else if (last) {
                 StapelButton(
                     stapelString(if (state.live) SellerStrings.PublishChanges else SellerStrings.Publish), { onIntent(ComposeIntent.Publish) }, Modifier.weight(1f),
-                    loading = state.publishing, fillWidth = true, testTag = SellerTestTags.PUBLISH, event = ListingsUiEvents.ComposePublished.with("live" to state.live.toString()),
+                    enabled = !placeless, loading = state.publishing, fillWidth = true, testTag = SellerTestTags.PUBLISH, event = ListingsUiEvents.ComposePublished.with("live" to state.live.toString()),
                 )
             } else {
                 StapelButton(stapelString(SellerStrings.Next), { onIntent(ComposeIntent.Next) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.NEXT, event = opened("next"))

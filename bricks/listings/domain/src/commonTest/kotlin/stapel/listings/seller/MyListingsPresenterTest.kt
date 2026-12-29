@@ -13,6 +13,7 @@ import stapel.listings.presentation.MyListingsIntent
 import stapel.listings.presentation.MyListingsPresenter
 import stapel.listings.refusal
 import stapel.result.state.Resource
+import stapel.result.StapelResult
 import stapel.session.SessionState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,6 +67,37 @@ class MyListingsPresenterTest {
         runCurrent()
         assertEquals(emptyList<Int>() to emptySet<Int>(), p.ids to p.state.value.busy)
         assertEquals(MyCounters(active = 0, drafts = 1, archived = 2, removed = 0), p.state.value.counters)
+    }
+
+    @Test
+    fun onlyWhatTheAppOffersIsOfferedAndDone() = runTest {
+        // This app lets a seller take a listing down and nothing else, and deletes nothing.
+        val f = SellerFixture(this, config = SellerConfig(place = FieldRule.Off, moves = setOf(ListingStatus.Paused), delete = false)).also { it.stock() }
+        val p = mine(f)
+        val live = p.state.value.rows.items.single()
+        assertEquals(listOf(ListingStatus.Paused), live.moves)
+        // A move the app does not offer is not made, whoever asks for it.
+        send(p, MyListingsIntent.Move(2, ListingStatus.Sold), MyListingsIntent.Move(2, ListingStatus.Archived))
+        assertEquals(0, f.count(SellerOps.MOVE))
+        assertIs<StapelResult.Err<*>>(f.seller.move(2, ListingStatus.Sold))
+        assertEquals(0, f.count(SellerOps.MOVE))
+        send(p, MyListingsIntent.Select(MyListingsTab.Drafts))
+        val draft = p.state.value.rows.items.single()
+        assertEquals(false, draft.deletable)
+        // Nor is a deletion, also when the row handed in says it may be.
+        send(p, MyListingsIntent.AskDelete(draft.copy(erasable = true)), MyListingsIntent.ConfirmDelete)
+        assertNull(p.state.value.deleting)
+        assertIs<StapelResult.Err<*>>(f.seller.delete(1))
+        assertEquals(0, f.count(SellerOps.DELETE))
+        // What it offers is done.
+        send(p, MyListingsIntent.Select(MyListingsTab.Active))
+        send(p, MyListingsIntent.Move(2, ListingStatus.Paused))
+        assertEquals(1, f.count(SellerOps.MOVE))
+        // A move the row does not have is not made either.
+        val all = SellerFixture(this).also { it.stock() }
+        val q = mine(all)
+        send(q, MyListingsIntent.Move(2, ListingStatus.Draft), MyListingsIntent.Move(99, ListingStatus.Paused))
+        assertEquals(0, all.count(SellerOps.MOVE))
     }
 
     @Test

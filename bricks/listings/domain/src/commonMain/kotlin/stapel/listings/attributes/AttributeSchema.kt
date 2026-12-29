@@ -172,16 +172,19 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
         }
         val visible = matched.none { it.effect == AttributeEffect.Hide } &&
             (field.rules.none { it.effect == AttributeEffect.Show } || matched.any { it.effect == AttributeEffect.Show })
-        // The last limit that holds replaces both bounds, as the server does.
+        // The last limit that holds replaces the bounds the field has, as the server does: it gives a field no bound
+        // of a kind it has none of.
         val limit = matched.lastOrNull { it.effect == AttributeEffect.Limit }
         val number = field.kind as? AttributeKind.Number
         val measure = field.kind as? AttributeKind.Measure
+        val min = number?.min ?: measure?.min
+        val max = number?.max ?: measure?.max
         return AttributeState(
             visible = visible,
             required = visible && (field.mandatory || matched.any { it.effect == AttributeEffect.Require }),
             forbidden = matched.filter { it.effect == AttributeEffect.ForbidOption }.mapNotNull { it.option }.toSet(),
-            min = limit?.min ?: number?.min ?: measure?.min,
-            max = limit?.max ?: number?.max ?: measure?.max,
+            min = min?.let { limit?.min ?: it },
+            max = max?.let { limit?.max ?: it },
         )
     }
 

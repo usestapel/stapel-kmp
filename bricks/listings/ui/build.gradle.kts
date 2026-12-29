@@ -18,7 +18,7 @@ kotlin {
             api(projects.stapelNavigationCompose)
             api(projects.stapelMviCompose)
             api(projects.stapelImage)
-            api(projects.stapelImageEditor)
+            implementation(projects.stapelImageEditor)
             implementation(libs.kotlinx.datetime)
         }
         getByName("skikoTest").dependencies {

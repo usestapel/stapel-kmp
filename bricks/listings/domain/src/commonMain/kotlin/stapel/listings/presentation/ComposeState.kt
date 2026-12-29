@@ -120,6 +120,9 @@ public enum class ComposeBlock {
 
     /** Something is owed; [ComposeState.issues] says what. */
     Incomplete,
+
+    /** The listing was taken off the board or sold: it is put back from the seller's own listings, not published from here. */
+    OffTheBoard,
 }
 
 /**
@@ -191,6 +194,12 @@ public data class ComposeState(
 
     /** Whether the listing was sent for publishing before: its changes go live, or to review, when published again. */
     val live: Boolean get() = status == ListingStatus.Published || status == ListingStatus.Pending
+
+    /**
+     * Whether publishing is offered: the server refuses to publish a listing that was taken off the board or sold,
+     * so there the form only saves.
+     */
+    val publishable: Boolean get() = status != ListingStatus.Paused && status != ListingStatus.Sold
 
     /** The fields [step] asks, captions included, those the answers hide left out. */
     public fun fieldsOf(step: ComposeStep): List<AttributeField> {

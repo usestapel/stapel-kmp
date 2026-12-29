@@ -52,6 +52,8 @@ public fun interface ComposeContactsSlot {
  * @property category the category picker; without one the form asks for the category's id as text, which is a
  *   stand-in for a host with no catalogue, not a picker.
  * @property place the place control; without one the form asks for the place as a line of text, with no coordinates.
+ *   Where a place is owed (the app's `SellerConfig.place`, or the deployment) only this control can give one: the
+ *   server takes a point on the map, so without the control the form says so and does not offer publishing.
  * @property contacts the contact step; without one the form shows none, whatever the config says.
  */
 @Immutable
@@ -131,6 +133,15 @@ public object SellerTestTags {
 
     /** The place as text, where the host gave no control. */
     public const val PLACE: String = "listings.compose.place"
+
+    /** The notice that a place is owed and cannot be picked in this app. */
+    public const val PLACE_UNAVAILABLE: String = "listings.compose.place.unavailable"
+
+    /** The notice that the listing is off the board. */
+    public const val OFF_THE_BOARD: String = "listings.compose.off_the_board"
+
+    /** The button that leaves the form of a listing off the board. */
+    public const val DONE: String = "listings.compose.done"
 
     /** The root of the seller's own listings. */
     public const val MINE: String = "listings.mine"

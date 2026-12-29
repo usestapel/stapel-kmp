@@ -184,6 +184,8 @@ class SellerListingsTest {
             FeatureValidationResult(slug = "location", status = FeatureValidationResultStatus.ValidationFailed, localizableError = "error.400.listing_location_required"),
             FeatureValidationResult(slug = "price", status = FeatureValidationResultStatus.ValidationFailed, localizableError = "error.400.listing_zero_price_not_allowed"),
             FeatureValidationResult(slug = "category_id", status = FeatureValidationResultStatus.ValidationFailed),
+            FeatureValidationResult(slug = "description", status = FeatureValidationResultStatus.ValidationFailed, error = stapel.listings.api.model.Error.of("description_too_short"), refValue = JsonPrimitive(20)),
+            FeatureValidationResult(slug = "_root", status = FeatureValidationResultStatus.ValidationFailed, error = stapel.listings.api.model.Error.of("invalid_rules")),
         )
         assertEquals(
             listOf(
@@ -192,6 +194,7 @@ class SellerListingsTest {
                 DraftIssue(ComposeField.Place, AttributeProblem.Missing),
                 DraftIssue(ComposeField.Price, AttributeProblem.Refused),
                 DraftIssue(ComposeField.Category, AttributeProblem.Missing),
+                DraftIssue(ComposeField.Description, AttributeProblem.Below, bound = 20.0),
             ),
             assertIs<PublishResult.Refused>(f.seller.publish(7)).issues,
         )

@@ -41,7 +41,8 @@ public data class PhotoRules(val max: Int = 10, val required: Boolean = true, va
  * @property photos the photos.
  * @property assistance a bound [ListingAssistant] may fill the form in.
  * @property price the price; [FieldRule.Required] takes "no price" for an answer.
- * @property place where the listing is.
+ * @property place where the listing is. [FieldRule.Required] asks for a point on the map (latitude and longitude),
+ *   which only the app's own place control can give: see `ComposeSlots.place`.
  * @property contacts how to reach the seller is settled before publishing (the app's [PublishGate] and slot).
  * @property moves the moves offered in the seller's own listings, of those the server allows for a row.
  * @property delete a listing may be deleted from the seller's own listings.

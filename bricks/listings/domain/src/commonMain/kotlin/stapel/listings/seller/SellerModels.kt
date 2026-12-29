@@ -207,6 +207,7 @@ public data class MyCounters(val active: Int = 0, val drafts: Int = 0, val archi
  * @property moderation where it stands with the moderators.
  * @property moves where the seller may move it, as the server says for this row.
  * @property updatedAt when it last changed.
+ * @property erasable the app lets its sellers delete listings.
  */
 public data class MyListing(
     val id: Int,
@@ -217,9 +218,10 @@ public data class MyListing(
     val moderation: ModerationState = ModerationState.NotSubmitted,
     val moves: List<ListingStatus> = emptyList(),
     val updatedAt: Instant? = null,
+    val erasable: Boolean = true,
 ) {
-    /** The server refuses to delete a listing that is on the board or on its way there. */
-    val deletable: Boolean get() = status != ListingStatus.Published && status != ListingStatus.Pending
+    /** Whether it may be deleted: the app lets it, and the listing is not on the board or on its way there, where the server refuses. */
+    val deletable: Boolean get() = erasable && status != ListingStatus.Published && status != ListingStatus.Pending
 
     /** On the board while the moderators look at a change to it. */
     val liveUnderReview: Boolean get() = status == ListingStatus.Published && (moderation == ModerationState.Pending || moderation == ModerationState.NeedsReview)
@@ -266,10 +268,13 @@ internal fun issuesOf(
     }
     if (offer.place != FieldRule.Off) {
         val place = content.place
+        val pointed = place?.latitude != null && place.longitude != null
         when {
-            place == null || place.label.isBlank() -> if (offer.place == FieldRule.Required) add(DraftIssue(ComposeField.Place, AttributeProblem.Missing))
+            place == null || (place.label.isBlank() && !pointed) -> if (offer.place == FieldRule.Required) add(DraftIssue(ComposeField.Place, AttributeProblem.Missing))
             (place.latitude == null) != (place.longitude == null) -> add(DraftIssue(ComposeField.Place, AttributeProblem.Format))
             listOfNotNull(place.latitude, place.longitude).any { !COORDINATE.matches(it) } -> add(DraftIssue(ComposeField.Place, AttributeProblem.Format))
+            // A place that is owed is a point on the map, which is what the server asks for: a name alone is not one.
+            offer.place == FieldRule.Required && !pointed -> add(DraftIssue(ComposeField.Place, AttributeProblem.Missing))
         }
     }
     if (offer.contacts == FieldRule.Required && !contactsAnswered) add(DraftIssue(ComposeField.Contacts, AttributeProblem.Missing))

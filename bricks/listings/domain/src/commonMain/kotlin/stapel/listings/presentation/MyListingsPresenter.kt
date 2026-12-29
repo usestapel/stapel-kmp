@@ -145,8 +145,9 @@ public class MyListingsPresenter(
                 pages.retry()
                 if (state.value.countersFailed) count()
             }
-            is MyListingsIntent.Move -> act(intent.id) { listings.seller.move(intent.id, intent.to) }
-            is MyListingsIntent.AskDelete -> if (intent.listing.deletable) reduce { copy(deleting = intent.listing) }
+            // Only what the row on screen offers: the server's moves for it, of those the app offers.
+            is MyListingsIntent.Move -> if (row(intent.id)?.moves?.contains(intent.to) == true) act(intent.id) { listings.seller.move(intent.id, intent.to) }
+            is MyListingsIntent.AskDelete -> row(intent.listing.id)?.takeIf { it.deletable }?.let { row -> reduce { copy(deleting = row) } }
             MyListingsIntent.CancelDelete -> reduce { copy(deleting = null) }
             MyListingsIntent.ConfirmDelete -> state.value.deleting?.let { row ->
                 reduce { copy(deleting = null) }
@@ -155,6 +156,8 @@ public class MyListingsPresenter(
             is MyListingsIntent.DismissError -> reduce { copy(errors = errors - intent.id) }
         }
     }
+
+    private fun row(id: Int): MyListing? = state.value.rows.items.firstOrNull { it.id == id }
 
     /** Follows the pages of [tab] until another tab, or another reader, takes over. */
     private suspend fun show(tab: MyListingsTab): Unit = coroutineScope {

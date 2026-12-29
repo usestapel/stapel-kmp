@@ -553,6 +553,44 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun aPlaceThatIsOwedIsAPointOnTheMap() = runTest {
+        // The app calls the place optional; the server publishes nothing without a point.
+        val f = SellerFixture(this, config = SellerConfig(place = FieldRule.Optional), form = SIMPLE)
+        f.placeRequired = true
+        val p = compose(f)
+        fill(p)
+        send(p, ComposeIntent.SetPlace(ListingPlace("Riverside")), ComposeIntent.Publish)
+        var s = p.state.value
+        assertEquals(listOf(DraftIssue(ComposeField.Place, AttributeProblem.Missing)), s.refused)
+        assertEquals(ComposeStep.Finish to FieldRule.Required, s.step to s.offer?.place)
+        // From here on a name is not a place: the form says so itself and asks the server nothing.
+        send(p, ComposeIntent.SetPlace(ListingPlace("Riverside, by the bridge")), ComposeIntent.Publish)
+        s = p.state.value
+        assertEquals(ComposeBlock.Incomplete to listOf(DraftIssue(ComposeField.Place, AttributeProblem.Missing)), s.block to s.issues)
+        assertEquals(1, f.count(SellerOps.PUBLISH))
+        send(p, ComposeIntent.SetPlace(ListingPlace("Riverside", latitude = "41.5", longitude = "44.8")), ComposeIntent.Publish)
+        assertEquals(listOf(100), f.submissions)
+        // Where the deployment says a place is owed the form knows from the start.
+        val known = SellerFixture(this, config = SellerConfig(place = FieldRule.Optional), capabilities = { StapelResult.Ok(SellerCapabilities(placeRequired = true)) }, form = SIMPLE)
+        val q = compose(known)
+        fill(q)
+        send(q, ComposeIntent.SetPlace(ListingPlace("Riverside")), ComposeIntent.Publish)
+        assertEquals(ComposeBlock.Incomplete to 0, q.state.value.block to known.count(SellerOps.PUBLISH))
+    }
+
+    @Test
+    fun aListingOffTheBoardIsSavedAndNotPublishedFromTheForm() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        f.draft(7, category = "12", title = "Lamp", description = "Works.", price = "45.00", images = listOf("stored/a"), status = ListingStatusEnum.Paused)
+        val p = compose(f, "7")
+        assertEquals(false, p.state.value.publishable)
+        send(p, ComposeIntent.SetTitle("Lamps"), ComposeIntent.Publish)
+        assertEquals(ComposeBlock.OffTheBoard to 0, p.state.value.block to f.count(SellerOps.PUBLISH))
+        rest()
+        assertEquals("Lamps", f.drafts.getValue(7).titleDraft)
+    }
+
+    @Test
     fun aSaveIsNeverOvertakenByANewerOne() = runTest {
         val f = SellerFixture(this, form = SIMPLE)
         val p = compose(f)

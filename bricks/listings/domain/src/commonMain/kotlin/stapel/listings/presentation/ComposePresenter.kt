@@ -14,6 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import stapel.listings.StapelListings
 import stapel.listings.attributes.AttributeKind
+import stapel.listings.attributes.AttributeProblem
 import stapel.listings.attributes.AttributeSchema
 import stapel.listings.error.ListingsError
 import stapel.listings.internal.known
@@ -24,6 +25,7 @@ import stapel.listings.seller.AssistUpdate
 import stapel.listings.seller.ComposeField
 import stapel.listings.seller.ComposePhoto
 import stapel.listings.seller.DraftContent
+import stapel.listings.seller.FieldRule
 import stapel.listings.seller.ListingPhotos
 import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.PublishResult
@@ -392,6 +394,7 @@ public class ComposePresenter(
         val s = state.value
         if (s.offer == null || s.publishing || s.signInRequired) return
         val block = when {
+            !s.publishable -> ComposeBlock.OffTheBoard
             !s.photos.settled -> ComposeBlock.PhotosPending
             s.photos.any { it.phase is PhotoPhase.Failed } -> ComposeBlock.PhotosFailed
             s.content.categoryId != null && (s.fields == FieldsState.Loading || s.fields is FieldsState.Failed) -> ComposeBlock.FieldsUnavailable
@@ -411,9 +414,17 @@ public class ComposePresenter(
                     emit(ComposeEffect.Published(result.id, result.status))
                     renew()
                 }
-                is PublishResult.Refused -> reduce {
-                    val shownOn = result.issues.firstOrNull()?.let { stepOf(it) }
-                    copy(publishing = false, refused = result.issues, publishError = result.error.takeIf { result.issues.isEmpty() }, step = shownOn ?: step)
+                is PublishResult.Refused -> {
+                    reduce {
+                        val shownOn = result.issues.firstOrNull()?.let { stepOf(it) }
+                        // A server that refuses a listing without a place owes one from here on, whatever the app said.
+                        val owesPlace = result.issues.any { it.field == ComposeField.Place && it.problem == AttributeProblem.Missing }
+                        copy(
+                            publishing = false, refused = result.issues, publishError = result.error.takeIf { result.issues.isEmpty() }, step = shownOn ?: step,
+                            offer = if (owesPlace) offer?.copy(place = FieldRule.Required) else offer,
+                        )
+                    }
+                    derive()
                 }
                 is PublishResult.Failed -> reduce { copy(publishing = false, publishError = result.error) }
                 null -> reduce { copy(publishing = false) }

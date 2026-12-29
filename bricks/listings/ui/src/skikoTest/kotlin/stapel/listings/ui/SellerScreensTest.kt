@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -60,6 +61,7 @@ import stapel.result.state.Freshness
 import stapel.result.state.Resource
 import stapel.ui.LocalStapelImagePicker
 import stapel.ui.PickedImage
+import stapel.ui.StapelButton
 import stapel.ui.StapelImagePicker
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -219,6 +221,36 @@ class SellerScreensTest {
         show(form(ComposeStep.Photos).copy(photos = photos + ComposePhoto(3, ref = "/media/3.webp"), photosRefused = 2))
         onNodeWithTag(SellerTestTags.ADD_PHOTO).assertIsNotEnabled()
         assertTrue(shows("No more than 3 photos: the rest were not added."))
+    }
+
+    @Test
+    fun aPlaceThatIsOwedNeedsTheAppsOwnControl() = runComposeUiTest {
+        val owed = form(ComposeStep.Finish).let { it.copy(offer = it.offer?.copy(place = FieldRule.Required)) }
+        // No control of the app's: a typed name would only be refused, so none is asked for and publishing is off.
+        val show = compose(owed)
+        assertTrue(exists(SellerTestTags.PLACE_UNAVAILABLE) && !exists(SellerTestTags.PLACE))
+        onNodeWithTag(SellerTestTags.PUBLISH).assertIsNotEnabled()
+        tap(SellerTestTags.PUBLISH)
+        assertTrue(intents.none { it == ComposeIntent.Publish })
+        // An optional place is a name, as before.
+        show(form(ComposeStep.Finish))
+        assertTrue(exists(SellerTestTags.PLACE) && !exists(SellerTestTags.PLACE_UNAVAILABLE))
+        onNodeWithTag(SellerTestTags.PUBLISH).assertIsEnabled()
+        // A listing off the board is saved and left, not published.
+        show(form(ComposeStep.Finish).copy(status = ListingStatus.Paused))
+        assertTrue(exists(SellerTestTags.OFF_THE_BOARD) && exists(SellerTestTags.DONE) && !exists(SellerTestTags.PUBLISH))
+        tap(SellerTestTags.DONE)
+        assertEquals(ComposeIntent.Close, intents.last())
+    }
+
+    @Test
+    fun aPlaceThatIsOwedIsPickedWithTheAppsControl() = runComposeUiTest {
+        val owed = form(ComposeStep.Finish).let { it.copy(offer = it.offer?.copy(place = FieldRule.Required)) }
+        compose(owed, ComposeSlots(place = ComposePlaceSlot { _, _, onPlace -> StapelButton("Pick", { onPlace(ListingPlace("Riverside", latitude = "41.5", longitude = "44.8")) }, testTag = "pick", event = stapel.listings.ui.internal.FormOnly) }))
+        assertTrue(!exists(SellerTestTags.PLACE_UNAVAILABLE))
+        onNodeWithTag(SellerTestTags.PUBLISH).assertIsEnabled()
+        tap("pick")
+        assertEquals(ComposeIntent.SetPlace(ListingPlace("Riverside", latitude = "41.5", longitude = "44.8")), intents.last())
     }
 
     @Test

@@ -259,10 +259,11 @@ public class SellerListings internal constructor(
     }
 
     /**
-     * Moves the listing [id] to [to]. The server decides where a move towards the board ends (the board or the
+     * Moves the listing [id] to [to], one of the app's [SellerConfig.moves]. The server decides where a move towards the board ends (the board or the
      * queue), so the answer names the status. A move refused because the listing is there already is a success.
      */
     public suspend fun move(id: Int, to: ListingStatus): StapelResult<ListingStatus, ListingsError> {
+        if (to !in setup.config.moves) return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("this app does not offer the move")))
         val target = ListingStatusEnum.of(to.wire ?: return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("no such move"))))
         return when (val answer = api.listingsTransition(id, ListingTransitionRequest(target))) {
             is StapelResult.Ok -> StapelResult.Ok(statusOf(answer.value.status)).also { changed(id) }
@@ -274,12 +275,15 @@ public class SellerListings internal constructor(
         }
     }
 
-    /** Deletes the listing [id]; one that is gone already is deleted. */
-    public suspend fun delete(id: Int): StapelResult<Unit, ListingsError> = when (val answer = api.deleteListings(id)) {
-        is StapelResult.Ok -> StapelResult.Ok(Unit).also { changed(id) }
-        is StapelResult.Err -> {
-            val error = ListingsError.of(answer.error)
-            if (error.reason == ListingsErrorReason.NotFound) StapelResult.Ok(Unit).also { changed(id) } else StapelResult.Err(error)
+    /** Deletes the listing [id]; one that is gone already is deleted. Refused where the app's [SellerConfig.delete] is off. */
+    public suspend fun delete(id: Int): StapelResult<Unit, ListingsError> {
+        if (!setup.config.delete) return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("this app does not offer deleting")))
+        return when (val answer = api.deleteListings(id)) {
+            is StapelResult.Ok -> StapelResult.Ok(Unit).also { changed(id) }
+            is StapelResult.Err -> {
+                val error = ListingsError.of(answer.error)
+                if (error.reason == ListingsErrorReason.NotFound) StapelResult.Ok(Unit).also { changed(id) } else StapelResult.Err(error)
+            }
         }
     }
 
@@ -289,7 +293,7 @@ public class SellerListings internal constructor(
         status = tab.statuses.mapNotNull { it.wire }.map { ListListingsMyListingsStatusItem.of(it) },
         anchor = cursor?.text,
         direction = if (cursor == null) null else ListListingsMyListingsDirection.of("next"),
-    ).mapError { ListingsError.of(it) }.map { page -> Rows(page.items.map { it.toDomain() }, page.nextAnchor.takeIf { page.hasNext }) }
+    ).mapError { ListingsError.of(it) }.map { page -> Rows(page.items.map { it.toDomain(setup.config) }, page.nextAnchor.takeIf { page.hasNext }) }
 
     /** How many listings each tab holds. */
     public suspend fun counters(): StapelResult<MyCounters, ListingsError> =
@@ -402,7 +406,7 @@ private fun ListingDraft.toDraft(): SellerDraft {
     )
 }
 
-private fun MyListingCard.toDomain(): MyListing {
+private fun MyListingCard.toDomain(config: SellerConfig): MyListing {
     val amount = price ?: priceDraft
     return MyListing(
         id = id,
@@ -411,8 +415,9 @@ private fun MyListingCard.toDomain(): MyListing {
         price = amount?.let { ListingPrice(it.text, currency?.ifBlank { null }) },
         status = status.toDomain(),
         moderation = moderationStatus.toDomain(),
-        moves = availableTransitions.map { statusOf(it.wire) }.filter { it != ListingStatus.Other },
+        moves = availableTransitions.map { statusOf(it.wire) }.filter { it != ListingStatus.Other && it in config.moves },
         updatedAt = updatedAt,
+        erasable = config.delete,
     )
 }
 
@@ -463,6 +468,17 @@ private fun FeatureValidationResult.toIssue(): DraftIssue? {
         "category_id" -> DraftIssue(ComposeField.Category, if (params.isNullOrEmpty()) AttributeProblem.Missing else AttributeProblem.NotAnOption)
         "location" -> DraftIssue(ComposeField.Place, AttributeProblem.Missing)
         "price" -> DraftIssue(ComposeField.Price, AttributeProblem.Refused)
+        "description" -> DraftIssue(
+            ComposeField.Description,
+            when (error?.wire) {
+                "description_too_short" -> AttributeProblem.Below
+                "description_too_long" -> AttributeProblem.Above
+                else -> AttributeProblem.of(error?.wire)
+            },
+            bound = bound,
+        )
+        // A word about the answers as a whole names no field: the refusal is shown as it is.
+        "_root" -> null
         else -> {
             val problem = if (localizableError == FEATURE_NOT_ALLOWED) AttributeProblem.NotAnOption else AttributeProblem.of(error?.wire)
             DraftIssue(ComposeField.Attribute, problem, slug, bound)
