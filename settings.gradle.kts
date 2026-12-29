@@ -12,6 +12,9 @@
 //   bricks/<brick>/e2e/                 -> :stapel-<brick>-e2e       (never published)
 //   bricks/<brick>/testing/             -> :stapel-<brick>-testing   (test kit for apps)
 //   bricks/<brick>/adapters/<x>/        -> :stapel-<brick>-<x>
+//   bricks/<brick>/parts/<part>/domain/ -> :stapel-<brick>-<part>
+//   bricks/<brick>/parts/<part>/ui/     -> :stapel-<brick>-<part>-ui
+//   bricks/<brick>/parts/<part>/demo/   -> :stapel-<brick>-<part>-ui-demo   (never published)
 //   bom/                                -> :stapel-bom
 //   catalog/                            -> :stapel-catalog           (published version catalog)
 //   tools/<a>/<b>/, showcase/<a>/<b>/   -> :tools:<a>:<b>, :showcase:<a>:<b>
@@ -87,7 +90,16 @@ rootProject.name = "stapel-kmp"
 
 fun isProjectDir(dir: File): Boolean = dir.isDirectory && File(dir, "build.gradle.kts").isFile
 
+val includedFrom = mutableMapOf<String, File>()
+
+/** Adds the project [path] at [dir]; two directories deriving one name (a part and an adapter, a part and another brick) fail. */
 fun includeAt(path: String, dir: File) {
+    includedFrom.put(path, dir)?.let { first ->
+        throw GradleException(
+            "${dir.relativeTo(rootDir).invariantSeparatorsPath} and ${first.relativeTo(rootDir).invariantSeparatorsPath} " +
+                "both derive the module name $path. Rename one of the directories.",
+        )
+    }
     include(path)
     project(path).projectDir = dir
 }
@@ -127,7 +139,7 @@ listOf("substrate", "capabilities").forEach { family ->
     }
 }
 
-// bricks/<brick>/{domain,ui,demo,e2e,adapters/<x>}
+// bricks/<brick>/{domain,ui,demo,e2e,testing,adapters/<x>,parts/<part>/{domain,ui,demo}}
 file("bricks").listFiles().orEmpty().sortedBy { it.name }.filter { it.isDirectory }.forEach { brick ->
     val key = brick.name
     require(Regex("[a-z][a-z0-9-]*").matches(key)) { "Brick directory bricks/$key: use lower-case kebab-case." }
@@ -143,6 +155,15 @@ file("bricks").listFiles().orEmpty().sortedBy { it.name }.filter { it.isDirector
     }
     File(brick, "adapters").listFiles().orEmpty().sortedBy { it.name }.filter(::isProjectDir).forEach { dir ->
         includeAt(":stapel-$key-${dir.name}", dir)
+    }
+    val partKinds = mapOf("domain" to "", "ui" to "-ui", "demo" to "-ui-demo")
+    File(brick, "parts").listFiles().orEmpty().sortedBy { it.name }.filter { it.isDirectory }.forEach { part ->
+        part.listFiles().orEmpty().sortedBy { it.name }.filter(::isProjectDir).forEach { dir ->
+            val suffix = partKinds[dir.name] ?: throw GradleException(
+                "bricks/$key/parts/${part.name}/${dir.name}: a part has only ${partKinds.keys.joinToString()} modules.",
+            )
+            includeAt(":stapel-$key-${part.name}$suffix", dir)
+        }
     }
 }
 

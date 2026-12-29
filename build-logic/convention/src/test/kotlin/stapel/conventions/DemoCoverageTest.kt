@@ -60,6 +60,15 @@ class DemoCoverageTest {
     }
 
     @Test
+    fun `a part's ui without a demo module fails naming the part's directory`() {
+        val out = demoCoverageViolations(
+            listOf("auth", "auth-admin"), setOf("auth"), modules, listOf(ui, auth), slots, screens,
+            homes = mapOf("auth" to "bricks/auth", "auth-admin" to "bricks/auth/parts/admin"),
+        )
+        assertTrue(out.single().startsWith("stapel-auth-admin-ui has no demo module: create bricks/auth/parts/admin/demo"), out.toString())
+    }
+
+    @Test
     fun `a screen without a story fails`() {
         val out = check(catalogs = listOf(ui, IndexedCatalog("auth", ":stapel-auth-ui-demo", mapOf("sign_in" to setOf("screen:SignIn")))))
         assertTrue(out.single().contains("screen 'Sessions' of AuthScreens has no story"), out.toString())
@@ -106,6 +115,7 @@ class DemoCoverageTest {
                 ":stapel-auth-ui-demo" to File(root, "bricks/auth/demo"),
                 ":stapel-auth-ui" to File(root, "bricks/auth/ui"),
                 ":stapel-order-items-ui-demo" to File(root, "bricks/order-items/demo"),
+                ":stapel-auth-admin-ui-demo" to File(root, "bricks/auth/parts/admin/demo"),
                 ":showcase:stories:ui" to File(root, "showcase/stories/ui"),
                 ":showcase:gallery" to File(root, "showcase/gallery"),
             ),
@@ -114,6 +124,7 @@ class DemoCoverageTest {
         assertEquals(
             listOf(
                 CatalogModule(":showcase:stories:ui", "showcase/stories/ui", "stapel.showcase.stories.ui", null),
+                CatalogModule(":stapel-auth-admin-ui-demo", "bricks/auth/parts/admin/demo", "stapel.auth.admin.ui.demo", "auth-admin"),
                 CatalogModule(":stapel-auth-ui-demo", "bricks/auth/demo", "stapel.auth.ui.demo", "auth"),
                 CatalogModule(":stapel-order-items-ui-demo", "bricks/order-items/demo", "stapel.order.items.ui.demo", "order-items"),
             ),

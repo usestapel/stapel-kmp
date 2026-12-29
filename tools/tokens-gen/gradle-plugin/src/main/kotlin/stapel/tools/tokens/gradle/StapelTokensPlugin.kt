@@ -9,7 +9,7 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.OutputFile
@@ -27,8 +27,10 @@ import java.io.File
 /**
  * `stapelTokens { }`: the app's theme file and the Kotlin object it becomes.
  *
- * @property theme the host theme (`stapel.theme.json`, the same file the web app uses); default
- *   `stapel.theme.json` next to the build file; an absent file means the library default theme.
+ * @property theme the host theme (`stapel.theme.json`, the same file the web app uses). A theme named here
+ *   must exist when the tasks run, or they fail; one that a task writes is given as that task's output, so
+ *   the task runs first. Not named: `stapel.theme.json` next to the build file when it exists, else the
+ *   library default theme.
  * @property packageName package of the generated object (default `app.theme`).
  * @property objectName name of the generated `StapelTokens` value (default `AppTokens`).
  * @property public whether the value is public (default false: internal to the module).
@@ -56,15 +58,16 @@ abstract class StapelTokensExtension {
 class StapelTokensPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val ext = project.extensions.create("stapelTokens", StapelTokensExtension::class.java)
-        ext.theme.convention(project.layout.projectDirectory.file("stapel.theme.json"))
         ext.packageName.convention("app.theme")
         ext.objectName.convention("AppTokens")
         ext.public.convention(false)
+        val unnamed = project.layout.projectDirectory.file("stapel.theme.json")
         val out = project.layout.buildDirectory.dir("generated/stapelTokens")
         val generate = project.tasks.register("generateStapelTokens", GenerateStapelTokens::class.java) { t ->
             t.group = "stapel generate"
             t.description = "Generates the app's StapelTokens value from stapel.theme.json."
-            t.theme.set(ext.theme.map { f -> if (f.asFile.isFile) f else null as org.gradle.api.file.RegularFile? })
+            t.theme.set(ext.theme)
+            t.unnamedTheme.set(unnamed)
             t.packageName.set(ext.packageName)
             t.objectName.set(ext.objectName)
             t.publicValue.set(ext.public)
@@ -73,7 +76,8 @@ class StapelTokensPlugin : Plugin<Project> {
         val check = project.tasks.register("checkStapelTokens", CheckStapelTokens::class.java) { t ->
             t.group = "verification"
             t.description = "Validates stapel.theme.json (§68 contrast and references) and that the generated tokens are current."
-            t.theme.set(ext.theme.map { f -> if (f.asFile.isFile) f else null as org.gradle.api.file.RegularFile? })
+            t.theme.set(ext.theme)
+            t.unnamedTheme.set(unnamed)
             t.packageName.set(ext.packageName)
             t.objectName.set(ext.objectName)
             t.publicValue.set(ext.public)
@@ -91,8 +95,11 @@ class StapelTokensPlugin : Plugin<Project> {
 /** Shared inputs of the two tasks. */
 @DisableCachingByDefault(because = "an abstract base; each task declares its own caching")
 abstract class TokensTaskBase : DefaultTask() {
-    /** The host theme, absent = library default. */
-    @get:InputFile @get:Optional @get:PathSensitive(PathSensitivity.NONE) abstract val theme: RegularFileProperty
+    /** The theme the app names; whether the file exists is asked when the task runs, after the task that writes it. */
+    @get:InputFiles @get:Optional @get:PathSensitive(PathSensitivity.NONE) abstract val theme: RegularFileProperty
+
+    /** Used when the app names no theme and this file exists. */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val unnamedTheme: RegularFileProperty
 
     /** Package. */
     @get:Input abstract val packageName: Property<String>
@@ -103,11 +110,22 @@ abstract class TokensTaskBase : DefaultTask() {
     /** Visibility. */
     @get:Input abstract val publicValue: Property<Boolean>
 
+    /** The theme file to read, null = the library default, which only an app that names no theme gets. */
+    private fun themeFile(): File? {
+        val named = theme.orNull?.asFile ?: return unnamedTheme.get().asFile.takeIf { it.isFile }
+        if (named.isFile) return named
+        throw GradleException(
+            "stapelTokens { theme } names $named, which does not exist, and a named theme is never replaced by the " +
+                "library default. Correct the path; if a task writes the file, set the theme from that task's output " +
+                "(theme.set(writeTheme.flatMap { it.themeFile })) so it runs first.",
+        )
+    }
+
     /** Runs the app generation into [outDir], turning a theme error into a build failure that lists every problem. */
     protected fun generation(outDir: File): TokensGenerator.() -> stapel.tools.tokens.Generation = {
         try {
             app(
-                theme.orNull?.asFile, null, outDir, packageName.get(), objectName.get(),
+                themeFile(), null, outDir, packageName.get(), objectName.get(),
                 if (publicValue.get()) Visibility.Public else Visibility.Internal, null,
             )
         } catch (e: ThemeValidationException) {
@@ -145,7 +163,7 @@ abstract class CheckStapelTokens : TokensTaskBase() {
      * The generated source root to compare: `generateStapelTokens`' output, so the check runs after it
      * (on a fresh checkout there is nothing to compare until it ran) and proves what compiles is current.
      */
-    @get:org.gradle.api.tasks.InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val generated: DirectoryProperty
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val generated: DirectoryProperty
 
     /** Stamp. */
     @get:OutputFile abstract val stamp: RegularFileProperty
