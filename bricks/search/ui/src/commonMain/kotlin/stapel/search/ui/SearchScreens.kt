@@ -10,6 +10,7 @@ import stapel.search.presentation.FilterDraftIntent
 import stapel.search.presentation.FilterDraftState
 import stapel.search.presentation.SearchIntent
 import stapel.search.presentation.SearchState
+import stapel.search.ui.internal.LocalBrickMeasure
 import stapel.ui.PaneMeasure
 
 /**
@@ -114,7 +115,7 @@ public interface SearchScreens {
 
 /** This library's screens. */
 public object DefaultSearchScreens : SearchScreens {
-    /** [SearchScreen], as wide as [LocalSearchMeasure] lets it grow. */
+    /** [SearchScreen], as wide as [LocalSearchMeasure] or `di.SearchBrick` lets it grow. */
     @Composable
     override fun Results(
         state: SearchState,
@@ -124,7 +125,7 @@ public object DefaultSearchScreens : SearchScreens {
         onOpen: ((SearchHit) -> Unit)?,
         card: SearchCardSlot,
     ) {
-        SearchScreen(state, draft, onIntent, onDraft, onOpen, card, measure = LocalSearchMeasure.current)
+        SearchScreen(state, draft, onIntent, onDraft, onOpen, card, measure = LocalSearchMeasure.current ?: LocalBrickMeasure.current)
     }
 
     /** [SearchResults]. */
@@ -144,8 +145,11 @@ public object DefaultSearchScreens : SearchScreens {
 /** The screen table the bindings draw through; [DefaultSearchScreens] unless a project provides its own. */
 public val LocalSearchScreens: ProvidableCompositionLocal<SearchScreens> = staticCompositionLocalOf { DefaultSearchScreens }
 
-/** How wide the default search page of the subtree may grow ([PaneMeasure.Wide] unless a host says otherwise). A [SearchFeed] is as wide as its page. */
-public val LocalSearchMeasure: ProvidableCompositionLocal<PaneMeasure> = staticCompositionLocalOf { PaneMeasure.Wide }
+/**
+ * How wide the default search page of a subtree may grow; null (the default) leaves it to what `di.SearchBrick` was
+ * given, [PaneMeasure.Wide] without the brick. A [SearchFeed] is as wide as its page.
+ */
+public val LocalSearchMeasure: ProvidableCompositionLocal<PaneMeasure?> = staticCompositionLocalOf { null }
 
 /** Stable test tags of the default screens. */
 public object SearchTestTags {

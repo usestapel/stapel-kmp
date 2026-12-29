@@ -60,7 +60,7 @@ class MeasureTest {
     }
 
     /** The page at [route] as an app that installs [brick] shows it. */
-    private fun ComposeUiTest.open(brick: SearchBrick, route: Route? = null) {
+    private fun ComposeUiTest.open(brick: SearchBrick, route: Route? = null, subtree: PaneMeasure? = null) {
         val koin = koinApplication { modules(module { single { StapelSearch(SearchApiClient(offline)) } }) }.koin
         val store = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
         val signedOut = MutableStateFlow<NavAuthState>(NavAuthState.Anonymous)
@@ -72,12 +72,14 @@ class MeasureTest {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = stapelLayout(StapelDefaultTokens, WINDOW, platformTouchFloor = 48.dp)) {
                     val navigator = rememberStapelNavigator(contributions, NavPolicy(home = SearchNavIds.Results, signIn = null), { signedOut })
                     remember { route?.let { navigator.navigate(it) } }
-                    Box(Modifier.fillMaxSize()) {
-                        StapelNavHost(
-                            navigator, contributions,
-                            unavailable = { _, _ -> BasicText("unavailable") }, waiting = { BasicText("waiting") },
-                            width = WidthClass.Phone, windowWidth = WINDOW,
-                        )
+                    CompositionLocalProvider(LocalSearchMeasure provides subtree) {
+                        Box(Modifier.fillMaxSize()) {
+                            StapelNavHost(
+                                navigator, contributions,
+                                unavailable = { _, _ -> BasicText("unavailable") }, waiting = { BasicText("waiting") },
+                                width = WidthClass.Phone, windowWidth = WINDOW,
+                            )
+                        }
                     }
                 }
             }
@@ -99,5 +101,11 @@ class MeasureTest {
     fun anAppMayGiveItTheWholeWindow() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
         open(SearchBrick(measure = PaneMeasure.Full))
         assertEquals(WINDOW, width(SearchTestTags.PAGE))
+    }
+
+    @Test
+    fun aSubtreeMayHoldItNarrowerThanTheBrickWasTold() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        open(SearchBrick(measure = PaneMeasure.Full), subtree = PaneMeasure.Reading)
+        assertEquals(720.dp, width(SearchTestTags.PAGE))
     }
 }

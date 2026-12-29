@@ -16,7 +16,7 @@ import stapel.categories.ui.CategoryImages
 import stapel.categories.ui.CategoryPage
 import stapel.categories.ui.Catalog
 import stapel.categories.ui.DefaultCategoriesScreens
-import stapel.categories.ui.LocalCategoriesMeasure
+import stapel.categories.ui.LocalBrickMeasure
 import stapel.categories.ui.LocalCategoriesScreens
 import stapel.categories.ui.LocalCategoryImages
 import stapel.categories.ui.categoriesErrorCatalogs
@@ -73,7 +73,7 @@ public class CategoriesBrick(
     @Composable
     private fun Seams(content: @Composable () -> Unit) {
         CompositionLocalProvider(
-            LocalCategoriesScreens provides screens, LocalCategoryImages provides images, LocalCategoriesMeasure provides measure,
+            LocalCategoriesScreens provides screens, LocalCategoryImages provides images, LocalBrickMeasure provides measure,
             content = content,
         )
     }

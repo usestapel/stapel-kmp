@@ -71,7 +71,7 @@ class MeasureTest {
     )
 
     /** The page at [route] as an app that installs [brick] shows it. */
-    private fun ComposeUiTest.open(brick: CategoriesBrick, route: Route? = null) {
+    private fun ComposeUiTest.open(brick: CategoriesBrick, route: Route? = null, subtree: PaneMeasure? = null) {
         val koin = koinApplication { modules(module { single { categories() } }) }.koin
         val store = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
         val signedOut = MutableStateFlow<NavAuthState>(NavAuthState.Anonymous)
@@ -83,12 +83,14 @@ class MeasureTest {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = stapelLayout(StapelDefaultTokens, WINDOW, platformTouchFloor = 48.dp)) {
                     val navigator = rememberStapelNavigator(contributions, NavPolicy(home = CategoriesNavIds.Catalog, signIn = null), { signedOut })
                     remember { route?.let { navigator.navigate(it) } }
-                    Box(Modifier.fillMaxSize()) {
-                        StapelNavHost(
-                            navigator, contributions,
-                            unavailable = { _, _ -> BasicText("unavailable") }, waiting = { BasicText("waiting") },
-                            width = WidthClass.Phone, windowWidth = WINDOW,
-                        )
+                    CompositionLocalProvider(LocalCategoriesMeasure provides subtree) {
+                        Box(Modifier.fillMaxSize()) {
+                            StapelNavHost(
+                                navigator, contributions,
+                                unavailable = { _, _ -> BasicText("unavailable") }, waiting = { BasicText("waiting") },
+                                width = WidthClass.Phone, windowWidth = WINDOW,
+                            )
+                        }
                     }
                 }
             }
@@ -122,5 +124,17 @@ class MeasureTest {
     fun anAppMayGiveACategoryTheWholeWindow() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
         open(CategoriesBrick(measure = PaneMeasure.Full), CategoryRoute("c1"))
         assertEquals(WINDOW, width(CategoriesTestTags.CATEGORY))
+    }
+
+    @Test
+    fun aSubtreeMayHoldTheCatalogueNarrowerThanTheBrickWasTold() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        open(CategoriesBrick(measure = PaneMeasure.Wide), subtree = PaneMeasure.Reading)
+        assertEquals(720.dp, width(CategoriesTestTags.CATALOG))
+    }
+
+    @Test
+    fun aSubtreeMayHoldACategoryNarrowerThanTheBrickWasTold() = runSkikoComposeUiTest(size = Size(1600f, 900f), density = Density(1f)) {
+        open(CategoriesBrick(measure = PaneMeasure.Full), CategoryRoute("c1"), subtree = PaneMeasure.Reading)
+        assertEquals(720.dp, width(CategoriesTestTags.CATEGORY))
     }
 }

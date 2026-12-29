@@ -29,7 +29,10 @@
   ```
 - **`CategoryImages`:** an icon reference is opaque. The default draws addresses and drops the rest; an app
   passes a resolver that knows its media layout.
-- **Width:** both pages grow to `measure` (`PaneMeasure.Reading`), the host's feed with them; `PaneMeasure.Full` fills the window.
+- **Width** (`LocalCategoriesMeasure`; one meaning in the catalogue, search and listings bricks): how wide the default
+  pages may grow, a `PaneMeasure`. The subtree's local decides when it is not null; null, the default, leaves it to what
+  the brick was given (`measure`), and without the brick to `PaneMeasure.Reading`. It bounds the page, the host's feed
+  with it. `PaneMeasure.Full` fills the window.
 - **Tiles:** a plain skin surface, no gradient or pattern behind the picture; at most two levels.
 - **Events and test tags:** `CategoriesUiEvents` and `CategoriesTestTags`, both set where the handler is.
 - **Strings:** `CategoriesUiBundle` (en, ru), the web pair's key names. A category name the server marks as

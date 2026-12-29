@@ -91,13 +91,13 @@ public interface CategoriesScreens {
 
 /** This library's screens. */
 public object DefaultCategoriesScreens : CategoriesScreens {
-    /** [CatalogScreen], as wide as [LocalCategoriesMeasure] lets it grow. */
+    /** [CatalogScreen], as wide as [LocalCategoriesMeasure] or `di.CategoriesBrick` lets it grow. */
     @Composable
     override fun Catalog(state: ShelfState, onIntent: (ShelfIntent) -> Unit, onOpen: (Category) -> Unit) {
-        CatalogScreen(state, onIntent, onOpen, measure = LocalCategoriesMeasure.current)
+        CatalogScreen(state, onIntent, onOpen, measure = LocalCategoriesMeasure.current ?: LocalBrickMeasure.current)
     }
 
-    /** [CategoryScreen], as wide as [LocalCategoriesMeasure] lets it grow. */
+    /** [CategoryScreen], as wide as [LocalCategoriesMeasure] or `di.CategoriesBrick` lets it grow. */
     @Composable
     override fun Category(
         state: CategoryState,
@@ -106,15 +106,21 @@ public object DefaultCategoriesScreens : CategoriesScreens {
         onCatalog: () -> Unit,
         feed: CategoryFeedSlot?,
     ) {
-        CategoryScreen(state, onIntent, onOpen, onCatalog, feed, measure = LocalCategoriesMeasure.current)
+        CategoryScreen(state, onIntent, onOpen, onCatalog, feed, measure = LocalCategoriesMeasure.current ?: LocalBrickMeasure.current)
     }
 }
 
 /** The screen table the bindings draw through; [DefaultCategoriesScreens] unless a project provides its own. */
 public val LocalCategoriesScreens: ProvidableCompositionLocal<CategoriesScreens> = staticCompositionLocalOf { DefaultCategoriesScreens }
 
-/** How wide the default pages of the subtree may grow ([PaneMeasure.Reading] unless a host says otherwise). */
-public val LocalCategoriesMeasure: ProvidableCompositionLocal<PaneMeasure> = staticCompositionLocalOf { PaneMeasure.Reading }
+/**
+ * How wide the default pages of a subtree may grow; null (the default) leaves it to what `di.CategoriesBrick` was
+ * given, [PaneMeasure.Reading] without the brick.
+ */
+public val LocalCategoriesMeasure: ProvidableCompositionLocal<PaneMeasure?> = staticCompositionLocalOf { null }
+
+/** How wide the brick was told its pages may grow, on the brick's pages; [LocalCategoriesMeasure] of a subtree stands over it. */
+internal val LocalBrickMeasure = staticCompositionLocalOf { PaneMeasure.Reading }
 
 /** Stable test tags of the default screens. */
 public object CategoriesTestTags {

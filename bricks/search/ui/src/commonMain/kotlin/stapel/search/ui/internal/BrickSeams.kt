@@ -2,13 +2,13 @@ package stapel.search.ui.internal
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.mvi.compose.PresenterFactory
 import stapel.search.StapelSearch
 import stapel.search.ui.LocalSearchCategoryNames
 import stapel.search.ui.LocalSearchImages
-import stapel.search.ui.LocalSearchMeasure
 import stapel.search.ui.LocalSearchScreens
 import stapel.search.ui.SearchCardSlot
 import stapel.search.ui.SearchCategoryNames
@@ -16,6 +16,9 @@ import stapel.search.ui.SearchImages
 import stapel.search.ui.SearchScreens
 import stapel.ui.PaneMeasure
 import kotlin.reflect.KClass
+
+/** How wide the brick was told its page may grow, where the brick draws; `LocalSearchMeasure` of a subtree stands over it. */
+internal val LocalBrickMeasure = staticCompositionLocalOf { PaneMeasure.Wide }
 
 /** What an app gave the search brick, for everything this library draws in that app. */
 internal class BrickSeams(
@@ -32,7 +35,7 @@ internal class BrickSeams(
     fun Provide(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalSearchScreens provides screens, LocalSearchImages provides images, LocalSearchCategoryNames provides names,
-            LocalSearchMeasure provides measure,
+            LocalBrickMeasure provides measure,
             content = content,
         )
     }

@@ -179,7 +179,7 @@ final val stapel.categories.ui.di/stapel_categories_ui_di_CategoriesBrick$stable
 final val stapel.categories.ui/CategoriesUiBundle // stapel.categories.ui/CategoriesUiBundle|{}CategoriesUiBundle[0]
     final fun <get-CategoriesUiBundle>(): stapel.i18n/I18nBundle // stapel.categories.ui/CategoriesUiBundle.<get-CategoriesUiBundle>|<get-CategoriesUiBundle>(){}[0]
 final val stapel.categories.ui/LocalCategoriesMeasure // stapel.categories.ui/LocalCategoriesMeasure|{}LocalCategoriesMeasure[0]
-    final fun <get-LocalCategoriesMeasure>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/PaneMeasure> // stapel.categories.ui/LocalCategoriesMeasure.<get-LocalCategoriesMeasure>|<get-LocalCategoriesMeasure>(){}[0]
+    final fun <get-LocalCategoriesMeasure>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/PaneMeasure?> // stapel.categories.ui/LocalCategoriesMeasure.<get-LocalCategoriesMeasure>|<get-LocalCategoriesMeasure>(){}[0]
 final val stapel.categories.ui/LocalCategoriesScreens // stapel.categories.ui/LocalCategoriesScreens|{}LocalCategoriesScreens[0]
     final fun <get-LocalCategoriesScreens>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.categories.ui/CategoriesScreens> // stapel.categories.ui/LocalCategoriesScreens.<get-LocalCategoriesScreens>|<get-LocalCategoriesScreens>(){}[0]
 final val stapel.categories.ui/LocalCategoryImages // stapel.categories.ui/LocalCategoryImages|{}LocalCategoryImages[0]

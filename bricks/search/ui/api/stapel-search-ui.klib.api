@@ -281,7 +281,7 @@ final val stapel.search.ui/LocalSearchCategoryNames // stapel.search.ui/LocalSea
 final val stapel.search.ui/LocalSearchImages // stapel.search.ui/LocalSearchImages|{}LocalSearchImages[0]
     final fun <get-LocalSearchImages>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.search.ui/SearchImages> // stapel.search.ui/LocalSearchImages.<get-LocalSearchImages>|<get-LocalSearchImages>(){}[0]
 final val stapel.search.ui/LocalSearchMeasure // stapel.search.ui/LocalSearchMeasure|{}LocalSearchMeasure[0]
-    final fun <get-LocalSearchMeasure>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/PaneMeasure> // stapel.search.ui/LocalSearchMeasure.<get-LocalSearchMeasure>|<get-LocalSearchMeasure>(){}[0]
+    final fun <get-LocalSearchMeasure>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.ui/PaneMeasure?> // stapel.search.ui/LocalSearchMeasure.<get-LocalSearchMeasure>|<get-LocalSearchMeasure>(){}[0]
 final val stapel.search.ui/LocalSearchScreens // stapel.search.ui/LocalSearchScreens|{}LocalSearchScreens[0]
     final fun <get-LocalSearchScreens>(): androidx.compose.runtime/ProvidableCompositionLocal<stapel.search.ui/SearchScreens> // stapel.search.ui/LocalSearchScreens.<get-LocalSearchScreens>|<get-LocalSearchScreens>(){}[0]
 final val stapel.search.ui/SearchUiBundle // stapel.search.ui/SearchUiBundle|{}SearchUiBundle[0]
