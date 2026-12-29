@@ -66,8 +66,12 @@ Built on the public API above, which names nothing of it (`OneWayDependencyTest`
   publishing. An app that sells on a deployment that asks for places must supply the control. Pictures are picked by the
   app's `LocalStapelImagePicker` and edited by its `ImageEditRenderer` (`LocalListingsImageEditRenderer`, which
   `ListingsSellerBrick` takes from the graph); without them the form offers no adding, or no editing.
-- **An edited photo** is made ready in a scope of the form, not of the editor's overlay, so it replaces the pick
-  after the editor has closed. A field's name, help, options and units go through the app's strings where the server
+- **An edited photo** takes the pick's place as its editor closes (`ComposeIntent.ReplacePhoto`), so publishing waits for it;
+  the small copy it is drawn by is made in a scope of the form and follows (`PreviewPhoto`).
+- **Leaving:** a form that was asked to close and is not saved yet says so in a banner with a way out
+  (`SellerTestTags.LEAVING`). A number is read as it is typed, with a comma or a point; anything else stays in its field with
+  the reason under it.
+- A field's name, help, options and units go through the app's strings where the server
   names them by key. A listing off the board has "Done" in place of "Publish".
 - **After publishing** the listing's page takes the form's place (`navigator.replace`): the answer of a form that was
   left meanwhile moves nothing. A host's `onPublished` that must land wherever the reader is asks

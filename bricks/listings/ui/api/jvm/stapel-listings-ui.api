@@ -444,6 +444,9 @@ public final class stapel/listings/ui/seller/SellerStrings {
 	public final fun getEmptyArchived-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEmptyDrafts-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEmptyRemoved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLeaveAnyway-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLeaveNotSaved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLeavePublishing-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLiveNote-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLiveUnderReview-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMineActions-GpgQ0-4 ()Ljava/lang/String;
@@ -535,6 +538,7 @@ public final class stapel/listings/ui/seller/SellerTestTags {
 	public static final field DONE Ljava/lang/String;
 	public static final field FIELDS_ERROR Ljava/lang/String;
 	public static final field INSTANCE Lstapel/listings/ui/seller/SellerTestTags;
+	public static final field LEAVING Ljava/lang/String;
 	public static final field MINE Ljava/lang/String;
 	public static final field MINE_APPEND Ljava/lang/String;
 	public static final field MINE_EMPTY Ljava/lang/String;

@@ -78,44 +78,30 @@ library above, which names nothing of it (`OneWayDependencyTest` in `stapel-list
 - **Nothing optional before the deployment answered.** `SellerOffer` = the app's `SellerConfig` narrowed by
   `SellerCapabilities` and by what the app wired (no uploader → no photos; no assistant → no assistance). Until it is
   read the form has no steps of its own to show (`ComposeState.offer == null`).
-- **Idempotent by default, without server keys** (the contract has none):
+- **A lost answer is not repeated blindly.** The contract has no keys, so this goes as far as the lists below:
   - "No answer" is every outcome that does not say the write was refused: none came, the answer could not be read
-    (a success this client cannot decode), or the server failed.
+    (a success this client cannot decode), the server failed, or something threw on this side.
   - *create*: a new draft carries a client token in `draft_meta.stapel_compose.token`. After a creation that got no
     answer, the newest drafts are searched for the token before anything is created again; while that search fails
-    nothing is created. The draft that is found is remembered for the token, so a save that fails right after still
-    comes back to it, however many drafts were made since.
-  - *save*: `PATCH` with whole fields; a repeat changes nothing. The answers (`features_draft`, replaced whole by the
+    nothing is created. The draft is remembered for the token, so a save that fails right after still comes back to it.
+  - *save*: `PATCH` with whole fields; a repeat changes nothing. After a save without an answer the form counts nothing
+    as saved, and the next save or publication writes it again. The answers (`features_draft`, replaced whole by the
     server) are sent only once the category's form is known, the hidden ones left out. The currency is the
     listing's own and is never written by a save: the app's (`SellerConfig.currency`) is given at creation only.
-  - *publish*: how the listing stood (status, time of its last change) is taken right before the publication, from
-    the answer of the form's own save or by reading the listing, and the form holds its saves meanwhile. After no
-    answer the listing is read: a publication that happened counts as done. While the listing cannot be read the
-    publication stays open (`SellerListings.settle`) and nothing is asked again on a guess: the next press reads
-    first, before the form writes anything. It stays open too when whoever asked was gone before the answer. A press
-    while a publication is on its way does nothing, also when the session ended meanwhile and the same seller is back.
-    **Guaranteed**: a listing that was not on its way to the board (a draft, a rejected, expired or archived one)
-    is published once and sent to the moderators once when the answer was lost after the server had carried the
-    publication out, also when it is published before it was ever saved (`drafts = false`).
-    **Not guaranteed** (the contract has no key for a creation or a publication):
-    - A request the server is still carrying out when the client, having given up on it, reads: the listing does not
-      show the publication yet, so the next press sends a second one, one more review of the same listing; and the
-      draft is not there yet, so the next save makes a second draft.
-    - A listing that already is on the board or waiting for a verdict, published again: being there proves nothing,
-      so a lost answer is told from the time of the listing's last change alone. If anything else changed the listing
-      in the same moment (another device of the seller, a moderator), a publication that did not happen is taken for
-      done, and the seller's changes wait in the draft until the next publication.
-    - A lost creation after which more than four other drafts were made elsewhere before the form asks again: the
-      token is looked for among the five newest drafts only.
-    - What is remembered lives in memory: after the app was closed a form that got no answer is not come back to, and
-      what the server made of it is found among the seller's own listings.
-    - An app that wires no `IdGenerator` has no token: a creation that got no answer may be repeated.
+  - *publish*: one attempt at a time, see "One publication".
   - *move*: a conflict, or no answer, is read back; a listing that is where it was asked to be was moved.
   - *delete*: "not found" is deleted.
 - **One save at a time, in the order asked for**, started once the form rests (`SellerConfig.autosave`), never for
-  an empty form. A save runs to its answer also when the step that asked for it was left, so an older one never
-  reaches the server after a newer one; publishing waits for the last. A failed save is tried again by the next
-  change or by publishing. Closing waits for the save a bounded time and then leaves; the save goes on.
+  an empty form and never by opening a listing. Saves and the publication run in the app's scope: each goes on to its
+  answer when the step, the form or the screen that asked for it is gone, so an older one never reaches the server
+  after a newer one. A form taken off the screen by anything but its own button is saved once more. A failed save is
+  tried again by the next change, by publishing or by closing.
+- **Leaving says what is not saved.** `ComposeIntent.Close` saves and leaves only when the server holds everything the
+  form holds: its text, its photos, its answers. A publication under way is waited for, never cancelled. When it takes
+  longer than five seconds, or cannot be saved, the form stays with its text and says why (`ComposeState.leaving`); it
+  still leaves by itself once a slow save is answered. `ComposeIntent.Leave` leaves all the same (a publication goes
+  on, and a form whose publication failed is found again); `DismissNotices` stays. Without drafts (`drafts = false`)
+  nothing can be kept, so a form that holds something always asks.
 - **A form for a new listing is done with one listing**: published or closed, it starts over, empty, so a form kept
   on screen (a tab) never writes over the listing it published. A listing opened for editing stays that listing.
 - **Publishing saves first**, and waits: for photos on their way, for a photo that failed, for a form that could not
@@ -129,7 +115,8 @@ library above, which names nothing of it (`OneWayDependencyTest` in `stapel-list
   up front; a server that refuses a listing for its place makes the place owed from then on. Only the app's own
   control gives a point (`ComposeIntent.SetPlace`); see `ComposeSlots.place` in `stapel-listings-ui`.
 - **Photos** go only through the app's `MediaUploader` as the account that added them (`ListingPhotos`); this library
-  sends no media itself. An edited photo replaces the stored one only once it is stored; the pick it was made from
+  sends no media itself. An edited photo is on its way from the moment its editor closes, so publishing waits for it;
+  the stored one stays the listing's until the edited one is stored; the pick it was made from
   is kept for the next edit. A failed photo is retried only when asked.
 - **The form attaches only pictures it uploaded or that the listing already holds.** `SellerListings` gives a
   listing the references this client stored as the same account and the ones the server last answered for that
@@ -139,16 +126,22 @@ library above, which names nothing of it (`OneWayDependencyTest` in `stapel-list
 - **The assistant is additive and starts on the seller's action only.** It is asked when the seller adds a photo it
   was not asked about yet, once, or when the seller asks (`ComposeIntent.AssistAgain`). Opening a listing, moving or
   removing a photo, writing, saving and publishing never ask it, and a failure is not retried until the seller
-  asks. It writes only where the seller wrote nothing; its answers to the category's fields are taken only when the
+  asks. Publishing stops one that is still at work. It writes only where the seller wrote nothing; its answers to the category's fields are taken only when the
   form accepts them, and never into a field this library cannot draw. It works on a saved draft, so without drafts
   it is not offered.
 - **A measure** (`convertible_unit`) is held to its bounds in the base unit of its family (metres for a length),
   converted and rounded as the server does; a refused bound is named in the unit the seller wrote in; an answer
   without a unit is in the base unit. A family this library does not know leaves the bounds to the server.
-- **Another category** keeps the answers its form takes and counts the rest (`ComposeState.dropped`).
-- **A kind this library does not draw** (dates, colours, vocabularies, paths) keeps the answer the draft holds,
-  whatever it is, through opening, saving and publishing: it is not dropped, not judged, and goes back exactly as
-  stored (`AttributeSchema.untouched`). It blocks publishing only when the category owes it and the listing holds
+- **A number that cannot be sent is an error at its field** (`ComposeState.unsent`, `AttributeProblem.Format` or a bound):
+  text that is no number, a whole number outside 32 bits (the contract's `int`), a fraction in a whole field, a number
+  that is not finite. It stays in the form as typed, holds publishing, and is left out of every save; the other fields go
+  on being saved meanwhile. A comma is a decimal point; separators between thousands are not read.
+- **Another category** keeps an answer only when it is of the type the new field asks and passes its checks; the rest is
+  dropped and counted (`ComposeState.dropped`). A field without a control keeps only what the opened listing holds under
+  that very category; an answer kept unread is read again by a category that can draw its field.
+- **A kind this library does not draw** (dates, colours, vocabularies, paths) keeps the answer the listing holds in its
+  category through opening, saving and publishing: it is not dropped, not judged, and goes back exactly as stored
+  (`AttributeSchema.retain(values, stored)`). It blocks publishing only when the category owes it and the listing holds
   none. A rule it cannot read makes the field such a kind: nothing is offered on a guess.
 - **Names are translation keys where the server says so**: a field's name and help unless `translate` is `none`,
   option labels unless `translatable_options` is off; units and yes/no words are looked up and shown as they are
@@ -156,6 +149,63 @@ library above, which names nothing of it (`OneWayDependencyTest` in `stapel-list
 - **Own listings** show nothing as done before the server said so; one thing at a time per listing. Only the moves
   the app names (`SellerConfig.moves`) are offered and carried out, of those the server allows for a row; nothing is
   deleted where `SellerConfig.delete` is off.
+
+## One publication
+
+What is known of publishing a listing is one state (`Publication`), changed in one place (`Publication.next`) and held
+by `SellerListings`, so it outlives the form. Nothing else says "published".
+
+An **attempt** is one press: it stands for the listing as it was last saved and carries a key of its own, made here. The
+same attempt sent again keeps its key; a press after the listing was written again is a new attempt. The contract has no
+place for the key yet, so it is not sent; `SellerListings.send` is where it goes.
+
+| State | Meaning |
+|---|---|
+| `Idle` | nothing is open |
+| `Sent` | asked, and no word yet: on its way, or its answer was lost |
+| `Edited` | the same, and the listing was written since: the old text may be out, the saved one is not known to be |
+| `Published` | the server took the text last saved; the status says where it stands: waiting for a verdict, on the board, or refused by a moderator already |
+| `Refused` | the server refused it |
+
+| Event | `Idle` | `Sent` | `Edited` | `Published` | `Refused` |
+|---|---|---|---|---|---|
+| a new attempt is sent | `Sent` | `Sent` | `Sent` | `Sent` | `Sent` |
+| the server took it | – | `Published` | – | – | – |
+| the server refused it | – | `Refused` | – | – | – |
+| never sent: the session was gone | as before the press | as before the press | as before the press | as before the press | as before the press |
+| no answer | – | – | – | – | – |
+| read, and the publication is proven | – | `Published` | – | – | – |
+| read, and it is not | – | – | – | – | – |
+| the listing was written, or may have been (a save, a move) | – | `Edited` | – | `Idle` | `Idle` |
+
+A press in `Sent` reads the listing first. Proven: done, nothing is sent. Unreadable: nothing is sent. Otherwise the same
+attempt goes again. A press in any other state is a new attempt. How the listing stood right before an attempt is taken
+after the app's `PublishGate`, and no save of the form runs between.
+
+A read **proves** a publication when the listing went to the queue or its review started over; when it was a draft, expired
+or archived and now has any status a publication leads to, a quick verdict included; or when status and review stand as they
+did, no moderator is at work on it, and the time of its last change moved.
+
+**Guaranteed**
+- "Published" is said only when the server confirmed the version of the listing that was saved last, and the form holds
+  nothing beyond it. What is typed while a listing is being published is kept, saved, and waits for a publication of its own.
+- A draft, expired or archived listing whose publication was carried out is not sent a second time because the answer was
+  lost, however quick the verdict and however often the seller presses.
+- A press while a publication is under way does nothing, also when the session ended meanwhile and the same seller is back.
+
+**Not guaranteed** (all of it for want of keys in the contract)
+- A request the server still carries out when the client, having given up on it, reads: the listing does not show it yet, so
+  the next press sends the attempt again (one more review), and a draft being created is created a second time.
+- A lost publication of a listing on the board, waiting for a verdict, or refused before, when a moderator's word came before the
+  read: the word hides it, so the attempt is sent again (one more review).
+- A listing on the board or waiting for a verdict that something else changed after a publication that never arrived (another
+  device of the seller, a tool of the staff): the change is taken for the publication, and the seller's text waits in the draft.
+- Two devices editing one draft: the last write wins, and either's publication takes what the draft holds then.
+- A lost creation after which five or more other drafts were made elsewhere: the token is looked for among the five newest.
+- What is remembered lives in memory. After the app was closed a lost publication is not known of, and a lost draft is found
+  among the seller's own listings.
+- Text the app had no time to save when its process ended.
+- An app that wires no `IdGenerator` has no tokens: a creation that got no answer may be repeated.
 
 ## Next to the web pair
 
@@ -166,7 +216,7 @@ narrower:
 |---|---|---|
 | Currency of an existing listing | the draft's own | the same |
 | Bounds of a measure | left to the server | checked in the base unit before sending |
-| Answer of a field without a control | kept when the type is known; dropped for a row without a type | kept in both cases |
+| Answer of a field without a control | kept when the type is known; dropped for a row without a type | kept in both cases, while the category stays |
 | A lost answer to publishing | the next press publishes again | the listing is read first |
 | A lost answer to creating | the next save creates again | the draft is found by its token |
 | Kinds drawn | every kind of the engine | text, number, yes/no, list, measure, caption; the rest kept, not asked |
@@ -190,7 +240,7 @@ narrower:
 
 - The transport, the cache, the clock and the session come from the app's graph; the library binds none of them.
 - Without Koin: `StapelListings(api, cache, sessions, clock, scope)`, and for the seller's side
-  `SellerListings(listings, sessions, clock, SellerSetup(…))`, one per app; then the presenters by constructor.
+  `SellerListings(listings, sessions, clock, scope, SellerSetup(…))` (the app's scope), one per app; then the presenters by constructor.
 
 ## Not here (v0)
 

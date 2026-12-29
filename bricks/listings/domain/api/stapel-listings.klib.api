@@ -115,6 +115,18 @@ final enum class stapel.listings.seller.presentation/ComposeBlock : kotlin/Enum<
     final fun values(): kotlin/Array<stapel.listings.seller.presentation/ComposeBlock> // stapel.listings.seller.presentation/ComposeBlock.values|values#static(){}[0]
 }
 
+final enum class stapel.listings.seller.presentation/LeaveState : kotlin/Enum<stapel.listings.seller.presentation/LeaveState> { // stapel.listings.seller.presentation/LeaveState|null[0]
+    enum entry NotSaved // stapel.listings.seller.presentation/LeaveState.NotSaved|null[0]
+    enum entry Publishing // stapel.listings.seller.presentation/LeaveState.Publishing|null[0]
+    enum entry Waiting // stapel.listings.seller.presentation/LeaveState.Waiting|null[0]
+
+    final val entries // stapel.listings.seller.presentation/LeaveState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.listings.seller.presentation/LeaveState> // stapel.listings.seller.presentation/LeaveState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.listings.seller.presentation/LeaveState // stapel.listings.seller.presentation/LeaveState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.listings.seller.presentation/LeaveState> // stapel.listings.seller.presentation/LeaveState.values|values#static(){}[0]
+}
+
 final enum class stapel.listings.seller/ComposeField : kotlin/Enum<stapel.listings.seller/ComposeField> { // stapel.listings.seller/ComposeField|null[0]
     enum entry Attribute // stapel.listings.seller/ComposeField.Attribute|null[0]
     enum entry Category // stapel.listings.seller/ComposeField.Category|null[0]
@@ -3425,6 +3437,25 @@ sealed interface stapel.listings.seller.presentation/ComposeIntent { // stapel.l
         final fun toString(): kotlin/String // stapel.listings.seller.presentation/ComposeIntent.PickCategory.toString|toString(){}[0]
     }
 
+    final class PreviewPhoto : stapel.listings.seller.presentation/ComposeIntent { // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto|null[0]
+        constructor <init>(kotlin/Long, stapel.listings.seller/ListingPicture, kotlin/String) // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.<init>|<init>(kotlin.Long;stapel.listings.seller.ListingPicture;kotlin.String){}[0]
+
+        final val id // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.id|{}id[0]
+            final fun <get-id>(): kotlin/Long // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.id.<get-id>|<get-id>(){}[0]
+        final val picture // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.picture|{}picture[0]
+            final fun <get-picture>(): stapel.listings.seller/ListingPicture // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.picture.<get-picture>|<get-picture>(){}[0]
+        final val preview // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.preview|{}preview[0]
+            final fun <get-preview>(): kotlin/String // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.preview.<get-preview>|<get-preview>(){}[0]
+
+        final fun component1(): kotlin/Long // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.component1|component1(){}[0]
+        final fun component2(): stapel.listings.seller/ListingPicture // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.component2|component2(){}[0]
+        final fun component3(): kotlin/String // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.component3|component3(){}[0]
+        final fun copy(kotlin/Long = ..., stapel.listings.seller/ListingPicture = ..., kotlin/String = ...): stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.copy|copy(kotlin.Long;stapel.listings.seller.ListingPicture;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.listings.seller.presentation/ComposeIntent.PreviewPhoto.toString|toString(){}[0]
+    }
+
     final class RemovePhoto : stapel.listings.seller.presentation/ComposeIntent { // stapel.listings.seller.presentation/ComposeIntent.RemovePhoto|null[0]
         constructor <init>(kotlin/Long) // stapel.listings.seller.presentation/ComposeIntent.RemovePhoto.<init>|<init>(kotlin.Long){}[0]
 
@@ -3576,6 +3607,12 @@ sealed interface stapel.listings.seller.presentation/ComposeIntent { // stapel.l
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.listings.seller.presentation/ComposeIntent.DismissNotices.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.listings.seller.presentation/ComposeIntent.DismissNotices.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.listings.seller.presentation/ComposeIntent.DismissNotices.toString|toString(){}[0]
+    }
+
+    final object Leave : stapel.listings.seller.presentation/ComposeIntent { // stapel.listings.seller.presentation/ComposeIntent.Leave|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.listings.seller.presentation/ComposeIntent.Leave.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.listings.seller.presentation/ComposeIntent.Leave.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.listings.seller.presentation/ComposeIntent.Leave.toString|toString(){}[0]
     }
 
     final object Next : stapel.listings.seller.presentation/ComposeIntent { // stapel.listings.seller.presentation/ComposeIntent.Next|null[0]
@@ -5964,10 +6001,9 @@ final class stapel.listings.seller.attributes/AttributeSchema { // stapel.listin
 
     final fun check(kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeValue>): kotlin.collections/List<stapel.listings.seller.attributes/AttributeIssue> // stapel.listings.seller.attributes/AttributeSchema.check|check(kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeValue>){}[0]
     final fun field(kotlin/String): stapel.listings.seller.attributes/AttributeField? // stapel.listings.seller.attributes/AttributeSchema.field|field(kotlin.String){}[0]
-    final fun retain(kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeValue>): stapel.listings.seller.attributes/AttributeRetention // stapel.listings.seller.attributes/AttributeSchema.retain|retain(kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeValue>){}[0]
+    final fun retain(kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeValue>, kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> = ...): stapel.listings.seller.attributes/AttributeRetention // stapel.listings.seller.attributes/AttributeSchema.retain|retain(kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeValue>;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>){}[0]
     final fun states(kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeValue>): kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeState> // stapel.listings.seller.attributes/AttributeSchema.states|states(kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeValue>){}[0]
     final fun toWire(kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeValue>): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject> // stapel.listings.seller.attributes/AttributeSchema.toWire|toWire(kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeValue>){}[0]
-    final fun untouched(kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeValue>, kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonObject>): kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeValue> // stapel.listings.seller.attributes/AttributeSchema.untouched|untouched(kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeValue>;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonObject>){}[0]
 
     final object Companion { // stapel.listings.seller.attributes/AttributeSchema.Companion|null[0]
         final val Empty // stapel.listings.seller.attributes/AttributeSchema.Companion.Empty|{}Empty[0]
@@ -6008,7 +6044,7 @@ final class stapel.listings.seller.presentation/ComposePresenter : stapel.mvi/Pr
 }
 
 final class stapel.listings.seller.presentation/ComposeState { // stapel.listings.seller.presentation/ComposeState|null[0]
-    constructor <init>(kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., stapel.listings.error/ListingsError? = ..., stapel.listings.seller/SellerOffer? = ..., kotlin/Int? = ..., stapel.listings.model/ListingStatus? = ..., stapel.listings.seller/DraftContent = ..., kotlin/Int = ..., kotlin.collections/List<stapel.listings.seller/ComposePhoto> = ..., kotlin/Int = ..., stapel.listings.seller.presentation/FieldsState = ..., kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeState> = ..., kotlin/Int = ..., kotlin.collections/List<stapel.listings.seller.presentation/ComposeStep> = ..., stapel.listings.seller.presentation/ComposeStep = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., kotlin.collections/Set<stapel.listings.seller.presentation/ComposeStep> = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., stapel.listings.seller.presentation/ComposeBlock? = ..., stapel.listings.seller.presentation/SaveState = ..., kotlin/Boolean = ..., stapel.listings.error/ListingsError? = ..., kotlin/Boolean = ..., stapel.listings.seller.presentation/AssistState = ..., kotlin.collections/Set<stapel.listings.seller/ComposeField> = ..., kotlin.collections/Set<kotlin/String> = ...) // stapel.listings.seller.presentation/ComposeState.<init>|<init>(kotlin.String?;kotlin.Boolean;kotlin.Boolean;stapel.listings.error.ListingsError?;stapel.listings.seller.SellerOffer?;kotlin.Int?;stapel.listings.model.ListingStatus?;stapel.listings.seller.DraftContent;kotlin.Int;kotlin.collections.List<stapel.listings.seller.ComposePhoto>;kotlin.Int;stapel.listings.seller.presentation.FieldsState;kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeState>;kotlin.Int;kotlin.collections.List<stapel.listings.seller.presentation.ComposeStep>;stapel.listings.seller.presentation.ComposeStep;kotlin.collections.List<stapel.listings.seller.DraftIssue>;kotlin.collections.Set<stapel.listings.seller.presentation.ComposeStep>;kotlin.collections.List<stapel.listings.seller.DraftIssue>;stapel.listings.seller.presentation.ComposeBlock?;stapel.listings.seller.presentation.SaveState;kotlin.Boolean;stapel.listings.error.ListingsError?;kotlin.Boolean;stapel.listings.seller.presentation.AssistState;kotlin.collections.Set<stapel.listings.seller.ComposeField>;kotlin.collections.Set<kotlin.String>){}[0]
+    constructor <init>(kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., stapel.listings.error/ListingsError? = ..., stapel.listings.seller/SellerOffer? = ..., kotlin/Int? = ..., stapel.listings.model/ListingStatus? = ..., stapel.listings.seller/DraftContent = ..., kotlin/Int = ..., kotlin.collections/List<stapel.listings.seller/ComposePhoto> = ..., kotlin/Int = ..., stapel.listings.seller.presentation/FieldsState = ..., kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeState> = ..., kotlin/Int = ..., kotlin.collections/List<stapel.listings.seller.presentation/ComposeStep> = ..., stapel.listings.seller.presentation/ComposeStep = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., kotlin.collections/Set<stapel.listings.seller.presentation/ComposeStep> = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., stapel.listings.seller.presentation/ComposeBlock? = ..., stapel.listings.seller.presentation/SaveState = ..., kotlin/Boolean = ..., stapel.listings.error/ListingsError? = ..., stapel.listings.seller.presentation/LeaveState? = ..., kotlin/Boolean = ..., stapel.listings.seller.presentation/AssistState = ..., kotlin.collections/Set<stapel.listings.seller/ComposeField> = ..., kotlin.collections/Set<kotlin/String> = ...) // stapel.listings.seller.presentation/ComposeState.<init>|<init>(kotlin.String?;kotlin.Boolean;kotlin.Boolean;stapel.listings.error.ListingsError?;stapel.listings.seller.SellerOffer?;kotlin.Int?;stapel.listings.model.ListingStatus?;stapel.listings.seller.DraftContent;kotlin.Int;kotlin.collections.List<stapel.listings.seller.ComposePhoto>;kotlin.Int;stapel.listings.seller.presentation.FieldsState;kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeState>;kotlin.Int;kotlin.collections.List<stapel.listings.seller.presentation.ComposeStep>;stapel.listings.seller.presentation.ComposeStep;kotlin.collections.List<stapel.listings.seller.DraftIssue>;kotlin.collections.List<stapel.listings.seller.DraftIssue>;kotlin.collections.Set<stapel.listings.seller.presentation.ComposeStep>;kotlin.collections.List<stapel.listings.seller.DraftIssue>;stapel.listings.seller.presentation.ComposeBlock?;stapel.listings.seller.presentation.SaveState;kotlin.Boolean;stapel.listings.error.ListingsError?;stapel.listings.seller.presentation.LeaveState?;kotlin.Boolean;stapel.listings.seller.presentation.AssistState;kotlin.collections.Set<stapel.listings.seller.ComposeField>;kotlin.collections.Set<kotlin.String>){}[0]
 
     final val address // stapel.listings.seller.presentation/ComposeState.address|{}address[0]
         final fun <get-address>(): kotlin/String? // stapel.listings.seller.presentation/ComposeState.address.<get-address>|<get-address>(){}[0]
@@ -6040,6 +6076,8 @@ final class stapel.listings.seller.presentation/ComposeState { // stapel.listing
         final fun <get-flagged>(): kotlin.collections/Set<stapel.listings.seller.presentation/ComposeStep> // stapel.listings.seller.presentation/ComposeState.flagged.<get-flagged>|<get-flagged>(){}[0]
     final val issues // stapel.listings.seller.presentation/ComposeState.issues|{}issues[0]
         final fun <get-issues>(): kotlin.collections/List<stapel.listings.seller/DraftIssue> // stapel.listings.seller.presentation/ComposeState.issues.<get-issues>|<get-issues>(){}[0]
+    final val leaving // stapel.listings.seller.presentation/ComposeState.leaving|{}leaving[0]
+        final fun <get-leaving>(): stapel.listings.seller.presentation/LeaveState? // stapel.listings.seller.presentation/ComposeState.leaving.<get-leaving>|<get-leaving>(){}[0]
     final val live // stapel.listings.seller.presentation/ComposeState.live|{}live[0]
         final fun <get-live>(): kotlin/Boolean // stapel.listings.seller.presentation/ComposeState.live.<get-live>|<get-live>(){}[0]
     final val loadError // stapel.listings.seller.presentation/ComposeState.loadError|{}loadError[0]
@@ -6072,6 +6110,8 @@ final class stapel.listings.seller.presentation/ComposeState { // stapel.listing
         final fun <get-step>(): stapel.listings.seller.presentation/ComposeStep // stapel.listings.seller.presentation/ComposeState.step.<get-step>|<get-step>(){}[0]
     final val steps // stapel.listings.seller.presentation/ComposeState.steps|{}steps[0]
         final fun <get-steps>(): kotlin.collections/List<stapel.listings.seller.presentation/ComposeStep> // stapel.listings.seller.presentation/ComposeState.steps.<get-steps>|<get-steps>(){}[0]
+    final val unsent // stapel.listings.seller.presentation/ComposeState.unsent|{}unsent[0]
+        final fun <get-unsent>(): kotlin.collections/List<stapel.listings.seller/DraftIssue> // stapel.listings.seller.presentation/ComposeState.unsent.<get-unsent>|<get-unsent>(){}[0]
 
     final fun component1(): kotlin/String? // stapel.listings.seller.presentation/ComposeState.component1|component1(){}[0]
     final fun component10(): kotlin.collections/List<stapel.listings.seller/ComposePhoto> // stapel.listings.seller.presentation/ComposeState.component10|component10(){}[0]
@@ -6082,17 +6122,19 @@ final class stapel.listings.seller.presentation/ComposeState { // stapel.listing
     final fun component15(): kotlin.collections/List<stapel.listings.seller.presentation/ComposeStep> // stapel.listings.seller.presentation/ComposeState.component15|component15(){}[0]
     final fun component16(): stapel.listings.seller.presentation/ComposeStep // stapel.listings.seller.presentation/ComposeState.component16|component16(){}[0]
     final fun component17(): kotlin.collections/List<stapel.listings.seller/DraftIssue> // stapel.listings.seller.presentation/ComposeState.component17|component17(){}[0]
-    final fun component18(): kotlin.collections/Set<stapel.listings.seller.presentation/ComposeStep> // stapel.listings.seller.presentation/ComposeState.component18|component18(){}[0]
-    final fun component19(): kotlin.collections/List<stapel.listings.seller/DraftIssue> // stapel.listings.seller.presentation/ComposeState.component19|component19(){}[0]
+    final fun component18(): kotlin.collections/List<stapel.listings.seller/DraftIssue> // stapel.listings.seller.presentation/ComposeState.component18|component18(){}[0]
+    final fun component19(): kotlin.collections/Set<stapel.listings.seller.presentation/ComposeStep> // stapel.listings.seller.presentation/ComposeState.component19|component19(){}[0]
     final fun component2(): kotlin/Boolean // stapel.listings.seller.presentation/ComposeState.component2|component2(){}[0]
-    final fun component20(): stapel.listings.seller.presentation/ComposeBlock? // stapel.listings.seller.presentation/ComposeState.component20|component20(){}[0]
-    final fun component21(): stapel.listings.seller.presentation/SaveState // stapel.listings.seller.presentation/ComposeState.component21|component21(){}[0]
-    final fun component22(): kotlin/Boolean // stapel.listings.seller.presentation/ComposeState.component22|component22(){}[0]
-    final fun component23(): stapel.listings.error/ListingsError? // stapel.listings.seller.presentation/ComposeState.component23|component23(){}[0]
-    final fun component24(): kotlin/Boolean // stapel.listings.seller.presentation/ComposeState.component24|component24(){}[0]
-    final fun component25(): stapel.listings.seller.presentation/AssistState // stapel.listings.seller.presentation/ComposeState.component25|component25(){}[0]
-    final fun component26(): kotlin.collections/Set<stapel.listings.seller/ComposeField> // stapel.listings.seller.presentation/ComposeState.component26|component26(){}[0]
-    final fun component27(): kotlin.collections/Set<kotlin/String> // stapel.listings.seller.presentation/ComposeState.component27|component27(){}[0]
+    final fun component20(): kotlin.collections/List<stapel.listings.seller/DraftIssue> // stapel.listings.seller.presentation/ComposeState.component20|component20(){}[0]
+    final fun component21(): stapel.listings.seller.presentation/ComposeBlock? // stapel.listings.seller.presentation/ComposeState.component21|component21(){}[0]
+    final fun component22(): stapel.listings.seller.presentation/SaveState // stapel.listings.seller.presentation/ComposeState.component22|component22(){}[0]
+    final fun component23(): kotlin/Boolean // stapel.listings.seller.presentation/ComposeState.component23|component23(){}[0]
+    final fun component24(): stapel.listings.error/ListingsError? // stapel.listings.seller.presentation/ComposeState.component24|component24(){}[0]
+    final fun component25(): stapel.listings.seller.presentation/LeaveState? // stapel.listings.seller.presentation/ComposeState.component25|component25(){}[0]
+    final fun component26(): kotlin/Boolean // stapel.listings.seller.presentation/ComposeState.component26|component26(){}[0]
+    final fun component27(): stapel.listings.seller.presentation/AssistState // stapel.listings.seller.presentation/ComposeState.component27|component27(){}[0]
+    final fun component28(): kotlin.collections/Set<stapel.listings.seller/ComposeField> // stapel.listings.seller.presentation/ComposeState.component28|component28(){}[0]
+    final fun component29(): kotlin.collections/Set<kotlin/String> // stapel.listings.seller.presentation/ComposeState.component29|component29(){}[0]
     final fun component3(): kotlin/Boolean // stapel.listings.seller.presentation/ComposeState.component3|component3(){}[0]
     final fun component4(): stapel.listings.error/ListingsError? // stapel.listings.seller.presentation/ComposeState.component4|component4(){}[0]
     final fun component5(): stapel.listings.seller/SellerOffer? // stapel.listings.seller.presentation/ComposeState.component5|component5(){}[0]
@@ -6100,7 +6142,7 @@ final class stapel.listings.seller.presentation/ComposeState { // stapel.listing
     final fun component7(): stapel.listings.model/ListingStatus? // stapel.listings.seller.presentation/ComposeState.component7|component7(){}[0]
     final fun component8(): stapel.listings.seller/DraftContent // stapel.listings.seller.presentation/ComposeState.component8|component8(){}[0]
     final fun component9(): kotlin/Int // stapel.listings.seller.presentation/ComposeState.component9|component9(){}[0]
-    final fun copy(kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., stapel.listings.error/ListingsError? = ..., stapel.listings.seller/SellerOffer? = ..., kotlin/Int? = ..., stapel.listings.model/ListingStatus? = ..., stapel.listings.seller/DraftContent = ..., kotlin/Int = ..., kotlin.collections/List<stapel.listings.seller/ComposePhoto> = ..., kotlin/Int = ..., stapel.listings.seller.presentation/FieldsState = ..., kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeState> = ..., kotlin/Int = ..., kotlin.collections/List<stapel.listings.seller.presentation/ComposeStep> = ..., stapel.listings.seller.presentation/ComposeStep = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., kotlin.collections/Set<stapel.listings.seller.presentation/ComposeStep> = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., stapel.listings.seller.presentation/ComposeBlock? = ..., stapel.listings.seller.presentation/SaveState = ..., kotlin/Boolean = ..., stapel.listings.error/ListingsError? = ..., kotlin/Boolean = ..., stapel.listings.seller.presentation/AssistState = ..., kotlin.collections/Set<stapel.listings.seller/ComposeField> = ..., kotlin.collections/Set<kotlin/String> = ...): stapel.listings.seller.presentation/ComposeState // stapel.listings.seller.presentation/ComposeState.copy|copy(kotlin.String?;kotlin.Boolean;kotlin.Boolean;stapel.listings.error.ListingsError?;stapel.listings.seller.SellerOffer?;kotlin.Int?;stapel.listings.model.ListingStatus?;stapel.listings.seller.DraftContent;kotlin.Int;kotlin.collections.List<stapel.listings.seller.ComposePhoto>;kotlin.Int;stapel.listings.seller.presentation.FieldsState;kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeState>;kotlin.Int;kotlin.collections.List<stapel.listings.seller.presentation.ComposeStep>;stapel.listings.seller.presentation.ComposeStep;kotlin.collections.List<stapel.listings.seller.DraftIssue>;kotlin.collections.Set<stapel.listings.seller.presentation.ComposeStep>;kotlin.collections.List<stapel.listings.seller.DraftIssue>;stapel.listings.seller.presentation.ComposeBlock?;stapel.listings.seller.presentation.SaveState;kotlin.Boolean;stapel.listings.error.ListingsError?;kotlin.Boolean;stapel.listings.seller.presentation.AssistState;kotlin.collections.Set<stapel.listings.seller.ComposeField>;kotlin.collections.Set<kotlin.String>){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., stapel.listings.error/ListingsError? = ..., stapel.listings.seller/SellerOffer? = ..., kotlin/Int? = ..., stapel.listings.model/ListingStatus? = ..., stapel.listings.seller/DraftContent = ..., kotlin/Int = ..., kotlin.collections/List<stapel.listings.seller/ComposePhoto> = ..., kotlin/Int = ..., stapel.listings.seller.presentation/FieldsState = ..., kotlin.collections/Map<kotlin/String, stapel.listings.seller.attributes/AttributeState> = ..., kotlin/Int = ..., kotlin.collections/List<stapel.listings.seller.presentation/ComposeStep> = ..., stapel.listings.seller.presentation/ComposeStep = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., kotlin.collections/Set<stapel.listings.seller.presentation/ComposeStep> = ..., kotlin.collections/List<stapel.listings.seller/DraftIssue> = ..., stapel.listings.seller.presentation/ComposeBlock? = ..., stapel.listings.seller.presentation/SaveState = ..., kotlin/Boolean = ..., stapel.listings.error/ListingsError? = ..., stapel.listings.seller.presentation/LeaveState? = ..., kotlin/Boolean = ..., stapel.listings.seller.presentation/AssistState = ..., kotlin.collections/Set<stapel.listings.seller/ComposeField> = ..., kotlin.collections/Set<kotlin/String> = ...): stapel.listings.seller.presentation/ComposeState // stapel.listings.seller.presentation/ComposeState.copy|copy(kotlin.String?;kotlin.Boolean;kotlin.Boolean;stapel.listings.error.ListingsError?;stapel.listings.seller.SellerOffer?;kotlin.Int?;stapel.listings.model.ListingStatus?;stapel.listings.seller.DraftContent;kotlin.Int;kotlin.collections.List<stapel.listings.seller.ComposePhoto>;kotlin.Int;stapel.listings.seller.presentation.FieldsState;kotlin.collections.Map<kotlin.String,stapel.listings.seller.attributes.AttributeState>;kotlin.Int;kotlin.collections.List<stapel.listings.seller.presentation.ComposeStep>;stapel.listings.seller.presentation.ComposeStep;kotlin.collections.List<stapel.listings.seller.DraftIssue>;kotlin.collections.List<stapel.listings.seller.DraftIssue>;kotlin.collections.Set<stapel.listings.seller.presentation.ComposeStep>;kotlin.collections.List<stapel.listings.seller.DraftIssue>;stapel.listings.seller.presentation.ComposeBlock?;stapel.listings.seller.presentation.SaveState;kotlin.Boolean;stapel.listings.error.ListingsError?;stapel.listings.seller.presentation.LeaveState?;kotlin.Boolean;stapel.listings.seller.presentation.AssistState;kotlin.collections.Set<stapel.listings.seller.ComposeField>;kotlin.collections.Set<kotlin.String>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.listings.seller.presentation/ComposeState.equals|equals(kotlin.Any?){}[0]
     final fun fieldsOf(stapel.listings.seller.presentation/ComposeStep): kotlin.collections/List<stapel.listings.seller.attributes/AttributeField> // stapel.listings.seller.presentation/ComposeState.fieldsOf|fieldsOf(stapel.listings.seller.presentation.ComposeStep){}[0]
     final fun hashCode(): kotlin/Int // stapel.listings.seller.presentation/ComposeState.hashCode|hashCode(){}[0]
@@ -6273,6 +6315,7 @@ final class stapel.listings.seller/ListingPhotos { // stapel.listings.seller/Lis
     final fun adopt(kotlin.collections/List<kotlin/String>) // stapel.listings.seller/ListingPhotos.adopt|adopt(kotlin.collections.List<kotlin.String>){}[0]
     final fun clear() // stapel.listings.seller/ListingPhotos.clear|clear(){}[0]
     final fun move(kotlin/Long, kotlin/Int) // stapel.listings.seller/ListingPhotos.move|move(kotlin.Long;kotlin.Int){}[0]
+    final fun preview(kotlin/Long, stapel.listings.seller/ListingPicture, kotlin/String) // stapel.listings.seller/ListingPhotos.preview|preview(kotlin.Long;stapel.listings.seller.ListingPicture;kotlin.String){}[0]
     final fun remove(kotlin/Long) // stapel.listings.seller/ListingPhotos.remove|remove(kotlin.Long){}[0]
     final fun replace(kotlin/Long, stapel.listings.seller/ListingPicture) // stapel.listings.seller/ListingPhotos.replace|replace(kotlin.Long;stapel.listings.seller.ListingPicture){}[0]
     final fun retry(kotlin/Long) // stapel.listings.seller/ListingPhotos.retry|retry(kotlin.Long){}[0]
@@ -6514,7 +6557,7 @@ final class stapel.listings.seller/SellerDraft { // stapel.listings.seller/Selle
 }
 
 final class stapel.listings.seller/SellerListings { // stapel.listings.seller/SellerListings|null[0]
-    constructor <init>(stapel.listings/StapelListings, kotlinx.coroutines.flow/StateFlow<stapel.session/SessionState>, kotlin.time/Clock, stapel.listings.seller/SellerSetup = ...) // stapel.listings.seller/SellerListings.<init>|<init>(stapel.listings.StapelListings;kotlinx.coroutines.flow.StateFlow<stapel.session.SessionState>;kotlin.time.Clock;stapel.listings.seller.SellerSetup){}[0]
+    constructor <init>(stapel.listings/StapelListings, kotlinx.coroutines.flow/StateFlow<stapel.session/SessionState>, kotlin.time/Clock, kotlinx.coroutines/CoroutineScope, stapel.listings.seller/SellerSetup = ...) // stapel.listings.seller/SellerListings.<init>|<init>(stapel.listings.StapelListings;kotlinx.coroutines.flow.StateFlow<stapel.session.SessionState>;kotlin.time.Clock;kotlinx.coroutines.CoroutineScope;stapel.listings.seller.SellerSetup){}[0]
 
     final val config // stapel.listings.seller/SellerListings.config|{}config[0]
         final fun <get-config>(): stapel.listings.seller/SellerConfig // stapel.listings.seller/SellerListings.config.<get-config>|<get-config>(){}[0]
@@ -6528,10 +6571,8 @@ final class stapel.listings.seller/SellerListings { // stapel.listings.seller/Se
     final suspend fun move(kotlin/Int, stapel.listings.model/ListingStatus): stapel.result/StapelResult<stapel.listings.model/ListingStatus, stapel.listings.error/ListingsError> // stapel.listings.seller/SellerListings.move|move(kotlin.Int;stapel.listings.model.ListingStatus){}[0]
     final suspend fun offer(): stapel.result/StapelResult<stapel.listings.seller/SellerOffer, stapel.listings.error/ListingsError> // stapel.listings.seller/SellerListings.offer|offer(){}[0]
     final suspend fun open(kotlin/Int): stapel.result/StapelResult<stapel.listings.seller/SellerDraft, stapel.listings.error/ListingsError> // stapel.listings.seller/SellerListings.open|open(kotlin.Int){}[0]
-    final suspend fun publish(kotlin/Int, stapel.listings.seller/SellerDraft? = ...): stapel.listings.seller/PublishResult // stapel.listings.seller/SellerListings.publish|publish(kotlin.Int;stapel.listings.seller.SellerDraft?){}[0]
     final suspend fun save(kotlin/Int, stapel.listings.seller/DraftContent, stapel.listings.seller.attributes/AttributeSchema?, kotlin/String? = ...): stapel.result/StapelResult<stapel.listings.seller/SellerDraft, stapel.listings.error/ListingsError> // stapel.listings.seller/SellerListings.save|save(kotlin.Int;stapel.listings.seller.DraftContent;stapel.listings.seller.attributes.AttributeSchema?;kotlin.String?){}[0]
     final suspend fun schema(kotlin/String): stapel.result/StapelResult<stapel.listings.seller.attributes/AttributeSchema?, stapel.listings.error/ListingsError> // stapel.listings.seller/SellerListings.schema|schema(kotlin.String){}[0]
-    final suspend fun settle(kotlin/Int): stapel.listings.seller/PublishResult? // stapel.listings.seller/SellerListings.settle|settle(kotlin.Int){}[0]
 }
 
 final class stapel.listings.seller/SellerOffer { // stapel.listings.seller/SellerOffer|null[0]
