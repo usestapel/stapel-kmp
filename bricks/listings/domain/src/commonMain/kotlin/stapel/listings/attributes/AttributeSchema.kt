@@ -1,7 +1,10 @@
 package stapel.listings.attributes
 
 import kotlinx.serialization.json.JsonObject
+import stapel.listings.internal.MeasureUnits
 import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.round
 
 /**
  * What the other answers make of one field right now.
@@ -219,10 +222,19 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
             }
             is AttributeKind.Measure -> {
                 val measure = value as AttributeValue.Measure
+                // The bounds are in the family's base unit: the amount is brought there, as the server does, and a
+                // bound is named back in the unit the seller wrote in. Without a known family the server checks.
+                val family = MeasureUnits.families[kind.family]
+                val unit = measure.unit
+                val base = when {
+                    unit == null -> measure.amount
+                    else -> family?.toBase(measure.amount, unit)
+                }?.rounded(kind.precision)
+                fun named(bound: Double): Double = if (unit == null || family == null) bound else family.fromBase(bound, unit).rounded(SHOWN_PRECISION)
                 when {
-                    measure.unit != null && kind.units.isNotEmpty() && measure.unit !in kind.units -> issue(AttributeProblem.NotAnOption)
-                    state.min != null && measure.amount < state.min -> issue(AttributeProblem.Below, state.min)
-                    state.max != null && measure.amount > state.max -> issue(AttributeProblem.Above, state.max)
+                    unit != null && kind.units.isNotEmpty() && unit !in kind.units -> issue(AttributeProblem.NotAnOption)
+                    base != null && state.min != null && base < state.min -> issue(AttributeProblem.Below, named(state.min))
+                    base != null && state.max != null && base > state.max -> issue(AttributeProblem.Above, named(state.max))
                     else -> null
                 }
             }
@@ -260,6 +272,13 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
             return out
         }
     }
+}
+
+private const val SHOWN_PRECISION = 4
+
+private fun Double.rounded(places: Int): Double {
+    val scale = 10.0.pow(places)
+    return round(this * scale) / scale
 }
 
 /** The length the server counts: a character outside the basic plane is one. */

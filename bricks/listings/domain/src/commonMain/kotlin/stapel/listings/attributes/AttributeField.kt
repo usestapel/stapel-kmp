@@ -113,10 +113,19 @@ public sealed interface AttributeKind {
      * An amount in one of two units.
      *
      * @property units the units an answer may name, the metric one first.
-     * @property min the least, in the unit named.
-     * @property max the most.
+     * @property min the least, in the base unit of [family] (metres for a length), whatever unit the answer names.
+     * @property max the most, in the same base unit.
+     * @property family the family of units (`length`, `weight`, `area`, `volume`, `temperature`); null when the
+     *   field names none, and then the bounds are the server's to check.
+     * @property precision the decimal places the server rounds the amount to, in the base unit, before it compares.
      */
-    public data class Measure(val units: List<String>, val min: Double? = null, val max: Double? = null) : AttributeKind
+    public data class Measure(
+        val units: List<String>,
+        val min: Double? = null,
+        val max: Double? = null,
+        val family: String? = null,
+        val precision: Int = 2,
+    ) : AttributeKind
 
     /** A caption between fields: nothing is asked. */
     public data object Caption : AttributeKind
@@ -260,7 +269,13 @@ private fun parseKind(type: String, config: JsonObject): AttributeKind = when (t
         max = (config["maxSelected"] as? JsonPrimitive)?.intOrNull,
         translatable = config.flag("translatableOptions") ?: true,
     )
-    "convertible_unit" -> AttributeKind.Measure(listOfNotNull(config.text("unit_m"), config.text("unit_i")), config.number("min"), config.number("max"))
+    "convertible_unit" -> AttributeKind.Measure(
+        units = listOfNotNull(config.text("unit_m"), config.text("unit_i")),
+        min = config.number("min"),
+        max = config.number("max"),
+        family = config.text("unitType"),
+        precision = (config["precision"] as? JsonPrimitive)?.intOrNull?.coerceIn(0, MAX_PRECISION) ?: 2,
+    )
     "header" -> AttributeKind.Caption
     else -> AttributeKind.Unsupported(type)
 }
@@ -296,6 +311,8 @@ private fun parseRules(raw: JsonElement?): List<AttributeRule>? {
         AttributeRule(effect, all, conditions, rule.text("option"), rule.number("min"), rule.number("max"))
     }
 }
+
+private const val MAX_PRECISION = 9
 
 private val JsonElement?.present: Boolean get() = this != null && this !is JsonNull
 

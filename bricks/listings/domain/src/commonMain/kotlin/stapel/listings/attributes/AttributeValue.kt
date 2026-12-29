@@ -44,7 +44,8 @@ public sealed interface AttributeValue {
      * An amount with its unit.
      *
      * @property amount the amount.
-     * @property unit the unit it is in; null for the field's first one.
+     * @property unit the unit it is in; null for an amount already in the base unit of the field's family, as the
+     *   server reads an answer that names none.
      */
     public data class Measure(val amount: Double, val unit: String? = null) : AttributeValue
 

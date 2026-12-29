@@ -14,6 +14,14 @@ internal object MeasureUnits {
             "k" -> value + 273.15
             else -> value / (units[unit] ?: 1.0)
         }
+
+        /** [value], counted in [unit], in [base]; null for a unit this family does not have. */
+        fun toBase(value: Double, unit: String): Double? = when {
+            unit !in units -> null
+            unit == "f" -> (value - 32) * 5 / 9
+            unit == "k" -> value - 273.15
+            else -> value * units.getValue(unit)
+        }
     }
 
     val families: Map<String, Family> = mapOf(

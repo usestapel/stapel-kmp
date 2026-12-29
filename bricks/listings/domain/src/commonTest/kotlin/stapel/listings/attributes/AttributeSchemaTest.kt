@@ -27,7 +27,7 @@ internal const val FORM = """[
     "rules":[{"effect":"forbid_option","option":"red","when":{"all":[{"feature":"kind","op":"not_in","values":["new"]}]}}]},
   {"slug":"note","name":"Note","group":"Look","config":{"type":"string","minLength":2,"maxLength":5,"pattern":"[a-z]+"}},
   {"slug":"boxed","name":"Boxed","group":"Look","config":{"type":"bool"}},
-  {"slug":"length","name":"Length","group":"Look","config":{"type":"convertible_unit","unit_m":"cm","unit_i":"in","min":1}},
+  {"slug":"length","name":"Length","group":"Look","config":{"type":"convertible_unit","unitType":"length","unit_m":"cm","unit_i":"in","min":0.5,"max":3}},
   {"slug":"made","name":"Made","group":"Look","config":{"type":"date"}},
   {"slug":"odd","name":"Odd","group":"Look","config":{"type":"string"},"rules":[{"effect":"sparkle"}]}
 ]"""
@@ -81,14 +81,14 @@ class AttributeSchemaTest {
             "age" to AttributeValue.Number(40.0),
             "colour" to choice("red"),
             "note" to AttributeValue.Text("a"),
-            "length" to AttributeValue.Measure(0.5, "cm"),
+            "length" to AttributeValue.Measure(2.0, "cm"),
         )
         assertEquals(
             listOf(
                 AttributeIssue("age", AttributeProblem.Above, 30.0),
                 AttributeIssue("colour", AttributeProblem.NotAnOption),
                 AttributeIssue("note", AttributeProblem.Below, 2.0),
-                AttributeIssue("length", AttributeProblem.Below, 1.0),
+                AttributeIssue("length", AttributeProblem.Below, 50.0),
             ),
             schema.check(wrong),
         )
@@ -98,6 +98,29 @@ class AttributeSchemaTest {
             listOf(AttributeIssue("kind", AttributeProblem.Above, 1.0), AttributeIssue("age", AttributeProblem.Missing)),
             schema.check(mapOf("kind" to choice("new", "used"))),
         )
+    }
+
+    @Test
+    fun aMeasureIsHeldToItsBoundsInTheBaseUnit() {
+        // The field's bounds are half a metre to three metres; the seller writes centimetres or inches.
+        fun length(amount: Double, unit: String?) = schema.check(mapOf("kind" to choice("new"), "length" to AttributeValue.Measure(amount, unit)))
+        assertEquals(emptyList(), length(180.0, "cm"))
+        assertEquals(emptyList(), length(70.0, "in"))
+        // What is refused names the bound in the unit the seller wrote in.
+        assertEquals(listOf(AttributeIssue("length", AttributeProblem.Below, 50.0)), length(2.0, "cm"))
+        assertEquals(listOf(AttributeIssue("length", AttributeProblem.Above, 300.0)), length(400.0, "cm"))
+        assertEquals(listOf(AttributeIssue("length", AttributeProblem.Above, 118.1102)), length(200.0, "in"))
+        // The server rounds in the base unit before it compares: 49.9 cm is half a metre.
+        assertEquals(emptyList(), length(49.9, "cm"))
+        // An answer that names no unit is in the base unit already.
+        assertEquals(emptyList(), length(2.0, null))
+        assertEquals(listOf(AttributeIssue("length", AttributeProblem.Above, 3.0)), length(180.0, null))
+        assertEquals(listOf(AttributeIssue("length", AttributeProblem.NotAnOption)), length(1.0, "km"))
+        // A family this library does not know leaves the bounds to the server.
+        val odd = AttributeSchema.parse(fields("""[{"slug":"glow","name":"Glow","config":{"type":"convertible_unit","unitType":"luminance","unit_m":"nt","min":5}}]"""))
+        assertEquals(emptyList(), odd.check(mapOf("glow" to AttributeValue.Measure(1.0, "nt"))))
+        val kind = assertIs<AttributeKind.Measure>(schema.field("length")?.kind)
+        assertEquals("length" to 2, kind.family to kind.precision)
     }
 
     @Test
