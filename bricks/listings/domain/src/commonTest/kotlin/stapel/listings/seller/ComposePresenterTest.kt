@@ -1,0 +1,475 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+package stapel.listings.seller
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import stapel.listings.Fixture
+import stapel.listings.api.model.FeatureValidationResult
+import stapel.listings.api.model.FeatureValidationResultStatus
+import stapel.listings.api.model.ListingDraftRequest
+import stapel.listings.api.model.ListingStatusEnum
+import stapel.listings.api.model.PatchedListingDraft
+import stapel.listings.attributes.AttributeProblem
+import stapel.listings.attributes.AttributeValue
+import stapel.listings.attributes.FORM
+import stapel.listings.attributes.fields
+import stapel.listings.model.ListingStatus
+import stapel.listings.presentation.AssistState
+import stapel.listings.presentation.ComposeBlock
+import stapel.listings.presentation.ComposeEffect
+import stapel.listings.presentation.ComposeIntent
+import stapel.listings.presentation.ComposePresenter
+import stapel.listings.presentation.ComposeStep
+import stapel.listings.presentation.FieldsState
+import stapel.listings.presentation.SaveState
+import stapel.listings.refusal
+import stapel.result.StapelResult
+import stapel.result.TransportFailure
+import stapel.session.SessionState
+import stapel.wire.Maybe
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val SIMPLE = """[{"slug":"note","name":"Note","config":{"type":"string","maxLength":10}}]"""
+
+class ComposePresenterTest {
+    private fun TestScope.compose(f: SellerFixture, address: String? = null): ComposePresenter = ComposePresenter(f.listings, f.context, address).also { runCurrent() }
+
+    private fun TestScope.send(p: ComposePresenter, vararg intents: ComposeIntent) {
+        intents.forEach(p::dispatch)
+        runCurrent()
+    }
+
+    /** The form rests long enough to be saved, also when something changed it during the first wait. */
+    private fun TestScope.rest() {
+        advanceTimeBy(1401.milliseconds)
+        runCurrent()
+    }
+
+    private fun TestScope.effects(p: ComposePresenter): List<ComposeEffect> = mutableListOf<ComposeEffect>().also { seen -> backgroundScope.launch { p.effects.collect { seen += it } } }
+
+    /** Everything a listing of the plain category owes. */
+    private fun TestScope.fill(p: ComposePresenter) = send(
+        p,
+        ComposeIntent.AddPhotos(listOf(picture("a.jpg"))),
+        ComposeIntent.SetTitle("Desk lamp"),
+        ComposeIntent.SetDescription("Works well."),
+        ComposeIntent.PickCategory("12", "Lamps"),
+        ComposeIntent.SetPrice("45"),
+    )
+
+    @Test
+    fun nothingOptionalIsOfferedBeforeTheDeploymentAnswered() = runTest {
+        val answer = CompletableDeferred<SellerCapabilities>()
+        val f = SellerFixture(this, capabilities = { StapelResult.Ok(answer.await()) })
+        val p = compose(f)
+        assertEquals(true to null, p.state.value.loading to p.state.value.offer)
+        assertEquals(listOf(ComposeStep.Describe, ComposeStep.Category, ComposeStep.Finish), p.state.value.steps)
+        answer.complete(SellerCapabilities(maxPhotos = 3))
+        runCurrent()
+        val s = p.state.value
+        assertEquals(false to 3, s.loading to s.offer?.maxPhotos)
+        assertEquals(listOf(ComposeStep.Photos, ComposeStep.Describe, ComposeStep.Category, ComposeStep.Finish), s.steps)
+        assertEquals(ComposeStep.Photos, s.step)
+        assertEquals(AssistState.Off, s.assist)
+    }
+
+    @Test
+    fun onlyAMemberWritesAListing() = runTest {
+        val f = SellerFixture(this, session = SessionState.Initializing)
+        val p = compose(f)
+        assertEquals(true to false, p.state.value.loading to p.state.value.signInRequired)
+        f.sessions.value = SessionState.Anonymous(1, "guest")
+        runCurrent()
+        assertEquals(false to true, p.state.value.loading to p.state.value.signInRequired)
+        f.sessions.value = SessionState.Unauthenticated(null)
+        runCurrent()
+        assertTrue(p.state.value.signInRequired)
+        f.sessions.value = Fixture.member(2)
+        runCurrent()
+        assertEquals(false, p.state.value.signInRequired)
+        assertEquals(0, f.fake.calls.size)
+    }
+
+    @Test
+    fun theFormIsSavedOnceItRestsAndADraftIsCreatedOnce() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        rest()
+        // An empty form is nothing worth keeping.
+        assertEquals(0, f.count(SellerOps.CREATE))
+        send(p, ComposeIntent.SetTitle("Desk"))
+        advanceTimeBy(400.milliseconds)
+        send(p, ComposeIntent.SetTitle("Desk lamp"))
+        advanceTimeBy(400.milliseconds)
+        runCurrent()
+        assertEquals(0, f.count(SellerOps.CREATE))
+        rest()
+        assertEquals(1, f.count(SellerOps.CREATE))
+        assertEquals("Desk lamp", (f.bodies(SellerOps.CREATE).single() as ListingDraftRequest).titleDraft)
+        assertEquals(100 to SaveState.Saved, p.state.value.draftId to p.state.value.save)
+        assertEquals(ListingStatus.Draft, p.state.value.status)
+        rest()
+        assertEquals(0, f.count(SellerOps.PATCH))
+        send(p, ComposeIntent.SetDescription("Works well."))
+        rest()
+        assertEquals(1 to 1, f.count(SellerOps.CREATE) to f.count(SellerOps.PATCH))
+        assertEquals("Works well.", f.drafts.getValue(100).descriptionDraft)
+    }
+
+    @Test
+    fun savesNeverOverlapAndTheLastWordWins() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        val gate = f.transport.holdNext(SellerOps.CREATE)
+        send(p, ComposeIntent.SetTitle("Desk"))
+        rest()
+        assertEquals(SaveState.Saving, p.state.value.save)
+        send(p, ComposeIntent.SetTitle("Desk lamp"))
+        rest()
+        rest()
+        // The second save waits for the first: there is one draft, and nothing was written to it yet.
+        assertEquals(1 to 0, f.count(SellerOps.CREATE) to f.count(SellerOps.PATCH))
+        gate.complete(Unit)
+        rest()
+        assertEquals(1 to 1, f.count(SellerOps.CREATE) to f.count(SellerOps.PATCH))
+        assertEquals("Desk lamp", f.drafts.getValue(100).titleDraft)
+    }
+
+    @Test
+    fun aSaveThatFailedIsTriedAgainByTheNextChange() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        f.fake.on(SellerOps.CREATE) { refusal("error.500.server", 500) }
+        send(p, ComposeIntent.SetTitle("Desk"))
+        rest()
+        assertIs<SaveState.Failed>(p.state.value.save)
+        rest()
+        assertEquals(1, f.count(SellerOps.CREATE))
+        f.fake.on(SellerOps.CREATE) { call -> stapel.testing.FakeAnswer.Value(f.draft(100, title = (call.body as ListingDraftRequest).titleDraft)) }
+        // The lost answer may have made a draft: it is looked for before another is made.
+        send(p, ComposeIntent.SetTitle("Desk lamp"))
+        rest()
+        assertEquals(1, f.count(SellerOps.MINE))
+        assertEquals(100 to SaveState.Saved, p.state.value.draftId to p.state.value.save)
+    }
+
+    @Test
+    fun withoutDraftsNothingIsSavedUntilPublishing() = runTest {
+        val f = SellerFixture(this, config = SellerConfig(drafts = false, place = FieldRule.Off), form = SIMPLE)
+        val p = compose(f)
+        val effects = effects(p)
+        fill(p)
+        rest()
+        send(p, ComposeIntent.GoTo(ComposeStep.Finish), ComposeIntent.Close)
+        assertEquals(0, f.fake.calls.size)
+        assertEquals(listOf<ComposeEffect>(ComposeEffect.Closed), effects)
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf(SellerOps.CREATE, SellerOps.PUBLISH), f.fake.calls.map { it.first })
+        assertEquals(ComposeEffect.Published(100, ListingStatus.Pending), effects.last())
+    }
+
+    @Test
+    fun theCategoryBringsItsFormAndTheStepsGrow() = runTest {
+        val f = SellerFixture(this, form = FORM)
+        val p = compose(f)
+        send(p, ComposeIntent.PickCategory("12", "Lamps"))
+        val s = p.state.value
+        assertIs<FieldsState.Ready>(s.fields)
+        assertEquals(
+            listOf(ComposeStep.Photos, ComposeStep.Describe, ComposeStep.Category, ComposeStep.Details("Basics"), ComposeStep.More, ComposeStep.Finish),
+            s.steps,
+        )
+        // The caption is shown, the field its rule hides is not.
+        assertEquals(listOf("about", "kind"), s.fieldsOf(ComposeStep.Details("Basics")).map { it.slug })
+        send(p, ComposeIntent.SetAnswer("kind", AttributeValue.Choice(listOf("used"))))
+        assertEquals(listOf("about", "kind", "age"), p.state.value.fieldsOf(ComposeStep.Details("Basics")).map { it.slug })
+        assertTrue(p.state.value.attributes.getValue("age").required)
+        assertTrue(DraftIssue(ComposeField.Attribute, AttributeProblem.Missing, "age") in p.state.value.issues)
+        // The answers go to the server with the form known, the hidden ones left out.
+        send(p, ComposeIntent.SetAnswer("age", AttributeValue.Number(3.0)), ComposeIntent.SetAnswer("kind", AttributeValue.Choice(listOf("new"))))
+        rest()
+        assertEquals(setOf("kind"), f.drafts.getValue(100).featuresDraft?.keys)
+    }
+
+    @Test
+    fun anotherCategoryKeepsWhatItsFormTakesAndSaysWhatItDropped() = runTest {
+        val f = SellerFixture(this, form = FORM)
+        f.forms["13"] = SIMPLE
+        val p = compose(f)
+        send(p, ComposeIntent.PickCategory("12"), ComposeIntent.SetAnswer("kind", AttributeValue.Choice(listOf("new"))), ComposeIntent.SetAnswer("note", AttributeValue.Text("abc")))
+        send(p, ComposeIntent.GoTo(ComposeStep.Details("Basics")), ComposeIntent.PickCategory("13"))
+        val s = p.state.value
+        assertEquals(mapOf<String, AttributeValue>("note" to AttributeValue.Text("abc")), s.content.answers)
+        assertEquals(1, s.dropped)
+        // The step the old form had is gone with it.
+        assertEquals(ComposeStep.Category, s.step)
+        assertEquals(listOf(ComposeStep.Photos, ComposeStep.Describe, ComposeStep.Category, ComposeStep.More, ComposeStep.Finish), s.steps)
+        send(p, ComposeIntent.DismissNotices)
+        assertEquals(0, p.state.value.dropped)
+    }
+
+    @Test
+    fun aFormThatCannotBeReadKeepsTheAnswersUnsentAndHoldsPublishing() = runTest {
+        val f = SellerFixture(this)
+        val p = compose(f)
+        fill(p)
+        assertIs<FieldsState.Failed>(p.state.value.fields)
+        rest()
+        assertEquals(Maybe.Absent, (f.bodies(SellerOps.PATCH).lastOrNull() as PatchedListingDraft?)?.featuresDraft ?: Maybe.Absent)
+        assertNull((f.bodies(SellerOps.CREATE).single() as ListingDraftRequest).featuresDraft)
+        send(p, ComposeIntent.Publish)
+        assertEquals(ComposeBlock.FieldsUnavailable, p.state.value.block)
+        assertEquals(0, f.count(SellerOps.PUBLISH))
+        f.forms["12"] = SIMPLE
+        send(p, ComposeIntent.Retry)
+        assertIs<FieldsState.Ready>(p.state.value.fields)
+        send(p, ComposeIntent.Publish)
+        assertEquals(1, f.count(SellerOps.PUBLISH))
+    }
+
+    @Test
+    fun aStepThatOwesSomethingIsNotLeftAndSaysWhat() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        send(p, ComposeIntent.Next)
+        var s = p.state.value
+        assertEquals(ComposeStep.Photos, s.step)
+        assertEquals(listOf(DraftIssue(ComposeField.Photos, AttributeProblem.Missing)), s.shown(ComposeStep.Photos))
+        // Nothing is marked on a step the seller has not tried to leave.
+        assertEquals(emptyList(), s.shown(ComposeStep.Describe))
+        send(p, ComposeIntent.AddPhotos(listOf(picture("a.jpg"))))
+        send(p, ComposeIntent.Next, ComposeIntent.SetTitle("Lamp"), ComposeIntent.SetDescription("abc"), ComposeIntent.Next)
+        s = p.state.value
+        assertEquals(ComposeStep.Describe, s.step)
+        assertEquals(listOf(DraftIssue(ComposeField.Description, AttributeProblem.Below, bound = 4.0)), s.shown(ComposeStep.Describe))
+        send(p, ComposeIntent.SetDescription("abcd"), ComposeIntent.Next)
+        assertEquals(ComposeStep.Category, p.state.value.step)
+        send(p, ComposeIntent.Back, ComposeIntent.Back)
+        assertEquals(ComposeStep.Photos, p.state.value.step)
+    }
+
+    @Test
+    fun publishingWaitsForWhatIsOwedAndThenPublishesOnce() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        val effects = effects(p)
+        val gate = CompletableDeferred<Unit>().also { f.uploader.gates["a.jpg"] = it }
+        fill(p)
+        send(p, ComposeIntent.SetPrice(""), ComposeIntent.Publish)
+        assertEquals(ComposeBlock.PhotosPending, p.state.value.block)
+        gate.complete(Unit)
+        runCurrent()
+        send(p, ComposeIntent.Publish)
+        assertEquals(ComposeBlock.Incomplete to ComposeStep.Finish, p.state.value.block to p.state.value.step)
+        assertEquals(listOf(DraftIssue(ComposeField.Price, AttributeProblem.Missing)), p.state.value.shown(ComposeStep.Finish))
+        assertEquals(0, f.count(SellerOps.PUBLISH))
+        send(p, ComposeIntent.SetNoPrice(true))
+        val held = f.transport.holdNext(SellerOps.PUBLISH)
+        send(p, ComposeIntent.Publish, ComposeIntent.Publish)
+        assertTrue(p.state.value.publishing)
+        held.complete(Unit)
+        runCurrent()
+        assertEquals(1, f.count(SellerOps.PUBLISH))
+        assertEquals(listOf<ComposeEffect>(ComposeEffect.Published(100, ListingStatus.Pending)), effects)
+        // What was published is what the form held.
+        val kept = f.drafts.getValue(100)
+        assertEquals(listOf("stored/a.jpg") to null, kept.imagesDraft to kept.priceDraft)
+        assertTrue(f.seller.open(100).let { (it as StapelResult.Ok).value.content.noPrice })
+    }
+
+    @Test
+    fun aPhotoThatFailedHoldsPublishingUntilItIsStoredOrTakenOut() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        f.uploader.failing["b.jpg"] = TransportFailure.Offline("test")
+        fill(p)
+        send(p, ComposeIntent.AddPhotos(listOf(picture("b.jpg"))))
+        send(p, ComposeIntent.Publish)
+        assertEquals(ComposeBlock.PhotosFailed, p.state.value.block)
+        assertEquals(0, f.count(SellerOps.PUBLISH))
+        send(p, ComposeIntent.RetryPhoto(p.state.value.photos.last().id))
+        send(p, ComposeIntent.Publish)
+        assertEquals(1, f.count(SellerOps.PUBLISH))
+        assertEquals(listOf("stored/a.jpg", "stored/b.jpg"), f.drafts.getValue(100).imagesDraft)
+    }
+
+    @Test
+    fun whatTheServerRefusesIsMarkedOnItsStepUntilItIsChanged() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        fill(p)
+        f.fake.on(SellerOps.PUBLISH) { refusal("stapel.http.400", 400) }
+        f.verdict = listOf(FeatureValidationResult(slug = "note", status = FeatureValidationResultStatus.ValidationFailed, error = stapel.listings.api.model.Error.of("mandatory_missing")))
+        send(p, ComposeIntent.Publish)
+        var s = p.state.value
+        assertEquals(ComposeStep.More to false, s.step to s.publishing)
+        assertEquals(listOf(DraftIssue(ComposeField.Attribute, AttributeProblem.Missing, "note")), s.shown(ComposeStep.More))
+        assertNull(s.publishError)
+        send(p, ComposeIntent.SetAnswer("note", AttributeValue.Text("x")))
+        assertEquals(emptyList(), p.state.value.shown(ComposeStep.More))
+        // A refusal that names nothing is shown as it is.
+        f.verdict = emptyList()
+        send(p, ComposeIntent.Publish)
+        s = p.state.value
+        assertEquals(400, s.publishError?.status)
+        f.fake.on(SellerOps.PUBLISH) { silence }
+        send(p, ComposeIntent.Publish)
+        assertEquals(false, p.state.value.publishing)
+        assertTrue(p.state.value.publishError != null)
+    }
+
+    @Test
+    fun aListingIsOpenedAgainWithWhatItHolds() = runTest {
+        val f = SellerFixture(this, form = FORM)
+        val kind = stapel.wire.WireJson.decodeFromString(stapel.listings.api.model.FeatureDto.serializer(), """{"type":"select","value":["used"]}""")
+        f.draft(7, category = "12", title = "Lamp", description = "Works.", price = "45.00", images = listOf("stored/a", "stored/b"), features = mapOf("kind" to kind), status = ListingStatusEnum.Published)
+        val p = compose(f, "7")
+        val s = p.state.value
+        assertEquals(7 to ListingStatus.Published, s.draftId to s.status)
+        assertTrue(s.live)
+        assertEquals("Lamp" to "45.00", s.content.title to s.content.price)
+        assertEquals(listOf("stored/a", "stored/b"), s.photos.mapNotNull { it.ref })
+        assertEquals(mapOf<String, AttributeValue>("kind" to AttributeValue.Choice(listOf("used"))), s.content.answers)
+        assertEquals(listOf(DraftIssue(ComposeField.Attribute, AttributeProblem.Missing, "age")), s.issues)
+        rest()
+        // Opening writes nothing.
+        assertEquals(0, f.count(SellerOps.PATCH) + f.count(SellerOps.CREATE))
+        val missing = compose(f, "9")
+        assertEquals(stapel.listings.error.ListingsErrorReason.NotFound, missing.state.value.loadError?.reason)
+        f.draft(9, title = "Found")
+        send(missing, ComposeIntent.Retry)
+        assertEquals("Found", missing.state.value.content.title)
+    }
+
+    @Test
+    fun anotherAccountStartsWithAnEmptyForm() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        fill(p)
+        rest()
+        assertEquals(100, p.state.value.draftId)
+        f.sessions.value = Fixture.member(2)
+        runCurrent()
+        val s = p.state.value
+        assertEquals(null to "", s.draftId to s.content.title)
+        assertEquals(emptyList(), s.photos)
+        send(p, ComposeIntent.SetTitle("Chair"))
+        rest()
+        // The new account's draft is its own, made as that account.
+        assertEquals(2, f.count(SellerOps.CREATE))
+        assertEquals("u2", f.transport.madeFor.last { it.first == SellerOps.CREATE }.second)
+        // A session refreshed, or not settled for a moment, is the same seller: the form stays.
+        f.sessions.value = SessionState.Undetermined
+        f.sessions.value = SessionState.Authenticated(3, "u2")
+        runCurrent()
+        assertEquals("Chair", p.state.value.content.title)
+    }
+
+    @Test
+    fun photosOverTheLimitAreCounted() = runTest {
+        val f = SellerFixture(this, config = SellerConfig(photos = PhotoRules(max = 2), place = FieldRule.Off), form = SIMPLE)
+        val p = compose(f)
+        send(p, ComposeIntent.AddPhotos(listOf(picture("a.jpg"), picture("b.jpg"), picture("c.jpg"))))
+        assertEquals(1 to listOf("stored/a.jpg", "stored/b.jpg"), p.state.value.photosRefused to p.state.value.content.photos)
+        val ids = p.state.value.photos.map { it.id }
+        send(p, ComposeIntent.MovePhoto(ids[1], -1), ComposeIntent.RemovePhoto(ids[0]))
+        assertEquals(listOf("stored/b.jpg"), p.state.value.content.photos)
+    }
+
+    @Test
+    fun theAssistantAddsToWhatIsEmptyAndIsAskedOncePerSetOfPhotos() = runTest {
+        val asked = mutableListOf<AssistRequest>()
+        val assistant = ListingAssistant { request ->
+            asked += request
+            flow {
+                emit(AssistUpdate.Suggestion(title = "Brass lamp"))
+                emit(
+                    AssistUpdate.Suggestion(
+                        title = "Brass desk lamp", description = "A lamp.", categoryId = "12", categoryLabel = "Lamps",
+                        answers = mapOf("note" to fields("""[{"type":"string","value":"shiny"}]""").single(), "nowhere" to fields("""[{"type":"string","value":"x"}]""").single()),
+                    ),
+                )
+            }
+        }
+        val f = SellerFixture(this, config = SellerConfig(assistance = true, place = FieldRule.Off), assistant = assistant, form = SIMPLE)
+        val p = compose(f)
+        assertEquals(AssistState.Idle, p.state.value.assist)
+        send(p, ComposeIntent.SetDescription("Mine."), ComposeIntent.AddPhotos(listOf(picture("a.jpg"))))
+        assertEquals(0, asked.size)
+        rest()
+        val request = asked.single()
+        assertEquals(100 to listOf("stored/a.jpg"), request.draftId to request.photos)
+        assertEquals("" to "Mine.", request.title to request.description)
+        var s = p.state.value
+        assertEquals(AssistState.Done, s.assist)
+        // The later word replaces the assistant's earlier one; the seller's text is left alone.
+        assertEquals("Brass desk lamp" to "Mine.", s.content.title to s.content.description)
+        assertEquals("12" to "Lamps", s.content.categoryId to s.content.categoryLabel)
+        assertEquals(mapOf<String, AttributeValue>("note" to AttributeValue.Text("shiny")), s.content.answers)
+        assertEquals(setOf(ComposeField.Title, ComposeField.Category) to setOf("note"), s.assistedParts to s.assistedAnswers)
+        assertEquals(3, s.assisted)
+        // What it wrote is saved like anything else, and never asks it again; nor does the seller's typing.
+        rest()
+        assertEquals("Brass desk lamp", f.drafts.getValue(100).titleDraft)
+        send(p, ComposeIntent.SetTitle("My lamp"), ComposeIntent.SetAnswer("note", AttributeValue.Text("mine")))
+        rest()
+        s = p.state.value
+        assertEquals(1, asked.size)
+        assertEquals(setOf(ComposeField.Category) to emptySet<String>(), s.assistedParts to s.assistedAnswers)
+        // Another photo is another question; what the seller wrote stays.
+        send(p, ComposeIntent.AddPhotos(listOf(picture("b.jpg"))))
+        rest()
+        assertEquals(2, asked.size)
+        assertEquals(setOf("note"), asked.last().sellerFilled)
+        assertEquals("My lamp", asked.last().title)
+        assertEquals("My lamp" to AttributeValue.Text("mine"), p.state.value.content.title to p.state.value.content.answers["note"])
+    }
+
+    @Test
+    fun anAssistantThatFailsIsNotAskedAgainUntilTheSellerAsks() = runTest {
+        var asked = 0
+        val assistant = ListingAssistant { _ ->
+            asked++
+            flow { emit(AssistUpdate.Failed(TransportFailure.Offline("assistant"))) }
+        }
+        val f = SellerFixture(this, config = SellerConfig(assistance = true, place = FieldRule.Off), assistant = assistant, form = SIMPLE)
+        val p = compose(f)
+        send(p, ComposeIntent.AddPhotos(listOf(picture("a.jpg"))))
+        rest()
+        assertIs<AssistState.Failed>(p.state.value.assist)
+        send(p, ComposeIntent.SetTitle("Lamp"))
+        rest()
+        rest()
+        assertEquals(1, asked)
+        send(p, ComposeIntent.AssistAgain)
+        assertEquals(2, asked)
+        send(p, ComposeIntent.AssistOptOut, ComposeIntent.AddPhotos(listOf(picture("b.jpg"))))
+        rest()
+        assertEquals(2 to AssistState.OptedOut, asked to p.state.value.assist)
+        // The form was usable throughout.
+        assertEquals("Lamp", p.state.value.content.title)
+    }
+
+    @Test
+    fun anAssistantsAnswerTheFormRefusesIsNotTaken() = runTest {
+        val assistant = ListingAssistant { _ ->
+            flow { emit(AssistUpdate.Suggestion(answers = mapOf("note" to fields("""[{"type":"string","value":"far too long for it"}]""").single()))) }
+        }
+        val f = SellerFixture(this, config = SellerConfig(assistance = true, place = FieldRule.Off), assistant = assistant, form = SIMPLE)
+        val p = compose(f)
+        send(p, ComposeIntent.PickCategory("12"), ComposeIntent.AddPhotos(listOf(picture("a.jpg"))))
+        rest()
+        assertEquals(AssistState.Done to emptyMap<String, AttributeValue>(), p.state.value.assist to p.state.value.content.answers)
+    }
+}

@@ -1,0 +1,373 @@
+package stapel.listings.presentation
+
+import stapel.listings.attributes.AttributeField
+import stapel.listings.attributes.AttributeKind
+import stapel.listings.attributes.AttributeSchema
+import stapel.listings.attributes.AttributeState
+import stapel.listings.attributes.AttributeValue
+import stapel.listings.error.ListingsError
+import stapel.listings.model.ListingStatus
+import stapel.listings.seller.ComposeField
+import stapel.listings.seller.ComposePhoto
+import stapel.listings.seller.DraftContent
+import stapel.listings.seller.DraftIssue
+import stapel.listings.seller.ListingPicture
+import stapel.listings.seller.ListingPlace
+import stapel.listings.seller.SellerOffer
+
+/** One step of writing a listing. */
+public sealed interface ComposeStep {
+    /** The photos. */
+    public data object Photos : ComposeStep
+
+    /** The title and the text. */
+    public data object Describe : ComposeStep
+
+    /** The category. */
+    public data object Category : ComposeStep
+
+    /**
+     * A section of the category's form in which an answer may be owed.
+     *
+     * @property group the section, as the fields name it.
+     */
+    public data class Details(val group: String?) : ComposeStep
+
+    /** Every section in which nothing is owed. */
+    public data object More : ComposeStep
+
+    /** The price, the place, how to reach the seller, and publishing. */
+    public data object Finish : ComposeStep
+}
+
+/** The form of the picked category. */
+public sealed interface FieldsState {
+    /** No category is picked, or the app has no source of forms: there are no fields. */
+    public data object None : FieldsState
+
+    /** Being read. */
+    public data object Loading : FieldsState
+
+    /**
+     * Read.
+     *
+     * @property schema the form.
+     */
+    public data class Ready(val schema: AttributeSchema) : FieldsState
+
+    /**
+     * Could not be read; publishing waits for it.
+     *
+     * @property error why.
+     */
+    public data class Failed(val error: ListingsError) : FieldsState
+}
+
+/** Where saving the draft stands. */
+public sealed interface SaveState {
+    /** Nothing was saved yet. */
+    public data object Idle : SaveState
+
+    /** Being saved. */
+    public data object Saving : SaveState
+
+    /** The server holds what the form holds. */
+    public data object Saved : SaveState
+
+    /**
+     * The last save failed; the next change, or publishing, tries again.
+     *
+     * @property error why.
+     */
+    public data class Failed(val error: ListingsError) : SaveState
+}
+
+/** Where the assistant stands. The form never waits for it. */
+public sealed interface AssistState {
+    /** Not offered here. */
+    public data object Off : AssistState
+
+    /** Offered; nothing to work on yet. */
+    public data object Idle : AssistState
+
+    /** Working. */
+    public data object Working : AssistState
+
+    /** Finished; [ComposeState.assisted] says how much of the form it wrote. */
+    public data object Done : AssistState
+
+    /**
+     * Gave up; it is not asked again unless the seller asks.
+     *
+     * @property error why.
+     */
+    public data class Failed(val error: ListingsError) : AssistState
+
+    /** The seller fills the form in alone. */
+    public data object OptedOut : AssistState
+}
+
+/** Why a press on "publish" did nothing. */
+public enum class ComposeBlock {
+    /** Photos are still being stored. */
+    PhotosPending,
+
+    /** A photo could not be stored: the seller stores it again or takes it out. */
+    PhotosFailed,
+
+    /** The form of the category is not known, so what it owes cannot be told. */
+    FieldsUnavailable,
+
+    /** Something is owed; [ComposeState.issues] says what. */
+    Incomplete,
+}
+
+/**
+ * State of [ComposePresenter].
+ *
+ * @property address the listing being edited, as the address spells it; null for a new one.
+ * @property signInRequired only a member writes listings: nobody is signed in, or a guest is.
+ * @property loading the offer, or the listing to edit, is being read.
+ * @property loadError why that failed.
+ * @property offer what a seller is offered here; null until the deployment answered, and nothing optional is shown before.
+ * @property draftId the listing on the server, once there is one.
+ * @property status where it stands; null for one not created yet.
+ * @property content what the form holds.
+ * @property edition changes when [content] was written by something other than the seller's own typing (a listing
+ *   opened, the assistant, another account): a text field then takes the form's text instead of keeping its own.
+ * @property photos the photos, stored and on their way.
+ * @property photosRefused how many of the last picked photos did not fit.
+ * @property fields the form of the picked category.
+ * @property attributes what the answers make of each field of it.
+ * @property dropped how many answers the last change of category did not keep.
+ * @property steps the steps, in order; it grows when the category's form arrives.
+ * @property step the step on screen.
+ * @property issues what the form still owes, in the form's order.
+ * @property flagged the steps whose [issues] are shown: those the seller tried to leave.
+ * @property refused what the server refused at the last publishing, until the part is changed.
+ * @property block why the last press on "publish" did nothing.
+ * @property save where saving the draft stands.
+ * @property publishing a publication is on its way.
+ * @property publishError why the last one failed.
+ * @property contactsAnswered the app's contact step is settled.
+ * @property assist where the assistant stands.
+ * @property assistedParts the parts that hold what the assistant wrote.
+ * @property assistedAnswers the fields of the category that hold what the assistant wrote.
+ */
+public data class ComposeState(
+    val address: String? = null,
+    val signInRequired: Boolean = false,
+    val loading: Boolean = true,
+    val loadError: ListingsError? = null,
+    val offer: SellerOffer? = null,
+    val draftId: Int? = null,
+    val status: ListingStatus? = null,
+    val content: DraftContent = DraftContent(),
+    val edition: Int = 0,
+    val photos: List<ComposePhoto> = emptyList(),
+    val photosRefused: Int = 0,
+    val fields: FieldsState = FieldsState.None,
+    val attributes: Map<String, AttributeState> = emptyMap(),
+    val dropped: Int = 0,
+    val steps: List<ComposeStep> = listOf(ComposeStep.Describe, ComposeStep.Category, ComposeStep.Finish),
+    val step: ComposeStep = ComposeStep.Describe,
+    val issues: List<DraftIssue> = emptyList(),
+    val flagged: Set<ComposeStep> = emptySet(),
+    val refused: List<DraftIssue> = emptyList(),
+    val block: ComposeBlock? = null,
+    val save: SaveState = SaveState.Idle,
+    val publishing: Boolean = false,
+    val publishError: ListingsError? = null,
+    val contactsAnswered: Boolean = false,
+    val assist: AssistState = AssistState.Off,
+    val assistedParts: Set<ComposeField> = emptySet(),
+    val assistedAnswers: Set<String> = emptySet(),
+) {
+    /** The form of the picked category, once read. */
+    val schema: AttributeSchema? get() = (fields as? FieldsState.Ready)?.schema
+
+    /** How many parts of the form hold what the assistant wrote. */
+    val assisted: Int get() = assistedParts.size + assistedAnswers.size
+
+    /** Whether the listing was sent for publishing before: its changes go live, or to review, when published again. */
+    val live: Boolean get() = status == ListingStatus.Published || status == ListingStatus.Pending
+
+    /** The fields [step] asks, captions included, those the answers hide left out. */
+    public fun fieldsOf(step: ComposeStep): List<AttributeField> {
+        val groups = schema?.groups.orEmpty()
+        val fields = when (step) {
+            is ComposeStep.Details -> groups.firstOrNull { it.name == step.group && it.mayBeRequired }?.fields.orEmpty()
+            ComposeStep.More -> groups.filter { !it.mayBeRequired }.flatMap { it.fields }
+            else -> emptyList()
+        }
+        return fields.filter { attributes[it.slug]?.visible != false }
+    }
+
+    /** The step on which [issue] is settled. */
+    public fun stepOf(issue: DraftIssue): ComposeStep = when (issue.field) {
+        ComposeField.Photos -> if (ComposeStep.Photos in steps) ComposeStep.Photos else ComposeStep.Finish
+        ComposeField.Title, ComposeField.Description -> ComposeStep.Describe
+        ComposeField.Category -> ComposeStep.Category
+        ComposeField.Attribute -> steps.firstOrNull { step -> fieldsOf(step).any { it.slug == issue.slug } } ?: ComposeStep.Category
+        ComposeField.Price, ComposeField.Place, ComposeField.Contacts -> ComposeStep.Finish
+    }
+
+    /** What to mark on [step]: what the server refused, and what is owed once the seller tried to leave the step. */
+    public fun shown(step: ComposeStep): List<DraftIssue> =
+        (refused + if (step in flagged) issues else emptyList()).filter { stepOf(it) == step }.distinct()
+}
+
+/** Intents of [ComposePresenter]. */
+public sealed interface ComposeIntent {
+    /**
+     * The seller wrote the title.
+     *
+     * @property text the title.
+     */
+    public data class SetTitle(val text: String) : ComposeIntent
+
+    /**
+     * The seller wrote the text.
+     *
+     * @property text the text.
+     */
+    public data class SetDescription(val text: String) : ComposeIntent
+
+    /**
+     * The seller picked a category.
+     *
+     * @property id the category, as a listing names it.
+     * @property label what it is called.
+     */
+    public data class PickCategory(val id: String, val label: String? = null) : ComposeIntent
+
+    /**
+     * The seller answered a field of the category.
+     *
+     * @property slug the field.
+     * @property value the answer; null takes it back.
+     */
+    public data class SetAnswer(val slug: String, val value: AttributeValue?) : ComposeIntent
+
+    /**
+     * The seller typed a price.
+     *
+     * @property text the price as typed.
+     */
+    public data class SetPrice(val text: String) : ComposeIntent
+
+    /**
+     * The seller names no price, or does after all.
+     *
+     * @property on no price.
+     */
+    public data class SetNoPrice(val on: Boolean) : ComposeIntent
+
+    /**
+     * The place was set by the app's place control.
+     *
+     * @property place the place; null for none.
+     */
+    public data class SetPlace(val place: ListingPlace?) : ComposeIntent
+
+    /**
+     * The app's contact step is settled, or no longer.
+     *
+     * @property answered settled.
+     */
+    public data class ContactsAnswered(val answered: Boolean) : ComposeIntent
+
+    /**
+     * Pictures were picked.
+     *
+     * @property pictures the picks, in order.
+     */
+    public data class AddPhotos(val pictures: List<ListingPicture>) : ComposeIntent
+
+    /**
+     * A photo was edited.
+     *
+     * @property id the photo.
+     * @property picture the edited picture.
+     */
+    public data class ReplacePhoto(val id: Long, val picture: ListingPicture) : ComposeIntent
+
+    /**
+     * Stores a failed photo again.
+     *
+     * @property id the photo.
+     */
+    public data class RetryPhoto(val id: Long) : ComposeIntent
+
+    /**
+     * Takes a photo out.
+     *
+     * @property id the photo.
+     */
+    public data class RemovePhoto(val id: Long) : ComposeIntent
+
+    /**
+     * Moves a photo.
+     *
+     * @property id the photo.
+     * @property by how many places; -1 is one earlier.
+     */
+    public data class MovePhoto(val id: Long, val by: Int) : ComposeIntent
+
+    /** To the next step, when this one owes nothing. */
+    public data object Next : ComposeIntent
+
+    /** To the step before; from the first one the form is left. */
+    public data object Back : ComposeIntent
+
+    /**
+     * To a step of [ComposeState.steps].
+     *
+     * @property step the step.
+     */
+    public data class GoTo(val step: ComposeStep) : ComposeIntent
+
+    /** Publishes, when nothing is owed. */
+    public data object Publish : ComposeIntent
+
+    /** Reads again what failed: the offer, the listing, the category's form. */
+    public data object Retry : ComposeIntent
+
+    /** The seller fills the form in without the assistant. */
+    public data object AssistOptOut : ComposeIntent
+
+    /** The seller asks the assistant again. */
+    public data object AssistAgain : ComposeIntent
+
+    /** The seller has seen the notices: how many answers were dropped, how many photos did not fit, why publishing waits or failed. */
+    public data object DismissNotices : ComposeIntent
+
+    /** Saves what there is and leaves the form. */
+    public data object Close : ComposeIntent
+}
+
+/** Effects of [ComposePresenter]. */
+public sealed interface ComposeEffect {
+    /**
+     * The listing was published.
+     *
+     * @property id the listing.
+     * @property status where it stands: on the board, or waiting for a verdict.
+     */
+    public data class Published(val id: Int, val status: ListingStatus) : ComposeEffect
+
+    /** The form was left. */
+    public data object Closed : ComposeEffect
+}
+
+/** The steps [offer] and the category's form make, in order. */
+internal fun stepsOf(offer: SellerOffer, schema: AttributeSchema?, states: Map<String, AttributeState>): List<ComposeStep> = buildList {
+    fun asks(field: AttributeField) = field.kind != AttributeKind.Caption && states[field.slug]?.visible != false
+    if (offer.photos) add(ComposeStep.Photos)
+    add(ComposeStep.Describe)
+    add(ComposeStep.Category)
+    val groups = schema?.groups.orEmpty()
+    groups.filter { it.mayBeRequired && it.fields.any(::asks) }.forEach { add(ComposeStep.Details(it.name)) }
+    if (groups.any { !it.mayBeRequired && it.fields.any(::asks) }) add(ComposeStep.More)
+    add(ComposeStep.Finish)
+}

@@ -4,18 +4,21 @@
   `stapel.listings.api.model`, `stapel.listings.api.error`. Inputs: `contracts/listings/` (pin to stapel-listings
   0.31.0, contract profile 2, cache plan, ratchet; no overlay). Regenerate with
   `./gradlew :stapel-listings:stapelGenerate`; `stapelGenerateCheck` fails on any drift.
-- **Seams:** the wire only through `ListingsApi`. Ports the buyer's headless half of `@stapel/listings-react`.
+- **Seams:** the wire only through `ListingsApi`. Ports the headless half of `@stapel/listings-react`, the buyer's and
+  the seller's, and the form engine of `@stapel/attributes-react` (`stapel.listings.attributes`).
 
 ## Hand-written (`src/commonMain/kotlin`)
 
 | Package | What |
 |---|---|
-| `stapel.listings` | `StapelListings` façade (`listings`, `favourites`) |
+| `stapel.listings` | `StapelListings` façade (`listings`, `favourites`, `seller`) |
 | `stapel.listings.model` | `Listing`, `ListingCard` (`ListingCard.of` for a host's rows), `ListingParameter` with `ParameterValue`, `ListingStatus`, `ListingAbsence`; DTOs never reach screens |
 | `stapel.listings.favourite` | `Favourites`: which listings the reader saved, for the whole app |
 | `stapel.listings.error` | `ListingsError` with the typed `ListingsErrorReason` |
 | `stapel.listings.repo` | `ListingRepository` (`listing`, `refresh`, `absence`, `saved`) |
-| `stapel.listings.presentation` | `ListingPresenter` (one listing by address), `FavouritesPresenter` (the saved ones), `HeartsPresenter` (the hearts of a host's own list) |
+| `stapel.listings.presentation` | `ListingPresenter` (one listing by address), `FavouritesPresenter` (the saved ones), `HeartsPresenter` (the hearts of a host's own list), `ComposePresenter` (a listing being written), `MyListingsPresenter` (the seller's own) |
+| `stapel.listings.seller` | `SellerListings` (create, save, publish, move, delete, own listings, counters), `ListingPhotos` (the photos of one form over the app's `MediaUploader`), `SellerConfig` / `SellerCapabilities` / `SellerOffer`, the seams (`ListingFieldsSource`, `ListingAssistant`, `PublishGate`, `SellerCapabilitiesSource`) |
+| `stapel.listings.attributes` | the form engine of a category: `AttributeSchema` (fields, rules, check, wire), `AttributeField`, `AttributeKind`, `AttributeValue`. Self-contained: it imports nothing of this library but JSON |
 | `stapel.listings.di` | `listingsModule()` (the only Koin import) |
 | `stapel.listings.internal` | DTO ↔ domain mapping, the stored parameters, units of measure, the read spec |
 
@@ -50,15 +53,65 @@
 - A listing taken out of the favourites leaves them at once and comes back when the server refuses; one saved
   anywhere else appears.
 
+## The seller's side: invariants (each has a test)
+
+- **Only a member sells.** With nobody or a guest the form and the own listings ask for a sign-in and send nothing.
+  Everything is sent as the account that opened the form, or not at all; another account starts with an empty form.
+  A session that is unsettled for a moment, or refreshed, changes nothing.
+- **Nothing optional before the deployment answered.** `SellerOffer` = the app's `SellerConfig` narrowed by
+  `SellerCapabilities` and by what the app wired (no uploader → no photos; no assistant → no assistance). Until it is
+  read the form has no steps of its own to show (`ComposeState.offer == null`).
+- **Idempotent by default, without server keys** (the contract has none):
+  - *create*: a new draft carries a client token in `draft_meta.stapel_compose.token`. After a creation that got no
+    answer, the newest drafts are searched for the token before anything is created again; while that search fails
+    nothing is created.
+  - *save*: `PATCH` with whole fields; a repeat changes nothing. The answers (`features_draft`, replaced whole by the
+    server) are sent only once the category's form is known, the hidden ones left out.
+  - *publish*: after no answer the listing is read; one that left a draft for the board or the queue is published.
+  - *move*: a conflict, or no answer, is read back; a listing that is where it was asked to be was moved.
+  - *delete*: "not found" is deleted.
+- **One save at a time**, started once the form rests (`SellerConfig.autosave`), never for an empty form. A failed
+  save is tried again by the next change or by publishing.
+- **Publishing saves first**, and waits: for photos on their way, for a photo that failed, for a form that could not
+  be read, for what is owed. What the server refuses is marked on the part it names (`DraftIssue`), read from its
+  verdict on the draft; a refusal that names nothing, of a draft without a photo, is about the photos.
+- **Photos** go only through the app's `MediaUploader` as the account that added them (`ListingPhotos`); this library
+  sends no media itself. An edited photo replaces the stored one only once it is stored; the pick it was made from
+  is kept for the next edit. A failed photo is retried only when asked.
+- **The assistant is additive.** It is asked once per set of stored photos; neither its own words nor the seller's
+  typing ask it again, and a failure is not retried until the seller asks. It writes only where the seller wrote
+  nothing; its answers to the category's fields are taken only when the form accepts them.
+- **Another category** keeps the answers its form takes and counts the rest (`ComposeState.dropped`).
+- **A kind this library does not draw** (dates, colours, vocabularies, paths) keeps the answer the draft holds and
+  blocks publishing only when the category owes it. A rule it cannot read makes the field such a kind: nothing is
+  offered on a guess.
+- **Own listings** show nothing as done before the server said so; one thing at a time per listing.
+
+## Seams left to the app
+
+| Seam | Type | Without it |
+|---|---|---|
+| The forms of the categories | `ListingFieldsSource` (the app joins its catalogue: `CategoryRepository.fields`) | categories have no fields of their own |
+| What the deployment offers | `SellerCapabilitiesSource` | everything the config switches on (`Open`); the contract has no such endpoint |
+| Photo storage | `MediaUploader` + `ActiveAccount` (`cdnModule()`) | no photos are asked for |
+| Filling the form in | `ListingAssistant` (the app's own service; no contract of this library has one) | no assistance |
+| A step before publishing | `PublishGate` (for one, saving the seller's contact options) | publishing asks nobody |
+| Tokens of new drafts | `IdGenerator` (`runtimeModule()`) | a creation that got no answer may be repeated |
+| The place | `ComposeIntent.SetPlace` from the app's control; this library asks no location | — |
+| Contact options | `ComposeIntent.ContactsAnswered` from the app's step; a listing holds none | — |
+
 ## What the host overrides
 
 - The transport, the cache, the clock and the session come from the app's graph; the library binds none of them.
-- Without Koin: `StapelListings(api, cache, sessions, clock, scope)`, then the presenters by constructor.
+- Without Koin: `StapelListings(api, cache, sessions, clock, scope, SellerSetup(…))`, then the presenters by constructor.
 
 ## Not here (v0)
 
-- Composing, editing and publishing, the seller's own listings, the public board, checks before publishing:
-  generated, nothing hand-written.
+- The public board, stock (`countable`), automatic republishing, a listing's language: generated, nothing hand-written.
+- Fields of the kinds `date`, `hex_color`, `hierarchical_select`, `ref_*`, `group`, and numbers checked against a
+  vocabulary: kept, not asked (see above).
+- Why a moderator rejected a listing: the contract does not say.
+- How many photos, how many drafts a deployment allows: the contract does not say (`SellerCapabilitiesSource`).
 - How many saved listings there are: the answer counts its page only.
 - The names of a stored path of options (`hierarchical_select`): the row keeps codes without names, so the codes
   are shown.

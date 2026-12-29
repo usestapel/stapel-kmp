@@ -1,0 +1,377 @@
+package stapel.listings.seller
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import stapel.listings.api.ListingsApi
+import stapel.listings.api.model.FeatureDto
+import stapel.listings.api.model.FeatureValidationResult
+import stapel.listings.api.model.FeatureValidationResultStatus
+import stapel.listings.api.model.ListListingsMyListingsDirection
+import stapel.listings.api.model.ListListingsMyListingsStatusItem
+import stapel.listings.api.model.ListingDraft
+import stapel.listings.api.model.ListingDraftRequest
+import stapel.listings.api.model.ListingStatusEnum
+import stapel.listings.api.model.ListingTransitionRequest
+import stapel.listings.api.model.ModerationStatus
+import stapel.listings.api.model.MyListingCard
+import stapel.listings.api.model.PatchedListingDraft
+import stapel.listings.attributes.AttributeProblem
+import stapel.listings.attributes.AttributeSchema
+import stapel.listings.attributes.symbols
+import stapel.listings.error.ListingsError
+import stapel.listings.error.ListingsErrorReason
+import stapel.listings.internal.toDomain
+import stapel.listings.model.ListingPrice
+import stapel.listings.model.ListingStatus
+import stapel.result.StapelResult
+import stapel.result.TransportFailure
+import stapel.result.map
+import stapel.result.mapError
+import stapel.wire.Decimal
+import stapel.wire.Maybe
+import stapel.wire.Page
+import stapel.wire.PageCursor
+import stapel.wire.WireJson
+
+/**
+ * The seller's side of the listings: a listing being written, publishing, and the seller's own listings with what
+ * may be done to each. Everything here needs a session; nothing is kept on the device.
+ *
+ * Every write is safe to ask for again, though the contract has no key for it: a new draft carries a token and is
+ * looked for before it is created a second time; a save writes whole fields; a publication, a move and a deletion
+ * that the server refuses as already done are read back and count as done.
+ */
+public class SellerListings internal constructor(
+    private val api: ListingsApi,
+    private val setup: SellerSetup,
+    private val changed: suspend (Int) -> Unit,
+) {
+    /** Tokens of drafts whose creation may have reached the server without an answer. */
+    private val unanswered = HashSet<String>()
+
+    /** The app's switches. */
+    public val config: SellerConfig get() = setup.config
+
+    internal val assistant: ListingAssistant? get() = setup.assistant
+
+    /** What a seller is offered here, once the deployment has said what it allows. */
+    public suspend fun offer(): StapelResult<SellerOffer, ListingsError> = setup.capabilities.read()
+        .map { offerOf(setup.config, it, uploads = setup.uploader != null && setup.account != null, assistant = setup.assistant != null) }
+        .mapError { ListingsError.of(it) }
+
+    /** The form of the category [categoryId]; null when the app has wired no source of forms. */
+    public suspend fun schema(categoryId: String): StapelResult<AttributeSchema?, ListingsError> {
+        val source = setup.fields ?: return StapelResult.Ok(null)
+        return source.fields(categoryId).map { AttributeSchema.parse(it) }.mapError { ListingsError.of(it) }
+    }
+
+    /** A token for a draft about to be created; null when the app gave no id generator. */
+    public fun newToken(): String? = setup.ids?.uuid()
+
+    /** The photos of one form, living in [scope]; null when the app has wired no uploader. */
+    public fun photos(scope: CoroutineScope): ListingPhotos? {
+        val uploader = setup.uploader ?: return null
+        val account = setup.account ?: return null
+        return ListingPhotos(uploader, account, setup.config.photoPurpose, scope)
+    }
+
+    /** The listing [id] as its seller edits it. */
+    public suspend fun open(id: Int): StapelResult<SellerDraft, ListingsError> =
+        api.getListingsDraft(id).map { it.toDraft() }.mapError { ListingsError.of(it) }
+
+    /**
+     * Creates a draft holding [content]. Asked again with the same [token] after no answer came, the draft the
+     * first call may have made is looked for among the newest ones and written to instead.
+     *
+     * @param schema the form of the picked category; without it the answers are not sent.
+     */
+    public suspend fun create(content: DraftContent, schema: AttributeSchema?, token: String?): StapelResult<SellerDraft, ListingsError> {
+        if (token != null && token in unanswered) {
+            when (val found = find(token)) {
+                is StapelResult.Err -> return found
+                is StapelResult.Ok -> found.value?.let { id ->
+                    unanswered -= token
+                    return save(id, content, schema, token)
+                }
+            }
+        }
+        token?.let { unanswered += it }
+        val features = schema?.toWire(content.answers)?.mapValues { WireJson.decodeFromJsonElement(FeatureDto.serializer(), it.value) }
+        val answer = api.createListings(
+            ListingDraftRequest(
+                categoryId = content.categoryId,
+                currency = setup.config.currency,
+                titleDraft = content.title.trim().takeIf { it.fits() },
+                descriptionDraft = content.description,
+                priceDraft = content.decimalPrice(),
+                imagesDraft = content.photos,
+                locationIdDraft = content.place?.id,
+                locationLabelDraft = content.place?.label?.takeIf { it.fits() },
+                latDraft = content.place?.latitude?.let(::decimal),
+                lonDraft = content.place?.longitude?.let(::decimal),
+                featuresDraft = features,
+                draftMeta = meta(content, token),
+            ),
+        )
+        // An answer, a refusal included, says whether there is a draft; only silence leaves it open.
+        if (answer is StapelResult.Ok || (answer as StapelResult.Err).error.status?.let { it < SERVER_FAULT } == true) token?.let { unanswered -= it }
+        return answer.map { it.toDraft() }.mapError { ListingsError.of(it) }
+    }
+
+    /** Writes [content] into the listing [id]: every field whole, so a repeat changes nothing. */
+    public suspend fun save(id: Int, content: DraftContent, schema: AttributeSchema?, token: String? = null): StapelResult<SellerDraft, ListingsError> {
+        val place = content.place
+        val features: Maybe<Map<String, FeatureDto>?> = if (schema == null) Maybe.Absent
+        else Maybe.Present(schema.toWire(content.answers).mapValues { WireJson.decodeFromJsonElement(FeatureDto.serializer(), it.value) })
+        val title = content.title.trim()
+        return api.patchListings(
+            id,
+            PatchedListingDraft(
+                categoryId = Maybe.Present(content.categoryId),
+                currency = Maybe.Present(setup.config.currency),
+                titleDraft = if (title.fits()) Maybe.Present(title) else Maybe.Absent,
+                descriptionDraft = Maybe.Present(content.description),
+                priceDraft = if (content.priceSendable()) Maybe.Present(content.decimalPrice()) else Maybe.Absent,
+                imagesDraft = Maybe.Present(content.photos),
+                locationIdDraft = Maybe.Present(place?.id.orEmpty()),
+                locationLabelDraft = if (place?.label.orEmpty().fits()) Maybe.Present(place?.label.orEmpty()) else Maybe.Absent,
+                latDraft = Maybe.Present(place?.latitude?.let(::decimal)),
+                lonDraft = Maybe.Present(place?.longitude?.let(::decimal)),
+                featuresDraft = features,
+                draftMeta = Maybe.Present(meta(content, token)),
+            ),
+        ).map { it.toDraft() }.mapError { ListingsError.of(it) }
+    }
+
+    /**
+     * Publishes the saved listing [id], after the app's [PublishGate]. No answer does not mean no publication:
+     * the listing is read, and one that left [from] for the board or the queue counts as published.
+     *
+     * @param from where the listing stood before, when known.
+     */
+    public suspend fun publish(id: Int, from: ListingStatus? = null): PublishResult {
+        setup.gate?.let { gate ->
+            (gate.beforePublish(id) as? StapelResult.Err)?.let { return PublishResult.Failed(ListingsError.of(it.error)) }
+        }
+        return when (val answer = api.listingsPublish(id)) {
+            is StapelResult.Ok -> {
+                changed(id)
+                PublishResult.Done(answer.value.listingId, statusOf(answer.value.status))
+            }
+            is StapelResult.Err -> {
+                val error = ListingsError.of(answer.error)
+                when {
+                    error.unanswered -> {
+                        val now = (api.getListingsDraft(id) as? StapelResult.Ok)?.value?.status.toDomain()
+                        if (from != null && !from.submitted && now.submitted) PublishResult.Done(id, now).also { changed(id) } else PublishResult.Failed(error)
+                    }
+                    error.status == BAD_REQUEST -> PublishResult.Refused(verdicts(id), error)
+                    else -> PublishResult.Failed(error)
+                }
+            }
+        }
+    }
+
+    /**
+     * Moves the listing [id] to [to]. The server decides where a move towards the board ends (the board or the
+     * queue), so the answer names the status. A move refused because the listing is there already is a success.
+     */
+    public suspend fun move(id: Int, to: ListingStatus): StapelResult<ListingStatus, ListingsError> {
+        val target = ListingStatusEnum.of(to.wire ?: return StapelResult.Err(ListingsError.of(TransportFailure.Unexpected("no such move"))))
+        return when (val answer = api.listingsTransition(id, ListingTransitionRequest(target))) {
+            is StapelResult.Ok -> StapelResult.Ok(statusOf(answer.value.status)).also { changed(id) }
+            is StapelResult.Err -> {
+                val error = ListingsError.of(answer.error)
+                val now = if (error.status == CONFLICT || error.unanswered) (api.getListingsDraft(id) as? StapelResult.Ok)?.value?.status.toDomain() else null
+                if (now != null && (now == to || (to.submitted && now.submitted))) StapelResult.Ok(now).also { changed(id) } else StapelResult.Err(error)
+            }
+        }
+    }
+
+    /** Deletes the listing [id]; one that is gone already is deleted. */
+    public suspend fun delete(id: Int): StapelResult<Unit, ListingsError> = when (val answer = api.deleteListings(id)) {
+        is StapelResult.Ok -> StapelResult.Ok(Unit).also { changed(id) }
+        is StapelResult.Err -> {
+            val error = ListingsError.of(answer.error)
+            if (error.reason == ListingsErrorReason.NotFound) StapelResult.Ok(Unit).also { changed(id) } else StapelResult.Err(error)
+        }
+    }
+
+    /** One page of the seller's own listings in [tab], the newest first. */
+    public suspend fun mine(tab: MyListingsTab, cursor: PageCursor? = null): StapelResult<Page<MyListing>, ListingsError> = api.listListingsMyListings(
+        limit = PAGE,
+        status = tab.statuses.mapNotNull { it.wire }.map { ListListingsMyListingsStatusItem.of(it) },
+        anchor = cursor?.text,
+        direction = if (cursor == null) null else ListListingsMyListingsDirection.of("next"),
+    ).mapError { ListingsError.of(it) }.map { page -> Rows(page.items.map { it.toDomain() }, page.nextAnchor.takeIf { page.hasNext }) }
+
+    /** How many listings each tab holds. */
+    public suspend fun counters(): StapelResult<MyCounters, ListingsError> =
+        api.getListingsMyCounters().map { MyCounters(it.active, it.drafts, it.archived, it.blocked) }.mapError { ListingsError.of(it) }
+
+    /** The newest draft carrying [token], if the server has one. */
+    private suspend fun find(token: String): StapelResult<Int?, ListingsError> {
+        val rows = when (val page = api.listListingsMyListings(limit = LOOK, status = listOf(ListListingsMyListingsStatusItem.Draft))) {
+            is StapelResult.Ok -> page.value.items
+            is StapelResult.Err -> return StapelResult.Err(ListingsError.of(page.error))
+        }
+        for (row in rows) {
+            when (val draft = api.getListingsDraft(row.id)) {
+                is StapelResult.Ok -> if (compose(draft.value.draftMeta)?.text(TOKEN) == token) return StapelResult.Ok(row.id)
+                is StapelResult.Err -> return StapelResult.Err(ListingsError.of(draft.error))
+            }
+        }
+        return StapelResult.Ok(null)
+    }
+
+    /**
+     * What the server refuses in the saved draft: its verdict field by field and, since the verdict does not look
+     * at the photos, a draft without one where a refusal names nothing else. Empty when neither can be read.
+     */
+    private suspend fun verdicts(id: Int): List<DraftIssue> {
+        val named = (api.getListingsValidateDraft(id) as? StapelResult.Ok)?.value?.results.orEmpty().mapNotNull { it.toIssue() }
+        if (named.isNotEmpty()) return named
+        val held = (api.getListingsDraft(id) as? StapelResult.Ok)?.value ?: return emptyList()
+        return if (held.imagesDraft.isNullOrEmpty()) listOf(DraftIssue(ComposeField.Photos, AttributeProblem.Missing)) else emptyList()
+    }
+
+    private class Rows(override val items: List<MyListing>, override val nextCursor: PageCursor?) : Page<MyListing> {
+        override val prevCursor: PageCursor? get() = null
+
+        // The contract's `count` is the size of the page.
+        override val total: Int? get() = null
+    }
+
+    private companion object {
+        const val PAGE = 24
+        const val LOOK = 5
+        const val BAD_REQUEST = 400
+        const val CONFLICT = 409
+        const val SERVER_FAULT = 500
+    }
+}
+
+private const val COMPOSE = "stapel_compose"
+private const val TOKEN = "token"
+private const val NO_PRICE = "no_price"
+private const val CATEGORY_LABEL = "category_label"
+private const val TEXT_MAX = 255
+
+private fun String.fits(): Boolean = symbols() <= TEXT_MAX
+
+private val AMOUNT = Regex("\\d{1,10}(\\.\\d{1,2})?")
+private val COORDINATE = Regex("-?\\d{1,3}(\\.\\d{1,6})?")
+
+private fun decimal(text: String): Decimal? = text.takeIf(COORDINATE::matches)?.let(::Decimal)
+
+/** A price that cannot be read is not sent: the form says so, and the server keeps what it has. */
+private fun DraftContent.priceSendable(): Boolean = noPrice || priceText().isEmpty() || AMOUNT.matches(priceText())
+
+private fun DraftContent.decimalPrice(): Decimal? = priceText().takeIf { !noPrice && AMOUNT.matches(it) }?.let(::Decimal)
+
+/** What this library keeps with a draft, under its own key of the draft's free notes; the server merges keys. */
+private fun meta(content: DraftContent, token: String?): JsonElement = JsonObject(
+    mapOf(
+        COMPOSE to JsonObject(
+            buildMap {
+                token?.let { put(TOKEN, JsonPrimitive(it)) }
+                if (content.noPrice) put(NO_PRICE, JsonPrimitive(true))
+                content.categoryLabel?.let { put(CATEGORY_LABEL, JsonPrimitive(it)) }
+            },
+        ),
+    ),
+)
+
+private fun compose(meta: JsonElement?): JsonObject? = (meta as? JsonObject)?.get(COMPOSE) as? JsonObject
+
+private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
+
+private fun ListingDraft.toDraft(): SellerDraft {
+    val notes = compose(draftMeta)
+    val answers = featuresDraft.orEmpty().mapValues { WireJson.encodeToJsonElement(FeatureDto.serializer(), it.value) as JsonObject }
+    val label = locationLabelDraft.orEmpty()
+    return SellerDraft(
+        id = id,
+        content = DraftContent(
+            title = titleDraft.orEmpty(),
+            description = descriptionDraft.orEmpty(),
+            categoryId = categoryId?.ifBlank { null },
+            categoryLabel = notes?.text(CATEGORY_LABEL),
+            price = priceDraft?.text.orEmpty(),
+            noPrice = (notes?.get(NO_PRICE) as? JsonPrimitive)?.booleanOrNull == true && priceDraft == null,
+            photos = imagesDraft.orEmpty().filter { it.isNotBlank() },
+            place = if (label.isBlank() && latDraft == null) null else ListingPlace(label, locationIdDraft?.ifBlank { null }, latDraft?.text, lonDraft?.text),
+            answers = AttributeSchema.answers(answers),
+        ),
+        status = status.toDomain(),
+        moderation = moderationStatus.toDomain(),
+    )
+}
+
+private fun MyListingCard.toDomain(): MyListing {
+    val amount = price ?: priceDraft
+    return MyListing(
+        id = id,
+        title = (title?.trim()?.ifEmpty { null } ?: titleDraft?.trim())?.ifEmpty { null },
+        photo = (images.orEmpty() + imagesDraft.orEmpty()).firstOrNull { it.isNotBlank() },
+        price = amount?.let { ListingPrice(it.text, currency?.ifBlank { null }) },
+        status = status.toDomain(),
+        moderation = moderationStatus.toDomain(),
+        moves = availableTransitions.map { statusOf(it.wire) }.filter { it != ListingStatus.Other },
+        updatedAt = updatedAt,
+    )
+}
+
+private fun ModerationStatus?.toDomain(): ModerationState = when (this) {
+    ModerationStatus.NotSubmitted, null -> ModerationState.NotSubmitted
+    ModerationStatus.Pending -> ModerationState.Pending
+    ModerationStatus.Approved -> ModerationState.Approved
+    ModerationStatus.Rejected -> ModerationState.Rejected
+    ModerationStatus.NeedsReview -> ModerationState.NeedsReview
+    is ModerationStatus.Unknown -> ModerationState.Other
+}
+
+/** The status the wire calls [wire]. */
+internal fun statusOf(wire: String): ListingStatus = ListingStatusEnum.of(wire).toDomain()
+
+/** What the wire calls this status; null for one this library does not know. */
+internal val ListingStatus.wire: String?
+    get() = when (this) {
+        ListingStatus.Draft -> "draft"
+        ListingStatus.Pending -> "pending"
+        ListingStatus.Published -> "published"
+        ListingStatus.Paused -> "paused"
+        ListingStatus.Expired -> "expired"
+        ListingStatus.Sold -> "sold"
+        ListingStatus.Rejected -> "rejected"
+        ListingStatus.Blocked -> "blocked"
+        ListingStatus.Archived -> "archived"
+        ListingStatus.Other -> null
+    }
+
+/** On the board or on its way there. */
+internal val ListingStatus.submitted: Boolean get() = this == ListingStatus.Published || this == ListingStatus.Pending
+
+/** No answer came, so nothing says whether the write happened. */
+internal val ListingsError.unanswered: Boolean get() = reason == ListingsErrorReason.Network || reason == ListingsErrorReason.Unavailable
+
+private fun FeatureValidationResult.toIssue(): DraftIssue? {
+    if (status == FeatureValidationResultStatus.Ok) return null
+    val bound = (refValue as? JsonPrimitive)?.takeIf { it !is JsonNull && !it.isString }?.doubleOrNull
+    return when (slug) {
+        "category_id" -> DraftIssue(ComposeField.Category, if (params.isNullOrEmpty()) AttributeProblem.Missing else AttributeProblem.NotAnOption)
+        "location" -> DraftIssue(ComposeField.Place, AttributeProblem.Missing)
+        "price" -> DraftIssue(ComposeField.Price, AttributeProblem.Refused)
+        else -> {
+            val problem = if (localizableError == FEATURE_NOT_ALLOWED) AttributeProblem.NotAnOption else AttributeProblem.of(error?.wire)
+            DraftIssue(ComposeField.Attribute, problem, slug, bound)
+        }
+    }
+}
+
+private const val FEATURE_NOT_ALLOWED = "error.400.listing_feature_not_allowed"

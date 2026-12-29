@@ -20,7 +20,8 @@ kotlin {
             api(projects.stapelCache)
             api(projects.stapelMvi)
             api(projects.stapelSession)
-            implementation(projects.stapelRuntime)
+            api(projects.stapelImage)
+            api(projects.stapelRuntime)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
         }

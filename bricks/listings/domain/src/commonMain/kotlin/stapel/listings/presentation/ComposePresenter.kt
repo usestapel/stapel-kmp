@@ -1,0 +1,457 @@
+package stapel.listings.presentation
+
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import stapel.listings.StapelListings
+import stapel.listings.attributes.AttributeSchema
+import stapel.listings.error.ListingsError
+import stapel.listings.internal.known
+import stapel.listings.internal.member
+import stapel.listings.model.listingId
+import stapel.listings.seller.AssistRequest
+import stapel.listings.seller.AssistUpdate
+import stapel.listings.seller.ComposeField
+import stapel.listings.seller.ComposePhoto
+import stapel.listings.seller.DraftContent
+import stapel.listings.seller.ListingPhotos
+import stapel.listings.seller.PhotoPhase
+import stapel.listings.seller.PublishResult
+import stapel.listings.seller.SellerListings
+import stapel.listings.seller.issuesOf
+import stapel.listings.seller.settled
+import stapel.listings.seller.stored
+import stapel.mvi.Presenter
+import stapel.mvi.PresenterContext
+import stapel.result.StapelError
+import stapel.result.StapelResult
+import stapel.wire.CallAccount
+import kotlin.coroutines.EmptyCoroutineContext
+
+/**
+ * Writing a listing, step by step: a new one, or the listing at [address] opened again.
+ *
+ * The form is usable at once and stays so: the category's fields, the photos' uploads, saving and the assistant all
+ * arrive beside it. Where drafts are offered the form is saved once it rests, one save at a time, and a draft is
+ * created by the first thing worth keeping. Publishing saves first. Everything is the account's that opened the
+ * form: when the reader changes the form starts over, empty.
+ *
+ * @param address the id of the listing to edit, as the address spells it; null, or anything that is not an id,
+ *   starts a new one.
+ */
+public class ComposePresenter(
+    private val listings: StapelListings,
+    context: PresenterContext,
+    address: String? = null,
+) : Presenter<ComposeState, ComposeIntent, ComposeEffect>(ComposeState(address = address), context) {
+    private val seller: SellerListings = listings.seller
+    private val editing: Int? = address?.let(::listingId)
+    private val photos: ListingPhotos? = seller.photos(context.scope)
+    private val saving = Mutex()
+
+    /** Whose form this is: every request is sent as this account's or not at all. */
+    private var maker: CallAccount? = null
+    private var token: String? = null
+
+    /** What the server holds, and whether the answers were part of it. */
+    private var saved: DraftContent? = null
+    private var savedAnswers = false
+    private var edits = 0
+    private var saver: Job? = null
+    private var epoch = 0
+
+    /** The parts the seller wrote: an assistant leaves them alone. */
+    private val written = HashSet<String>()
+    private var assistedFor: String? = null
+    private var suggested: Map<String, JsonObject> = emptyMap()
+
+    init {
+        launch {
+            // A session that is not settled yet changes nothing: the form waits, and what is written stays.
+            listings.sessions.filter { it.known }.map { it.member() }.distinctUntilChanged().collectLatest { member ->
+                startOver()
+                if (member == null) {
+                    reduce { copy(loading = false, signInRequired = true) }
+                } else {
+                    maker = CallAccount(member.id)
+                    begin()
+                }
+            }
+        }
+        photos?.let { set -> launch { set.items.collect { onPhotos(it) } } }
+    }
+
+    override suspend fun handle(intent: ComposeIntent) {
+        when (intent) {
+            is ComposeIntent.SetTitle -> write(TITLE, ComposeField.Title) { copy(title = intent.text) }
+            is ComposeIntent.SetDescription -> write(DESCRIPTION, ComposeField.Description) { copy(description = intent.text) }
+            is ComposeIntent.PickCategory -> {
+                written += CATEGORY
+                pick(intent.id, intent.label, assisted = false)
+            }
+            is ComposeIntent.SetAnswer -> {
+                written += ANSWER + intent.slug
+                reduce {
+                    val answers = if (intent.value == null) content.answers - intent.slug else content.answers + (intent.slug to intent.value)
+                    copy(content = content.copy(answers = answers), assistedAnswers = assistedAnswers - intent.slug, refused = refused.filterNot { it.slug == intent.slug })
+                }
+                changed()
+            }
+            is ComposeIntent.SetPrice -> write(null, ComposeField.Price) { copy(price = intent.text, noPrice = false) }
+            is ComposeIntent.SetNoPrice -> write(null, ComposeField.Price) { copy(noPrice = intent.on, price = if (intent.on) "" else price) }
+            is ComposeIntent.SetPlace -> write(null, ComposeField.Place) { copy(place = intent.place) }
+            is ComposeIntent.ContactsAnswered -> {
+                reduce { copy(contactsAnswered = intent.answered, refused = refused.filterNot { it.field == ComposeField.Contacts }) }
+                derive()
+            }
+            is ComposeIntent.AddPhotos -> {
+                val max = state.value.offer?.maxPhotos ?: 0
+                val over = photos?.add(intent.pictures, max) ?: intent.pictures.size
+                reduce { copy(photosRefused = over) }
+            }
+            is ComposeIntent.ReplacePhoto -> photos?.replace(intent.id, intent.picture)
+            is ComposeIntent.RetryPhoto -> photos?.retry(intent.id)
+            is ComposeIntent.RemovePhoto -> photos?.remove(intent.id)
+            is ComposeIntent.MovePhoto -> photos?.move(intent.id, intent.by)
+            ComposeIntent.Next -> next()
+            ComposeIntent.Back -> back()
+            is ComposeIntent.GoTo -> if (intent.step in state.value.steps) go(intent.step)
+            ComposeIntent.Publish -> publish()
+            ComposeIntent.Retry -> retry()
+            ComposeIntent.AssistOptOut -> {
+                launch(ASSIST) {}
+                reduce { copy(assist = if (assist == AssistState.Off) assist else AssistState.OptedOut) }
+            }
+            ComposeIntent.AssistAgain -> {
+                assistedFor = null
+                reduce { copy(assist = if (assist == AssistState.Off) assist else AssistState.Idle) }
+                assist()
+            }
+            ComposeIntent.DismissNotices -> reduce { copy(dropped = 0, photosRefused = 0, block = null, publishError = null) }
+            ComposeIntent.Close -> close()
+        }
+    }
+
+    private fun startOver() {
+        epoch++
+        saver?.cancel()
+        for (key in listOf(LOAD, FIELDS, PUBLISH, ASSIST, STEP, CLOSE)) launch(key) {}
+        photos?.clear()
+        maker = null
+        token = null
+        saved = null
+        savedAnswers = false
+        written.clear()
+        assistedFor = null
+        suggested = emptyMap()
+        reduce { ComposeState(address = address, edition = edition + 1) }
+    }
+
+    private suspend fun begin() {
+        reduce { copy(loading = true, loadError = null) }
+        val offer = when (val answer = seller.offer()) {
+            is StapelResult.Ok -> answer.value
+            is StapelResult.Err -> return reduce { copy(loading = false, loadError = answer.error) }
+        }
+        reduce { copy(offer = offer, assist = if (offer.assistance) AssistState.Idle else AssistState.Off) }
+        if (editing != null) {
+            when (val answer = asMaker { seller.open(editing) }) {
+                is StapelResult.Err -> return reduce { copy(loading = false, loadError = answer.error) }
+                is StapelResult.Ok -> {
+                    val draft = answer.value
+                    // What the listing already holds is the seller's: an assistant adds only to what is empty.
+                    saved = draft.content
+                    savedAnswers = true
+                    reduce { copy(draftId = draft.id, status = draft.status, content = draft.content, edition = edition + 1) }
+                    photos?.adopt(draft.content.photos)
+                    draft.content.categoryId?.let { fields(it) }
+                }
+            }
+        }
+        reduce { copy(loading = false) }
+        derive()
+        reduce { copy(step = steps.first()) }
+    }
+
+    private fun retry() {
+        val s = state.value
+        when {
+            s.loadError != null -> launch(LOAD) { begin() }
+            s.fields is FieldsState.Failed -> s.content.categoryId?.let { fields(it) }
+        }
+    }
+
+    /** A change of the seller's own to one of the plain parts. */
+    private fun write(key: String?, part: ComposeField, change: DraftContent.() -> DraftContent) {
+        key?.let { written += it }
+        reduce { copy(content = content.change(), assistedParts = assistedParts - part, refused = refused.filterNot { it.field == part }) }
+        changed()
+    }
+
+    private fun pick(id: String, label: String?, assisted: Boolean) {
+        if (state.value.content.categoryId == id) return
+        reduce {
+            copy(
+                content = content.copy(categoryId = id, categoryLabel = label),
+                assistedParts = if (assisted) assistedParts + ComposeField.Category else assistedParts - ComposeField.Category,
+                refused = refused.filterNot { it.field == ComposeField.Category || it.field == ComposeField.Attribute },
+            )
+        }
+        fields(id)
+        changed()
+    }
+
+    /** Reads the form of the category [id]; the answers it does not take are dropped and counted. */
+    private fun fields(id: String) {
+        reduce { copy(fields = FieldsState.Loading) }
+        derive()
+        launch(FIELDS) {
+            val answer = asMaker { seller.schema(id) }
+            if (state.value.content.categoryId != id) return@launch
+            when (answer) {
+                is StapelResult.Err -> reduce { copy(fields = FieldsState.Failed(answer.error)) }
+                is StapelResult.Ok -> {
+                    val schema = answer.value
+                    if (schema == null) {
+                        reduce { copy(fields = FieldsState.None) }
+                    } else {
+                        reduce {
+                            val kept = schema.retain(content.answers)
+                            copy(
+                                fields = FieldsState.Ready(schema), content = content.copy(answers = kept.kept), dropped = kept.dropped,
+                                edition = if (kept.dropped == 0) edition else edition + 1, assistedAnswers = assistedAnswers intersect kept.kept.keys,
+                            )
+                        }
+                        answerSuggested(schema)
+                    }
+                }
+            }
+            changed()
+        }
+    }
+
+    private fun onPhotos(list: List<ComposePhoto>) {
+        val before = state.value.content.photos
+        reduce { copy(photos = list, content = content.copy(photos = list.stored), refused = if (list.stored == before) refused else refused.filterNot { it.field == ComposeField.Photos }) }
+        if (list.stored != before) changed() else derive()
+        if (list.settled) assist()
+    }
+
+    /** Works out again what the form owes and which steps it has. */
+    private fun derive() = reduce {
+        val offer = offer ?: return@reduce this
+        val states = schema?.states(content.answers).orEmpty()
+        val steps = stepsOf(offer, schema, states)
+        val step = when {
+            step in steps -> step
+            step is ComposeStep.Details || step == ComposeStep.More -> ComposeStep.Category
+            else -> steps.first()
+        }
+        // A photo on its way counts as there; publishing waits for it by itself. One that failed does not.
+        val present = if (photos.isEmpty()) content.photos.size else photos.count { it.phase !is PhotoPhase.Failed }
+        copy(attributes = states, steps = steps, step = step, issues = issuesOf(content, offer, seller.config, schema, contactsAnswered, present))
+    }
+
+    /** The form changed: it is worked out again, and saved once it rests. */
+    private fun changed() {
+        derive()
+        if (state.value.offer?.drafts != true) return
+        edits++
+        if (saver?.isActive == true) return
+        saver = launch {
+            while (true) {
+                val seen = edits
+                delay(seller.config.autosave)
+                if (edits != seen) continue
+                persist()
+                if (edits == seen) break
+            }
+        }
+    }
+
+    /**
+     * Brings the server up to the form: creates the draft, or writes it. One save at a time; nothing is created for
+     * an empty form unless [force] says a listing is needed now.
+     */
+    private suspend fun persist(force: Boolean = false): ListingsError? = saving.withLock {
+        val s = state.value
+        if (s.offer == null || s.loading || (!force && !s.offer.drafts)) return null
+        val content = s.content
+        val schema = s.schema
+        val id = s.draftId
+        if (id != null && content == saved && savedAnswers == (schema != null)) return null
+        if (id == null && !force && content == DraftContent()) return null
+        reduce { copy(save = SaveState.Saving) }
+        if (id == null && token == null) token = seller.newToken()
+        val run = epoch
+        val answer = asMaker { if (id == null) seller.create(content, schema, token) else seller.save(id, content, schema, token) }
+        // The form was started over meanwhile: the answer belongs to nobody here.
+        if (run != epoch) return null
+        when (answer) {
+            is StapelResult.Ok -> {
+                saved = content
+                savedAnswers = schema != null
+                reduce { copy(draftId = answer.value.id, status = answer.value.status, save = SaveState.Saved) }
+                assist()
+                null
+            }
+            is StapelResult.Err -> answer.error.also { reduce { copy(save = SaveState.Failed(it)) } }
+        }
+    }
+
+    private fun next() {
+        val s = state.value
+        if (s.issues.any { s.stepOf(it) == s.step }) return reduce { copy(flagged = flagged + step) }
+        s.steps.getOrNull(s.steps.indexOf(s.step) + 1)?.let(::go)
+    }
+
+    private fun back() {
+        val s = state.value
+        val before = s.steps.getOrNull(s.steps.indexOf(s.step) - 1)
+        if (before != null) go(before) else close()
+    }
+
+    private fun close() {
+        launch(CLOSE) {
+            persist()
+            emit(ComposeEffect.Closed)
+        }
+    }
+
+    private fun go(step: ComposeStep) {
+        reduce { copy(step = step) }
+        launch(STEP) { persist() }
+    }
+
+    private fun publish() {
+        val s = state.value
+        if (s.offer == null || s.publishing) return
+        val block = when {
+            !s.photos.settled -> ComposeBlock.PhotosPending
+            s.photos.any { it.phase is PhotoPhase.Failed } -> ComposeBlock.PhotosFailed
+            s.content.categoryId != null && (s.fields == FieldsState.Loading || s.fields is FieldsState.Failed) -> ComposeBlock.FieldsUnavailable
+            s.issues.isNotEmpty() -> ComposeBlock.Incomplete
+            else -> null
+        }
+        if (block != null) {
+            return reduce { copy(block = block, flagged = steps.toSet(), step = if (block == ComposeBlock.Incomplete) stepOf(issues.first()) else step) }
+        }
+        reduce { copy(publishing = true, publishError = null, refused = emptyList(), block = null) }
+        launch(PUBLISH) {
+            val from = state.value.status
+            val failure = persist(force = true)
+            val id = state.value.draftId
+            if (failure != null || id == null) return@launch reduce { copy(publishing = false, publishError = failure) }
+            when (val result = asMaker { seller.publish(id, from) }) {
+                is PublishResult.Done -> {
+                    reduce { copy(publishing = false, status = result.status) }
+                    emit(ComposeEffect.Published(result.id, result.status))
+                }
+                is PublishResult.Refused -> reduce {
+                    val shownOn = result.issues.firstOrNull()?.let { stepOf(it) }
+                    copy(publishing = false, refused = result.issues, publishError = result.error.takeIf { result.issues.isEmpty() }, step = shownOn ?: step)
+                }
+                is PublishResult.Failed -> reduce { copy(publishing = false, publishError = result.error) }
+            }
+        }
+    }
+
+    /**
+     * Asks the assistant, once per set of stored photos; a failure is not retried here, and nothing the seller or
+     * the assistant writes asks it again.
+     */
+    private fun assist() {
+        val s = state.value
+        val assistant = seller.assistant ?: return
+        if (s.assist == AssistState.Off || s.assist == AssistState.OptedOut || s.assist == AssistState.Working) return
+        val id = s.draftId ?: return
+        if (s.content.photos.isEmpty() || !s.photos.settled) return
+        val request = AssistRequest(
+            draftId = id,
+            photos = s.content.photos,
+            title = s.content.title.takeIf { TITLE in written }.orEmpty(),
+            description = s.content.description.takeIf { DESCRIPTION in written }.orEmpty(),
+            categoryId = s.content.categoryId.takeIf { CATEGORY in written },
+            sellerFilled = written.filter { it.startsWith(ANSWER) }.mapTo(HashSet()) { it.removePrefix(ANSWER) },
+        )
+        // What the seller writes goes along as context and never starts a paid call by itself: only the photos do.
+        val input = request.photos.joinToString("\n")
+        if (input == assistedFor) return
+        assistedFor = input
+        reduce { copy(assist = AssistState.Working) }
+        launch(ASSIST) {
+            var failure: StapelError? = null
+            assistant.assist(request).collect { update ->
+                when (update) {
+                    is AssistUpdate.Suggestion -> suggest(update)
+                    is AssistUpdate.Failed -> failure = update.error
+                }
+            }
+            reduce { copy(assist = failure?.let { AssistState.Failed(ListingsError.of(it)) } ?: AssistState.Done) }
+        }
+    }
+
+    /** Adds what the assistant says: only where the seller wrote nothing, or where its own earlier word stands. */
+    private fun suggest(update: AssistUpdate.Suggestion) {
+        fun free(key: String, part: ComposeField, blank: Boolean): Boolean = key !in written && (blank || part in state.value.assistedParts)
+        update.title?.trim()?.takeIf { it.isNotEmpty() }?.let { title ->
+            if (free(TITLE, ComposeField.Title, state.value.content.title.isBlank())) reduce { copy(content = content.copy(title = title), edition = edition + 1, assistedParts = assistedParts + ComposeField.Title) }
+        }
+        update.description?.trim()?.takeIf { it.isNotEmpty() }?.let { text ->
+            if (free(DESCRIPTION, ComposeField.Description, state.value.content.description.isBlank())) {
+                reduce { copy(content = content.copy(description = text), edition = edition + 1, assistedParts = assistedParts + ComposeField.Description) }
+            }
+        }
+        suggested = update.answers
+        val category = update.categoryId?.takeIf { it.isNotBlank() }
+        if (category != null && category != state.value.content.categoryId && free(CATEGORY, ComposeField.Category, state.value.content.categoryId == null)) {
+            pick(category, update.categoryLabel, assisted = true)
+        } else {
+            state.value.schema?.let(::answerSuggested)
+            changed()
+        }
+    }
+
+    /** Takes the assistant's answers the form of the category accepts, in the form's order, so that a field is asked before the ones that depend on it. */
+    private fun answerSuggested(schema: AttributeSchema) {
+        if (suggested.isEmpty()) return
+        val offered = AttributeSchema.answers(suggested)
+        reduce {
+            var answers = content.answers
+            val taken = HashSet<String>()
+            for (field in schema.fields) {
+                val value = offered[field.slug] ?: continue
+                val held = answers[field.slug]
+                if (ANSWER + field.slug in written || (held != null && !held.blank && field.slug !in assistedAnswers)) continue
+                val candidate = answers + (field.slug to value)
+                if (schema.states(candidate)[field.slug]?.visible != true || schema.check(candidate).any { it.slug == field.slug }) continue
+                if (schema.retain(mapOf(field.slug to value)).kept.isEmpty()) continue
+                answers = candidate
+                taken += field.slug
+            }
+            copy(content = content.copy(answers = answers), edition = if (taken.isEmpty()) edition else edition + 1, assistedAnswers = assistedAnswers + taken)
+        }
+    }
+
+    private suspend fun <T> asMaker(block: suspend () -> T): T = withContext(maker ?: EmptyCoroutineContext) { block() }
+
+    private companion object {
+        const val FIELDS = "fields"
+        const val PUBLISH = "publish"
+        const val ASSIST = "assist"
+        const val LOAD = "load"
+        const val STEP = "step"
+        const val CLOSE = "close"
+        const val TITLE = "title"
+        const val DESCRIPTION = "description"
+        const val CATEGORY = "category"
+        const val ANSWER = "answer:"
+    }
+}

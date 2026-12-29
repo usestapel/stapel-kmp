@@ -1,0 +1,178 @@
+package stapel.listings.attributes
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The fields of a category as the server describes them. */
+internal fun fields(json: String): List<JsonObject> = Json.parseToJsonElement(json).jsonArray.map { it.jsonObject }
+
+internal const val FORM = """[
+  {"slug":"about","name":"About","config":{"type":"header"},"group":"Basics"},
+  {"slug":"kind","name":"Kind","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,
+    "options":[{"value":"new","label":"New"},{"value":"used","label":"Used"},{"value":"parts","label":"For parts"}]}},
+  {"slug":"age","name":"Age","group":"Basics","config":{"type":"int","min":0,"max":50,"postfix":"y"},
+    "rules":[{"effect":"show","when":{"all":[{"feature":"kind","op":"in","values":["used","parts"]}]}},
+             {"effect":"require","when":{"all":[{"feature":"kind","op":"in","values":["used"]}]}},
+             {"effect":"limit","min":1,"max":30,"when":{"any":[{"feature":"kind","op":"in","values":["parts"]}]}}]},
+  {"slug":"colour","name":"Colour","group":"Look","config":{"type":"select","minSelected":0,
+    "options":[{"value":"red","label":"Red"},{"value":"blue","label":"Blue"}]},
+    "rules":[{"effect":"forbid_option","option":"red","when":{"all":[{"feature":"kind","op":"not_in","values":["new"]}]}}]},
+  {"slug":"note","name":"Note","group":"Look","config":{"type":"string","minLength":2,"maxLength":5,"pattern":"[a-z]+"}},
+  {"slug":"boxed","name":"Boxed","group":"Look","config":{"type":"bool"}},
+  {"slug":"length","name":"Length","group":"Look","config":{"type":"convertible_unit","unit_m":"cm","unit_i":"in","min":1}},
+  {"slug":"made","name":"Made","group":"Look","config":{"type":"date"}},
+  {"slug":"odd","name":"Odd","group":"Look","config":{"type":"string"},"rules":[{"effect":"sparkle"}]}
+]"""
+
+class AttributeSchemaTest {
+    private val schema = AttributeSchema.parse(fields(FORM))
+
+    private fun choice(vararg codes: String) = AttributeValue.Choice(codes.toList())
+
+    @Test
+    fun fieldsAreReadInOrderWithTheirKinds() {
+        assertEquals(listOf("about", "kind", "age", "colour", "note", "boxed", "length", "made", "odd"), schema.fields.map { it.slug })
+        assertEquals(AttributeKind.Caption, schema.field("about")?.kind)
+        assertTrue(assertIs<AttributeKind.Choice>(schema.field("kind")?.kind).single)
+        assertFalse(assertIs<AttributeKind.Choice>(schema.field("colour")?.kind).single)
+        assertTrue(assertIs<AttributeKind.Number>(schema.field("age")?.kind).whole)
+        assertEquals(listOf("cm", "in"), assertIs<AttributeKind.Measure>(schema.field("length")?.kind).units)
+        // A kind this library does not draw, and a rule it cannot read, are never offered on a guess.
+        assertEquals(AttributeKind.Unsupported("date"), schema.field("made")?.kind)
+        assertEquals(AttributeKind.Unsupported("string"), schema.field("odd")?.kind)
+    }
+
+    @Test
+    fun groupsKeepTheFormsOrderAndKnowWhetherAnAnswerMayBeOwed() {
+        assertEquals(listOf("Basics", "Look"), schema.groups.map { it.name })
+        assertEquals(listOf(true, false), schema.groups.map { it.mayBeRequired })
+    }
+
+    @Test
+    fun rulesShowRequireLimitAndForbid() {
+        val untouched = schema.states(emptyMap())
+        assertFalse(untouched.getValue("age").visible)
+        assertTrue(untouched.getValue("kind").required)
+        // Nothing answered is not "not in": an empty answer forbids nothing.
+        assertEquals(emptySet(), untouched.getValue("colour").forbidden)
+
+        val used = schema.states(mapOf("kind" to choice("used")))
+        assertEquals(AttributeState(visible = true, required = true, min = 0.0, max = 50.0), used.getValue("age"))
+        assertEquals(setOf("red"), used.getValue("colour").forbidden)
+
+        val parts = schema.states(mapOf("kind" to choice("parts")))
+        assertEquals(AttributeState(visible = true, required = false, min = 1.0, max = 30.0), parts.getValue("age"))
+    }
+
+    @Test
+    fun checkNamesWhatIsOwedAndWhatIsWrong() {
+        assertEquals(listOf(AttributeIssue("kind", AttributeProblem.Missing)), schema.check(emptyMap()))
+        assertEquals(listOf(AttributeIssue("age", AttributeProblem.Missing)), schema.check(mapOf("kind" to choice("used"))))
+        val wrong = mapOf(
+            "kind" to choice("parts"),
+            "age" to AttributeValue.Number(40.0),
+            "colour" to choice("red"),
+            "note" to AttributeValue.Text("a"),
+            "length" to AttributeValue.Measure(0.5, "cm"),
+        )
+        assertEquals(
+            listOf(
+                AttributeIssue("age", AttributeProblem.Above, 30.0),
+                AttributeIssue("colour", AttributeProblem.NotAnOption),
+                AttributeIssue("note", AttributeProblem.Below, 2.0),
+                AttributeIssue("length", AttributeProblem.Below, 1.0),
+            ),
+            schema.check(wrong),
+        )
+        assertEquals(listOf(AttributeIssue("note", AttributeProblem.Format)), schema.check(mapOf("kind" to choice("new"), "note" to AttributeValue.Text("AB1"))))
+        assertEquals(listOf(AttributeIssue("age", AttributeProblem.Format)), schema.check(mapOf("kind" to choice("used"), "age" to AttributeValue.Number(1.5))))
+        assertEquals(
+            listOf(AttributeIssue("kind", AttributeProblem.Above, 1.0), AttributeIssue("age", AttributeProblem.Missing)),
+            schema.check(mapOf("kind" to choice("new", "used"))),
+        )
+    }
+
+    @Test
+    fun aHiddenAnswerIsNeitherCheckedNorSent() {
+        val values = mapOf("kind" to choice("new"), "age" to AttributeValue.Number(999.0), "boxed" to AttributeValue.Flag(true))
+        assertEquals(emptyList(), schema.check(values))
+        assertEquals(setOf("kind", "boxed"), schema.toWire(values).keys)
+    }
+
+    @Test
+    fun answersCrossTheWireAndBack() {
+        val values = mapOf(
+            "kind" to choice("used"),
+            "age" to AttributeValue.Number(3.0),
+            "colour" to choice("blue"),
+            "note" to AttributeValue.Text("abc"),
+            "boxed" to AttributeValue.Flag(false),
+            "length" to AttributeValue.Measure(12.5, "cm"),
+        )
+        val wire = schema.toWire(values)
+        assertEquals("""{"type":"select","value":["used"]}""", wire.getValue("kind").toString())
+        assertEquals("""{"type":"int","value":3}""", wire.getValue("age").toString())
+        assertEquals("""{"type":"bool","value":false}""", wire.getValue("boxed").toString())
+        assertEquals("""{"type":"convertible_unit","value":12.5,"unit":"cm"}""", wire.getValue("length").toString())
+        assertEquals(values, AttributeSchema.answers(wire))
+    }
+
+    @Test
+    fun aBlankAnswerIsNoAnswer() {
+        val values = mapOf("kind" to choice(), "note" to AttributeValue.Text("  "))
+        assertEquals(listOf(AttributeIssue("kind", AttributeProblem.Missing)), schema.check(values))
+        assertEquals(emptyMap(), schema.toWire(values))
+    }
+
+    @Test
+    fun anotherCategoryKeepsTheAnswersItsFormTakes() {
+        val other = AttributeSchema.parse(
+            fields(
+                """[{"slug":"kind","name":"Kind","config":{"type":"select","options":[{"value":"new","label":"New"}]}},
+                    {"slug":"age","name":"Age","config":{"type":"string"}},
+                    {"slug":"note","name":"Note","config":{"type":"string"}}]""",
+            ),
+        )
+        val kept = other.retain(
+            mapOf(
+                "kind" to choice("used"),
+                "age" to AttributeValue.Number(3.0),
+                "note" to AttributeValue.Text("abc"),
+                "boxed" to AttributeValue.Flag(true),
+                "colour" to choice(),
+            ),
+        )
+        assertEquals(mapOf<String, AttributeValue>("note" to AttributeValue.Text("abc")), kept.kept)
+        assertEquals(3, kept.dropped)
+    }
+
+    @Test
+    fun aKindThatCannotBeDrawnKeepsItsStoredAnswerAndBlocksOnlyWhenOwed() {
+        val schema = AttributeSchema.parse(
+            fields("""[{"slug":"made","name":"Made","mandatory":true,"config":{"type":"date"}},{"slug":"seen","name":"Seen","config":{"type":"date"}}]"""),
+        )
+        assertEquals(listOf(AttributeIssue("made", AttributeProblem.Unsupported)), schema.check(emptyMap()))
+        val stored = AttributeSchema.answers(mapOf("made" to fields("""[{"type":"date","value":"2026-01-02"}]""").single()))
+        assertIs<AttributeValue.Opaque>(stored.getValue("made"))
+        assertEquals(emptyList(), schema.check(stored))
+        assertEquals("""{"type":"date","value":"2026-01-02"}""", schema.toWire(stored).getValue("made").toString())
+        assertNull(schema.field("nowhere"))
+    }
+
+    @Test
+    fun serverVerdictsMapToProblems() {
+        assertEquals(AttributeProblem.Missing, AttributeProblem.of("mandatory_missing"))
+        assertEquals(AttributeProblem.Above, AttributeProblem.of("above_maximum"))
+        assertEquals(AttributeProblem.NotAnOption, AttributeProblem.of("not_in_options"))
+        assertEquals(AttributeProblem.Refused, AttributeProblem.of("something_new"))
+        assertEquals(AttributeProblem.Refused, AttributeProblem.of(null))
+    }
+}

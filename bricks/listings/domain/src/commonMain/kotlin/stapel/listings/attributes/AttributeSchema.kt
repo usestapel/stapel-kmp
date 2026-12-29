@@ -1,0 +1,273 @@
+package stapel.listings.attributes
+
+import kotlinx.serialization.json.JsonObject
+import kotlin.math.floor
+
+/**
+ * What the other answers make of one field right now.
+ *
+ * @property visible the field is asked.
+ * @property required an answer is owed.
+ * @property forbidden options that cannot be picked.
+ * @property min the least a number may be, when a rule or the field says.
+ * @property max the most.
+ */
+public data class AttributeState(
+    val visible: Boolean = true,
+    val required: Boolean = false,
+    val forbidden: Set<String> = emptySet(),
+    val min: Double? = null,
+    val max: Double? = null,
+)
+
+/** Why an answer is refused, by this library or by the server. */
+public enum class AttributeProblem {
+    /** An answer is owed and there is none. */
+    Missing,
+
+    /** Too small, too short or too few. */
+    Below,
+
+    /** Too large, too long or too many. */
+    Above,
+
+    /** Not written the way the field asks. */
+    Format,
+
+    /** Not one of the options. */
+    NotAnOption,
+
+    /** An answer is owed and this library has no control for the field. */
+    Unsupported,
+
+    /** Refused by the server for a reason this library has no word for. */
+    Refused,
+    ;
+
+    /** Lookups. */
+    public companion object {
+        /** The problem the server's validation code [code] names (`mandatory_missing`, `below_minimum`, …). */
+        public fun of(code: String?): AttributeProblem = when (code) {
+            "mandatory_missing" -> Missing
+            "below_minimum", "description_too_short" -> Below
+            "above_maximum", "description_too_long" -> Above
+            "invalid_format", "invalid_type" -> Format
+            "not_in_options", "not_allowed" -> NotAnOption
+            else -> Refused
+        }
+    }
+}
+
+/**
+ * One refused answer.
+ *
+ * @property slug the field.
+ * @property problem why.
+ * @property bound the limit that was passed, for [AttributeProblem.Below] and [AttributeProblem.Above].
+ */
+public data class AttributeIssue(val slug: String, val problem: AttributeProblem, val bound: Double? = null)
+
+/**
+ * A section of the form.
+ *
+ * @property name what the section is called, as the fields name it; null for the fields outside any.
+ * @property fields its fields, in the form's order.
+ */
+public data class AttributeGroup(val name: String?, val fields: List<AttributeField>) {
+    /** Whether an answer of this section may be owed. */
+    val mayBeRequired: Boolean get() = fields.any { it.mayBeRequired }
+}
+
+/**
+ * What a change of category kept.
+ *
+ * @property kept the answers the new form takes.
+ * @property dropped how many answers it does not.
+ */
+public data class AttributeRetention(val kept: Map<String, AttributeValue>, val dropped: Int)
+
+/**
+ * The form of a category: its fields and the rules between them. Everything is read off the answers given; nothing
+ * is kept between calls.
+ *
+ * @property fields the fields in the order the form shows them.
+ */
+public class AttributeSchema(public val fields: List<AttributeField>) {
+    private val bySlug: Map<String, AttributeField> = fields.associateBy { it.slug }
+
+    /** The sections in the order their first field appears. */
+    public val groups: List<AttributeGroup> = fields.groupBy { it.group }.map { (name, fields) -> AttributeGroup(name, fields) }
+
+    /** The field answered under [slug]. */
+    public fun field(slug: String): AttributeField? = bySlug[slug]
+
+    /** What [values] make of every field. */
+    public fun states(values: Map<String, AttributeValue>): Map<String, AttributeState> {
+        val readings = fields.associate { it.slug to values[it.slug].readings() }
+        return fields.associate { it.slug to stateOf(it) { slug -> readings[slug].orEmpty() } }
+    }
+
+    /**
+     * What is wrong with [values]: one issue per refused field, in the form's order. A field that is not asked owes
+     * nothing and is not checked.
+     */
+    public fun check(values: Map<String, AttributeValue>): List<AttributeIssue> {
+        val states = states(values)
+        return fields.mapNotNull { field ->
+            val state = states.getValue(field.slug)
+            if (!state.visible) null else issueOf(field, state, values[field.slug]?.takeUnless { it.blank })
+        }
+    }
+
+    /**
+     * The answers to send: those of the fields that are asked, in the draft's form (`{"type", "value"}` by slug). An
+     * answer to a field the form does not have is left out: the server refuses it.
+     */
+    public fun toWire(values: Map<String, AttributeValue>): Map<String, JsonObject> {
+        val states = states(values)
+        val out = LinkedHashMap<String, JsonObject>()
+        for (field in fields) {
+            val value = values[field.slug]?.takeUnless { it.blank } ?: continue
+            if (field.kind == AttributeKind.Caption || !states.getValue(field.slug).visible) continue
+            out[field.slug] = value.toWire(field.type)
+        }
+        return out
+    }
+
+    /** The answers [values] this form takes as they are; the rest is counted. An answer that is only missing elsewhere is not a reason to drop one. */
+    public fun retain(values: Map<String, AttributeValue>): AttributeRetention {
+        val kept = values.filter { (slug, value) ->
+            val field = bySlug[slug] ?: return@filter false
+            !value.blank && fits(field.kind, value) && issueOf(field, AttributeState(), value) == null
+        }
+        return AttributeRetention(kept, values.count { !it.value.blank } - kept.size)
+    }
+
+    private fun stateOf(field: AttributeField, read: (String) -> List<String>): AttributeState {
+        if (field.kind == AttributeKind.Caption) return AttributeState()
+        val matched = field.rules.filter { rule ->
+            val hits = rule.conditions.map { holds(it, read(it.slug)) }
+            if (rule.all) hits.all { it } else hits.any { it }
+        }
+        val visible = matched.none { it.effect == AttributeEffect.Hide } &&
+            (field.rules.none { it.effect == AttributeEffect.Show } || matched.any { it.effect == AttributeEffect.Show })
+        // The last limit that holds replaces both bounds, as the server does.
+        val limit = matched.lastOrNull { it.effect == AttributeEffect.Limit }
+        val number = field.kind as? AttributeKind.Number
+        val measure = field.kind as? AttributeKind.Measure
+        return AttributeState(
+            visible = visible,
+            required = visible && (field.mandatory || matched.any { it.effect == AttributeEffect.Require }),
+            forbidden = matched.filter { it.effect == AttributeEffect.ForbidOption }.mapNotNull { it.option }.toSet(),
+            min = limit?.min ?: number?.min ?: measure?.min,
+            max = limit?.max ?: number?.max ?: measure?.max,
+        )
+    }
+
+    private fun holds(condition: AttributeCondition, readings: List<String>): Boolean = when (condition.test) {
+        AttributeTest.Filled -> readings.isNotEmpty()
+        AttributeTest.Empty -> readings.isEmpty()
+        AttributeTest.In -> readings.any { it in condition.values }
+        AttributeTest.NotIn -> readings.isNotEmpty() && readings.none { it in condition.values }
+    }
+
+    private fun issueOf(field: AttributeField, state: AttributeState, value: AttributeValue?): AttributeIssue? {
+        fun issue(problem: AttributeProblem, bound: Number? = null) = AttributeIssue(field.slug, problem, bound?.toDouble())
+        val kind = field.kind
+        if (kind == AttributeKind.Caption) return null
+        if (value == null) {
+            return when {
+                !state.required -> null
+                kind is AttributeKind.Unsupported -> issue(AttributeProblem.Unsupported)
+                else -> issue(AttributeProblem.Missing)
+            }
+        }
+        if (value is AttributeValue.Opaque) return null
+        if (!fits(kind, value)) return issue(AttributeProblem.Format)
+        return when (kind) {
+            is AttributeKind.Text -> {
+                val text = (value as AttributeValue.Text).text
+                val length = text.symbols()
+                when {
+                    kind.minLength != null && length < kind.minLength -> issue(AttributeProblem.Below, kind.minLength)
+                    kind.maxLength != null && length > kind.maxLength -> issue(AttributeProblem.Above, kind.maxLength)
+                    kind.pattern != null && matchesWhole(kind.pattern, text) == false -> issue(AttributeProblem.Format)
+                    kind.closed && text !in kind.options -> issue(AttributeProblem.NotAnOption)
+                    else -> null
+                }
+            }
+            is AttributeKind.Number -> {
+                val number = (value as AttributeValue.Number).number
+                when {
+                    kind.whole && floor(number) != number -> issue(AttributeProblem.Format)
+                    state.min != null && number < state.min -> issue(AttributeProblem.Below, state.min)
+                    state.max != null && number > state.max -> issue(AttributeProblem.Above, state.max)
+                    kind.closed && number !in kind.options -> issue(AttributeProblem.NotAnOption)
+                    else -> null
+                }
+            }
+            is AttributeKind.Choice -> {
+                val codes = (value as AttributeValue.Choice).codes
+                val known = kind.options.mapTo(HashSet()) { it.code }
+                when {
+                    codes.size < kind.min -> issue(AttributeProblem.Below, kind.min)
+                    kind.max != null && codes.size > kind.max -> issue(AttributeProblem.Above, kind.max)
+                    codes.toSet().size != codes.size -> issue(AttributeProblem.Format)
+                    codes.any { it !in known || it in state.forbidden } -> issue(AttributeProblem.NotAnOption)
+                    else -> null
+                }
+            }
+            is AttributeKind.Measure -> {
+                val measure = value as AttributeValue.Measure
+                when {
+                    measure.unit != null && kind.units.isNotEmpty() && measure.unit !in kind.units -> issue(AttributeProblem.NotAnOption)
+                    state.min != null && measure.amount < state.min -> issue(AttributeProblem.Below, state.min)
+                    state.max != null && measure.amount > state.max -> issue(AttributeProblem.Above, state.max)
+                    else -> null
+                }
+            }
+            is AttributeKind.Flag, AttributeKind.Caption, is AttributeKind.Unsupported -> null
+        }
+    }
+
+    /** Whether [value] is an answer of [kind] at all. */
+    private fun fits(kind: AttributeKind, value: AttributeValue): Boolean = when (kind) {
+        is AttributeKind.Text -> value is AttributeValue.Text
+        is AttributeKind.Number -> value is AttributeValue.Number
+        is AttributeKind.Flag -> value is AttributeValue.Flag
+        is AttributeKind.Choice -> value is AttributeValue.Choice
+        is AttributeKind.Measure -> value is AttributeValue.Measure
+        AttributeKind.Caption -> false
+        is AttributeKind.Unsupported -> value is AttributeValue.Opaque
+    }
+
+    /** Builders. */
+    public companion object {
+        /** A form without fields. */
+        public val Empty: AttributeSchema = AttributeSchema(emptyList())
+
+        /**
+         * The form the engine's definition documents describe (the answer of the category's features read, one
+         * document per field). A document without a slug or a kind is left out; a kind or a rule this library does
+         * not know makes its field [AttributeKind.Unsupported].
+         */
+        public fun parse(documents: List<JsonObject>): AttributeSchema = AttributeSchema(parseFields(documents))
+
+        /** The answers a draft carries, by slug; one that holds nothing is left out. */
+        public fun answers(wire: Map<String, JsonObject>): Map<String, AttributeValue> {
+            val out = LinkedHashMap<String, AttributeValue>()
+            for ((slug, entry) in wire) attributeValueOf(entry)?.let { out[slug] = it }
+            return out
+        }
+    }
+}
+
+/** The length the server counts: a character outside the basic plane is one. */
+internal fun String.symbols(): Int = count { !it.isLowSurrogate() }
+
+/** Whether the whole of [text] matches [pattern]; null when the pattern cannot be read here, which is nobody's mistake. */
+private fun matchesWhole(pattern: String, text: String): Boolean? = try {
+    Regex(pattern).matches(text)
+} catch (_: IllegalArgumentException) {
+    null
+}

@@ -1,0 +1,118 @@
+package stapel.listings.attributes
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlin.math.abs
+import kotlin.math.floor
+
+/** One answer of the form. */
+public sealed interface AttributeValue {
+    /**
+     * Words.
+     *
+     * @property text what was written.
+     */
+    public data class Text(val text: String) : AttributeValue
+
+    /**
+     * A number.
+     *
+     * @property number the number.
+     */
+    public data class Number(val number: Double) : AttributeValue
+
+    /**
+     * Yes or no.
+     *
+     * @property on yes.
+     */
+    public data class Flag(val on: Boolean) : AttributeValue
+
+    /**
+     * What was picked from a list.
+     *
+     * @property codes the picked options, in the order picked.
+     */
+    public data class Choice(val codes: List<String>) : AttributeValue
+
+    /**
+     * An amount with its unit.
+     *
+     * @property amount the amount.
+     * @property unit the unit it is in; null for the field's first one.
+     */
+    public data class Measure(val amount: Double, val unit: String? = null) : AttributeValue
+
+    /**
+     * An answer of a kind this library does not edit, as the server holds it; it is sent back unchanged.
+     *
+     * @property wire the answer as sent.
+     */
+    public data class Opaque(val wire: JsonObject) : AttributeValue
+
+    /** Whether nothing was answered. */
+    public val blank: Boolean
+        get() = when (this) {
+            is Text -> text.isBlank()
+            is Choice -> codes.isEmpty()
+            is Number, is Flag, is Measure, is Opaque -> false
+        }
+}
+
+/** A whole number without a fraction part, any other as the platform writes it. */
+internal fun Double.plain(): String = if (floor(this) == this && abs(this) < 1e15) toLong().toString() else toString()
+
+/** How the conditions of a rule read this answer: as the server reads it. */
+internal fun AttributeValue?.readings(): List<String> = when (this) {
+    null -> emptyList()
+    is AttributeValue.Text -> listOfNotNull(text.takeIf { it.isNotEmpty() })
+    is AttributeValue.Number -> listOf(number.plain())
+    is AttributeValue.Flag -> listOf(if (on) "true" else "false")
+    is AttributeValue.Choice -> codes
+    is AttributeValue.Measure -> listOf(amount.plain())
+    is AttributeValue.Opaque -> when (val value = wire["value"]) {
+        is JsonPrimitive -> if (value is JsonNull || value.content.isEmpty()) emptyList() else listOf(value.content)
+        is JsonArray -> value.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p !is JsonNull }?.content }
+        else -> emptyList()
+    }
+}
+
+/** This answer as the draft carries it (`{"type", "value"}`), for a field of the engine's kind [type]. */
+internal fun AttributeValue.toWire(type: String): JsonObject = when (this) {
+    is AttributeValue.Text -> wire(type, JsonPrimitive(text))
+    is AttributeValue.Number -> wire(type, if (type == "int") JsonPrimitive(number.toLong()) else JsonPrimitive(number))
+    is AttributeValue.Flag -> wire(type, JsonPrimitive(on))
+    is AttributeValue.Choice -> wire(type, JsonArray(codes.map(::JsonPrimitive)))
+    is AttributeValue.Measure -> JsonObject(
+        buildMap {
+            put("type", JsonPrimitive(type))
+            put("value", JsonPrimitive(amount))
+            unit?.let { put("unit", JsonPrimitive(it)) }
+        },
+    )
+    is AttributeValue.Opaque -> wire
+}
+
+private fun wire(type: String, value: JsonElement) = JsonObject(mapOf("type" to JsonPrimitive(type), "value" to value))
+
+/** The answer a draft carries as [wire]; null when it carries none. */
+internal fun attributeValueOf(wire: JsonObject): AttributeValue? {
+    val value = wire["value"]
+    if (value == null || value is JsonNull) return null
+    val primitive = value as? JsonPrimitive
+    return when ((wire["type"] as? JsonPrimitive)?.content) {
+        "string" -> primitive?.takeIf { it.isString }?.let { AttributeValue.Text(it.content) }
+        "int", "float" -> primitive?.takeIf { !it.isString }?.doubleOrNull?.let { AttributeValue.Number(it) }
+        "bool" -> primitive?.booleanOrNull?.let { AttributeValue.Flag(it) }
+        "select" -> (value as? JsonArray)?.let { codes -> AttributeValue.Choice(codes.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }) }
+        "convertible_unit" -> primitive?.takeIf { !it.isString }?.doubleOrNull?.let { amount ->
+            AttributeValue.Measure(amount, (wire["unit"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content)
+        }
+        else -> null
+    } ?: AttributeValue.Opaque(wire)
+}
