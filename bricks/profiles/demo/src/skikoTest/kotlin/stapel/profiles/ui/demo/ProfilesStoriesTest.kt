@@ -26,6 +26,10 @@ import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+
+/** A bound on a hang, not on speed: the test draws every story in each skin and locale. */
+private val RENDER_TIMEOUT = 10.minutes
 
 @OptIn(ExperimentalTestApi::class)
 class ProfilesStoriesTest {
@@ -38,7 +42,7 @@ class ProfilesStoriesTest {
     }
 
     @Test
-    fun everyStoryRendersWithBothSkinsInBothLocalesWithNoUnresolvedKey() = runComposeUiTest {
+    fun everyStoryRendersWithBothSkinsInBothLocalesWithNoUnresolvedKey() = runComposeUiTest(testTimeout = RENDER_TIMEOUT) {
         val stories = storyCatalog.stories
         var index by mutableStateOf(0)
         var material by mutableStateOf(false)
