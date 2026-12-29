@@ -119,6 +119,22 @@ class SilentSystemTest {
     }
 
     @Test
+    fun aQuestionOvertakenByANewerOneAnswersWithTheNewerAnswer() = runTest {
+        for (late in listOf(null, PermissionStatus.CanAsk)) {
+            platform.questions.clear()
+            val older = async { system.status(kind) }
+            runCurrent()
+            val newer = async { system.status(kind) }
+            runCurrent()
+            platform.questions[1].complete(granted)
+            assertEquals(granted, newer.await())
+            if (late != null) platform.questions[0].complete(late)
+            assertEquals(granted, older.await(), "the older question's answer: $late")
+            assertEquals(granted, system.statuses.value[kind])
+        }
+    }
+
+    @Test
     fun aLateAnswerNeverReplacesWhatThePersonJustSaidInThePrompt() = runTest {
         permissions.status(kind)
         val asked = async { system.request(kind) }
@@ -189,6 +205,7 @@ class SilentSystemTest {
         platform.prompts.single().complete(PermissionRequestResult(PermissionStatus.Unknown, prompted = false))
         assertEquals(PermissionOutcome.Suppressed(SuppressReason.NoAnswer), outcome.await())
         assertTrue(store.state.answers.isEmpty(), "a silence was recorded as a refusal")
+        assertEquals(PermissionStatus.Unknown, system.statuses.value[kind], "observers keep an answer the system no longer gives")
     }
 
     @Test

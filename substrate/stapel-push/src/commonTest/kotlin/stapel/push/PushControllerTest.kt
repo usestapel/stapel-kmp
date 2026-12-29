@@ -27,6 +27,18 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import stapel.permissions.InMemoryPermissionPromptStore
+import stapel.permissions.PermissionKind
+import stapel.permissions.PermissionPlatform
+import stapel.permissions.PermissionRequestResult
+import stapel.permissions.PermissionScenario
+import stapel.permissions.PermissionStatus
+import stapel.permissions.Permissions
+import stapel.permissions.PromptChoice
+import stapel.permissions.ScenarioPurpose
+import stapel.permissions.SystemAnswer
+import stapel.permissions.SystemPermissions
+import stapel.permissions.notifications.Notifications
 import stapel.push.testing.FakeDeviceRegistry
 import stapel.push.testing.FakePushProvider
 import stapel.push.testing.pushMessage
@@ -87,6 +99,10 @@ class PushControllerTest {
         val watch: (PushDeviceRegistry, () -> String?) -> PushDeviceRegistry = { inner, _ -> inner },
         /** The platform's store under test in place of [store]. */
         val platformStore: PushStore? = null,
+        /** What the controller sees of [provider]. */
+        val seenProvider: (PushProvider) -> PushProvider = { it },
+        /** In place of the counting rationale. */
+        val ownRationale: PushRationale? = null,
     ) {
         val journal: MutableList<String> = provider.log
         val sessions: SessionManager = SessionManager(
@@ -126,7 +142,7 @@ class PushControllerTest {
             sessions.restore()
             controller = PushController(
                 PushDependencies(
-                    provider = provider,
+                    provider = seenProvider(provider),
                     registry = watch(registry) { (sessions.state.value as? SessionState.Authenticated)?.accountId },
                     sessions = seenSessions(sessions),
                     identity = object : InstallationIdentity {
@@ -147,7 +163,7 @@ class PushControllerTest {
                     },
                     scope = scope.backgroundScope,
                     lifecycle = lifecycle,
-                    rationale = if (rationale) {
+                    rationale = ownRationale ?: if (rationale) {
                         PushRationale {
                             rationaleShown++
                             rationaleAnswer
@@ -457,6 +473,156 @@ class PushControllerTest {
         assertEquals(1, h.rationaleShown)
         assertEquals(1, h.provider.prompts)
         assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    /** A system behind the permissions layer: a status query waits for the test, unless [status] says it at once. */
+    private class SlowSystem : PermissionPlatform {
+        var status: PermissionStatus? = null
+        val questions = mutableListOf<CompletableDeferred<PermissionStatus>>()
+
+        /** What each request answers, the last for every later one. */
+        val requests = mutableListOf<PermissionStatus>(PermissionStatus.Granted())
+        var requested = 0
+
+        override suspend fun status(kind: PermissionKind, previous: SystemAnswer?): PermissionStatus =
+            status ?: CompletableDeferred<PermissionStatus>().also { questions += it }.await()
+
+        override suspend fun request(kind: PermissionKind, previous: SystemAnswer?): PermissionRequestResult {
+            requested++
+            val answer = if (requests.size > 1) requests.removeAt(0) else requests.single()
+            if (answer is PermissionStatus.Granted) status = answer
+            return PermissionRequestResult(answer, prompted = answer != PermissionStatus.Unknown)
+        }
+
+        override suspend fun openSettings(kind: PermissionKind): Boolean = true
+    }
+
+    private fun SlowSystem.layer() = SystemPermissions(this, InMemoryPermissionPromptStore())
+
+    @Test
+    fun aRequestTheSystemDoesNotAnswerKeepsTheOffer() = runTest {
+        val os = SlowSystem().apply {
+            status = PermissionStatus.CanAsk
+            requests.add(0, PermissionStatus.Unknown)
+        }
+        val h = Harness(
+            this, signedInAs = null, platform = DevicePlatform.Ios, options = PushOptions(ask = AskPolicy.AfterSignIn),
+            seenProvider = { it.withPermissions(os.layer()) },
+        ).start()
+        h.signIn("alice")
+        assertEquals(1, os.requested)
+        assertTrue("alice" !in h.store.record.offered, "the account's one offer was spent on a silence")
+        h.returnToForeground(after = 1.minutes)
+        assertEquals(2, os.requested, "the offer did not come back when the system answered")
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+        assertTrue("alice" in h.store.record.offered)
+    }
+
+    @Test
+    fun aSystemThatNeverAnswersTheRequestIsOfferedToABoundedNumberOfTimes() = runTest {
+        val os = SlowSystem().apply {
+            status = PermissionStatus.CanAsk
+            requests[0] = PermissionStatus.Unknown
+        }
+        val h = Harness(
+            this, signedInAs = null, platform = DevicePlatform.Ios, options = PushOptions(ask = AskPolicy.AfterSignIn),
+            seenProvider = { it.withPermissions(os.layer()) },
+        ).start()
+        h.signIn("alice")
+        repeat(10) { h.returnToForeground(after = 1.minutes) }
+        assertEquals(3, os.requested, "a system that is always late would be asked for ever")
+        assertTrue("alice" !in h.store.record.offered, "the next start may offer again")
+    }
+
+    @Test
+    fun aSilenceInsideTheLayersPromptIsNoNotNow() = runTest {
+        val os = SlowSystem().apply { status = PermissionStatus.CanAsk }
+        val permissions = Permissions(os, InMemoryPermissionPromptStore(), TestClock())
+        val scenario = PermissionScenario("push.after_sign_in", PermissionKind.Notifications, ScenarioPurpose.Essential)
+        permissions.attachHost()
+        os.requests[0] = PermissionStatus.Unknown
+        val h = Harness(
+            this, signedInAs = null, options = PushOptions(ask = AskPolicy.AfterSignIn),
+            seenProvider = { it.withPermissions(permissions.system) }, ownRationale = permissionsPushRationale(permissions, scenario),
+        ).start()
+        h.signIn("alice")
+        checkNotNull(permissions.prompt.value).answer(PromptChoice.Primary)
+        runCurrent()
+        assertEquals(1, os.requested)
+        assertTrue("alice" !in h.store.record.offered, "the account's one offer was spent on a silence")
+        assertFalse(h.store.turnedOff, "a silence was remembered as push turned off")
+    }
+
+    @Test
+    fun anOlderQuestionDoesNotUndoWhatThePersonJustTurnedOn() = runTest {
+        for (late in listOf(null, PermissionStatus.CanAsk)) {
+            val os = SlowSystem().apply { status = PermissionStatus.CanAsk }
+            val h = Harness(this, seenProvider = { it.withPermissions(os.layer()) }).start()
+            os.status = null
+            h.returnToForeground(after = 1.minutes)
+            assertEquals(1, os.questions.size)
+            os.status = PermissionStatus.CanAsk
+            h.controller.enable()
+            assertEquals(Registration.Registered, h.controller.state.value.registration)
+            if (late != null) os.questions.single().complete(late)
+            advanceTimeBy(6.seconds)
+            runCurrent()
+            val state = h.controller.state.value
+            assertTrue(state.permissionKnown, "an older silence hid the newer answer (late answer: $late)")
+            assertEquals(PushPermission.Granted, state.permission, "late answer: $late")
+            assertEquals(Registration.Registered, state.registration, "late answer: $late")
+        }
+    }
+
+    @Test
+    fun anAnswerThatGrewOldWaitingForItsTurnIsNotApplied() = runTest {
+        // A provider of the app's own, without the layer's numbering.
+        val first = CompletableDeferred<PushPermission?>()
+        var slow = false
+        val h = Harness(
+            this,
+            seenProvider = { inner ->
+                object : PushProvider by inner {
+                    override suspend fun knownPermission(): PushPermission? {
+                        if (!slow) return inner.knownPermission()
+                        slow = false
+                        return first.await()
+                    }
+                }
+            },
+        ).start()
+        slow = true
+        h.returnToForeground(after = 1.minutes)
+        h.controller.enable()
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+        first.complete(PushPermission.NotDetermined)
+        runCurrent()
+        assertEquals(PushPermission.Granted, h.controller.state.value.permission)
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+    }
+
+    @Test
+    fun anAnswerThatComesJustAsTheQuestionIsGivenUpIsNotLost() = runTest {
+        val late = MutableSharedFlow<PushPermission>(extraBufferCapacity = 1)
+        var giveUp = false
+        val h = Harness(
+            this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted,
+            seenProvider = { inner ->
+                object : PushProvider by inner {
+                    override val permissionAnswers: Flow<PushPermission> get() = late
+                    override suspend fun knownPermission(): PushPermission? {
+                        if (!giveUp) return inner.knownPermission()
+                        late.emit(PushPermission.Denied)
+                        yield()
+                        return null
+                    }
+                }
+            },
+        ).start()
+        giveUp = true
+        h.returnToForeground(after = 1.minutes)
+        assertTrue(h.controller.state.value.permissionKnown, "the answer was heard and dropped")
+        assertEquals(PushPermission.Denied, h.controller.state.value.permission)
     }
 
     @Test

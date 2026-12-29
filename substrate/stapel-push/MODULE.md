@@ -46,7 +46,11 @@
   turned off. A wanted report is `Failed` and walks `retryBackoff` (three retries), then waits for the next trigger; a
   registration that stands is left alone on return to the foreground. A late answer
   (`PushProvider.permissionAnswers`) is acted on as it is, without another question. The offer after sign-in is not
-  spent on a silence: it is made when the OS answers. A provider that never answers late needs neither member (defaults).
+  spent on a silence, before its request or inside it (`requestKnownPermission()` null): it is made when the OS
+  answers, at most three times per account in a process. What the OS says is applied in the order it was asked: an
+  older, slower question never undoes a newer answer. A provider whose OS always answers needs none of these members
+  (defaults). A `PushRationale` of the app's own answers `false` for "not now" only; `permissionsPushRationale` also
+  tells the controller that the system did not answer.
 - `di.pushModule(options)`: `PushController` (created at start), `PushStore`, `PushOfferStore`; when a
   `SystemPermissions` is bound (`permissionsModule()`), the provider is wrapped with `withPermissions`.
 - Permissions layer adapters: `PushProvider.withPermissions(SystemPermissions)` (the provider's

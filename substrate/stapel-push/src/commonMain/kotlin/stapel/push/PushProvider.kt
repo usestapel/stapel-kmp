@@ -33,6 +33,7 @@ public interface PushProvider {
     /**
      * The current OS permission, or null when the OS did not answer in time: nobody knows it then, so nothing
      * is asked, refused or reported on it. By default [permission], for a provider whose OS always answers.
+     * The controller calls it beside its other calls, from any thread.
      */
     public suspend fun knownPermission(): PushPermission? = permission()
 
@@ -45,6 +46,12 @@ public interface PushProvider {
      * ignored elsewhere.
      */
     public suspend fun requestPermission(provisional: Boolean = false): PushPermission
+
+    /**
+     * [requestPermission], or null when the OS would not say where the permission stands and so asked nobody:
+     * no answer of the person's. By default [requestPermission], for a provider whose OS always answers.
+     */
+    public suspend fun requestKnownPermission(provisional: Boolean = false): PushPermission? = requestPermission(provisional)
 
     /** The current token, minting one when needed. */
     public suspend fun token(): StapelResult<PushToken, PushError>

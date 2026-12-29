@@ -333,7 +333,7 @@ answered in milliseconds on the same machine. A restart begins the silence anew,
 nothing restarts the simulator. `ios-smoke.sh` keeps two things apart: the
 start-up marker `shop.permissions notifications=…` must come within 30 s whatever iOS
 does (`Unknown` past the SDK's limit), and one launch of the run must carry a real
-answer. Without one the app is launched again every 2 minutes, for at most 30 minutes
+answer. Without one the app is launched again every 2 minutes, for at most 15 minutes
 (`IOS_SMOKE_ANSWER_SECONDS`), then the smoke is red with "iOS did not answer the
 notification settings query in N launches". The UI suites run after the answer: the
 sheet after sign-in needs it. The simulator is booted before the build, so part of the

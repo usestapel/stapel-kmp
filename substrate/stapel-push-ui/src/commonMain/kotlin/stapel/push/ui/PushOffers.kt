@@ -109,7 +109,7 @@ public class PushOffers(
     // Guarded by lock.
     private val settled = mutableSetOf<Pair<String, String>>()
     private var running: PushOffer? = null
-    private var unanswered = 0
+    private val unanswered = mutableMapOf<String, Int>()
 
     init {
         scope.launch {
@@ -155,9 +155,11 @@ public class PushOffers(
                 // An answer that cannot be kept is settled for this process all the same.
                 if (quiet != Instant.DISTANT_PAST) orNull { remember(offer, choice, account, quiet) }
                 settled += account to group(offer)
-            } else if (!controller.state.value.permissionKnown && ++unanswered >= MAX_UNANSWERED) {
+            } else if (!controller.state.value.permissionKnown) {
                 // An OS that is late every time would bring the offer back for ever.
-                settled += account to group(offer)
+                val silences = (unanswered[account] ?: 0) + 1
+                unanswered[account] = silences
+                if (silences >= MAX_UNANSWERED) settled += account to group(offer)
             }
             // Settled, or not run because the permission moved meanwhile: pick again.
             if (mutableDue.value == offer) mutableDue.value = null
@@ -269,7 +271,7 @@ public class PushOffers(
     private fun key(offer: PushOffer, account: String): String = "${group(offer)}:$account"
 }
 
-/** How many times in a process an accepted push offer comes back because the OS did not answer. */
+/** How many times in a process and per account an accepted push offer comes back because the OS did not answer. */
 private const val MAX_UNANSWERED = 3
 
 /** True where installing the web app comes before push by default: an Android browser. */

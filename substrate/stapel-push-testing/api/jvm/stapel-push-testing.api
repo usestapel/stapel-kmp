@@ -73,6 +73,7 @@ public final class stapel/push/testing/FakePushProvider : stapel/push/PushProvid
 	public static synthetic fun open$default (Lstapel/push/testing/FakePushProvider;Lstapel/push/PushMessage;Ljava/lang/String;ZILjava/lang/Object;)V
 	public fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun receive (Lstapel/push/PushMessage;Z)V
+	public fun requestKnownPermission (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun requestPermission (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun rotate ()Lstapel/push/PushToken;
 	public fun setForegroundPresentation (Lstapel/push/ForegroundPresentation;)V

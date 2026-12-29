@@ -393,9 +393,6 @@ public final class stapel/permissions/ScenarioRecord {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class stapel/permissions/StatusLimit$Key : kotlin/coroutines/CoroutineContext$Key {
-}
-
 public final class stapel/permissions/StepTexts {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -504,9 +501,6 @@ public final class stapel/permissions/SystemPermissions {
 
 public final class stapel/permissions/SystemPermissions$Companion {
 	public final fun getDEFAULT_STATUS_TIMEOUT-UwyO8pc ()J
-}
-
-public final class stapel/permissions/SystemQuestions$Companion {
 }
 
 public final class stapel/permissions/UnsupportedReason : java/lang/Enum {

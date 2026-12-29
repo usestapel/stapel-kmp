@@ -26,7 +26,8 @@ refusal, and the account did not turn push off (`PushRecord.optedOut`, set by `P
 after that only the person's own switch in the settings turns it back on (`enable()` from a tap).
 
 While the OS does not say where the permission stands (`PushState.permissionKnown` false) nothing new is offered.
-A silence after the tap is not a "not now": the offer comes back when the OS answers, three times in a process.
+A silence after the tap is not a "not now": the offer comes back when the OS answers, three times per account in a process. A `PushRationale`
+of the app's own that answers `false` is always "not now"; `permissionsPushRationale` tells the two apart.
 
 ## What an app supplies and mounts
 - `pushOffersModule()` with `pushModule()`; `StapelPushOfferHost(koinInject<PushOffers>())` and

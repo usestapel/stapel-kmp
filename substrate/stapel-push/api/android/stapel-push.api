@@ -360,6 +360,8 @@ public abstract interface class stapel/push/PushProvider {
 	public abstract fun getTransactional ()Z
 	public fun knownPermission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun requestKnownPermission (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun requestKnownPermission$default (Lstapel/push/PushProvider;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun requestPermission (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun requestPermission$default (Lstapel/push/PushProvider;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun setForegroundPresentation (Lstapel/push/ForegroundPresentation;)V
@@ -369,6 +371,8 @@ public abstract interface class stapel/push/PushProvider {
 public final class stapel/push/PushProvider$DefaultImpls {
 	public static fun getPermissionAnswers (Lstapel/push/PushProvider;)Lkotlinx/coroutines/flow/Flow;
 	public static fun knownPermission (Lstapel/push/PushProvider;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun requestKnownPermission (Lstapel/push/PushProvider;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun requestKnownPermission$default (Lstapel/push/PushProvider;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun requestPermission$default (Lstapel/push/PushProvider;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 

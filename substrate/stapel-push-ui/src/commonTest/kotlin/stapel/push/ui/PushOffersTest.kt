@@ -161,6 +161,24 @@ class PushOffersTest {
     }
 
     @Test
+    fun oneAccountsSilencesDoNotCountForTheNext() = runTest {
+        val f = Flow(this, PwaInstall.Installed).start()
+        suspend fun silentTap() {
+            f.provider.silent = true
+            f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+            runCurrent()
+            f.provider.answerLate()
+            runCurrent()
+        }
+        repeat(2) { silentTap() }
+        f.sessions.adopt(tokensOf("bob"), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals(PushOffer.Push, f.offers.due.value)
+        silentTap()
+        assertEquals(PushOffer.Push, f.offers.due.value, "the other account's silences settled this one's offer")
+    }
+
+    @Test
     fun anAndroidTabWaitsForAMeaningfulActionThenOffersInstallThenPush() = runTest {
         val f = Flow(this, PwaInstall.Prompt, installFirst = true).start()
         assertNull(f.offers.due.value, "an offer at launch")

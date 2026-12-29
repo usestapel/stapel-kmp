@@ -19,7 +19,7 @@
 # iOS may not answer the app's notification settings query: an iOS 27.0 simulator was seen silent for 11 and
 # 21 minutes after a boot, and a restart begins that anew. The start-up marker must come either way (the app
 # says `notifications=Unknown` past its own limit), but the run passes only on a real answer: while there is
-# none, the app is launched again every 2 minutes for at most IOS_SMOKE_ANSWER_SECONDS (default 1800). The
+# none, the app is launched again every 2 minutes for at most IOS_SMOKE_ANSWER_SECONDS (default 900). The
 # simulator is never restarted for it. The UI suites come after that answer: the sheet they walk needs it.
 # The app is signed ad hoc ("Sign to Run Locally", no team) so it has a Keychain on the simulator.
 #
@@ -160,7 +160,7 @@ no_misconfigured_kind() {
 }
 LAUNCHES=0
 require_real_answer() { # iOS has answered the notification settings query in a launch of this run
-    local limit="${IOS_SMOKE_ANSWER_SECONDS:-1800}" started=$SECONDS relaunched=$SECONDS answer
+    local limit="${IOS_SMOKE_ANSWER_SECONDS:-900}" started=$SECONDS relaunched=$SECONDS answer
     until answer="$(answered_marker)"; do
         if ! alive; then
             sleep 1; ! answered_marker >/dev/null || continue

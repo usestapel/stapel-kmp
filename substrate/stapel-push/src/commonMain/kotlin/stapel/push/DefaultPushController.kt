@@ -42,6 +42,9 @@ private val LOCK_WAIT = 500.milliseconds
 /** [DefaultPushController.endedGeneration] when the session that ended had no generation to name. */
 private const val ANY_GENERATION = Long.MIN_VALUE
 
+/** How many offers after sign-in the OS's silence may end per account in a process. */
+private const val MAX_SILENT_OFFERS = 3
+
 /** How long a time zone or locale the registry refused is left out of reports (unless the app version changes). */
 private val REFUSED_FIELD_MEMORY = 7.days
 
@@ -124,6 +127,15 @@ internal class DefaultPushController(
     /** [AskPolicy.AfterSignIn] is offering right now: a second session emission does not offer again. */
     private var offering = false
 
+    /** Guarded by [ops]: offers after sign-in the OS's silence ended, per account. */
+    private val silentOffers = mutableMapOf<String, Int>()
+
+    /** Guards the order of what the OS said ([settle]); held for no call. */
+    private val readings = Mutex()
+    private var asked = 0L
+    private var applied = 0L
+    private var heard = Reading(0, null)
+
     private val opener = MutableStateFlow<PushLinkOpener?>(null)
     private val opens = Channel<PushEvent.Opened>(Channel.UNLIMITED)
 
@@ -198,18 +210,15 @@ internal class DefaultPushController(
             log("enable ignored: $refused")
             return state.value
         }
-        val before = p.knownPermission()
-        if (before == null) {
-            ops.withLock {
-                setPermission(null)
-                if (currentAccount() != null) permissionUnknownLocked(currentAccount(), Trigger.Enable)
-            }
-            return state.value
-        }
+        val before = settle(read(p))
         // Rationale and OS prompt outside the lock: a person may take minutes.
-        val permission = ask(p, before, provisional = false)
+        val asked = before?.let { ask(p, it, provisional = false) }
         ops.withLock {
-            setPermission(permission)
+            val permission = asked?.let { settle(it) }
+            if (permission == null) {
+                if (currentAccount() != null) permissionUnknownLocked(currentAccount(), Trigger.Enable)
+                return@withLock
+            }
             if (before == PushPermission.NotDetermined && permission == PushPermission.Denied) rememberTurnedOffLocked(true)
             // Granted through the rationale: the new token is reported now, not at the next foreground.
             reportLocked(Trigger.Enable)
@@ -276,17 +285,24 @@ internal class DefaultPushController(
     override suspend fun currentPermission(): PushPermission {
         val p = provider
         if (p == null || !ready) return state.value.permission
-        setPermission(p.knownPermission())
+        settle(read(p))
         return state.value.permission
     }
 
-    /** [current] NotDetermined → rationale → OS prompt; anything else is answered as it is. */
-    private suspend fun ask(p: PushProvider, current: PushPermission, provisional: Boolean): PushPermission {
-        if (current != PushPermission.NotDetermined) return current
-        if (provisional) return p.requestPermission(provisional = true)
+    /**
+     * [current] NotDetermined → rationale → OS prompt; anything else is answered as it is. The reading is null
+     * when the OS did not answer on the way: nobody said "not now".
+     */
+    private suspend fun ask(p: PushProvider, current: PushPermission, provisional: Boolean): Reading {
+        if (current != PushPermission.NotDetermined) return Reading(nextReading(), current)
+        if (provisional) return asked(p, provisional = true)
         val proceed = deps.rationale?.let { rationale ->
             try {
-                rationale.explain()
+                if (rationale is LayerRationale) {
+                    rationale.proceed() ?: return Reading(nextReading(), null)
+                } else {
+                    rationale.explain()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -294,7 +310,13 @@ internal class DefaultPushController(
                 false
             }
         } ?: true
-        return if (proceed) p.requestPermission(provisional = false) else current
+        return if (proceed) asked(p, provisional = false) else Reading(nextReading(), current)
+    }
+
+    /** The answer to a request is numbered when it comes: it is newer than every query sent before. */
+    private suspend fun asked(p: PushProvider, provisional: Boolean): Reading {
+        val permission = p.requestKnownPermission(provisional)
+        return Reading(nextReading(), permission)
     }
 
     // --- triggers --------------------------------------------------------------------------------
@@ -326,16 +348,17 @@ internal class DefaultPushController(
      * [AskPolicy.AfterSignIn]: once per account (persisted before anything is shown), never while
      * another offer runs, never to an account that turned push off. iOS asks for provisional
      * authorization (no prompt); elsewhere the rationale comes first, and without one nothing is asked.
-     * [answered] is the OS's answer when the caller has just had it. Returns the permission the offer ended
-     * in, null when none was made.
+     * [answered] is the OS's answer when the caller has just had it. An offer the OS's silence ended is not
+     * spent, and comes back at most [MAX_SILENT_OFFERS] times in a process. True when one was made.
      */
-    private suspend fun offerAfterSignIn(account: String?, answered: PushPermission? = null): PushPermission? {
-        if (options.ask != AskPolicy.AfterSignIn || account == null) return null
-        val p = provider ?: return null
+    private suspend fun offerAfterSignIn(account: String?, answered: PushPermission? = null): Boolean {
+        if (options.ask != AskPolicy.AfterSignIn || account == null) return false
+        val p = provider ?: return false
         val provisional = p.platform == DevicePlatform.Ios
         val go = ops.withLock {
             syncLocked()
-            val due = read && !offering && !record.installationOptedOut && account !in record.offered &&
+            val due = read && !offering && (silentOffers[account] ?: 0) < MAX_SILENT_OFFERS &&
+                !record.installationOptedOut && account !in record.offered &&
                 account !in record.optedOut && !wanted(account)
             if (due) {
                 offering = true
@@ -344,27 +367,27 @@ internal class DefaultPushController(
             }
             due
         }
-        if (!go) return null
+        if (!go) return false
         try {
-            val current = answered ?: p.knownPermission()
+            val current = answered ?: settle(read(p))
             if (current == null) {
-                // Nothing was shown: the account keeps its one offer, made when the OS has answered.
-                log("after sign-in: permission unknown, not asking")
-                ops.withLock {
-                    setPermission(null)
-                    record = record.copy(offered = record.offered - account)
-                    save()
-                }
-                return null
+                ops.withLock { keepOfferLocked(account) }
+                return false
             }
             if (!provisional && deps.rationale == null && current == PushPermission.NotDetermined) {
                 log("after sign-in: no rationale bound, not asking")
-                return null
+                return false
             }
             val asked = !provisional && current == PushPermission.NotDetermined
-            val permission = ask(p, current, provisional)
-            ops.withLock {
-                setPermission(permission)
+            val reading = ask(p, current, provisional)
+            return ops.withLock {
+                val permission = settle(reading)
+                if (permission == null) {
+                    // Counted: a system that is late every time would be asked for ever.
+                    silentOffers[account] = (silentOffers[account] ?: 0) + 1
+                    keepOfferLocked(account)
+                    return@withLock false
+                }
                 if (permission.allowsDelivery) {
                     record = record.copy(enabled = true)
                     save()
@@ -373,11 +396,18 @@ internal class DefaultPushController(
                 } else if (asked) {
                     rememberTurnedOffLocked(true)
                 }
+                true
             }
-            return permission
         } finally {
             withContext(NonCancellable) { ops.withLock { offering = false } }
         }
+    }
+
+    /** The OS did not answer, so the person was not asked: the account keeps its one offer. */
+    private suspend fun keepOfferLocked(account: String) {
+        log("after sign-in: permission unknown, the offer is kept")
+        record = record.copy(offered = record.offered - account)
+        save()
     }
 
     /**
@@ -510,27 +540,30 @@ internal class DefaultPushController(
     private suspend fun onForeground() {
         val p = provider ?: return
         // Read outside the lock: a silent OS does not hold up the person's own act.
-        val permission = p.knownPermission()
-        val first = ops.withLock {
+        val reading = read(p)
+        val answered = ops.withLock {
             val before = state.value
+            val permission = settle(reading)
             cancelRetryLocked()
             if (permission == null) {
-                setPermission(null)
                 if (currentAccount() != null) permissionUnknownLocked(currentAccount(), Trigger.Foreground)
-                return@withLock false
+                return@withLock null
             }
             // Back from the system settings with another answer: a permission change, never deduplicated.
             reportLocked(if (permission != before.permission) Trigger.Permission else Trigger.Foreground, permission)
-            !before.permissionKnown
+            // The offer that waited for this answer, or that a silence inside its request ended.
+            permission.takeIf { !before.permissionKnown || currentAccount() in silentOffers }
         }
-        if (first) offerNow(permission)
+        if (answered != null) offerNow(answered)
     }
 
     /** The OS answered a query the controller had given up on. In-time answers are the asker's own to use. */
     private suspend fun onPermissionAnswer(permission: PushPermission) {
+        // Kept for a question that ends in silence after this and has not been applied yet.
+        readings.withLock { heard = Reading(++asked, permission) }
         val late = ops.withLock {
             if (state.value.permissionKnown) return@withLock false
-            setPermission(permission)
+            settle(Reading(nextReading(), permission))
             cancelRetryLocked()
             // The answer itself, not another query: a system that is always late would be asked for ever.
             reportLocked(Trigger.Permission, permission)
@@ -540,20 +573,17 @@ internal class DefaultPushController(
     }
 
     /** The offer after sign-in that waited for the OS to say where the permission stands. */
-    private fun offerNow(answered: PushPermission?) {
+    private fun offerNow(answered: PushPermission) {
         val account = currentAccount() ?: return
         deps.scope.launch {
             // Only an offer that was made reports, and with what it ended in: once per account, no new question.
-            val permission = offerAfterSignIn(account, answered) ?: return@launch
-            ops.withLock { reportLocked(Trigger.Permission, permission) }
+            if (!offerAfterSignIn(account, answered)) return@launch
+            ops.withLock { if (state.value.permissionKnown) reportLocked(Trigger.Permission, state.value.permission) }
         }
     }
 
     private suspend fun refreshPermission() {
-        val p = provider ?: return
-        val permission = p.knownPermission()
-        // Someone else's query may have been answered meanwhile.
-        ops.withLock { if (permission != null || !state.value.permissionKnown) setPermission(permission) }
+        settle(read(provider ?: return))
     }
 
     private suspend fun trigger(trigger: Trigger) {
@@ -623,8 +653,7 @@ internal class DefaultPushController(
         val registry = deps.registry ?: return
         val platform = p.platform ?: return
         if (record.installationOptedOut || (account != null && account in record.optedOut)) return
-        val permission = answered ?: p.knownPermission()
-        setPermission(permission)
+        val permission = answered ?: settle(read(p))
         if (permission == null) return permissionUnknownLocked(account, trigger)
         when {
             permission.allowsDelivery && wanted(account) -> reportTokenLocked(p, registry, platform, session, permission, trigger)
@@ -1099,9 +1128,29 @@ internal class DefaultPushController(
         publishEnabled()
     }
 
-    /** Null = the OS did not answer: the last answer stays, marked as not known now. */
-    private fun setPermission(permission: PushPermission?) {
+    /** What the OS said to one question; null = nothing. [number] orders the questions. */
+    private class Reading(val number: Long, val permission: PushPermission?)
+
+    private suspend fun nextReading(): Long = readings.withLock { ++asked }
+
+    /** Asks the OS. Slow when it is silent, so never needed under [ops] by a caller that can ask before it. */
+    private suspend fun read(p: PushProvider): Reading {
+        val number = nextReading()
+        return Reading(number, p.knownPermission())
+    }
+
+    /**
+     * Applies [reading] to the state and returns the permission to act on, null = not known. A reading a newer
+     * one has overtaken (it was slow, or its reader waited for [ops]) changes nothing: the newer one is returned.
+     */
+    private suspend fun settle(read: Reading): PushPermission? = readings.withLock {
+        val reading = if (read.permission == null && heard.number > read.number) heard else read
+        if (reading.number < applied) return@withLock state.value.permission.takeIf { state.value.permissionKnown }
+        applied = reading.number
+        val permission = reading.permission
+        // The last answer stays, marked as not known now.
         mutableState.update { it.copy(permission = permission ?: it.permission, permissionKnown = permission != null) }
+        permission
     }
 
     private fun setRegistration(registration: Registration) {

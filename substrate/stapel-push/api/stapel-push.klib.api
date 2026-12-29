@@ -178,6 +178,7 @@ abstract interface stapel.push/PushProvider { // stapel.push/PushProvider|null[0
     abstract suspend fun requestPermission(kotlin/Boolean = ...): stapel.push/PushPermission // stapel.push/PushProvider.requestPermission|requestPermission(kotlin.Boolean){}[0]
     abstract suspend fun token(): stapel.result/StapelResult<stapel.push/PushToken, stapel.push/PushError> // stapel.push/PushProvider.token|token(){}[0]
     open suspend fun knownPermission(): stapel.push/PushPermission? // stapel.push/PushProvider.knownPermission|knownPermission(){}[0]
+    open suspend fun requestKnownPermission(kotlin/Boolean = ...): stapel.push/PushPermission? // stapel.push/PushProvider.requestKnownPermission|requestKnownPermission(kotlin.Boolean){}[0]
 }
 
 abstract interface stapel.push/PushStore { // stapel.push/PushStore|null[0]

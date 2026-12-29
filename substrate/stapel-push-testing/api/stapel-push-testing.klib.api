@@ -129,6 +129,7 @@ final class stapel.push.testing/FakePushProvider : stapel.push/PushProvider { //
     final suspend fun deleteToken(): stapel.result/StapelResult<kotlin/Unit, stapel.push/PushError> // stapel.push.testing/FakePushProvider.deleteToken|deleteToken(){}[0]
     final suspend fun knownPermission(): stapel.push/PushPermission? // stapel.push.testing/FakePushProvider.knownPermission|knownPermission(){}[0]
     final suspend fun permission(): stapel.push/PushPermission // stapel.push.testing/FakePushProvider.permission|permission(){}[0]
+    final suspend fun requestKnownPermission(kotlin/Boolean): stapel.push/PushPermission? // stapel.push.testing/FakePushProvider.requestKnownPermission|requestKnownPermission(kotlin.Boolean){}[0]
     final suspend fun requestPermission(kotlin/Boolean): stapel.push/PushPermission // stapel.push.testing/FakePushProvider.requestPermission|requestPermission(kotlin.Boolean){}[0]
     final suspend fun token(): stapel.result/StapelResult<stapel.push/PushToken, stapel.push/PushError> // stapel.push.testing/FakePushProvider.token|token(){}[0]
 }

@@ -6,9 +6,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import stapel.permissions.GrantLimit
 import stapel.permissions.PermissionKind
+import stapel.permissions.PermissionOutcome
 import stapel.permissions.PermissionScenario
 import stapel.permissions.PermissionStatus
 import stapel.permissions.Permissions
+import stapel.permissions.SuppressReason
 import stapel.permissions.SystemPermissions
 import stapel.permissions.UnsupportedReason
 import stapel.permissions.granted
@@ -33,7 +35,18 @@ public fun PushProvider.withPermissions(system: SystemPermissions): PushProvider
  */
 public fun permissionsPushRationale(permissions: Permissions, scenario: PermissionScenario): PushRationale {
     require(scenario.kind == PermissionKind.Notifications) { "scenario '${scenario.id}' asks for ${scenario.kind}, not notifications" }
-    return PushRationale { permissions.request(scenario).granted }
+    return LayerRationale(permissions, scenario)
+}
+
+/** The layer's prompt as the rationale; the controller also learns that the system did not answer. */
+internal class LayerRationale(private val permissions: Permissions, private val scenario: PermissionScenario) : PushRationale {
+    override suspend fun explain(): Boolean = proceed() == true
+
+    /** [explain], null when the system did not say where the permission stands: no "not now" of the person's. */
+    suspend fun proceed(): Boolean? {
+        val outcome = permissions.request(scenario)
+        return if (outcome == PermissionOutcome.Suppressed(SuppressReason.NoAnswer)) null else outcome.granted
+    }
 }
 
 /** The layer's status as push's permission word; null when the system did not answer. */
@@ -88,11 +101,14 @@ private class PermissionsPushProvider(
                 }
             }
 
-    override suspend fun requestPermission(provisional: Boolean): PushPermission {
-        if (!ready) return delegate.requestPermission(provisional)
+    override suspend fun requestPermission(provisional: Boolean): PushPermission =
+        if (ready) requestKnownPermission(provisional) ?: PushPermission.NotDetermined else delegate.requestPermission(provisional)
+
+    override suspend fun requestKnownPermission(provisional: Boolean): PushPermission? {
+        if (!ready) return delegate.requestKnownPermission(provisional)
         // The request's own status: the person has answered, the system need not be asked once more.
         val status = system.request(if (provisional) PermissionKind.NotificationsProvisional else PermissionKind.Notifications)
-        return read(status) ?: PushPermission.NotDetermined
+        return read(status)
     }
 
     override suspend fun token(): StapelResult<PushToken, PushError> = delegate.token()
