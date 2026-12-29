@@ -4,12 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import kotlin.time.Instant
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingText
 import stapel.listings.model.ParameterValue
 import stapel.listings.ui.ListingsStrings
+import stapel.runtime.systemClock
 import stapel.ui.LocalStapelStrings
 import stapel.ui.stapelString
 
@@ -42,6 +45,20 @@ internal fun day(instant: Instant): String {
     val date = instant.toLocalDateTime(zone(listingsTimeZone())).date
     val month = stapelString(ListingsStrings.Months[date.month.ordinal])
     return stapelString(ListingsStrings.Date, "day" to date.day, "month" to month, "year" to date.year)
+}
+
+/** [instant] as short as it can be said on the day of [now]: today, yesterday, a date without its year, or the whole date. */
+@Composable
+internal fun shortDay(instant: Instant, now: Instant = systemClock().now()): String {
+    val zone = zone(listingsTimeZone())
+    val date = instant.toLocalDateTime(zone).date
+    val today = now.toLocalDateTime(zone).date
+    return when {
+        date == today -> stapelString(ListingsStrings.Today)
+        date == today.minus(1, DateTimeUnit.DAY) -> stapelString(ListingsStrings.Yesterday)
+        date.year == today.year -> stapelString(ListingsStrings.DateOfYear, "day" to date.day, "month" to stapelString(ListingsStrings.Months[date.month.ordinal]))
+        else -> day(instant)
+    }
 }
 
 private fun zone(id: String): TimeZone = try {

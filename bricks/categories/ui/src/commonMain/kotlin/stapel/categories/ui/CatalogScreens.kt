@@ -254,16 +254,19 @@ public fun CategoryTileGrid(
     modifier: Modifier = Modifier,
     minTileWidth: Dp = LocalBrickPages.current.minTileWidth,
 ) {
-    val categories = entries.mapNotNull { entry ->
-        when (entry) {
-            is CategoryEntry.Row -> entry.category
-            is CategoryEntry.Link -> entry.target
-            is CategoryEntry.Value -> null
-        }
-    }
+    val categories = categoriesOf(entries)
     val space = StapelTheme.spacing.s2
     val longest = rememberLongestWord(categories.map { categoryName(it) }, StapelTheme.type.label)
     TileGrid(categories, minTileWidth, spacing = space, padding = space, longest, modifier.fillMaxWidth()) { CategoryTile(it, longest, onOpen) }
+}
+
+/** The categories behind [entries]; a value has none. */
+internal fun categoriesOf(entries: List<CategoryEntry>): List<Category> = entries.mapNotNull { entry ->
+    when (entry) {
+        is CategoryEntry.Row -> entry.category
+        is CategoryEntry.Link -> entry.target
+        is CategoryEntry.Value -> null
+    }
 }
 
 @Composable

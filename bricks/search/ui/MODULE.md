@@ -30,6 +30,7 @@
   over and shows the search it is given back. The host keeps what was chosen in its own address and restores it:
   `SearchQuery.parse(address).withCategory(path)` in, `it.withCategory(null).toQueryString()` out (`FeedTest`).
 - **The field** keeps the person's text; the state's replaces it only when it was set elsewhere.
+- **`SearchBox(compact = true)`** is one line of 44 dp without a label (`CompactField`): a skin draws the label of its own field above it.
 - **`SearchBox`:** the field for a host's own page (a home screen): suggestions while typing, `onSearch` or the
   brick's page on a submit or a picked suggestion. It reads no results (`SearchBoxPresenter`). Its height never
   changes (the button is always there, not only with text) and the suggestions are a popup over the page, so

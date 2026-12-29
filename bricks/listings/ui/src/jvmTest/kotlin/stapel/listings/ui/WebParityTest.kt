@@ -35,9 +35,11 @@ class WebParityTest {
     fun theCopyUsesTheWebKeyNamesAndIsCompleteInBothLocales() {
         val web = Json.parseToJsonElement(fixture("i18n-keys.json")).jsonArray.map { it.jsonPrimitive.content }.toSet()
         val ours = ListingsUiBundle.locales.getValue("en")().keys
-        // The web takes dates and yes/no from the browser and the parameter engine, and has no report button.
+        // The web takes dates and yes/no from the browser and the parameter engine, writes the views as a label with a
+        // number, and has no report button, no folded parameters and no words over the reader's own listing.
         val own = setOf("listings.date.full", "listings.detail.yes", "listings.detail.no", "listings.detail.withheld", "listings.detail.out_of_stock", "listings.detail.report") +
-            ListingsStrings.Months.map { it.key }
+            setOf("listings.date.short", "listings.date.today", "listings.date.yesterday", "listings.detail.specs_all", "listings.detail.mine") +
+            setOf("listings.detail.view_count.one", "listings.detail.view_count.other") + ListingsStrings.Months.map { it.key }
         assertEquals(own, ours - web)
         assertEquals(emptyList(), ListingsUiBundle.audit())
     }

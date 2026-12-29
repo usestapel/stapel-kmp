@@ -1,7 +1,9 @@
 package stapel.categories.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -27,6 +29,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -102,6 +106,46 @@ class TilesTest {
     private fun ComposeUiTest.columns(count: Int = roots.size): Int = (1..count).map { tile(it).top }.let { tops -> tops.count { it == tops.first() } }
 
     private fun ComposeUiTest.shows(text: String) = onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun strip(width: Int, count: Int, fontScale: Float = 1f, check: ComposeUiTest.() -> Unit) =
+        runSkikoComposeUiTest(size = Size(width.toFloat(), 800f), density = Density(1f)) {
+            show(width, fontScale = fontScale) {
+                Column {
+                    CategoryStrip(roots.take(count).map { CategoryEntry.Row(it) }, { opened += it.id })
+                    StapelText("under", Modifier.height(24.dp))
+                    CategoryStripPlaceholder()
+                    StapelText("under the place", Modifier.height(24.dp))
+                }
+            }
+            check()
+        }
+
+    private val opened = mutableListOf<Int>()
+
+    private fun ComposeUiTest.topOf(text: String) = onNode(hasText(text), useUnmergedTree = true).getUnclippedBoundsInRoot().top
+
+    @Test
+    fun aStripOnAPhoneIsTwoRowsThatScrollSideways() = strip(390, 16) {
+        assertEquals(tile(1).left, tile(2).left, "filled from the top down")
+        assertTrue(tile(2).top >= tile(1).bottom)
+        assertEquals(tile(1).top, tile(3).top)
+        assertTrue(tile(16).left > 390.dp, "the rest is beside, not below")
+        assertEquals(1, lines(LONG), "a long word is on one line in a tile of ${tile(3).width}")
+        assertTrue(topOf("under") < 200.dp, "short: ${topOf("under")}")
+        assertEquals((topOf("under the place") - topOf("under")).value, topOf("under").value + 24f, 1f, "the place of a strip is as tall")
+        onNodeWithTag(CategoriesTestTags.entry("c16")).performScrollTo().performClick()
+        assertEquals(listOf(16), opened)
+    }
+
+    @Test
+    fun aStripThatFitsIsSpreadOverTheWidth() = strip(1024, 16) {
+        assertEquals(tile(1).top, tile(2).top, "read along the rows")
+        assertTrue(tile(16).right <= 1024.dp)
+        assertEquals(2, (1..16).map { tile(it).top }.distinct().size)
+    }
+
+    @Test
+    fun aStripGrowsWithTheReadersText() = strip(390, 16, fontScale = 1.5f) { assertEquals(1, lines(LONG), "in a tile of ${tile(3).width}") }
 
     private fun aLongWordIsOnOneLine(width: Int, material: Boolean, word: String = LONG) = runSkikoComposeUiTest(size = Size(width.toFloat(), 1600f), density = Density(1f)) {
         val named = roots.map { if (it.name == LONG) it.copy(name = word) else it }

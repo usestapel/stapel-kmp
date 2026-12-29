@@ -149,12 +149,12 @@ public fun ListingScreen(
 }
 
 @Composable
-private fun Block(modifier: Modifier, content: @Composable () -> Unit) {
+internal fun Block(modifier: Modifier, content: @Composable () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) { content() }
 }
 
 @Composable
-private fun Section(title: StringKey, content: @Composable () -> Unit) {
+internal fun Section(title: StringKey, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         StapelText(stapelString(title), style = StapelTheme.type.title)
         content()
@@ -163,7 +163,7 @@ private fun Section(title: StringKey, content: @Composable () -> Unit) {
 
 /** No listing on screen: it is being read, could not be read, or is not there. */
 @Composable
-private fun Nothing(state: ListingState, onIntent: (ListingIntent) -> Unit) {
+internal fun Nothing(state: ListingState, onIntent: (ListingIntent) -> Unit) {
     val absence = state.absence
     val error = state.error
     when {
@@ -193,7 +193,7 @@ private fun retried(part: String) = ListingsUiEvents.LoadRetried.with("screen" t
 
 /** What there is to say about the listing on screen: it could not be read again, a heart was undone, it is off the board. */
 @Composable
-private fun Held(state: ListingState, onIntent: (ListingIntent) -> Unit) {
+internal fun Held(state: ListingState, onIntent: (ListingIntent) -> Unit) {
     if (state.error != null && !state.refreshing) {
         StapelListStatus(
             ListStatusKind.Stale,
@@ -284,7 +284,7 @@ private fun Trail(trail: List<ListingCrumb>, onCategory: ((ListingCrumb) -> Unit
 
 /** The host's buttons, sharing the width; under each other where the text is large. */
 @Composable
-private fun Contact(actions: List<ButtonSpec>, modifier: Modifier = Modifier) {
+internal fun Contact(actions: List<ButtonSpec>, modifier: Modifier = Modifier) {
     val gap = Arrangement.spacedBy(StapelTheme.spacing.s2)
     if (actions.size > 1 && LocalDensity.current.fontScale <= STACKED_FROM) {
         Row(modifier.fillMaxWidth().testTag(ListingsTestTags.CONTACT), horizontalArrangement = gap) {
@@ -303,7 +303,7 @@ private fun Action(spec: ButtonSpec, modifier: Modifier) = with(spec) {
 }
 
 @Composable
-private fun Description(listing: Listing) {
+internal fun Description(listing: Listing) {
     val text = listing.description ?: return
     Section(ListingsStrings.Description) { StapelText(text, Modifier.fillMaxWidth()) }
 }
@@ -315,7 +315,7 @@ private fun Parameters(listing: Listing) {
 }
 
 @Composable
-private fun Parameters(parameters: List<ListingParameter>) {
+internal fun Parameters(parameters: List<ListingParameter>) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         for (parameter in parameters) Parameter(parameter)
     }

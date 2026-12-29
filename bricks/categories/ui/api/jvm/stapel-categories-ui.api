@@ -158,6 +158,11 @@ public final class stapel/categories/ui/CategoryRoute$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class stapel/categories/ui/CategoryStripKt {
+	public static final fun CategoryStrip (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILandroidx/compose/runtime/Composer;II)V
+	public static final fun CategoryStripPlaceholder (Landroidx/compose/ui/Modifier;ILandroidx/compose/runtime/Composer;II)V
+}
+
 public final class stapel/categories/ui/DefaultCategoriesScreens : stapel/categories/ui/CategoriesScreens {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/categories/ui/DefaultCategoriesScreens;

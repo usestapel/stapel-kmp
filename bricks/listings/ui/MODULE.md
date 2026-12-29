@@ -14,6 +14,12 @@
 - **The contact bar** is laid out here and filled by the host. On a narrow page it stays at the bottom above the
   system bars (`insets`) and the host's floating chrome (`LocalStapelBottomChromeInset`); from 840 dp of page width
   it stands beside the photos. A listing off the board has none.
+- **`ListingShowcase`** is the same page laid out for choosing: title and price under the photos, one line of facts, the
+  description before the folded parameters, two columns from 700 dp whose side stays in sight (`internal/Beside.kt`).
+  A host takes it with its screen table; the brick has no switch for it. Whether the listing is the reader's own
+  (`mine`) and what to ask the seller (`questions`) are the host's to say: this library does not know who reads.
+- **Even cards:** `ListingCardView(even = true)` and `ListingCardPlaceholder` are equally tall at one width, so a row of
+  cards does not jump when the listings arrive.
 - **`ListingsImages`:** a photo reference is opaque. The default draws addresses and drops the rest.
 - **Hearts:** the card, the page and the favourites draw one state (`StapelListings.favourites`). A host's own list
   takes it from `rememberListingHearts`. With nobody signed in a heart calls the host's sign-in and nothing else.
@@ -34,7 +40,7 @@
 - **Strings:** `ListingsUiBundle` (en, ru), the web pair's key names where it says the same. A text the server marks
   as a translation key is looked up in the app's strings, and falls back to what stands for it.
 - **Navigation:** `listingsNavContribution`, equal to the web manifest except the seller's `listings.compose` and
-  `listings.mine` (`WebParityTest`). A listing is public; the favourites need a session.
+  `listings.mine` (`WebParityTest`). `/l/<id>-<words>` opens the listing by its id. A listing is public; the favourites need a session.
 - **Do not:** add Material or Coil; write literal user-facing text; navigate from a screen; offer a way to reach the
   seller of a listing that is off the board.
 - **Not here (v0):** composing and editing a listing, the seller's own listings, the badges on a card, a public

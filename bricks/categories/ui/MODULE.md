@@ -42,6 +42,8 @@
 - **Under the tiles** (`CatalogScreen(below)`, `CategoryScreen(below)`; `belowCatalog` and `belowCategory` of the brick):
   the host's content in the page's scroll, drawn with the tiles only: not while they load, not over a feed; a failed
   refresh stands between the two. It does not scroll vertically itself. A project that replaces a screen passes its own.
+- **`CategoryStrip`** is for a host's page about something else: a few short rows with nothing drawn behind the pictures.
+  What does not fit the width is beside, never below; `CategoryStripPlaceholder` is as tall.
 - **Events and test tags:** `CategoriesUiEvents` and `CategoriesTestTags`, both set where the handler is.
 - **Strings:** `CategoriesUiBundle` (en, ru), the web pair's key names. A category name the server marks as
   a translation key is looked up in the app's strings; so are a value's label and the axis name.

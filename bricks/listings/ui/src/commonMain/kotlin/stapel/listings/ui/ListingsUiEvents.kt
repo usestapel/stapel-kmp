@@ -30,6 +30,9 @@ public object ListingsUiEvents : EventCatalog("listings") {
     /** The listing is to be reported. */
     public val Reported: StapelEvent = event("listings.report.pressed", "Reporting a listing was asked for", "id" to "The listing")
 
+    /** All the parameters are to be seen. */
+    public val ParametersUnfolded: StapelEvent = event("listings.parameters.unfolded", "All parameters of a listing were asked for", "id" to "The listing")
+
     /** Signing in was asked for from the favourites. */
     public val SignInOpened: StapelEvent = event("listings.sign_in.opened", "Signing in was asked for from the favourites")
 

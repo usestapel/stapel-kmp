@@ -54,6 +54,7 @@ import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The search field of a host's own page. */
@@ -124,6 +125,36 @@ class SearchBoxTest {
     }
 
     @Test
+    fun aCompactFieldIsOneLineAndSearchesFromItsButton() = runComposeUiTest {
+        var state by mutableStateOf(SearchBoxState())
+        val sent = mutableListOf<SearchBoxIntent>()
+        home {
+            SearchBoxContent(state, { intent ->
+                sent += intent
+                if (intent is SearchBoxIntent.Type) state = state.copy(input = intent.text)
+            }, compact = true)
+        }
+        for (skin in listOf(false, true)) {
+            material = skin
+            state = SearchBoxState()
+            waitForIdle()
+            fun top() = onNodeWithTag("tiles").getUnclippedBoundsInRoot().top
+            assertEquals(44.dp, top(), "material=$skin: one line")
+            assertFalse(exists(SearchTestTags.CLEAR), "nothing to empty")
+            onNode(hasSetTextAction()).performTextInput("lamp")
+            waitForIdle()
+            assertEquals(44.dp, top(), "material=$skin with text")
+            onNodeWithTag(SearchTestTags.SUBMIT).performClick()
+            waitForIdle()
+            assertEquals<SearchBoxIntent>(SearchBoxIntent.Submit("lamp"), sent.last())
+            onNodeWithTag(SearchTestTags.CLEAR).performClick()
+            waitForIdle()
+            assertEquals("", state.input, "material=$skin emptied")
+        }
+        assertEquals(2, events.count { it == "search.box.submitted" }, "$events")
+    }
+
+    @Test
     fun aSubmitAndAPickedSuggestionOpenTheirSearchAndEmptyTheField() = runComposeUiTest {
         val transport = FakeApiTransport().apply {
             on("search_api_v1_suggest_retrieve") {
@@ -134,7 +165,7 @@ class SearchBoxTest {
         val opened = mutableListOf<SearchQuery>()
         home {
             CompositionLocalProvider(LocalViewModelStoreOwner provides store) {
-                ProvideSearchPresenters(StapelSearch(SearchApiClient(transport))) { SearchBox(Modifier.width(360.dp), SearchQuery(category = "3/7")) { opened += it } }
+                ProvideSearchPresenters(StapelSearch(SearchApiClient(transport))) { SearchBox(Modifier.width(360.dp), SearchQuery(category = "3/7"), onSearch = { opened += it }) }
             }
         }
         val field = onNode(hasSetTextAction())

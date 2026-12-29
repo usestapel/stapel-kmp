@@ -46,14 +46,17 @@ public data object FavouritesRoute : Route
 /** Maven coordinates of this library without version (the manifest's `package`). */
 public const val LISTINGS_UI_ARTIFACT: String = "io.github.usestapel:stapel-listings-ui"
 
+/** `<id>-<words>`: a shared address may say in words what it leads to. The id alone names the listing. */
+private val WITH_WORDS = Regex("(\\d+)-.*")
+
 private val ListingCodec: PathCodec<ListingRoute> = PathCodec(
-    parse = { path, _ -> path["id"]?.let(::ListingRoute) },
+    parse = { path, _ -> path["id"]?.let { ListingRoute(WITH_WORDS.matchEntire(it)?.groupValues?.get(1) ?: it) } },
     format = { r -> RouteAddress(path = mapOf("id" to r.id)) },
 )
 
 /**
  * This library's navigation contribution, equal to the web pair's manifest: `listings.detail` (`/l/:id`, top,
- * public, order 10) and `listings.favorites` (`favorites` in the account section, members only, order 20).
+ * public, order 10; `/l/<id>-<words>` opens the same listing) and `listings.favorites` (`favorites` in the account section, members only, order 20).
  *
  * @param version this library's version (the manifest's `version`).
  */

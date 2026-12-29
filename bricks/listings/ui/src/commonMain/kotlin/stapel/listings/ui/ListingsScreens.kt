@@ -187,6 +187,15 @@ public object ListingsTestTags {
     /** Says why there is no listing at the address. */
     public const val ABSENT: String = "listings.detail.absent"
 
+    /** The button that shows the parameters that are folded. */
+    public const val PARAMETERS_ALL: String = "listings.detail.parameters.all"
+
+    /** Says that the listing is the reader's own. */
+    public const val MINE: String = "listings.detail.mine"
+
+    /** The place of a listing's page while it is being read. */
+    public const val PLACEHOLDER: String = "listings.detail.placeholder"
+
     /** The ways to reach the seller. */
     public const val CONTACT: String = "listings.detail.contact"
 

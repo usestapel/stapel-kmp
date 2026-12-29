@@ -1,6 +1,7 @@
 package stapel.listings.ui
 
 import stapel.i18n.I18nBundle
+import stapel.i18n.PluralKey
 import stapel.i18n.StringKey
 import stapel.listings.api.error.ListingsErrorCatalog
 import stapel.listings.model.ListingStatus
@@ -63,6 +64,15 @@ public object ListingsStrings {
     /** "Views": stands before their number. */
     public val Views: StringKey = StringKey("listings.detail.views")
 
+    /** How often it was looked at, in words: "12 views". */
+    public val ViewCount: PluralKey = PluralKey("listings.detail.view_count")
+
+    /** "All details": shows the parameters that are folded. */
+    public val AllParameters: StringKey = StringKey("listings.detail.specs_all")
+
+    /** Says that the listing is the reader's own. */
+    public val Mine: StringKey = StringKey("listings.detail.mine")
+
     /** The stock ran out. */
     public val OutOfStock: StringKey = StringKey("listings.detail.out_of_stock")
 
@@ -114,6 +124,15 @@ public object ListingsStrings {
     /** A date; takes `day`, `month` and `year`. */
     public val Date: StringKey = StringKey("listings.date.full")
 
+    /** A date of this year; takes `day` and `month`. */
+    public val DateOfYear: StringKey = StringKey("listings.date.short")
+
+    /** "today", in the middle of a line. */
+    public val Today: StringKey = StringKey("listings.date.today")
+
+    /** "yesterday", in the middle of a line. */
+    public val Yesterday: StringKey = StringKey("listings.date.yesterday")
+
     /** The month names as a date uses them (`listings.date.month.1` … `.12`; genitive in Russian). */
     public val Months: List<StringKey> = (1..12).map { StringKey("listings.date.month.$it") }
 
@@ -155,6 +174,10 @@ private val EN: Map<String, String> = mapOf(
     "listings.detail.published_at" to "Published {date}",
     "listings.detail.expires_at" to "Listed until {date}",
     "listings.detail.views" to "Views",
+    "listings.detail.view_count.one" to "{count} view",
+    "listings.detail.view_count.other" to "{count} views",
+    "listings.detail.specs_all" to "All details",
+    "listings.detail.mine" to "This is your listing",
     "listings.detail.out_of_stock" to "Out of stock",
     "listings.detail.gallery_open" to "See all photos full size",
     "listings.detail.gallery_prev" to "Previous photo",
@@ -172,6 +195,9 @@ private val EN: Map<String, String> = mapOf(
     "listings.nav.detail" to "Listing",
     "listings.nav.favorites" to "Favourites",
     "listings.date.full" to "{month} {day}, {year}",
+    "listings.date.short" to "{month} {day}",
+    "listings.date.today" to "today",
+    "listings.date.yesterday" to "yesterday",
 ) + months(MONTHS_EN)
 
 private val RU: Map<String, String> = mapOf(
@@ -202,6 +228,12 @@ private val RU: Map<String, String> = mapOf(
     "listings.detail.published_at" to "Опубликовано {date}",
     "listings.detail.expires_at" to "В продаже до {date}",
     "listings.detail.views" to "Просмотры",
+    "listings.detail.view_count.one" to "{count} просмотр",
+    "listings.detail.view_count.few" to "{count} просмотра",
+    "listings.detail.view_count.many" to "{count} просмотров",
+    "listings.detail.view_count.other" to "{count} просмотра",
+    "listings.detail.specs_all" to "Все характеристики",
+    "listings.detail.mine" to "Это ваше объявление",
     "listings.detail.out_of_stock" to "Нет в наличии",
     "listings.detail.gallery_open" to "Посмотреть все фото крупно",
     "listings.detail.gallery_prev" to "Предыдущее фото",
@@ -219,6 +251,9 @@ private val RU: Map<String, String> = mapOf(
     "listings.nav.detail" to "Объявление",
     "listings.nav.favorites" to "Избранное",
     "listings.date.full" to "{day} {month} {year}",
+    "listings.date.short" to "{day} {month}",
+    "listings.date.today" to "сегодня",
+    "listings.date.yesterday" to "вчера",
 ) + months(MONTHS_RU)
 
 /** This library's copy in English and Russian. */

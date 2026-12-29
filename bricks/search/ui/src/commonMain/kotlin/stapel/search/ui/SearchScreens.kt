@@ -162,6 +162,9 @@ public object SearchTestTags {
     /** The button of a [SearchBox] that searches for what is typed. */
     public const val SUBMIT: String = "search.box.submit"
 
+    /** The button that empties a compact field. */
+    public const val CLEAR: String = "search.field.clear"
+
     /** The suggestions under the field. */
     public const val SUGGESTIONS: String = "search.box.suggestions"
 

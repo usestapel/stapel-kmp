@@ -19,7 +19,8 @@ public final class stapel/listings/ui/FavouritesScreenKt {
 }
 
 public final class stapel/listings/ui/ListingCardViewKt {
-	public static final fun ListingCardView (Lstapel/listings/model/ListingCard;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ListingCardPlaceholder (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ListingCardView (Lstapel/listings/model/ListingCard;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class stapel/listings/ui/ListingContactSlot {
@@ -84,6 +85,10 @@ public final class stapel/listings/ui/ListingRoute$Companion {
 
 public final class stapel/listings/ui/ListingScreenKt {
 	public static final fun ListingScreen (Lstapel/listings/presentation/ListingState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ListingSlots;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/WindowInsets;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class stapel/listings/ui/ListingShowcaseKt {
+	public static final fun ListingShowcase (Lstapel/listings/presentation/ListingState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ListingSlots;Landroidx/compose/ui/Modifier;ZLstapel/listings/ui/ListingSlot;ILandroidx/compose/foundation/layout/WindowInsets;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class stapel/listings/ui/ListingSlot {
@@ -170,8 +175,10 @@ public final class stapel/listings/ui/ListingsScreensKt {
 public final class stapel/listings/ui/ListingsStrings {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/listings/ui/ListingsStrings;
+	public final fun getAllParameters-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCounter-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getDate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDateOfYear-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getDescription-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getExpiresAt-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFavourites-GpgQ0-4 ()Ljava/lang/String;
@@ -179,6 +186,7 @@ public final class stapel/listings/ui/ListingsStrings {
 	public final fun getFavouritesEmptyHint-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFavouritesSignInHint-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLoading-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getMine-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMonths ()Ljava/util/List;
 	public final fun getNavDetail-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNavFavourites-GpgQ0-4 ()Ljava/lang/String;
@@ -200,12 +208,15 @@ public final class stapel/listings/ui/ListingsStrings {
 	public final fun getShare-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSignIn-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSimilar-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getToday-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getUnsave-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getUntitled-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getViewCount-J4f0JxU ()Ljava/lang/String;
 	public final fun getViews-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getWithdrawn-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getWithheld-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getYes-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getYesterday-GpgQ0-4 ()Ljava/lang/String;
 	public final fun status-VZNU2Jw (Lstapel/listings/model/ListingStatus;)Ljava/lang/String;
 }
 
@@ -229,7 +240,10 @@ public final class stapel/listings/ui/ListingsTestTags {
 	public static final field GRID Ljava/lang/String;
 	public static final field HEART Ljava/lang/String;
 	public static final field INSTANCE Lstapel/listings/ui/ListingsTestTags;
+	public static final field MINE Ljava/lang/String;
 	public static final field NEXT Ljava/lang/String;
+	public static final field PARAMETERS_ALL Ljava/lang/String;
+	public static final field PLACEHOLDER Ljava/lang/String;
 	public static final field PREVIOUS Ljava/lang/String;
 	public static final field PRICE Ljava/lang/String;
 	public static final field REPORT Ljava/lang/String;
@@ -252,6 +266,7 @@ public final class stapel/listings/ui/ListingsUiEvents : stapel/runtime/EventCat
 	public final fun getCategoryOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getFavouriteToggled ()Lstapel/runtime/StapelEvent;
 	public final fun getLoadRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getParametersUnfolded ()Lstapel/runtime/StapelEvent;
 	public final fun getPhotoTurned ()Lstapel/runtime/StapelEvent;
 	public final fun getPhotosOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getRefreshed ()Lstapel/runtime/StapelEvent;

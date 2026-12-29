@@ -10,7 +10,7 @@ public object CategoriesUiEvents : EventCatalog("categories") {
         "categories.category.opened",
         "A category was opened from a tile, a filter row or the path",
         "slug" to "The category's address",
-        "from" to "tile, filter or path",
+        "from" to "tile, strip, filter or path",
     )
 
     /** A feed was narrowed to a value of its category. */

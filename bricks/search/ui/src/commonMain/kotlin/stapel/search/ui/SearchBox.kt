@@ -56,19 +56,25 @@ private val SuggestionsMinHeight = 160.dp
  *
  * @param within the search the text is added to, e.g. a category to search inside.
  * @param onSearch takes the search a person decided on; null opens the brick's search page.
+ * @param compact one line without a label above it, for a bar beside other controls.
  */
 @Composable
-public fun SearchBox(modifier: Modifier = Modifier, within: SearchQuery = SearchQuery(), onSearch: ((SearchQuery) -> Unit)? = null) {
+public fun SearchBox(
+    modifier: Modifier = Modifier,
+    within: SearchQuery = SearchQuery(),
+    onSearch: ((SearchQuery) -> Unit)? = null,
+    compact: Boolean = false,
+) {
     val presenter = rememberPresenter<SearchBoxPresenter>(within)
     val state by presenter.collectState()
     val open = onSearch ?: LocalNavigator.current.let { navigator -> { query -> navigator.navigate(SearchRoute.of(query)) } }
     presenter.CollectEffects { effect -> if (effect is SearchBoxEffect.Search) open(effect.query) }
-    SearchBoxContent(state, presenter::dispatch, modifier)
+    SearchBoxContent(state, presenter::dispatch, modifier, compact)
 }
 
 /** [SearchBox] without its presenter. */
 @Composable
-public fun SearchBoxContent(state: SearchBoxState, onIntent: (SearchBoxIntent) -> Unit, modifier: Modifier = Modifier) {
+public fun SearchBoxContent(state: SearchBoxState, onIntent: (SearchBoxIntent) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val field = rememberTextFieldState(state.input)
     val focus = LocalFocusManager.current
     fun take(intent: SearchBoxIntent) {
@@ -79,7 +85,8 @@ public fun SearchBoxContent(state: SearchBoxState, onIntent: (SearchBoxIntent) -
     val submit = tracked(SearchUiEvents.BoxSubmitted) { take(SearchBoxIntent.Submit(field.text.toString())) }
     var anchor by remember { mutableStateOf(IntRect.Zero) }
     Box(modifier.fillMaxWidth().onGloballyPositioned { anchor = it.boundsInWindow().roundToIntRect() }) {
-        StapelTextField(
+        if (compact) CompactField(field, submit, Modifier.escapeHides(!state.suggestions.isEmpty) { onIntent(SearchBoxIntent.HideSuggestions) })
+        else StapelTextField(
             field,
             label = stapelString(SearchStrings.Field),
             modifier = Modifier.fillMaxWidth().keepsHeight().escapeHides(!state.suggestions.isEmpty) { onIntent(SearchBoxIntent.HideSuggestions) },
