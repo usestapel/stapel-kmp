@@ -28,11 +28,13 @@ public class PermissionsMicrophoneAccess(private val system: SystemPermissions) 
  * The layer's status as the recorder's: anything that allows use is granted (the desktop's
  * undetectable OS gate included); a refusal the system will not ask again after, or a restriction, is
  * permanent; a kind the app is not set up for (iOS without `NSMicrophoneUsageDescription`) is
- * unsupported — the voice button should not be offered.
+ * unsupported — the voice button should not be offered. A status the system did not give reads "can ask": the
+ * recorder's request, made on the person's tap, is what settles it (a microphone already allowed or refused
+ * answers it without a prompt), and it is no refusal.
  */
 internal fun PermissionStatus.toMic(): MicPermission = when (this) {
     is PermissionStatus.Granted, is PermissionStatus.Unsupported -> MicPermission.Granted
-    PermissionStatus.CanAsk -> MicPermission.CanAsk
+    PermissionStatus.CanAsk, PermissionStatus.Unknown -> MicPermission.CanAsk
     PermissionStatus.Denied, PermissionStatus.Restricted -> MicPermission.DeniedPermanently
     is PermissionStatus.Misconfigured -> MicPermission.Unsupported
 }

@@ -76,7 +76,8 @@
   always granted, never lost. Going to the background is `AppLifecycle`'s, handled by the coordinator.
 - **Permission (`MicrophoneAccess`):** answered by `stapel-permissions` — `PermissionsMicrophoneAccess(SystemPermissions)`
   maps the layer's status (granted or unsupported → `Granted`, can ask → `CanAsk`, denied or restricted →
-  `DeniedPermanently`, misconfigured → `Unsupported`). `PlatformAudio(…, permissions: SystemPermissions, …)` and
+  `DeniedPermanently`, misconfigured → `Unsupported`, unknown → `CanAsk`: the request on the
+  person's tap settles it). `PlatformAudio(…, permissions: SystemPermissions, …)` and
   `audioModule()` (when `permissionsModule()` binds one) share the app's layer; the constructor without it builds
   the platform's permissions over the same store. The kind is `stapel-permissions-microphone`'s (a dependency of
   this artifact), so on iOS the permissions layer links AVFAudio and no other kind's framework. One prompt mechanism for the whole app: Android's prompt is

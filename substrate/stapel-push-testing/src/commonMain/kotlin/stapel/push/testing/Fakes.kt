@@ -61,6 +61,9 @@ public class FakePushProvider(
     /** When set, [token] fails with this error. */
     public var tokenFailure: PushError? = null
 
+    /** While true the OS does not answer a permission query: [knownPermission] is null. */
+    public var silent: Boolean = false
+
     /** How many OS prompts were shown. */
     public var prompts: Int = 0
         private set
@@ -90,6 +93,20 @@ public class FakePushProvider(
     override suspend fun permission(): PushPermission {
         log += "permission"
         return if (ready) osPermission else PushPermission.Unsupported
+    }
+
+    /** [permission], or null while [silent]. */
+    override suspend fun knownPermission(): PushPermission? = permission().takeUnless { ready && silent }
+
+    private val lateAnswers = MutableSharedFlow<PushPermission>(extraBufferCapacity = 16)
+
+    /** What [answerLate] sent. */
+    override val permissionAnswers: Flow<PushPermission> = lateAnswers.asSharedFlow()
+
+    /** The OS answers a permission query it had been silent on: [osPermission]. */
+    public fun answerLate() {
+        silent = false
+        lateAnswers.tryEmit(osPermission)
     }
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */

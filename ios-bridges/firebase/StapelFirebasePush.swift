@@ -48,8 +48,18 @@ final class StapelFirebasePush: NSObject, FirebasePushBridge, StapelNotification
     func requestPermission(provisional: Bool, completion: @escaping (String) -> Void) {
         var options: UNAuthorizationOptions = [.alert, .badge, .sound]
         if provisional { options.insert(.provisional) }
-        UNUserNotificationCenter.current().requestAuthorization(options: options) { _, _ in
-            DispatchQueue.main.async { self.permission(completion: completion) }
+        UNUserNotificationCenter.current().requestAuthorization(options: options) { granted, error in
+            DispatchQueue.main.async {
+                // The settings may never answer; the person has: past the limit that answer stands. Main queue only.
+                var pending: ((String) -> Void)? = completion
+                let finish = { (word: String) in
+                    pending?(word)
+                    pending = nil
+                }
+                self.permission(completion: finish)
+                let said = granted ? (provisional ? "provisional" : "granted") : (error == nil ? "denied" : "notDetermined")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { finish(said) }
+            }
         }
     }
 

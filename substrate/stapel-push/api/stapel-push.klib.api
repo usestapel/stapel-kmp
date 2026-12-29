@@ -168,6 +168,8 @@ abstract interface stapel.push/PushProvider { // stapel.push/PushProvider|null[0
         abstract fun <get-tokens>(): kotlinx.coroutines.flow/Flow<stapel.push/PushToken> // stapel.push/PushProvider.tokens.<get-tokens>|<get-tokens>(){}[0]
     abstract val transactional // stapel.push/PushProvider.transactional|{}transactional[0]
         abstract fun <get-transactional>(): kotlin/Boolean // stapel.push/PushProvider.transactional.<get-transactional>|<get-transactional>(){}[0]
+    open val permissionAnswers // stapel.push/PushProvider.permissionAnswers|{}permissionAnswers[0]
+        open fun <get-permissionAnswers>(): kotlinx.coroutines.flow/Flow<stapel.push/PushPermission> // stapel.push/PushProvider.permissionAnswers.<get-permissionAnswers>|<get-permissionAnswers>(){}[0]
 
     abstract fun ensureChannels(kotlin.collections/List<stapel.push/PushChannelSpec>) // stapel.push/PushProvider.ensureChannels|ensureChannels(kotlin.collections.List<stapel.push.PushChannelSpec>){}[0]
     abstract fun setForegroundPresentation(stapel.push/ForegroundPresentation) // stapel.push/PushProvider.setForegroundPresentation|setForegroundPresentation(stapel.push.ForegroundPresentation){}[0]
@@ -175,6 +177,7 @@ abstract interface stapel.push/PushProvider { // stapel.push/PushProvider|null[0
     abstract suspend fun permission(): stapel.push/PushPermission // stapel.push/PushProvider.permission|permission(){}[0]
     abstract suspend fun requestPermission(kotlin/Boolean = ...): stapel.push/PushPermission // stapel.push/PushProvider.requestPermission|requestPermission(kotlin.Boolean){}[0]
     abstract suspend fun token(): stapel.result/StapelResult<stapel.push/PushToken, stapel.push/PushError> // stapel.push/PushProvider.token|token(){}[0]
+    open suspend fun knownPermission(): stapel.push/PushPermission? // stapel.push/PushProvider.knownPermission|knownPermission(){}[0]
 }
 
 abstract interface stapel.push/PushStore { // stapel.push/PushStore|null[0]
@@ -638,7 +641,7 @@ final class stapel.push/PushRouting { // stapel.push/PushRouting|null[0]
 }
 
 final class stapel.push/PushState { // stapel.push/PushState|null[0]
-    constructor <init>(stapel.push/ProviderAvailability, stapel.push/PushPermission, stapel.push/Registration, kotlin/Boolean) // stapel.push/PushState.<init>|<init>(stapel.push.ProviderAvailability;stapel.push.PushPermission;stapel.push.Registration;kotlin.Boolean){}[0]
+    constructor <init>(stapel.push/ProviderAvailability, stapel.push/PushPermission, stapel.push/Registration, kotlin/Boolean, kotlin/Boolean = ...) // stapel.push/PushState.<init>|<init>(stapel.push.ProviderAvailability;stapel.push.PushPermission;stapel.push.Registration;kotlin.Boolean;kotlin.Boolean){}[0]
 
     final val availability // stapel.push/PushState.availability|{}availability[0]
         final fun <get-availability>(): stapel.push/ProviderAvailability // stapel.push/PushState.availability.<get-availability>|<get-availability>(){}[0]
@@ -646,6 +649,8 @@ final class stapel.push/PushState { // stapel.push/PushState|null[0]
         final fun <get-enabled>(): kotlin/Boolean // stapel.push/PushState.enabled.<get-enabled>|<get-enabled>(){}[0]
     final val permission // stapel.push/PushState.permission|{}permission[0]
         final fun <get-permission>(): stapel.push/PushPermission // stapel.push/PushState.permission.<get-permission>|<get-permission>(){}[0]
+    final val permissionKnown // stapel.push/PushState.permissionKnown|{}permissionKnown[0]
+        final fun <get-permissionKnown>(): kotlin/Boolean // stapel.push/PushState.permissionKnown.<get-permissionKnown>|<get-permissionKnown>(){}[0]
     final val registration // stapel.push/PushState.registration|{}registration[0]
         final fun <get-registration>(): stapel.push/Registration // stapel.push/PushState.registration.<get-registration>|<get-registration>(){}[0]
 
@@ -653,7 +658,8 @@ final class stapel.push/PushState { // stapel.push/PushState|null[0]
     final fun component2(): stapel.push/PushPermission // stapel.push/PushState.component2|component2(){}[0]
     final fun component3(): stapel.push/Registration // stapel.push/PushState.component3|component3(){}[0]
     final fun component4(): kotlin/Boolean // stapel.push/PushState.component4|component4(){}[0]
-    final fun copy(stapel.push/ProviderAvailability = ..., stapel.push/PushPermission = ..., stapel.push/Registration = ..., kotlin/Boolean = ...): stapel.push/PushState // stapel.push/PushState.copy|copy(stapel.push.ProviderAvailability;stapel.push.PushPermission;stapel.push.Registration;kotlin.Boolean){}[0]
+    final fun component5(): kotlin/Boolean // stapel.push/PushState.component5|component5(){}[0]
+    final fun copy(stapel.push/ProviderAvailability = ..., stapel.push/PushPermission = ..., stapel.push/Registration = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): stapel.push/PushState // stapel.push/PushState.copy|copy(stapel.push.ProviderAvailability;stapel.push.PushPermission;stapel.push.Registration;kotlin.Boolean;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.push/PushState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.push/PushState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.push/PushState.toString|toString(){}[0]

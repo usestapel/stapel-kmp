@@ -41,6 +41,12 @@
   Tests: `PushControllerTest` (the browser-tab cases).
 - `PushController.currentPermission()`: the live OS / browser permission (the state's refreshes only at
   start and on return to the foreground).
+- An OS that does not say (`PushProvider.knownPermission()` null, `PushState.permissionKnown` false): the last
+  known permission stays in the state, nothing is asked, no refusal is reported and nothing is remembered as
+  turned off. A wanted report is `Failed` and walks `retryBackoff` (three retries), then waits for the next trigger; a
+  registration that stands is left alone on return to the foreground. A late answer
+  (`PushProvider.permissionAnswers`) is acted on as it is, without another question. The offer after sign-in is not
+  spent on a silence: it is made when the OS answers. A provider that never answers late needs neither member (defaults).
 - `di.pushModule(options)`: `PushController` (created at start), `PushStore`, `PushOfferStore`; when a
   `SystemPermissions` is bound (`permissionsModule()`), the provider is wrapped with `withPermissions`.
 - Permissions layer adapters: `PushProvider.withPermissions(SystemPermissions)` (the provider's

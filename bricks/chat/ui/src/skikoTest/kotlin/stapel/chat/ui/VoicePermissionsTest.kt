@@ -163,6 +163,21 @@ class VoicePermissionsTest {
     }
 
     @Test
+    fun aSystemThatDoesNotSayEndsThePressAndTheNextOneAsksAgain() = runComposeUiTest {
+        val s = screen(PermissionStatus.Unknown)
+        press()
+        lift()
+        assertNull(s.permissions.prompt.value, "prompted on a guess")
+        assertTrue(exists(ChatTestTags.VOICE_HINT), "the press ends with a word, not in silence")
+        assertTrue(s.recorder.recordings.isEmpty())
+        assertEquals(0, s.platform.requests)
+        s.platform.status = PermissionStatus.Granted()
+        press()
+        assertTrue(exists(ChatTestTags.RECORDING), "the button is stuck after a silence")
+        lift()
+    }
+
+    @Test
     fun theHostDrawsTheChatsOwnCopy() = runComposeUiTest {
         val s = screen(PermissionStatus.CanAsk, grantOnRequest = true, drawHost = true)
         press()

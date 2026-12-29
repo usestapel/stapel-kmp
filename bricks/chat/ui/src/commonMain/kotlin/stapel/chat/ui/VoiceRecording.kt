@@ -29,6 +29,7 @@ import stapel.audio.RecordingState
 import stapel.audio.StartOutcome
 import stapel.permissions.PermissionOutcome
 import stapel.permissions.PermissionScenario
+import stapel.permissions.PermissionStatus
 import stapel.permissions.Permissions
 import stapel.permissions.SuppressReason
 import stapel.permissions.allowsUse
@@ -59,7 +60,7 @@ public enum class VoiceHint {
     /** The microphone was refused for good: an explanation and, when the app can, "Open settings". */
     NeedsSettings,
 
-    /** The microphone could not be opened (busy in a call, no input device). */
+    /** The microphone could not be opened (busy in a call, no input device, a system that does not answer). */
     Unavailable,
 }
 
@@ -72,13 +73,14 @@ public enum class VoiceHint {
  * scenario (essential: never suppressed). Already allowed, recording starts at once under the finger;
  * allowed through a prompt (the layer's, then the system's), recording starts locked (the finger left the
  * button for the prompt; the person sends or cancels); refused, the layer shows its refusal step (open
- * the settings, or not now) and nothing starts; a misconfigured or restricted microphone is
- * [VoiceHint.Unavailable]. Without the layer a press checks the recorder's permission without prompting —
- * granted starts at once; "can ask" shows the system prompt and does not start (the person presses
- * again); refused for good shows [VoiceHint.NeedsSettings]. Releasing sends; a slide toward the start of [CANCEL_SLIDE] arms the cancel,
+ * the settings, or not now) and nothing starts; a misconfigured or restricted microphone, or a system that
+ * does not say where the permission stands (the next press asks again), is [VoiceHint.Unavailable].
+ * Without the layer a press checks the recorder's permission without prompting — granted starts at once;
+ * "can ask" shows the system prompt and does not start (the person presses again); refused for good shows
+ * [VoiceHint.NeedsSettings]. Releasing sends; a slide toward the start of [CANCEL_SLIDE] arms the cancel,
  * which stays armed (returning the finger does not undo it) and makes the release discard; a slide up of
- * [LOCK_SLIDE] locks. A recording that ends by itself (an interruption, the app going to the background,
- * the [ChatAudio.maxDuration] limit) becomes the composer's voice draft, never a silent send or a loss. A
+ * [LOCK_SLIDE] locks. A recording that ends by itself (an interruption, the app going to the background, the
+ * [ChatAudio.maxDuration] limit) becomes the composer's voice draft, never a silent send or a loss. A
  * recording still running when the composer leaves the screen is discarded.
  */
 @Stable
@@ -178,7 +180,10 @@ public class ChatVoiceState internal constructor(
     }
 
     private suspend fun beginThrough(layer: Permissions) {
-        val already = layer.status(scenario.kind).allowsUse
+        val status = layer.status(scenario.kind)
+        // One wait, not two: the layer would ask the same silent system again.
+        if (status == PermissionStatus.Unknown) return refuse(VoiceHint.Unavailable)
+        val already = status.allowsUse
         when (val outcome = layer.request(scenario)) {
             is PermissionOutcome.Granted -> {
                 // The prompt took the finger off the button: the recording runs hands-free.
@@ -186,7 +191,7 @@ public class ChatVoiceState internal constructor(
                 start()
             }
             is PermissionOutcome.Suppressed -> when (outcome.reason) {
-                is SuppressReason.Misconfigured, SuppressReason.Restricted -> refuse(VoiceHint.Unavailable)
+                is SuppressReason.Misconfigured, SuppressReason.Restricted, SuppressReason.NoAnswer -> refuse(VoiceHint.Unavailable)
                 else -> reset()
             }
             // The layer drew its refusal step (or the person closed its prompt): nothing of the chat's own.

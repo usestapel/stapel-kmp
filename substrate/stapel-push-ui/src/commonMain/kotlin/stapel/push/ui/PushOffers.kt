@@ -75,7 +75,8 @@ public enum class OfferChoice {
  * The push offer is [PushOffer.Push] while the permission is not yet asked (only with a bound
  * `PushRationale`, [rationaleBound]: without one the OS prompt would show bare) and [PushOffer.TurnOn] when
  * the OS already allows it. It is made only while it can help: the provider is ready, push is not already
- * on and allowed, the person did not refuse in the OS, and the account did not turn push off
+ * on and allowed, the OS has said where the permission stands ([stapel.push.PushState.permissionKnown]), the person
+ * did not refuse in the OS, and the account did not turn push off
  * ([PushStore]'s per-account opt-out, set by [PushController.disable], or the installation's from the earlier
  * store format: only the person's own switch turns it back on).
  *
@@ -108,6 +109,7 @@ public class PushOffers(
     // Guarded by lock.
     private val settled = mutableSetOf<Pair<String, String>>()
     private var running: PushOffer? = null
+    private var unanswered = 0
 
     init {
         scope.launch {
@@ -153,6 +155,9 @@ public class PushOffers(
                 // An answer that cannot be kept is settled for this process all the same.
                 if (quiet != Instant.DISTANT_PAST) orNull { remember(offer, choice, account, quiet) }
                 settled += account to group(offer)
+            } else if (!controller.state.value.permissionKnown && ++unanswered >= MAX_UNANSWERED) {
+                // An OS that is late every time would bring the offer back for ever.
+                settled += account to group(offer)
             }
             // Settled, or not run because the permission moved meanwhile: pick again.
             if (mutableDue.value == offer) mutableDue.value = null
@@ -182,21 +187,31 @@ public class PushOffers(
         PushOffer.InstallManual -> clock.now() + later
         // The live permission, not the cached state: allowed meanwhile (site settings, another tab), the push
         // step would turn push on with no tap; denied meanwhile, turning it on asks nothing and helps nothing.
-        // Not run: the next pick shows the offer that fits now.
-        PushOffer.Push -> if (controller.currentPermission() != PushPermission.NotDetermined) {
+        // Not run: the next pick shows the offer that fits now. An OS that does not say is not a "not now": the
+        // offer comes back when it has answered.
+        PushOffer.Push -> if (livePermission() != PushPermission.NotDetermined) {
             null
         } else {
             val state = controller.enable()
-            // "Not now" in the rationale: the same as here.
-            if (state.permission == PushPermission.NotDetermined) clock.now() + later else Instant.DISTANT_PAST
+            when {
+                !state.permissionKnown -> null
+                // "Not now" in the rationale: the same as here.
+                state.permission == PushPermission.NotDetermined -> clock.now() + later
+                else -> Instant.DISTANT_PAST
+            }
         }
-        PushOffer.TurnOn -> if (!controller.currentPermission().allowsDelivery) {
+        PushOffer.TurnOn -> if (livePermission()?.allowsDelivery != true) {
+            null
+        } else if (!controller.enable().permissionKnown) {
             null
         } else {
-            controller.enable()
             Instant.DISTANT_PAST
         }
     }
+
+    /** The OS permission now, null when the OS did not answer. */
+    private suspend fun livePermission(): PushPermission? =
+        controller.currentPermission().takeIf { controller.state.value.permissionKnown }
 
     private fun account(): String? = (sessions.state.value as? SessionState.Authenticated)?.accountId
 
@@ -235,6 +250,8 @@ public class PushOffers(
     /** The push offer that would help this account now, or null. */
     private suspend fun pushOffer(account: String): PushOffer? {
         val push = controller.state.value
+        // Not known: nothing new is offered; an offer on screen stays (answering it asks the OS again).
+        if (!push.permissionKnown && mutableDue.value?.let(::group) != PushOffer.Push.name) return null
         val helps = push.availability == ProviderAvailability.Ready &&
             !(push.enabled && push.permission.allowsDelivery) &&
             push.permission != PushPermission.Denied && push.permission != PushPermission.Unsupported
@@ -251,6 +268,9 @@ public class PushOffers(
 
     private fun key(offer: PushOffer, account: String): String = "${group(offer)}:$account"
 }
+
+/** How many times in a process an accepted push offer comes back because the OS did not answer. */
+private const val MAX_UNANSWERED = 3
 
 /** True where installing the web app comes before push by default: an Android browser. */
 internal expect fun installFirstByDefault(): Boolean

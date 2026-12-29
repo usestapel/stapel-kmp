@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.core.module.Module
@@ -24,6 +25,7 @@ import stapel.chat.people.ChatPeopleDirectory
 import stapel.di.StapelQualifiers
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionScenario
+import stapel.permissions.PermissionStatus
 import stapel.permissions.Permissions
 import stapel.permissions.ScenarioPurpose
 import stapel.permissions.microphone.Microphone
@@ -92,7 +94,8 @@ internal val SHOP_PERMISSION_KINDS: List<PermissionKind> = listOf(PermissionKind
 
 /**
  * The app-level wiring that needs the built graph: the start-up marker naming each kind's status
- * (`shop.permissions notifications=… microphone=… photos.pick=…` — the iOS smoke fails on `Misconfigured`).
+ * (`shop.permissions notifications=… microphone=… photos.pick=…` — the iOS smoke fails on `Misconfigured`), and
+ * once more when a kind the system was silent on (`Unknown`) is answered late.
  * Push's opportunistic prompt once per sign-in is the device builds' ([bindDevice]).
  */
 internal fun bindShopPermissions(app: StapelApp) {
@@ -100,8 +103,14 @@ internal fun bindShopPermissions(app: StapelApp) {
     val scope = app.koin.get<CoroutineScope>(StapelQualifiers.AppScope)
     val logger = app.koin.get<StapelLogger>()
     scope.launch {
-        val statuses = SHOP_PERMISSION_KINDS.map { kind -> "${kind.id}=${permissions.status(kind)}" }.joinToString(" ")
-        logger.info("shop.permissions") { "shop.permissions $statuses" }
+        val first = SHOP_PERMISSION_KINDS.associateWith { kind -> permissions.status(kind) }
+        fun mark(statuses: Map<PermissionKind, PermissionStatus>) = logger.info("shop.permissions") {
+            "shop.permissions " + SHOP_PERMISSION_KINDS.joinToString(" ") { "${it.id}=${statuses[it]}" }
+        }
+        mark(first)
+        if (PermissionStatus.Unknown in first.values) {
+            mark(permissions.system.statuses.first { now -> SHOP_PERMISSION_KINDS.none { now[it] == PermissionStatus.Unknown } })
+        }
     }
 }
 

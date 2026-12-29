@@ -133,6 +133,34 @@ class PushOffersTest {
     }
 
     @Test
+    fun aSilentSystemIsOfferedNothingUntilItAnswers() = runTest {
+        val f = Flow(this, PwaInstall.Installed)
+        f.provider.silent = true
+        f.start()
+        assertNull(f.offers.due.value, "offered on a guess")
+        f.provider.answerLate()
+        runCurrent()
+        assertEquals(PushOffer.Push, f.offers.due.value)
+    }
+
+    @Test
+    fun aSilenceAfterTheTapIsNotANotNowAndComesBackABoundedNumberOfTimes() = runTest {
+        val f = Flow(this, PwaInstall.Installed).start()
+        repeat(3) { i ->
+            assertEquals(PushOffer.Push, f.offers.due.value, "round ${i + 1}")
+            f.provider.silent = true
+            f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+            runCurrent()
+            assertNull(f.offers.due.value, "an accepted offer stays on screen, round ${i + 1}")
+            f.provider.answerLate()
+            runCurrent()
+        }
+        assertNull(f.offers.due.value, "a system that is late every time brings the offer back for ever")
+        assertEquals(0, f.rationaleShown)
+        assertTrue(f.store.load().isEmpty(), "a silence was remembered as not now")
+    }
+
+    @Test
     fun anAndroidTabWaitsForAMeaningfulActionThenOffersInstallThenPush() = runTest {
         val f = Flow(this, PwaInstall.Prompt, installFirst = true).start()
         assertNull(f.offers.due.value, "an offer at launch")

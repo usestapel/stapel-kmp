@@ -22,5 +22,7 @@ public abstract class stapel/permissions/platform/PlatformPermissionKind : stape
 public final class stapel/permissions/platform/di/PermissionsModuleKt {
 	public static final fun permissionsModule (Lkotlin/jvm/functions/Function1;)Lorg/koin/core/module/Module;
 	public static synthetic fun permissionsModule$default (Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/koin/core/module/Module;
+	public static final fun permissionsModule-VtjQ1oo (JLkotlin/jvm/functions/Function1;)Lorg/koin/core/module/Module;
+	public static synthetic fun permissionsModule-VtjQ1oo$default (JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/koin/core/module/Module;
 }
 

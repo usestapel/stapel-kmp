@@ -63,6 +63,7 @@ internal class DefaultPushController(
             permission = if (ready) PushPermission.NotDetermined else PushPermission.Unsupported,
             registration = Registration.Off,
             enabled = false,
+            permissionKnown = !ready,
         ),
     )
     override val state: StateFlow<PushState> = mutableState.asStateFlow()
@@ -144,7 +145,9 @@ internal class DefaultPushController(
             }
             p.setForegroundPresentation(options.foreground)
             p.ensureChannels(options.routing.channels)
-            refreshPermission()
+            // Beside the rest: a silent OS holds up neither a tap nor the session.
+            launch { refreshPermission() }
+            launch { p.permissionAnswers.collect { onPermissionAnswer(it) } }
             launch { p.events.collect { onEvent(it) } }
             launch { p.tokens.collect { onRotated(it) } }
             launch { routeOpens() }
@@ -195,9 +198,16 @@ internal class DefaultPushController(
             log("enable ignored: $refused")
             return state.value
         }
-        val before = p.permission()
+        val before = p.knownPermission()
+        if (before == null) {
+            ops.withLock {
+                setPermission(null)
+                if (currentAccount() != null) permissionUnknownLocked(currentAccount(), Trigger.Enable)
+            }
+            return state.value
+        }
         // Rationale and OS prompt outside the lock: a person may take minutes.
-        val permission = ask(p, provisional = false)
+        val permission = ask(p, before, provisional = false)
         ops.withLock {
             setPermission(permission)
             if (before == PushPermission.NotDetermined && permission == PushPermission.Denied) rememberTurnedOffLocked(true)
@@ -266,12 +276,12 @@ internal class DefaultPushController(
     override suspend fun currentPermission(): PushPermission {
         val p = provider
         if (p == null || !ready) return state.value.permission
-        return p.permission().also(::setPermission)
+        setPermission(p.knownPermission())
+        return state.value.permission
     }
 
-    /** NotDetermined → rationale → OS prompt; anything else is answered as it is. */
-    private suspend fun ask(p: PushProvider, provisional: Boolean): PushPermission {
-        val current = p.permission()
+    /** [current] NotDetermined → rationale → OS prompt; anything else is answered as it is. */
+    private suspend fun ask(p: PushProvider, current: PushPermission, provisional: Boolean): PushPermission {
         if (current != PushPermission.NotDetermined) return current
         if (provisional) return p.requestPermission(provisional = true)
         val proceed = deps.rationale?.let { rationale ->
@@ -316,10 +326,12 @@ internal class DefaultPushController(
      * [AskPolicy.AfterSignIn]: once per account (persisted before anything is shown), never while
      * another offer runs, never to an account that turned push off. iOS asks for provisional
      * authorization (no prompt); elsewhere the rationale comes first, and without one nothing is asked.
+     * [answered] is the OS's answer when the caller has just had it. Returns the permission the offer ended
+     * in, null when none was made.
      */
-    private suspend fun offerAfterSignIn(account: String?) {
-        if (options.ask != AskPolicy.AfterSignIn || account == null) return
-        val p = provider ?: return
+    private suspend fun offerAfterSignIn(account: String?, answered: PushPermission? = null): PushPermission? {
+        if (options.ask != AskPolicy.AfterSignIn || account == null) return null
+        val p = provider ?: return null
         val provisional = p.platform == DevicePlatform.Ios
         val go = ops.withLock {
             syncLocked()
@@ -332,14 +344,25 @@ internal class DefaultPushController(
             }
             due
         }
-        if (!go) return
+        if (!go) return null
         try {
-            if (!provisional && deps.rationale == null && p.permission() == PushPermission.NotDetermined) {
-                log("after sign-in: no rationale bound, not asking")
-                return
+            val current = answered ?: p.knownPermission()
+            if (current == null) {
+                // Nothing was shown: the account keeps its one offer, made when the OS has answered.
+                log("after sign-in: permission unknown, not asking")
+                ops.withLock {
+                    setPermission(null)
+                    record = record.copy(offered = record.offered - account)
+                    save()
+                }
+                return null
             }
-            val asked = !provisional && p.permission() == PushPermission.NotDetermined
-            val permission = ask(p, provisional)
+            if (!provisional && deps.rationale == null && current == PushPermission.NotDetermined) {
+                log("after sign-in: no rationale bound, not asking")
+                return null
+            }
+            val asked = !provisional && current == PushPermission.NotDetermined
+            val permission = ask(p, current, provisional)
             ops.withLock {
                 setPermission(permission)
                 if (permission.allowsDelivery) {
@@ -351,6 +374,7 @@ internal class DefaultPushController(
                     rememberTurnedOffLocked(true)
                 }
             }
+            return permission
         } finally {
             withContext(NonCancellable) { ops.withLock { offering = false } }
         }
@@ -485,18 +509,51 @@ internal class DefaultPushController(
 
     private suspend fun onForeground() {
         val p = provider ?: return
-        ops.withLock {
-            val before = state.value.permission
-            val permission = p.permission()
+        // Read outside the lock: a silent OS does not hold up the person's own act.
+        val permission = p.knownPermission()
+        val first = ops.withLock {
+            val before = state.value
             cancelRetryLocked()
+            if (permission == null) {
+                setPermission(null)
+                if (currentAccount() != null) permissionUnknownLocked(currentAccount(), Trigger.Foreground)
+                return@withLock false
+            }
             // Back from the system settings with another answer: a permission change, never deduplicated.
-            reportLocked(if (permission != before) Trigger.Permission else Trigger.Foreground)
+            reportLocked(if (permission != before.permission) Trigger.Permission else Trigger.Foreground, permission)
+            !before.permissionKnown
+        }
+        if (first) offerNow(permission)
+    }
+
+    /** The OS answered a query the controller had given up on. In-time answers are the asker's own to use. */
+    private suspend fun onPermissionAnswer(permission: PushPermission) {
+        val late = ops.withLock {
+            if (state.value.permissionKnown) return@withLock false
+            setPermission(permission)
+            cancelRetryLocked()
+            // The answer itself, not another query: a system that is always late would be asked for ever.
+            reportLocked(Trigger.Permission, permission)
+            true
+        }
+        if (late) offerNow(permission)
+    }
+
+    /** The offer after sign-in that waited for the OS to say where the permission stands. */
+    private fun offerNow(answered: PushPermission?) {
+        val account = currentAccount() ?: return
+        deps.scope.launch {
+            // Only an offer that was made reports, and with what it ended in: once per account, no new question.
+            val permission = offerAfterSignIn(account, answered) ?: return@launch
+            ops.withLock { reportLocked(Trigger.Permission, permission) }
         }
     }
 
     private suspend fun refreshPermission() {
         val p = provider ?: return
-        ops.withLock { setPermission(p.permission()) }
+        val permission = p.knownPermission()
+        // Someone else's query may have been answered meanwhile.
+        ops.withLock { if (permission != null || !state.value.permissionKnown) setPermission(permission) }
     }
 
     private suspend fun trigger(trigger: Trigger) {
@@ -528,10 +585,11 @@ internal class DefaultPushController(
     /**
      * Sends the device report when everything allows it; schedules a retry when it was not acknowledged. The
      * report runs as a child job a session end may cancel ([onSessionEnd]); a cancelled report just stops.
+     * [answered] is the OS's answer the caller has just read; without it the report asks.
      */
-    private suspend fun reportLocked(trigger: Trigger) {
+    private suspend fun reportLocked(trigger: Trigger, answered: PushPermission? = null) {
         coroutineScope {
-            val job = launch { reportNowLocked(trigger) }
+            val job = launch { reportNowLocked(trigger, answered) }
             inFlight.value = job
             job.join()
             inFlight.compareAndSet(job, null)
@@ -539,12 +597,12 @@ internal class DefaultPushController(
     }
 
     /** The report is the signed-in account's: every request of it is sent as that account's or not at all. */
-    private suspend fun reportNowLocked(trigger: Trigger) {
+    private suspend fun reportNowLocked(trigger: Trigger, answered: PushPermission?) {
         val p = provider ?: return
         if (!ready) return
         val session = deps.sessions.state.value as? SessionState.Authenticated ?: return
         try {
-            withContext(CallAccount(session.accountId)) { reportForLocked(p, session, trigger) }
+            withContext(CallAccount(session.accountId)) { reportForLocked(p, session, trigger, answered) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -554,7 +612,7 @@ internal class DefaultPushController(
         }
     }
 
-    private suspend fun reportForLocked(p: PushProvider, session: SessionState.Authenticated, trigger: Trigger) {
+    private suspend fun reportForLocked(p: PushProvider, session: SessionState.Authenticated, trigger: Trigger, answered: PushPermission?) {
         // Every report decides on the stored record: another process (a browser tab) may have changed it.
         syncLocked()
         if (!read) return log("no report: the push store cannot be read")
@@ -565,13 +623,24 @@ internal class DefaultPushController(
         val registry = deps.registry ?: return
         val platform = p.platform ?: return
         if (record.installationOptedOut || (account != null && account in record.optedOut)) return
-        val permission = p.permission()
+        val permission = answered ?: p.knownPermission()
         setPermission(permission)
+        if (permission == null) return permissionUnknownLocked(account, trigger)
         when {
             permission.allowsDelivery && wanted(account) -> reportTokenLocked(p, registry, platform, session, permission, trigger)
             permission == PushPermission.Denied -> reportDeniedLocked(registry, platform, session, trigger)
             else -> setRegistration(if (wanted(account)) Registration.Blocked else Registration.Off)
         }
+    }
+
+    /**
+     * The OS did not say what it allows: nothing is reported, least of all a refusal. A wanted report walks the
+     * bounded backoff; a return to the foreground leaves a registration that stands as it is.
+     */
+    private fun permissionUnknownLocked(account: String?, trigger: Trigger) {
+        if (!wanted(account)) return
+        if (trigger == Trigger.Foreground && state.value.registration == Registration.Registered) return
+        notAcknowledged(trigger, "permission unknown")
     }
 
     private suspend fun reportTokenLocked(
@@ -1030,8 +1099,9 @@ internal class DefaultPushController(
         publishEnabled()
     }
 
-    private fun setPermission(permission: PushPermission) {
-        mutableState.update { it.copy(permission = permission) }
+    /** Null = the OS did not answer: the last answer stays, marked as not known now. */
+    private fun setPermission(permission: PushPermission?) {
+        mutableState.update { it.copy(permission = permission ?: it.permission, permissionKnown = permission != null) }
     }
 
     private fun setRegistration(registration: Registration) {

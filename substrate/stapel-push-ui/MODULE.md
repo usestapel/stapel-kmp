@@ -25,6 +25,9 @@ and `TurnOn` when the OS already allows notifications: this module's own sheet, 
 refusal, and the account did not turn push off (`PushRecord.optedOut`, set by `PushController.disable()`):
 after that only the person's own switch in the settings turns it back on (`enable()` from a tap).
 
+While the OS does not say where the permission stands (`PushState.permissionKnown` false) nothing new is offered.
+A silence after the tap is not a "not now": the offer comes back when the OS answers, three times in a process.
+
 ## What an app supplies and mounts
 - `pushOffersModule()` with `pushModule()`; `StapelPushOfferHost(koinInject<PushOffers>())` and
   `StapelPermissionsHost(permissions)` near the root, inside the theme; a `PushRationale` bound to the

@@ -1,6 +1,7 @@
 package stapel.push
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import stapel.result.StapelResult
 
 /**
@@ -23,8 +24,20 @@ public interface PushProvider {
     /** True when its tokens can be registered with the backend's device registry. */
     public val transactional: Boolean
 
-    /** The current OS permission, without asking. */
+    /**
+     * The current OS permission, without asking. An OS that does not answer reads
+     * [PushPermission.NotDetermined] here; [knownPermission] tells the two apart.
+     */
     public suspend fun permission(): PushPermission
+
+    /**
+     * The current OS permission, or null when the OS did not answer in time: nobody knows it then, so nothing
+     * is asked, refused or reported on it. By default [permission], for a provider whose OS always answers.
+     */
+    public suspend fun knownPermission(): PushPermission? = permission()
+
+    /** The OS's answers to permission queries, those that came after [knownPermission] gave up included. */
+    public val permissionAnswers: Flow<PushPermission> get() = emptyFlow()
 
     /**
      * Shows the OS prompt when the permission is [PushPermission.NotDetermined]; otherwise answers

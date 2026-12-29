@@ -1,6 +1,8 @@
 package stapel.permissions.location
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
@@ -40,7 +42,9 @@ class BrowserLocationTest {
     @Test
     fun theKindReadsAndAsksTheBrowser() = runTest {
         stub("""{"state":"prompt","notification":"default"}""")
-        assertEquals(PermissionStatus.CanAsk, platform.status(PermissionKind.LocationWhenInUse, null))
+        // The browser answers on real time, so the status limit runs on it too.
+        val status = withContext(Dispatchers.Default) { platform.status(PermissionKind.LocationWhenInUse, null) }
+        assertEquals(PermissionStatus.CanAsk, status)
         assertEquals(PermissionRequestResult(PermissionStatus.Granted(), prompted = true), platform.request(PermissionKind.LocationWhenInUse, null))
         assertEquals("position", calls())
     }

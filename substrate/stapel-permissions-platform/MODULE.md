@@ -10,11 +10,11 @@
   dispatchers)` (Android `SharedPreferences` `stapel.permissions`, iOS `NSUserDefaults`, desktop memory; it travels in a device backup, which is why that
   is fine is in [docs/device-storage.md](../../docs/device-storage.md)).
 - `PermissionKind.PhotosPick` (the system picker: `NotNeeded` everywhere, no framework).
-- `di.permissionsModule(handlers = { emptyList() })`: `PermissionPromptStore`, `PermissionPlatform`
+- `di.permissionsModule(handlers = { emptyList() })`, or `permissionsModule(statusTimeout) { … }`: `PermissionPromptStore`, `PermissionPlatform`
   (created at start), `SystemPermissions`, `Permissions` (needs `runtimeModule()`).
 - For the kind artifacts only (`@InternalStapelApi`): `FixedPermissionHandler`; Android
   `AndroidPermissionHandlers` (the runtime permission handler of every predefined kind, taking the kind
-  object); iOS `IosPermissionHandler` (usage-key check, read, ask), `awaitSystemCallback`,
+  object); iOS `IosPermissionHandler` (usage-key check, read, ask), `awaitSystemAnswer` / `awaitSystemCallback`,
   `runOnMainQueue`, `IosDelegates`, `isInAppBundle`, `iosMajorVersion`; desktop `DesktopPermissionHandlers`.
 
 ## The kinds are artifacts
@@ -65,6 +65,24 @@ names a missing line at the first read. Modules whose feature needs a permission
 | bluetooth | 12+: `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` / `BLUETOOTH_ADVERTISE` (the ones used; granted when all declared ones are); ≤11: install-time, `NotNeeded` (scanning there needs location) | `NSBluetoothAlwaysUsageDescription` |
 | motion | 10+: `ACTIVITY_RECOGNITION`; ≤9: `NotNeeded` | `NSMotionUsageDescription` |
 | tracking | none (`NoSuchPermission`) | `NSUserTrackingUsageDescription` |
+
+## A system that does not answer a status query
+
+`status` of every kind ends within the status limit (stapel-permissions: 5 s, a setting) with `Unknown`; a
+handler, an app's own included, may simply wait. What can be silent:
+
+| | asynchronous, bounded by the limit | synchronous |
+|---|---|---|
+| iOS | notifications (`getNotificationSettings`) | every other kind: a property read |
+| Android | none | every kind: calls to the system service |
+| Browser | camera, microphone, geolocation (`permissions.query`) | notifications (`Notification.permission`) |
+| Desktop | none | fixed answers |
+
+A synchronous call that blocks holds its thread, and no coroutine limit can end it: read a status off the
+main thread where that matters. Inside `request` the reads before and after the prompt keep the limit, the
+prompt has none; on iOS a silent system is not asked for a prompt, and after a prompt the person's own answer
+stands when the system does not confirm it. The browser's decision timeout (20 s, `BrowserPermissions.kt` rule 5) is about a prompt that
+was swiped away, not about a status.
 
 ## Android
 - The prompt: `StapelPermissionActivity` (transparent, in this manifest) started from the resumed

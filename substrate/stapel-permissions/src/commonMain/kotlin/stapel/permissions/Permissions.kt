@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
+import kotlin.time.Duration
 
 /** How a [Permissions.request] ended. */
 public sealed interface PermissionOutcome {
@@ -44,7 +45,7 @@ public sealed interface PermissionOutcome {
     public data class SettingsOpened(val opened: Boolean) : PermissionOutcome
 
     /**
-     * Nothing was shown.
+     * Nothing was shown, or (only [SuppressReason.NoAnswer]) the system went silent after our prompt.
      *
      * @property reason why.
      */
@@ -114,9 +115,13 @@ public class Permissions(
     public val system: SystemPermissions,
     private val clock: Clock,
 ) {
-    /** A controller over [platform] with its state in [store]. */
-    public constructor(platform: PermissionPlatform, store: PermissionPromptStore, clock: Clock) :
-        this(SystemPermissions(platform, store), clock)
+    /** A controller over [platform] with its state in [store]; [statusTimeout] is [SystemPermissions.statusTimeout]. */
+    public constructor(
+        platform: PermissionPlatform,
+        store: PermissionPromptStore,
+        clock: Clock,
+        statusTimeout: Duration = SystemPermissions.DEFAULT_STATUS_TIMEOUT,
+    ) : this(SystemPermissions(platform, store, statusTimeout), clock)
 
     private val queue = Mutex()
     private val current = MutableStateFlow<PermissionPrompt?>(null)
@@ -126,10 +131,13 @@ public class Permissions(
     /** The prompt to draw now, null when none. */
     public val prompt: StateFlow<PermissionPrompt?> = current.asStateFlow()
 
-    /** The status of [kind] now, without prompting. */
+    /** The status of [kind] now, without prompting; [PermissionStatus.Unknown] when the system does not answer in time. */
     public suspend fun status(kind: PermissionKind): PermissionStatus = system.status(kind)
 
-    /** Shows what [scenario] needs now and returns the outcome; waits its turn behind a prompt on screen. */
+    /**
+     * Shows what [scenario] needs now and returns the outcome; waits its turn behind a prompt on screen. A
+     * system that does not say where the permission stands ends it as [SuppressReason.NoAnswer], nothing shown.
+     */
     public suspend fun request(scenario: PermissionScenario): PermissionOutcome = queue.withLock { run(scenario) }
 
     /**
@@ -205,9 +213,8 @@ public class Permissions(
                 PromptStep.Ask -> {
                     if (choice != PromptChoice.Primary) return PermissionOutcome.Dismissed(step)
                     val after = system.request(kind)
-                    if (after.allowsUse) return PermissionOutcome.Granted(after)
                     // Refused for good in this very request: the refusal step continues it (no cooldown).
-                    if (after != PermissionStatus.Denied || afterRefusal) return PermissionOutcome.Denied(after)
+                    if (after != PermissionStatus.Denied || afterRefusal) return asked(after)
                     status = after
                     afterRefusal = true
                 }
@@ -225,8 +232,11 @@ public class Permissions(
         }
     }
 
-    private fun asked(status: PermissionStatus): PermissionOutcome =
-        if (status.allowsUse) PermissionOutcome.Granted(status) else PermissionOutcome.Denied(status)
+    private fun asked(status: PermissionStatus): PermissionOutcome = when {
+        status.allowsUse -> PermissionOutcome.Granted(status)
+        status == PermissionStatus.Unknown -> PermissionOutcome.Suppressed(SuppressReason.NoAnswer)
+        else -> PermissionOutcome.Denied(status)
+    }
 
     private suspend fun mark(scenario: PermissionScenario, step: PromptStep): ScenarioRecord {
         val now = clock.now()

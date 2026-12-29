@@ -7,7 +7,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.module.Module
@@ -56,10 +58,11 @@ internal actual fun bindDevice(app: StapelApp) {
     val scope = app.koin.get<CoroutineScope>(StapelQualifiers.AppScope)
     val logger = app.koin.get<StapelLogger>()
     scope.launch {
-        auth.session.state.map { it is AuthState.SignedIn }.distinctUntilChanged().collect { signedIn ->
-            if (!signedIn) return@collect
-            val state = push.state.value
-            if (state.availability != ProviderAvailability.Ready || state.enabled || state.permission != PushPermission.NotDetermined) return@collect
+        auth.session.state.map { it is AuthState.SignedIn }.distinctUntilChanged().collectLatest { signedIn ->
+            if (!signedIn) return@collectLatest
+            // Nothing is asked until the system has said where the permission stands (a silent one may answer late).
+            val state = push.state.first { it.permissionKnown }
+            if (state.availability != ProviderAvailability.Ready || state.enabled || state.permission != PushPermission.NotDetermined) return@collectLatest
             val outcome = permissions.nudge(ShopPushAfterSignIn)
             logger.info("shop.permissions") { "shop.permissions nudge ${ShopPushAfterSignIn.id} $outcome" }
             if (outcome.granted) push.enable()
