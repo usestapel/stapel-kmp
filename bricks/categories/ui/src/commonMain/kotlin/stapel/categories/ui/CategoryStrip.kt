@@ -78,9 +78,10 @@ public fun CategoryStrip(entries: List<CategoryEntry>, onOpen: (Category) -> Uni
                 for (row in categories.chunked(columns)) Row { for (category in row) StripTile(category, tile, onOpen) }
             }
         } else {
+            val tile = cutTile(maxWidth, least)
             Row(Modifier.fillMaxWidth().scrollsSideways()) {
                 for (column in categories.chunked(rows)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) { for (category in column) StripTile(category, least, onOpen) }
+                    Column(verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) { for (category in column) StripTile(category, tile, onOpen) }
                 }
             }
         }
@@ -111,6 +112,18 @@ public fun CategoryStripPlaceholder(modifier: Modifier = Modifier, rows: Int = 2
                 }
             }
         }
+    }
+}
+
+/** A tile of at least [least] of which a part stands at the end of [width]: a cut tile says that there are more. */
+internal fun cutTile(width: Dp, least: Dp): Dp {
+    val seen = width / least
+    val whole = seen.toInt()
+    return when {
+        seen - whole in 0.25f..0.85f || whole < 1 -> least
+        seen - whole > 0.85f -> width / (whole + 0.6f)
+        whole == 1 -> least
+        else -> width / (whole - 0.4f)
     }
 }
 

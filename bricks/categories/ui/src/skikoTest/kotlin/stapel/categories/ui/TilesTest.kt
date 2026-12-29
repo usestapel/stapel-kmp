@@ -131,10 +131,22 @@ class TilesTest {
         assertEquals(tile(1).top, tile(3).top)
         assertTrue(tile(16).left > 390.dp, "the rest is beside, not below")
         assertEquals(1, lines(LONG), "a long word is on one line in a tile of ${tile(3).width}")
+        val seen = 390.dp / tile(1).width
+        assertTrue(seen - seen.toInt() in 0.2f..0.9f, "a cut tile at the edge says there are more: $seen are seen")
         assertTrue(topOf("under") < 200.dp, "short: ${topOf("under")}")
         assertEquals((topOf("under the place") - topOf("under")).value, topOf("under").value + 24f, 1f, "the place of a strip is as tall")
         onNodeWithTag(CategoriesTestTags.entry("c16")).performScrollTo().performClick()
         assertEquals(listOf(16), opened)
+    }
+
+    @Test
+    fun aTileOfAStripIsNeverNarrowerAndIsCutAtTheEdge() {
+        for (width in 280..800 step 7) for (least in listOf(92.dp, 101.dp, 132.dp)) {
+            val tile = cutTile(width.dp, least)
+            val part = width.dp / tile - (width.dp / tile).toInt()
+            assertTrue(tile >= least, "$width, $least")
+            assertTrue(part in 0.24f..0.86f, "$width, $least: ${width.dp / tile}")
+        }
     }
 
     @Test

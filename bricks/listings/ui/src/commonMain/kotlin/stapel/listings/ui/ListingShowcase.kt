@@ -313,7 +313,7 @@ private fun Folded(listing: Listing, after: Int) {
 private fun Reporting(listing: Listing, slots: ListingSlots, mine: Boolean) {
     val report = slots.onReport?.takeIf { listing.status.onBoard && !mine } ?: return
     StapelButton(
-        stapelString(ListingsStrings.Report), { report(listing) }, variant = ButtonVariant.Text,
+        stapelString(ListingsStrings.Report), { report(listing) }, variant = ButtonVariant.Text, fillWidth = true,
         testTag = ListingsTestTags.REPORT, event = ListingsUiEvents.Reported.with("id" to listing.id.toString()),
     )
 }
