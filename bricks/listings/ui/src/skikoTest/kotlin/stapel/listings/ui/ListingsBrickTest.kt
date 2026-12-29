@@ -83,6 +83,14 @@ class ListingsBrickTest {
     }
 
     @Test
+    fun aPressBeforeTheSessionIsKnownHasATextOfItsOwnInBothLanguages() {
+        fun texts(code: String) = listOf("en", "ru").map { locale -> listingsErrorCatalogs().firstNotNullOfOrNull { it.template(ErrorCode(code), LocaleTag(locale)) } }
+        val undetermined = texts(Favourites.SESSION_UNDETERMINED)
+        assertEquals(2, undetermined.filterNotNull().toSet().size, "$undetermined")
+        assertTrue(undetermined.none { it in texts(Favourites.ACCOUNT_CHANGED) }, "it does not say that the account changed")
+    }
+
+    @Test
     fun everyRussianErrorTextTranslatesACodeOfTheContract() {
         for (code in ListingsErrorTextsRu.codes) {
             val spec = assertNotNull(ListingsErrorCatalog.spec(ErrorCode(code)), code)

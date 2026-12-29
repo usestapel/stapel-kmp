@@ -13,6 +13,7 @@ import stapel.listings.presentation.FavouritesState
 import stapel.listings.presentation.ListingIntent
 import stapel.listings.presentation.ListingState
 import stapel.listings.ui.internal.favouritesMeasure
+import stapel.listings.ui.internal.listingMeasure
 import stapel.ui.PaneMeasure
 import stapel.ui.skin.ButtonSpec
 
@@ -118,10 +119,10 @@ public interface ListingsScreens {
 
 /** This library's screens. */
 public object DefaultListingsScreens : ListingsScreens {
-    /** [ListingScreen]. */
+    /** [ListingScreen], as wide as [LocalListingMeasure] or `di.ListingsBrick` lets it grow. */
     @Composable
     override fun Detail(state: ListingState, onIntent: (ListingIntent) -> Unit, slots: ListingSlots) {
-        ListingScreen(state, onIntent, slots)
+        ListingScreen(state, onIntent, slots, measure = listingMeasure())
     }
 
     /** [FavouritesScreen], as wide as [LocalFavouritesMeasure] or `di.ListingsBrick` lets it grow. */
@@ -139,8 +140,17 @@ public object DefaultListingsScreens : ListingsScreens {
 /** Another screen table for the pages of a subtree; null for the one `di.ListingsBrick` was given ([DefaultListingsScreens] without it). */
 public val LocalListingsScreens: ProvidableCompositionLocal<ListingsScreens?> = staticCompositionLocalOf { null }
 
-/** How wide the favourites of a subtree may grow; null for what `di.ListingsBrick` was given ([PaneMeasure.Wide] without it). */
+/**
+ * How wide the default favourites page of a subtree may grow; null (the default) leaves it to what `di.ListingsBrick`
+ * was given, [PaneMeasure.Wide] without the brick.
+ */
 public val LocalFavouritesMeasure: ProvidableCompositionLocal<PaneMeasure?> = staticCompositionLocalOf { null }
+
+/**
+ * How wide the default page of a listing in a subtree may grow; null (the default) leaves it to what `di.ListingsBrick`
+ * was given, [PaneMeasure.Wide] without the brick.
+ */
+public val LocalListingMeasure: ProvidableCompositionLocal<PaneMeasure?> = staticCompositionLocalOf { null }
 
 /** Stable test tags of the default screens. */
 public object ListingsTestTags {

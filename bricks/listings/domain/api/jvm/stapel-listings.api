@@ -3972,6 +3972,7 @@ public final class stapel/listings/favourite/FavouriteOutcome$SignInRequired : s
 public final class stapel/listings/favourite/Favourites {
 	public static final field ACCOUNT_CHANGED Ljava/lang/String;
 	public static final field Companion Lstapel/listings/favourite/Favourites$Companion;
+	public static final field SESSION_UNDETERMINED Ljava/lang/String;
 	public final fun getMarks ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getRowsTrusted ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun recall (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

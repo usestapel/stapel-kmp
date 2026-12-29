@@ -216,6 +216,49 @@ class FavouritesTest {
         assertAccountChanged(refusedBefore(Fixture.member(2), after = SessionConfig().logoutHookTimeout * 2))
     }
 
+    private fun assertUndetermined(outcome: FavouriteOutcome) =
+        assertEquals(Favourites.SESSION_UNDETERMINED, assertIs<FavouriteOutcome.Failed>(outcome).error.code.value)
+
+    @Test
+    fun aPressMadeBeforeTheSessionIsDeterminedIsNotCalledAChangeOfAccount() = runTest {
+        val f = Fixture(this, SessionState.Undetermined)
+        runCurrent()
+        f.turning.next = Fixture.member(1)
+        assertUndetermined(f.listings.favourites.set(7, true))
+        runCurrent()
+        assertEquals(emptyList(), f.sent())
+        assertEquals(emptyMap(), f.listings.favourites.marks.value)
+    }
+
+    @Test
+    fun aPressRefusedBeforeTheSessionIsDeterminedSaysSoOnceItIs() = runTest {
+        val f = Fixture(this, SessionState.Undetermined)
+        assertUndetermined(refusedBefore(Fixture.member(1), f = f))
+        assertEquals(1, f.count(Ops.SAVE), "it is not sent for an account nobody knew of")
+    }
+
+    @Test
+    fun aPressRefusedBeforeTheSessionIsDeterminedAsksToSignInWhenNobodyIsThere() = runTest {
+        assertEquals(FavouriteOutcome.SignInRequired, refusedBefore(SessionState.Unauthenticated(null), f = Fixture(this, SessionState.Undetermined)))
+    }
+
+    @Test
+    fun anOlderWishIsNotSentInPlaceOfALaterOneThatWasDoneWith() = runTest {
+        val f = Fixture(this)
+        val first = f.sessions.value
+        f.fake.on(Ops.SAVE) { if (f.sessions.value == first) FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) else FakeAnswer.Value(FavoriteToggleResponse(true, 7)) }
+        val gate = f.transport.holdNext(Ops.SAVE)
+        // The first is on its way while the next two are pressed; its refusal is the end of all three.
+        val presses = listOf(true, false, true).map { saved -> async { f.listings.favourites.set(7, saved) }.also { runCurrent() } }
+        gate.complete(Unit)
+        runCurrent()
+        f.enter(Fixture.member(2, "u1"))
+        runCurrent()
+        assertEquals(setOf<FavouriteOutcome>(FavouriteOutcome.Settled(false)), presses.map { it.await() }.toSet())
+        assertEquals(1, f.count(Ops.SAVE), "the first press is older than the reader's last word")
+        assertNull(f.listings.favourites.marks.value[7])
+    }
+
     @Test
     fun aRefusalWithNobodyAfterItEndsInTheSignIn() = runTest {
         val f = Fixture(this)

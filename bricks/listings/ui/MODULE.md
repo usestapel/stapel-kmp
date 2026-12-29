@@ -3,11 +3,11 @@
 - **Material-free:** only `stapel-ui` wrappers and slots; Material reaches tests only.
 - **Stateless screens:** `ListingScreen`, `FavouritesScreen`, `ListingCardView` take the domain presenters' states
   and emit their intents; navigation leaves through callbacks. `ListingsScreens` is the override table.
-- **What the host overrides:** `ListingsBrick(signIn, slots, images, screens, favouritesMeasure)`; nothing else is a seam. What
+- **What the host overrides:** `ListingsBrick(signIn, slots, images, screens, favouritesMeasure, listingMeasure)`; nothing else is a seam. What
   it is given holds for the whole app: a `ListingCardView` on any page (search results, a shelf) draws its photo by the
   brick's `images` and its date in the device's time zone (`BrickSeams`, carried by the brick's presenter factory).
-  `LocalListingsImages`, `LocalListingsScreens`, `LocalFavouritesMeasure` and `LocalListingsTimeZone` are null unless a subtree wants something
-  else. An app without the brick gets the defaults: addresses, `DefaultListingsScreens`, UTC.
+  `LocalListingsImages`, `LocalListingsScreens`, `LocalFavouritesMeasure`, `LocalListingMeasure` and `LocalListingsTimeZone` are null
+  unless a subtree wants something else. An app without the brick gets the defaults: addresses, `DefaultListingsScreens`, UTC.
 - **`ListingSlots`:** the path to the category, the seller, the ways to reach the seller, similar listings, sharing
   and reporting are the host's. This library depends on no catalogue, chat, profile or search library. An absent
   slot leaves no gap.
@@ -18,7 +18,10 @@
 - **Hearts:** the card, the page and the favourites draw one state (`StapelListings.favourites`). A host's own list
   takes it from `rememberListingHearts`. With nobody signed in a heart calls the host's sign-in and nothing else.
   When the reader changes, the cards on screen are asked about again (`stapel-listings`, "A row's own word").
-- **Width:** the favourites grow to `favouritesMeasure` (`PaneMeasure.Wide`); `PaneMeasure.Full` fills the window.
+- **Width** (`LocalFavouritesMeasure`, `LocalListingMeasure`; one meaning in the catalogue, search and listings bricks):
+  how wide a default page may grow, a `PaneMeasure`. The subtree's local decides when it is not null; null, the default,
+  leaves it to what the brick was given (`favouritesMeasure`, `listingMeasure`), and without the brick to
+  `PaneMeasure.Wide`. It bounds the page; a host's slot is as wide as its page. `PaneMeasure.Full` fills the window.
 - **The gallery:** `GalleryPager` (internal) is the one place that knows how the strip moves: it follows the finger,
   settles on the nearest photo, moves one photo per flick and leaves a vertical gesture to the page. A gallery of
   the substrate would replace `GalleryPager.Foundation`. Full size it is the substrate's `StapelMediaViewer`

@@ -41,6 +41,7 @@ import stapel.ui.PaneMeasure
  * @param images what the deployment's photo references mean.
  * @param screens the screen table (replace single screens by delegation to [DefaultListingsScreens]).
  * @param favouritesMeasure how wide the favourites may grow; [PaneMeasure.Full] for an app whose pages take the whole window.
+ * @param listingMeasure how wide a listing's page may grow; [PaneMeasure.Full] likewise.
  */
 public class ListingsBrick(
     private val signIn: (ScreenScope.() -> Unit)? = null,
@@ -48,6 +49,7 @@ public class ListingsBrick(
     private val images: ListingsImages = ListingsImages.Addresses,
     private val screens: ListingsScreens = DefaultListingsScreens,
     private val favouritesMeasure: PaneMeasure = PaneMeasure.Wide,
+    private val listingMeasure: PaneMeasure = PaneMeasure.Wide,
 ) : StapelBrick {
     /** `listings`, the backend library key. */
     override val key: String = "listings"
@@ -73,7 +75,7 @@ public class ListingsBrick(
 
     /** [ListingsPresenterFactory] over the app's [StapelListings] with what this brick was given, chained before [next]. */
     override fun presenters(context: BrickContext, next: PresenterFactory): PresenterFactory = BrickSeamsFactory(
-        BrickSeams(images, screens, favouritesMeasure) { context.koin.get<TimeZoneProvider>() },
+        BrickSeams(images, screens, favouritesMeasure, listingMeasure) { context.koin.get<TimeZoneProvider>() },
         ListingsPresenterFactory(context.koin.get<StapelListings>(), next),
     )
 }

@@ -38,6 +38,11 @@
   again has it sent; with nobody or a new guest after it the reader is asked to sign in; with another account it is
   dropped, and says so (`Failed`, code `Favourites.ACCOUNT_CHANGED`). A session without an account id is never taken for
   the same one. An outcome says what the server holds for who asked.
+- A heart pressed before the app knows who is signed in (`SessionState.Undetermined`) is asked for nobody. When the
+  session is known before it is sent, or after the server refused it, it is dropped with a word of its own (`Failed`,
+  code `Favourites.SESSION_UNDETERMINED`): no account changed. With nobody there it asks to sign in.
+- A press that was overtaken by a later one on the same listing is not sent again on its own: when the later one was
+  done with by the same refusal, the outcome is what the server holds (`Settled`), and the reader presses again.
 - Who follows is waited for as long as the session's hooks may take by default (two rounds of
   `SessionConfig.logoutHookTimeout`, and a second); an app that gives its hooks longer may see a sign-in asked for early.
 - Presses on one listing are sent one after another, and the last one decides. "Already saved" is a success.
