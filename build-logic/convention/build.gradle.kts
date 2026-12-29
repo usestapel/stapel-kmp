@@ -109,11 +109,13 @@ tasks.named("check") { dependsOn(functionalTestTask) }
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     systemProperty("stapel.repoRoot", rootDir.parentFile.absolutePath)
-    // CiWorkflowTest reads the workflows and the verdict script: a change to any of them reruns the tests.
+    // CiWorkflowTest reads the workflows and the verdict script, IosGateScopeScriptTest runs the gate: a
+    // change to any of them reruns the tests.
     inputs.files(
         rootDir.parentFile.resolve(".github/workflows/ci.yml"),
         rootDir.parentFile.resolve(".github/workflows/ios.yml"),
         rootDir.parentFile.resolve("scripts/ci-verdict.sh"),
         rootDir.parentFile.resolve("scripts/apple-proof.sh"),
+        rootDir.parentFile.resolve("scripts/ios-gate.sh"),
     ).withPropertyName("ciWorkflow").withPathSensitivity(PathSensitivity.RELATIVE)
 }
