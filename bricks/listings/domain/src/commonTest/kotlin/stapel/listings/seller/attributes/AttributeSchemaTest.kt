@@ -271,6 +271,17 @@ class AttributeSchemaTest {
     }
 
     @Test
+    fun aLimitReplacesOnlyABoundTheFieldHas() {
+        fun state(bounds: String) = AttributeSchema.parse(
+            fields("""[{"slug":"on","name":"On","config":{"type":"bool"}},{"slug":"age","name":"Age","config":{"type":"int"$bounds},"rules":[{"effect":"limit","min":5,"max":9,"when":{"any":[{"feature":"on","op":"in","values":["true"]}]}}]}]"""),
+        ).states(mapOf("on" to AttributeValue.Flag(true))).getValue("age").let { it.min to it.max }
+        assertEquals(null to null, state(""))
+        assertEquals(5.0 to null, state(""","min":1"""))
+        assertEquals(null to 9.0, state(""","max":30"""))
+        assertEquals(5.0 to 9.0, state(""","min":1,"max":30"""))
+    }
+
+    @Test
     fun serverVerdictsMapToProblems() {
         assertEquals(AttributeProblem.Missing, AttributeProblem.of("mandatory_missing"))
         assertEquals(AttributeProblem.Above, AttributeProblem.of("above_maximum"))
