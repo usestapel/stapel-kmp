@@ -87,8 +87,12 @@ public class ComposePresenter(
     private val shown = HashSet<String>()
     private var suggested: Map<String, JsonObject> = emptyMap()
 
-    /** The answers as the opened listing holds them: a field without a control here sends its own back untouched. */
+    /**
+     * The answers as the opened listing holds them, and the category it holds them in: under that form a field
+     * without a control sends its own back untouched. In another category they are nobody's.
+     */
     private var stored: Map<String, JsonObject> = emptyMap()
+    private var storedIn: String? = null
 
     init {
         launch {
@@ -185,6 +189,7 @@ public class ComposePresenter(
         shown.clear()
         suggested = emptyMap()
         stored = emptyMap()
+        storedIn = null
         reduce { ComposeState(address = address, edition = edition + 1) }
     }
 
@@ -215,6 +220,7 @@ public class ComposePresenter(
                     saved = draft.content
                     savedAnswers = true
                     stored = draft.stored
+                    storedIn = draft.content.categoryId
                     // Opening a listing asks no assistant: only a photo the seller adds from here on does.
                     shown += draft.content.photos
                     reduce { copy(draftId = draft.id, status = draft.status, content = draft.content, edition = edition + 1) }
@@ -271,7 +277,7 @@ public class ComposePresenter(
                         reduce { copy(fields = FieldsState.None) }
                     } else {
                         reduce {
-                            val kept = schema.retain(schema.untouched(content.answers, stored))
+                            val kept = schema.retain(content.answers, if (id == storedIn) stored else emptyMap())
                             copy(
                                 fields = FieldsState.Ready(schema), content = content.copy(answers = kept.kept), dropped = kept.dropped,
                                 edition = if (kept.dropped == 0) edition else edition + 1, assistedAnswers = assistedAnswers intersect kept.kept.keys,

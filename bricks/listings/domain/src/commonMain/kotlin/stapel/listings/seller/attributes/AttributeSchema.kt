@@ -145,30 +145,26 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
     }
 
     /**
-     * The answers [values] this form takes as they are; the rest is counted. An answer that is only missing elsewhere
-     * is not a reason to drop one, and the answer of a field this library cannot draw is never dropped: nobody here
-     * could have written it, so it is the listing's.
+     * The answers of [values] this form takes; the rest is counted. An answer is taken when it is of the kind the
+     * field asks and passes the field's own checks; that another one is missing is no reason to drop it. One kept
+     * unread ([AttributeValue.Opaque]) is read again for a field that has a control here.
+     *
+     * A field without a control keeps nothing of [values]: its answer can be neither judged nor taken back here, so
+     * one that came from another form would stand in the way of publishing for good. What the listing holds under
+     * this very form is given as [stored] (the draft's answers as sent, by slug), and goes back untouched.
      */
-    public fun retain(values: Map<String, AttributeValue>): AttributeRetention {
-        val kept = values.filter { (slug, value) ->
-            val field = bySlug[slug] ?: return@filter false
-            !value.blank && fits(field.kind, value) && issueOf(field, AttributeState(), value) == null
-        }
-        return AttributeRetention(kept, values.count { !it.value.blank } - kept.size)
-    }
-
-    /**
-     * [values] with the answer of every field this library cannot draw put back exactly as the listing holds it
-     * in [stored] (the draft's answers as sent, by slug): such an answer goes back to the server untouched.
-     */
-    public fun untouched(values: Map<String, AttributeValue>, stored: Map<String, JsonObject>): Map<String, AttributeValue> {
-        val out = LinkedHashMap(values)
+    public fun retain(values: Map<String, AttributeValue>, stored: Map<String, JsonObject> = emptyMap()): AttributeRetention {
+        val kept = LinkedHashMap<String, AttributeValue>()
         for (field in fields) {
-            if (field.kind !is AttributeKind.Unsupported) continue
-            val wire = stored[field.slug] ?: continue
-            if (attributeValueOf(wire) != null) out[field.slug] = AttributeValue.Opaque(wire)
+            if (field.kind is AttributeKind.Unsupported) {
+                stored[field.slug]?.takeIf { attributeValueOf(it) != null }?.let { kept[field.slug] = AttributeValue.Opaque(it) }
+                continue
+            }
+            val given = values[field.slug]?.takeUnless { it.blank } ?: continue
+            val value = if (given is AttributeValue.Opaque) attributeValueOf(given.wire) ?: continue else given
+            if (fits(field.kind, value) && issueOf(field, AttributeState(), value) == null) kept[field.slug] = value
         }
-        return out
+        return AttributeRetention(kept, values.count { (slug, value) -> !value.blank && slug !in kept })
     }
 
     private fun stateOf(field: AttributeField, read: (String) -> List<String>): AttributeState {
@@ -285,7 +281,7 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
         is AttributeKind.Choice -> value is AttributeValue.Choice
         is AttributeKind.Measure -> value is AttributeValue.Measure
         AttributeKind.Caption -> false
-        is AttributeKind.Unsupported -> true
+        is AttributeKind.Unsupported -> value is AttributeValue.Opaque
     }
 
     /** Builders. */

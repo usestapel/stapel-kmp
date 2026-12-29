@@ -498,6 +498,28 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun anotherCategoryTakesNothingOfAFieldItCannotDraw() = runTest {
+        val f = SellerFixture(this, form = """[{"slug":"made","name":"Made","config":{"type":"string"}},{"slug":"year","name":"Year","config":{"type":"int","optionsRef":{"vocabulary":"a"}}}]""")
+        f.forms["13"] = """[{"slug":"made","name":"Made","config":{"type":"date"}},{"slug":"year","name":"Year","mandatory":true,"config":{"type":"int"}}]"""
+        f.forms["14"] = """[{"slug":"year","name":"Year","config":{"type":"int","optionsRef":{"vocabulary":"b"}}}]"""
+        val year = stapel.wire.WireJson.decodeFromString(stapel.listings.api.model.FeatureDto.serializer(), """{"type":"int","value":2019}""")
+        f.draft(7, category = "12", title = "Car", description = "Runs.", price = "900.00", images = listOf("stored/a"), features = mapOf("year" to year))
+        val p = compose(f, "7")
+        send(p, ComposeIntent.SetAnswer("made", AttributeValue.Text("spring")), ComposeIntent.PickCategory("13"))
+        // A field that can be drawn takes the stored answer; a date takes no text.
+        assertEquals(mapOf<String, AttributeValue>("year" to AttributeValue.Number(2019.0)) to 1, p.state.value.content.answers to p.state.value.dropped)
+        rest()
+        assertEquals(setOf("year"), f.drafts.getValue(7).featuresDraft?.keys)
+        // Checked against another vocabulary the answer is another one: it could be neither judged nor taken back here.
+        send(p, ComposeIntent.SetAnswer("year", AttributeValue.Number(2020.0)), ComposeIntent.PickCategory("14"))
+        assertEquals(emptyMap<String, AttributeValue>() to 1, p.state.value.content.answers to p.state.value.dropped)
+        rest()
+        assertEquals(true, f.drafts.getValue(7).featuresDraft.isNullOrEmpty())
+        send(p, ComposeIntent.Publish)
+        assertEquals(listOf(7), f.submissions)
+    }
+
+    @Test
     fun whatAFieldWithoutAControlHoldsSurvivesOpeningAndSaving() = runTest {
         val form = """[{"slug":"year","name":"Year","mandatory":true,"config":{"type":"int","optionsRef":{"vocabulary":"years"}}},
             {"slug":"trim","name":"Trim","config":{"type":"select","options":[{"value":"a","label":"A"}]},"rules":[{"effect":"sparkle"}]},

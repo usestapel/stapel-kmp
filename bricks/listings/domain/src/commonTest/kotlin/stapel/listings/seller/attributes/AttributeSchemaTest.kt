@@ -211,16 +211,45 @@ class AttributeSchemaTest {
         val typed = AttributeSchema.answers(wire)
         assertIs<AttributeValue.Number>(typed.getValue("year"))
         // Nothing of theirs is dropped, refused or owed; a field with a control is judged as ever.
-        val kept = schema.retain(typed)
+        val kept = schema.retain(typed, wire)
         assertEquals(setOf("year", "trim") to 1, kept.kept.keys to kept.dropped)
         assertEquals(emptyList(), schema.check(kept.kept))
         // They go back exactly as the listing holds them, a key this library does not know included.
-        val held = schema.untouched(kept.kept, wire)
-        assertEquals(AttributeValue.Opaque(wire.getValue("year")), held.getValue("year"))
-        assertEquals(wire - "note", schema.toWire(held))
-        // Without the stored form the typed answer still crosses the wire.
-        assertEquals("""{"type":"int","value":2019}""", schema.toWire(kept.kept).getValue("year").toString())
+        assertEquals(AttributeValue.Opaque(wire.getValue("year")), kept.kept.getValue("year"))
+        assertEquals(wire - "note", schema.toWire(kept.kept))
+        // What the listing does not hold under this form is nobody's here: it could be neither judged nor taken back.
+        val moved = schema.retain(typed)
+        assertEquals(emptySet<String>() to 3, moved.kept.keys to moved.dropped)
         assertEquals(listOf(AttributeIssue("year", AttributeProblem.Unsupported)), schema.check(emptyMap()))
+    }
+
+    @Test
+    fun anAnswerGoesToAnotherFormOnlyInTheTypeThatFormAsks() {
+        // The same slug in every pair of types: whatever is kept crosses the wire as the type of its new field.
+        val types = listOf("string", "int", "float", "bool", "date")
+        val values = listOf(AttributeValue.Text("spring"), AttributeValue.Number(3.0), AttributeValue.Number(3000000000.0), AttributeValue.Number(2.5), AttributeValue.Flag(true), choice("new"))
+        for (type in types) for (ruled in listOf(false, true)) {
+            val rules = if (ruled) ""","rules":[{"effect":"sparkle"}]""" else ""
+            val form = AttributeSchema.parse(fields("""[{"slug":"made","name":"Made","config":{"type":"$type"}$rules}]"""))
+            for (value in values) {
+                val kept = form.retain(mapOf("made" to value))
+                val expected = !ruled && when (type) {
+                    "string" -> value is AttributeValue.Text
+                    "int" -> value == AttributeValue.Number(3.0)
+                    "float" -> value is AttributeValue.Number
+                    "bool" -> value is AttributeValue.Flag
+                    else -> false
+                }
+                assertEquals(expected to if (expected) 0 else 1, ("made" in kept.kept) to kept.dropped, "$value as $type, ruled $ruled")
+                for (wire in form.toWire(kept.kept).values + form.toWire(mapOf("made" to value)).values) {
+                    stapel.wire.WireJson.decodeFromJsonElement(stapel.listings.api.model.FeatureDto.serializer(), wire)
+                }
+            }
+        }
+        // An answer kept unread is read again by a form that has a control for it.
+        val year = fields("""[{"type":"int","value":2019}]""").single()
+        val plain = AttributeSchema.parse(fields("""[{"slug":"made","name":"Made","config":{"type":"int"}}]"""))
+        assertEquals(mapOf<String, AttributeValue>("made" to AttributeValue.Number(2019.0)), plain.retain(mapOf("made" to AttributeValue.Opaque(year))).kept)
     }
 
     @Test
