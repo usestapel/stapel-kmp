@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
@@ -627,6 +628,107 @@ class PushControllerTest {
         h.returnToForeground(after = 1.minutes)
         assertTrue(h.controller.state.value.permissionKnown, "the answer was heard and dropped")
         assertEquals(PushPermission.Denied, h.controller.state.value.permission)
+    }
+
+    @Test
+    fun aDismissedSheetDoesNotUndoWhatWasAllowedInTheSettingsMeanwhile() = runTest {
+        // Signed out no report follows that would ask the OS once more and hide the mistake.
+        for (account in listOf(null, "alice")) {
+            val sheet = CompletableDeferred<Boolean>()
+            val h = Harness(this, signedInAs = account, ownRationale = PushRationale { sheet.await() }).start()
+            val result = async { h.controller.enable() }
+            runCurrent()
+            h.provider.osPermission = PushPermission.Granted
+            h.returnToForeground(after = 1.minutes)
+            assertEquals(PushPermission.Granted, h.controller.state.value.permission)
+            sheet.complete(false)
+            assertEquals(PushPermission.Granted, result.await().permission, "the sheet brought the old permission back ($account)")
+            assertEquals(PushPermission.Granted, h.controller.state.value.permission)
+            if (account != null) assertEquals(Registration.Registered, h.controller.state.value.registration)
+        }
+    }
+
+    /** Answers each permission query with the next of [reads]; the inner provider answers once they are used up. */
+    private class ScriptedReads(
+        private val inner: PushProvider,
+        val reads: ArrayDeque<CompletableDeferred<PushPermission?>>,
+    ) : PushProvider by inner {
+        override suspend fun knownPermission(): PushPermission? = (reads.removeFirstOrNull() ?: return inner.knownPermission()).await()
+    }
+
+    @Test
+    fun aSilenceDuringEnableIsNeverReadAsNotNowEvenWhenAReportWasAnsweredMeanwhile() = runTest {
+        val reads = ArrayDeque<CompletableDeferred<PushPermission?>>()
+        val h = Harness(this, seenProvider = { ScriptedReads(it, reads) }).start()
+        val own = CompletableDeferred<PushPermission?>()
+        val reports = CompletableDeferred<PushPermission?>()
+        reads += listOf(own, reports)
+        val result = async { h.controller.enable() }
+        runCurrent()
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        assertTrue(reads.isEmpty(), "the report has not asked yet")
+        own.complete(null)
+        runCurrent()
+        reports.complete(PushPermission.NotDetermined)
+        val state = result.await()
+        assertEquals(0, h.rationaleShown + h.provider.prompts)
+        assertFalse(state.permissionKnown, "nobody was asked, and the caller reads a \"not now\"")
+        assertTrue(h.controller.state.value.permissionKnown, "the state keeps what the OS said")
+        assertEquals(Registration.Blocked, h.controller.state.value.registration, "a failure although the permission is known")
+    }
+
+    @Test
+    fun aSilentRequestKeepsTheOfferEvenWhenAReportWasAnsweredMeanwhile() = runTest {
+        val request = CompletableDeferred<Unit>()
+        var loadGate: CompletableDeferred<Unit>? = null
+        val kept = InMemoryPushStore(PushRecord())
+        val h = Harness(
+            this, signedInAs = null, platform = DevicePlatform.Ios, options = PushOptions(ask = AskPolicy.AfterSignIn),
+            platformStore = object : PushStore by kept {
+                override suspend fun load(): PushRecord {
+                    loadGate?.await()
+                    return kept.load()
+                }
+            },
+            seenProvider = { inner ->
+                object : PushProvider by inner {
+                    override suspend fun requestKnownPermission(provisional: Boolean): PushPermission? {
+                        request.await()
+                        return null
+                    }
+                }
+            },
+        ).start()
+        h.signIn("alice")
+        assertTrue("alice" in kept.record.offered, "the offer runs")
+        val gate = CompletableDeferred<Unit>().also { loadGate = it }
+        h.zone.value = "Asia/Tokyo"
+        runCurrent()
+        request.complete(Unit)
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue("alice" !in kept.record.offered, "the account's one offer was spent on a silence")
+    }
+
+    @Test
+    fun aSignOutDuringTheForegroundReadRegistersNothingAfterwards() = runTest {
+        val reads = ArrayDeque<CompletableDeferred<PushPermission?>>()
+        val h = Harness(
+            this, record = PushRecord(enabled = true), osPermission = PushPermission.Granted,
+            seenProvider = { ScriptedReads(it, reads) },
+        ).start()
+        assertEquals(1, h.registrations.size)
+        val read = CompletableDeferred<PushPermission?>().also { reads += it }
+        h.returnToForeground(after = 1.days)
+        assertTrue(reads.isEmpty(), "the return to the foreground did not ask")
+        h.sessions.logout()
+        runCurrent()
+        read.complete(PushPermission.Granted)
+        runCurrent()
+        assertEquals(1, h.registrations.size, "registered after the sign-out: ${h.journal}")
+        assertTrue(h.registry.rows.isEmpty())
     }
 
     @Test

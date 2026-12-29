@@ -213,17 +213,24 @@ internal class DefaultPushController(
         val before = settle(read(p))
         // Rationale and OS prompt outside the lock: a person may take minutes.
         val asked = before?.let { ask(p, it, provisional = false) }
-        ops.withLock {
+        return ops.withLock {
             val permission = asked?.let { settle(it) }
-            if (permission == null) {
-                if (currentAccount() != null) permissionUnknownLocked(currentAccount(), Trigger.Enable)
-                return@withLock
+            if (permission == null || asked.permission == null) {
+                // Another reader may have been answered while this waited for the lock.
+                val known = state.value.permission.takeIf { state.value.permissionKnown }
+                if (known != null) {
+                    reportLocked(Trigger.Enable, known)
+                } else if (currentAccount() != null) {
+                    permissionUnknownLocked(currentAccount(), Trigger.Enable)
+                }
+                // The OS was silent to this call and nobody was asked: the caller must not read a "not now".
+                return@withLock state.value.copy(permissionKnown = false)
             }
             if (before == PushPermission.NotDetermined && permission == PushPermission.Denied) rememberTurnedOffLocked(true)
             // Granted through the rationale: the new token is reported now, not at the next foreground.
             reportLocked(Trigger.Enable)
+            state.value
         }
-        return state.value
     }
 
     override suspend fun disable(): PushState {
@@ -291,10 +298,11 @@ internal class DefaultPushController(
 
     /**
      * [current] NotDetermined → rationale → OS prompt; anything else is answered as it is. The reading is null
-     * when the OS did not answer on the way: nobody said "not now".
+     * when the OS did not answer on the way: nobody said "not now". Where the OS was not asked, the reading is
+     * [notAsked]: a sheet stays open for as long as the person likes, and the permission may change meanwhile.
      */
     private suspend fun ask(p: PushProvider, current: PushPermission, provisional: Boolean): Reading {
-        if (current != PushPermission.NotDetermined) return Reading(nextReading(), current)
+        if (current != PushPermission.NotDetermined) return notAsked(current)
         if (provisional) return asked(p, provisional = true)
         val proceed = deps.rationale?.let { rationale ->
             try {
@@ -310,7 +318,7 @@ internal class DefaultPushController(
                 false
             }
         } ?: true
-        return if (proceed) asked(p, provisional = false) else Reading(nextReading(), current)
+        return if (proceed) asked(p, provisional = false) else notAsked(current)
     }
 
     /** The answer to a request is numbered when it comes: it is newer than every query sent before. */
@@ -382,13 +390,13 @@ internal class DefaultPushController(
             val reading = ask(p, current, provisional)
             return ops.withLock {
                 val permission = settle(reading)
-                if (permission == null) {
+                if (reading.permission == null && (permission ?: PushPermission.NotDetermined) == PushPermission.NotDetermined) {
                     // Counted: a system that is late every time would be asked for ever.
                     silentOffers[account] = (silentOffers[account] ?: 0) + 1
                     keepOfferLocked(account)
                     return@withLock false
                 }
-                if (permission.allowsDelivery) {
+                if (permission?.allowsDelivery == true) {
                     record = record.copy(enabled = true)
                     save()
                     if (asked) rememberTurnedOffLocked(false)
@@ -1130,6 +1138,9 @@ internal class DefaultPushController(
 
     /** What the OS said to one question; null = nothing. [number] orders the questions. */
     private class Reading(val number: Long, val permission: PushPermission?)
+
+    /** Older than every answer of the OS: it changes nothing, and what the OS said last stands. */
+    private fun notAsked(current: PushPermission) = Reading(0, current)
 
     private suspend fun nextReading(): Long = readings.withLock { ++asked }
 

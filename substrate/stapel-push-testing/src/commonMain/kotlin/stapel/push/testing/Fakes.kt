@@ -139,9 +139,12 @@ public class FakePushProvider(
         return osPermission
     }
 
-    /** [requestPermission], or null while [silent]. */
-    override suspend fun requestKnownPermission(provisional: Boolean): PushPermission? =
-        if (ready && silent) null else requestPermission(provisional)
+    /** [requestPermission], or null while [silent]; recorded in [log] either way. */
+    override suspend fun requestKnownPermission(provisional: Boolean): PushPermission? {
+        if (!ready || !silent) return requestPermission(provisional)
+        log.record("request:$provisional")
+        return null
+    }
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun token(): StapelResult<PushToken, PushError> {

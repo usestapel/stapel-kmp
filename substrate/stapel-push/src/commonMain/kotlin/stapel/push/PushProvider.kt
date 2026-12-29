@@ -33,7 +33,9 @@ public interface PushProvider {
     /**
      * The current OS permission, or null when the OS did not answer in time: nobody knows it then, so nothing
      * is asked, refused or reported on it. By default [permission], for a provider whose OS always answers.
-     * The controller calls it beside its other calls, from any thread.
+     * The controller calls it beside its other calls, from any thread. It calls this one, not [permission]: a
+     * wrapper (`object : PushProvider by inner`) that overrides [permission] overrides this one too, or the
+     * controller gets the inner provider's answer.
      */
     public suspend fun knownPermission(): PushPermission? = permission()
 
@@ -49,7 +51,8 @@ public interface PushProvider {
 
     /**
      * [requestPermission], or null when the OS would not say where the permission stands and so asked nobody:
-     * no answer of the person's. By default [requestPermission], for a provider whose OS always answers.
+     * no answer of the person's. By default [requestPermission], for a provider whose OS always answers. The
+     * controller calls this one: a wrapper that overrides [requestPermission] overrides this one too.
      */
     public suspend fun requestKnownPermission(provisional: Boolean = false): PushPermission? = requestPermission(provisional)
 
