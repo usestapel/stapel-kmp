@@ -317,6 +317,22 @@ class TwoFormsTest {
     }
 
     @Test
+    fun aDraftThatCannotBeReadHidesNoOther() = runTest {
+        val f = SellerFixture(this, form = NOTE)
+        f.next(SellerOps.CREATE, Fate.Lost)
+        val form = screen(f, null)
+        send(form, ComposeIntent.SetTitle("v1"))
+        pass(1401)
+        // A newer draft, written elsewhere, that this client cannot read.
+        f.draft(200, title = "other")
+        f.next(SellerOps.DRAFT, Fate.Garbled)
+        send(form, ComposeIntent.SetTitle("v2"))
+        pass(1401)
+        assertEquals("v2", f.drafts.getValue(100).titleDraft)
+        assertEquals(1, f.count(SellerOps.CREATE))
+    }
+
+    @Test
     fun aListingAModeratorRefusedWaitsAgainWhereOthersGoOutAtOnce() = runTest {
         val f = SellerFixture(this, form = NOTE).apply { autoApprove = true; listing(ListingStatusEnum.Rejected) }
         f.drafts[7] = f.drafts.getValue(7).copy(moderationStatus = ModerationStatus.Rejected)

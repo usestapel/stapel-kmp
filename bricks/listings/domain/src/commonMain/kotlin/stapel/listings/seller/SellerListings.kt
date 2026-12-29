@@ -37,6 +37,7 @@ import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
 import stapel.result.map
 import stapel.result.mapError
@@ -473,7 +474,8 @@ public class SellerListings(
         for (row in rows) {
             when (val draft = api.getListingsDraft(row.id)) {
                 is StapelResult.Ok -> if (compose(draft.value.draftMeta)?.text(TOKEN) == token) return StapelResult.Ok(row.id)
-                is StapelResult.Err -> return StapelResult.Err(ListingsError.of(draft.error))
+                // One this client cannot read was not made by it, and is no reason to lose the others.
+                is StapelResult.Err -> if ((draft.error as? TransportCarrier)?.failure !is TransportFailure.ContractViolation) return StapelResult.Err(ListingsError.of(draft.error))
             }
         }
         return StapelResult.Ok(null)
