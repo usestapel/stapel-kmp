@@ -520,6 +520,45 @@ class ComposePresenterTest {
     }
 
     @Test
+    fun aSessionThatEndsLeavesTheFormToTheSameSeller() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val p = compose(f)
+        fill(p)
+        rest()
+        send(p, ComposeIntent.SetDescription("Works well. Brass."), ComposeIntent.SetAnswer("note", AttributeValue.Text("heavy")))
+        val written = p.state.value.content
+        val photos = p.state.value.photos
+        // The session runs out before the form rested.
+        f.sessions.value = SessionState.Unauthenticated(null)
+        runCurrent()
+        var s = p.state.value
+        assertEquals(true to written, s.signInRequired to s.content)
+        assertEquals(photos to 100, s.photos to s.draftId)
+        // Nothing is saved or published as nobody.
+        val calls = f.fake.calls.size
+        send(p, ComposeIntent.SetTitle("Desk lamp, brass"), ComposeIntent.Publish)
+        rest()
+        assertEquals(calls, f.fake.calls.size)
+        // The same seller signs in again: the form is as it was left, and is saved to the same draft.
+        f.sessions.value = SessionState.Authenticated(2, "u1")
+        runCurrent()
+        s = p.state.value
+        assertEquals(false to written.copy(title = "Desk lamp, brass"), s.signInRequired to s.content)
+        assertEquals(photos, s.photos)
+        rest()
+        assertEquals(listOf(100), f.drafts.keys.toList())
+        assertEquals("Desk lamp, brass" to "Works well. Brass.", f.drafts.getValue(100).let { it.titleDraft to it.descriptionDraft })
+        // Somebody else signing in after a session ended gets an empty form.
+        f.sessions.value = SessionState.Unauthenticated(null)
+        runCurrent()
+        f.sessions.value = SessionState.Authenticated(3, "u2")
+        runCurrent()
+        s = p.state.value
+        assertEquals(DraftContent() to null, s.content to s.draftId)
+        assertEquals(emptyList(), s.photos)
+    }
+
+    @Test
     fun anotherAccountStartsWithAnEmptyForm() = runTest {
         val f = SellerFixture(this, form = SIMPLE)
         val p = compose(f)

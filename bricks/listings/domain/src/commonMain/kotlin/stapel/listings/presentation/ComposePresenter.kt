@@ -43,7 +43,8 @@ import kotlin.coroutines.EmptyCoroutineContext
  * The form is usable at once and stays so: the category's fields, the photos' uploads, saving and the assistant all
  * arrive beside it. Where drafts are offered the form is saved once it rests, one save at a time, and a draft is
  * created by the first thing worth keeping. Publishing saves first. Everything is the account's that opened the
- * form: when the reader changes the form starts over, empty.
+ * form: when another account signs in the form starts over, empty. A session that ends takes nothing away: the
+ * form asks to sign in, saves nothing meanwhile, and goes on as it was when the same account is back.
  *
  * @param address the id of the listing to edit, as the address spells it; null, or anything that is not an id,
  *   starts a new one.
@@ -60,6 +61,9 @@ public class ComposePresenter(
 
     /** Whose form this is: every request is sent as this account's or not at all. */
     private var maker: CallAccount? = null
+
+    /** The account the form was written by, kept while its session is gone: what tells its return from another's arrival. */
+    private var owner: String? = null
     private var token: String? = null
 
     /** What the server holds, and whether the answers were part of it. */
@@ -81,12 +85,26 @@ public class ComposePresenter(
         launch {
             // A session that is not settled yet changes nothing: the form waits, and what is written stays.
             listings.sessions.filter { it.known }.map { it.member() }.distinctUntilChanged().collectLatest { member ->
-                startOver()
-                if (member == null) {
-                    reduce { copy(loading = false, signInRequired = true) }
-                } else {
-                    maker = CallAccount(member.id)
-                    begin()
+                when {
+                    member == null -> {
+                        // The session ended: what is written stays, for the same seller to come back to.
+                        if (owner == null) startOver()
+                        maker = null
+                        saver?.cancel()
+                        reduce { copy(loading = false, signInRequired = true, publishing = false) }
+                    }
+                    member.key == owner -> {
+                        maker = CallAccount(member.id)
+                        val unread = state.value.let { it.offer == null || it.loadError != null || (editing != null && it.draftId == null) }
+                        reduce { copy(signInRequired = false) }
+                        if (unread) begin() else changed()
+                    }
+                    else -> {
+                        startOver()
+                        owner = member.key
+                        maker = CallAccount(member.id)
+                        begin()
+                    }
                 }
             }
         }
@@ -150,6 +168,7 @@ public class ComposePresenter(
         for (key in listOf(LOAD, FIELDS, PUBLISH, ASSIST, STEP, CLOSE)) launch(key) {}
         photos?.clear()
         maker = null
+        owner = null
         token = null
         saved = null
         savedAnswers = false
@@ -292,7 +311,7 @@ public class ComposePresenter(
     /** [persist] for a caller that holds [saving]. */
     private suspend fun write(force: Boolean): Written {
         val s = state.value
-        if (s.offer == null || s.loading || (!force && !s.offer.drafts)) return NOTHING
+        if (s.offer == null || s.loading || s.signInRequired || (!force && !s.offer.drafts)) return NOTHING
         val content = s.content
         val schema = s.schema
         val id = s.draftId
@@ -342,7 +361,7 @@ public class ComposePresenter(
 
     private fun publish() {
         val s = state.value
-        if (s.offer == null || s.publishing) return
+        if (s.offer == null || s.publishing || s.signInRequired) return
         val block = when {
             !s.photos.settled -> ComposeBlock.PhotosPending
             s.photos.any { it.phase is PhotoPhase.Failed } -> ComposeBlock.PhotosFailed
