@@ -7,11 +7,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -22,14 +28,19 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
+import stapel.categories.error.CategoriesError
 import stapel.categories.model.Category
 import stapel.categories.model.CategoryEntry
 import stapel.categories.model.CategoryShelf
 import stapel.categories.presentation.CategoryState
 import stapel.categories.presentation.ShelfState
+import stapel.categories.ui.internal.LEAST_CAPTION_SCALE
+import stapel.categories.ui.internal.TileFit
+import stapel.categories.ui.internal.fitTiles
 import stapel.i18n.CoreUiBundle
 import stapel.i18n.StapelStrings
 import stapel.image.ImageRequest
+import stapel.result.TransportFailure
 import stapel.tokens.StapelDefaultTokens
 import stapel.tokens.ThemeMode
 import stapel.ui.LocalStapelImages
@@ -41,11 +52,15 @@ import stapel.ui.StapelTheme
 import stapel.ui.material3.StapelMaterialTheme
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val LONG = "Недвижимость"
+
+/** Wider than a third of a phone in any font, narrower than half of it. */
+private const val LONGER = "Автопринадлежности"
 
 /** How the tiles share the width, and what a host puts under them. */
 @OptIn(ExperimentalTestApi::class)
@@ -58,18 +73,23 @@ class TilesTest {
 
     private fun shelf(categories: List<Category> = roots) = ShelfState(CategoryShelf.Roots, categories, loading = false)
 
-    private fun ComposeUiTest.show(width: Int, material: Boolean = false, content: @Composable () -> Unit) = setContent {
+    private fun ComposeUiTest.show(width: Int, material: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) = setContent {
         val strings = remember { StapelStrings { initialLocale = "ru"; register(CoreUiBundle); register(CategoriesUiBundle) } }
         val layout = stapelLayout(StapelDefaultTokens, width.dp, platformTouchFloor = 48.dp)
-        val body: @Composable () -> Unit = { Box(Modifier.fillMaxSize()) { content() } }
+        val density = Density(LocalDensity.current.density, fontScale)
+        val body: @Composable () -> Unit = { CompositionLocalProvider(LocalDensity provides density) { Box(Modifier.fillMaxSize()) { content() } } }
         if (material) StapelMaterialTheme(mode = ThemeMode.Light, strings = strings, layout = layout, content = body)
         else StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout, content = body)
     }
 
-    private fun ComposeUiTest.lines(text: String): Int {
-        val results = mutableListOf<TextLayoutResult>()
-        onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
-        return results.single().lineCount
+    private fun layoutOf(node: SemanticsNode): TextLayoutResult =
+        mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(it) }.single()
+
+    private fun ComposeUiTest.lines(text: String): Int = layoutOf(onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode()).lineCount
+
+    /** The sizes the captions of [names] are drawn at, as shares of their style's size. */
+    private fun ComposeUiTest.captionSizes(vararg names: String): List<Float> = names.flatMap { name ->
+        onAllNodes(hasText(name), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.width / layoutOf(it).size.width }
     }
 
     private fun ComposeUiTest.tile(id: Int) = onNodeWithTag(CategoriesTestTags.entry("c$id")).getUnclippedBoundsInRoot()
@@ -78,9 +98,10 @@ class TilesTest {
 
     private fun ComposeUiTest.shows(text: String) = onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun aLongWordIsOnOneLine(width: Int, material: Boolean) = runSkikoComposeUiTest(size = Size(width.toFloat(), 1600f), density = Density(1f)) {
-        show(width, material) { CatalogScreen(shelf(), {}, {}, measure = PaneMeasure.Full) }
-        assertEquals(1, lines(LONG), "in a tile of ${tile(3).width}")
+    private fun aLongWordIsOnOneLine(width: Int, material: Boolean, word: String = LONG) = runSkikoComposeUiTest(size = Size(width.toFloat(), 1600f), density = Density(1f)) {
+        val named = roots.map { if (it.name == LONG) it.copy(name = word) else it }
+        show(width, material) { CatalogScreen(shelf(named), {}, {}, measure = PaneMeasure.Full) }
+        assertEquals(1, lines(word), "in a tile of ${tile(3).width}")
         assertTrue(columns() > 1, "the grid is still a grid")
     }
 
@@ -91,10 +112,79 @@ class TilesTest {
     fun aLongWordIsOnOneLineInADesktopWindowWithMaterial() = aLongWordIsOnOneLine(1280, material = true)
 
     @Test
-    fun aLongWordIsOnOneLineOnAPhone() = aLongWordIsOnOneLine(390, material = false)
+    fun aLongWordIsOnOneLineOnAPhone() = aLongWordIsOnOneLine(390, material = false, word = LONGER)
 
     @Test
-    fun aLongWordIsOnOneLineOnAPhoneWithMaterial() = aLongWordIsOnOneLine(390, material = true)
+    fun aLongWordIsOnOneLineOnAPhoneWithMaterial() = aLongWordIsOnOneLine(390, material = true, word = LONGER)
+
+    /** A phone keeps its three columns: the captions give way, all of them alike and no further than they may. */
+    private fun aPhoneKeepsThreeColumns(width: Int, material: Boolean) = runSkikoComposeUiTest(size = Size(width.toFloat(), 1600f), density = Density(1f)) {
+        show(width, material) { CatalogScreen(shelf(), {}, {}) }
+        val sizes = captionSizes(LONG, "Дом")
+        val measured = "$width dp, material=$material: ${columns()} columns, a tile of ${tile(3).width}, captions at ${sizes.first()}"
+        assertEquals(3, columns(), measured)
+        assertEquals(1, lines(LONG), measured)
+        assertTrue(sizes.all { it >= LEAST_CAPTION_SCALE - 0.01f && abs(it - sizes.first()) < 0.02f }, "$measured, all: $sizes")
+    }
+
+    @Test
+    fun aNarrowPhoneKeepsThreeColumns() = aPhoneKeepsThreeColumns(360, material = false)
+
+    @Test
+    fun aNarrowPhoneKeepsThreeColumnsWithMaterial() = aPhoneKeepsThreeColumns(360, material = true)
+
+    @Test
+    fun aPhoneKeepsThreeColumns() = aPhoneKeepsThreeColumns(390, material = false)
+
+    @Test
+    fun aPhoneKeepsThreeColumnsWithMaterial() = aPhoneKeepsThreeColumns(390, material = true)
+
+    /** The three answers of the grid to a word, whatever font it is set in. */
+    @Test
+    fun captionsShrinkBeforeAColumnIsGivenUpAndNoFurtherThanTheyMay() {
+        fun fit(needed: Int, least: Float = LEAST_CAPTION_SCALE) = fitTiles(width = 328, gap = 8, most = 3, needed = needed, inset = 16, least = least)
+        assertEquals(TileFit(3, 104, 1f), fit(104), "it fits")
+        assertEquals(TileFit(3, 104, 87f / 98f), fit(114), "88 % and a little more")
+        assertEquals(TileFit(2, 160, 1f), fit(116), "less than 88 %: a column goes and the captions are whole again")
+        assertEquals(TileFit(2, 160, 1f), fit(114, least = 1f), "an enlarged font does not shrink")
+        assertEquals(TileFit(1, 328, 1f), fit(900), "nothing holds it")
+    }
+
+    @Test
+    fun anEnlargedFontIsNotMadeSmaller() = runSkikoComposeUiTest(size = Size(390f, 1600f), density = Density(1f)) {
+        show(390, fontScale = 1.1f) { CatalogScreen(shelf(), {}, {}) }
+        assertTrue(captionSizes(LONG, "Дом").all { abs(it - 1f) < 0.01f }, "${captionSizes(LONG, "Дом")}")
+        assertEquals(1, lines(LONG))
+    }
+
+    private val red = object : StapelImages {
+        @Composable
+        override fun painter(source: String): Painter = ColorPainter(Color.Red)
+
+        @Composable
+        override fun load(request: ImageRequest): StapelImageState = StapelImageState.Ready(ColorPainter(Color.Red))
+    }
+
+    /** One tile a row, for [name] in a font of [fontScale]: its picture stays a picture, in the middle. */
+    private fun aLoneTileKeepsItsPicture(name: String, fontScale: Float) = runSkikoComposeUiTest(size = Size(390f, 1600f), density = Density(1f)) {
+        val pictured = listOf(category(1, name, icon = "/1.webp"), category(2, "Дом", icon = "/2.webp"))
+        show(390, fontScale = fontScale) { CompositionLocalProvider(LocalStapelImages provides red) { CatalogScreen(shelf(pictured), {}, {}) } }
+        assertEquals(1, columns(2))
+        val pixels = onNodeWithTag(CategoriesTestTags.entry("c1")).captureToImage().toPixelMap()
+        // Right under the tile's padding and the picture's first pixels.
+        val row = (0 until pixels.width).filter { pixels[it, 20] == Color.Red }
+        assertEquals(160, row.size, "the picture is ${row.size} px of ${pixels.width}")
+        assertTrue(abs(row.first() - (pixels.width - 1 - row.last())) <= 1, "${row.first()}..${row.last()} of ${pixels.width}")
+        val column = (0 until pixels.height).count { pixels[pixels.width / 2, it] == Color.Red }
+        assertEquals(160, column, "square")
+        assertTrue(pixels.height - column < pixels.width, "no blank room is kept for a wider picture: ${pixels.height}")
+    }
+
+    @Test
+    fun aFontTwiceAsLargeKeepsThePictureOfALoneTile() = aLoneTileKeepsItsPicture(LONG, fontScale = 2f)
+
+    @Test
+    fun aWordWiderThanTheScreenKeepsThePictureOfALoneTile() = aLoneTileKeepsItsPicture(LONG.repeat(5), fontScale = 1f)
 
     /** The columns of the short names alone at 1000 dp, drawn by [grid]. */
     private fun columnsOf(expected: Int, grid: @Composable (List<CategoryEntry>) -> Unit) = runSkikoComposeUiTest(size = Size(1000f, 1600f), density = Density(1f)) {
@@ -150,6 +240,19 @@ class TilesTest {
         CategoryScreen(state, {}, {}, {}, feed = null, below = { StapelText("ours of ${it.slug}") })
     }) {
         assertTrue(isUnderTheTiles("ours of c1", 2))
+    }
+
+    @Test
+    fun aFailedRefreshStandsByTheTilesAndNotUnderTheHostsContent() = page({
+        val state = CategoryState(
+            "c1", root, listOf(root), listOf(CategoryEntry.Row(category(2, "Дом"))), loading = false,
+            error = CategoriesError.of(TransportFailure.Offline("test")),
+        )
+        CategoryScreen(state, {}, {}, {}, feed = null, below = { StapelText("ours") })
+    }) {
+        val error = onNodeWithTag(CategoriesTestTags.ERROR).getUnclippedBoundsInRoot()
+        assertTrue(error.top >= tile(2).bottom && isUnderTheTiles("ours", 2), "$error")
+        assertTrue(onNode(hasText("ours"), useUnmergedTree = true).getUnclippedBoundsInRoot().top >= error.bottom, "$error")
     }
 
     @Test

@@ -22,8 +22,10 @@ import stapel.categories.presentation.CategoryIntent
 import stapel.categories.presentation.CategoryState
 import stapel.categories.presentation.ShelfIntent
 import stapel.categories.presentation.ShelfState
+import stapel.categories.ui.internal.CaptionScale
 import stapel.categories.ui.internal.TileGrid
-import stapel.categories.ui.internal.asksForNoWidth
+import stapel.categories.ui.internal.captionOf
+import stapel.categories.ui.internal.pictureOf
 import stapel.categories.ui.internal.scrollsSideways
 import stapel.i18n.StringKey
 import stapel.image.Fit
@@ -46,6 +48,9 @@ import stapel.ui.stapelString
 
 /** Room for a caption of two words at the default type size; the grid derives its columns from it. */
 internal val TileMinWidth = 104.dp
+
+/** A picture grows no further: a grid of few columns is a list of names with pictures, not of pictures. */
+private val PictureMaxWidth = 160.dp
 
 /** The text of a category: its name, translated when the server sent a key. */
 @Composable
@@ -99,7 +104,7 @@ public fun CatalogScreen(
  * other category is the host's [feed] under the path to it and a filter of its children.
  *
  * @param measure how wide the page may grow, the feed included.
- * @param below the host's own content under the tiles of a root, in the page's scroll, given that root; null (the default), a
+ * @param below the host's own content under the tiles of a root and a failed refresh of them, in the page's scroll, given that root; null (the default), a
  *   page without tiles and a page with a [feed] draw none. It does not scroll vertically itself.
  */
 @Composable
@@ -126,10 +131,7 @@ public fun CategoryScreen(
                     CategoryPath(state.trail.dropLast(1), onOpen)
                     if (state.stage == BrowseStage.Tiles) {
                         when {
-                            state.entries.isNotEmpty() -> {
-                                CategoryTileGrid(state.entries, onOpen)
-                                below?.invoke(category)
-                            }
+                            state.entries.isNotEmpty() -> CategoryTileGrid(state.entries, onOpen)
                             state.entriesLoading -> StapelProgress(modifier = Modifier.fillMaxWidth())
                             state.error == null -> EmptyState(stapelString(CategoriesStrings.NoSubcategories))
                         }
@@ -137,6 +139,8 @@ public fun CategoryScreen(
                         CategoryFilter(state, onIntent, onOpen)
                     }
                     if (state.error != null) Failure(state, onIntent)
+                    // After a failed refresh too: what went wrong with the tiles stands by the tiles.
+                    if (state.stage == BrowseStage.Tiles && state.entries.isNotEmpty()) below?.invoke(category)
                 }
             }
         }
@@ -232,8 +236,9 @@ private fun SubcategoryChip(category: Category, onOpen: (Category) -> Unit) {
 
 /**
  * A grid of category tiles: the picture over the name, on a plain surface of the skin with no gradient or
- * pattern behind it; the tiles of a row are equally tall. There are as many columns as fit, fewer when a word of a
- * caption would not fit its tile: a word is not broken while there is a column to give up. Entries with no category behind them (values) are not drawn: they are a filter.
+ * pattern behind it; the tiles of a row are equally tall. There are as many columns as fit. When a word of a
+ * caption does not fit its tile, the captions of the grid become a little smaller together (not for a person who enlarged
+ * the system's font), and when that is not enough there are fewer columns. Entries with no category behind them (values) are not drawn: they are a filter.
  *
  * @param entries the entries, in display order.
  * @param onOpen opens a category.
@@ -253,11 +258,12 @@ public fun CategoryTileGrid(
             is CategoryEntry.Value -> null
         }
     }
-    TileGrid(categories, minTileWidth, StapelTheme.spacing.s2, modifier.fillMaxWidth()) { category -> CategoryTile(category, onOpen) }
+    val padding = StapelTheme.spacing.s2
+    TileGrid(categories, minTileWidth, spacing = padding, inset = padding * 2, modifier.fillMaxWidth()) { category, scale -> CategoryTile(category, scale, onOpen) }
 }
 
 @Composable
-private fun CategoryTile(category: Category, onOpen: (Category) -> Unit) {
+private fun CategoryTile(category: Category, scale: CaptionScale, onOpen: (Category) -> Unit) {
     val name = categoryName(category)
     val image = category.icon?.let { LocalCategoryImages.current.image(it) }
     StapelSurface(
@@ -269,10 +275,11 @@ private fun CategoryTile(category: Category, onOpen: (Category) -> Unit) {
         Column(
             Modifier.fillMaxSize().heightIn(min = StapelTheme.layout.minTouchTarget).padding(StapelTheme.spacing.s2),
             // Pictures of one row stand on one line however long the names are.
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1, if (image == null) Alignment.CenterVertically else Alignment.Top),
         ) {
-            if (image != null) StapelAsyncImage(image, contentDescription = null, modifier = Modifier.asksForNoWidth().fillMaxWidth(), fit = Fit.Contain, aspectRatio = 1f)
-            StapelText(name, Modifier.fillMaxWidth(), style = StapelTheme.type.label, textAlign = TextAlign.Center)
+            if (image != null) StapelAsyncImage(image, contentDescription = null, modifier = Modifier.pictureOf(PictureMaxWidth), fit = Fit.Contain, aspectRatio = 1f)
+            StapelText(name, Modifier.captionOf(scale).fillMaxWidth(), style = StapelTheme.type.label, textAlign = TextAlign.Center)
         }
     }
 }

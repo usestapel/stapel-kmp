@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import org.koin.core.module.Module
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
@@ -23,6 +22,7 @@ import stapel.categories.ui.DefaultCategoriesScreens
 import stapel.categories.ui.LocalBrickPages
 import stapel.categories.ui.LocalCategoriesScreens
 import stapel.categories.ui.LocalCategoryImages
+import stapel.categories.ui.TileMinWidth
 import stapel.categories.ui.categoriesErrorCatalogs
 import stapel.categories.ui.categoriesNavContribution
 import stapel.categories.ui.generated.StapelBuildInfo
@@ -41,7 +41,7 @@ import stapel.ui.PaneMeasure
  * @param images what the deployment's icon references mean.
  * @param screens the screen table (replace single screens by delegation to [DefaultCategoriesScreens]).
  * @param measure how wide both pages may grow; [PaneMeasure.Full] for an app whose pages take the whole window.
- * @param minTileWidth the least width of a tile on both pages; a grid has fewer columns when a word of a caption needs more.
+ * @param minTileWidth the least width of a tile on both pages, 104 dp by default; a grid has fewer columns when a word of a caption needs more.
  * @param belowCatalog the app's own content under the tiles of the catalogue, see `CatalogScreen(below)`.
  * @param belowCategory the app's own content under the tiles of a category, see `CategoryScreen(below)`.
  */
@@ -50,7 +50,7 @@ public class CategoriesBrick(
     private val images: CategoryImages = CategoryImages.Addresses,
     private val screens: CategoriesScreens = DefaultCategoriesScreens,
     measure: PaneMeasure = PaneMeasure.Reading,
-    minTileWidth: Dp = 104.dp,
+    minTileWidth: Dp = TileMinWidth,
     belowCatalog: (@Composable () -> Unit)? = null,
     belowCategory: (@Composable (Category) -> Unit)? = null,
 ) : StapelBrick {

@@ -35,10 +35,12 @@
   the brick was given (`measure`), and without the brick to `PaneMeasure.Reading`. It bounds the page, the host's feed
   with it. `PaneMeasure.Full` fills the window.
 - **Tiles:** a plain skin surface, no gradient or pattern behind the picture; at most two levels. A tile is at least
-  `minTileWidth` wide (104 dp), and the grid gives up columns until every word of every caption fits; a picture never
-  widens a tile. On a host's own screen `CategoryTileGrid(minTileWidth)` says it.
+  `minTileWidth` wide (104 dp). When a word of a caption does not fit, all captions of the grid become smaller together, to
+  88 % of their size at the least and not at all when the system's font is enlarged; when that is not enough the grid
+  gives up columns. A picture never widens a tile and is 160 dp wide at the most, in the middle. On a host's own screen `CategoryTileGrid(minTileWidth)` says it.
 - **Under the tiles** (`CatalogScreen(below)`, `CategoryScreen(below)`; `belowCatalog` and `belowCategory` of the brick):
-  the host's content in the page's scroll, drawn with the tiles only: not while they load, not over a feed. It does not
+  the host's content in the page's scroll, drawn with the tiles only: not while they load, not over a feed; a failed
+  refresh stands between the two. It does not
   scroll vertically itself. A project that replaces a screen passes its own.
 - **Events and test tags:** `CategoriesUiEvents` and `CategoriesTestTags`, both set where the handler is.
 - **Strings:** `CategoriesUiBundle` (en, ru), the web pair's key names. A category name the server marks as
