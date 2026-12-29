@@ -209,7 +209,7 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         is NavCommand.Push -> if (command.from != null && !isInFront(state, nav, command.from, command.twoPane)) {
             NavReduction(state, dropped = NavDrop.OriginNotInFront)
         } else {
-            guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { push(state, command) }
+            guarded(state, listOf(command.route), returnTo(state, command.route)) { push(state, command) }
         }
         is NavCommand.Replace -> guarded(state, listOf(command.route), nav.syntheticStack(command.route)) { replace(state, command) }
         NavCommand.Back -> NavReduction(back(state))
@@ -225,6 +225,15 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
         is NavCommand.FinishFlow -> NavReduction(finishFlow(state, command.flow))
         NavCommand.StartOver -> NavReduction(startOver(state))
     }
+
+    /** What a refused push of [route] waits for: a dialog or sheet opens over the target already waiting, not instead of it. */
+    private fun returnTo(state: NavState, route: Route): List<Route> {
+        val under = state.pendingReturn.orEmpty().dropLastWhile(::isModal)
+        return if (under.isEmpty() || !isModal(route)) nav.syntheticStack(route) else under + route
+    }
+
+    private fun isModal(route: Route): Boolean =
+        nav.destinationOf(route)?.presentation.let { it == Presentation.Dialog || it == Presentation.Sheet }
 
     /** Runs the guard over [checked]; on Allow applies [open], otherwise records the refusal. */
     private inline fun guarded(state: NavState, checked: List<Route>, returnTo: List<Route>, open: () -> NavState): NavReduction {
@@ -390,7 +399,7 @@ private class Reducer(val nav: ResolvedNav, val policy: NavPolicy, val guard: Ro
 
     private fun openStack(state: NavState, routes: List<Route>): NavState {
         val target = routes.last()
-        val modal = nav.destinationOf(target)?.presentation.let { it == Presentation.Dialog || it == Presentation.Sheet }
+        val modal = isModal(target)
         val base = if (modal) routes.dropLast(1) else routes
         var next = state.copy(root = emptyList(), overlays = emptyList())
         if (base.isNotEmpty()) {

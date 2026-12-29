@@ -59,7 +59,7 @@
     | `replace` | `Replace` | dropped: it would replace the next screen |
     | `replaceAll` | `ReplaceAll` | dropped: it would close the next screen |
     | `selectTab` | `SelectTab` | dropped: it closes what is above the tab host |
-    | `open` | `OpenStack` | dropped: it rebuilds the stack. Still true for one of the app's links, so it is not handed to a browser |
+    | `open` | `OpenStack` | applied: a link (a tapped push) names where to go from anywhere; it closes a dialog or sheet on top |
     | `back`, `backTo` | `Back`, `BackTo` | dropped, false |
     | `backWithResult` | `Back` | dropped, nothing delivered |
     | `finishFlow()`, `finishFlowWithResult(key, value)` | `FinishFlow` | finishes that screen's own flow while the screen is on any stack, also under another screen; dropped once it has left every stack |
@@ -68,16 +68,22 @@
     | `dispatch` | any | applied as given; only `Push.from` is checked |
     | none | `AuthChanged`, `StartOver` | the session's and the app's, never a screen's: sign-in, its return to the kept target and sign-out are never dropped |
 
-  - In two panes `replace` follows push: from the list pane it replaces the detail pane's stack (also without
-    `twoPane = true` when a detail is open), from the detail's top screen it replaces the detail as asked, from
+  - In two panes `replace` from the list pane beside an open detail always acts as with `twoPane = true`: the
+    detail pane's stack goes, whatever `route` is (a push keeps the detail under a cover, dialog, sheet or
+    another list screen; `replace` does not). From the detail's top screen it replaces the detail as asked, from
     a detail screen under another one it is dropped.
   - An answer that has to land although something may cover its screen (a dialog, a sheet) is kept until
     `navigator.isInFront`, read again as `navigator.state` changes; it goes away with the screen.
+  - A push tapped at a cold start: hand its link to `StapelApp.openUrl` or `navigator.open`, never to a screen's
+    `navigate` or `replaceAll`. The link waits for the session (and for sign-in), and a dialog or sheet asked for
+    while it waits opens over it, not instead of it (`NavigatorOriginTest`, `StapelAppTest`).
+  - A callback that runs after sign-in or after a workspace switch asks through `navigator.unbound`: by then
+    `AuthChanged` has removed the sign-in screen's entry, and `StartOver` has given every tab a new one.
   - A screen acts regardless with `navigator.unbound`: `navigator.unbound.navigate(route)`,
     `navigator.unbound.back()`. It lands as a request with no origin (in two panes a push replaces the
     detail). It works from a `ScreenScope` without a cast, and on a test's own `Navigator` it is that
     navigator.
-  - Never dropped: a named flow, and anything with no origin (shell, toolbar arrow, drawer, platform back, the back gesture,
+  - Never dropped: a named flow, `open`, and anything with no origin (shell, toolbar arrow, drawer, platform back, the back gesture,
     web history, links, `dispatch`).
   - To know: `tryNavigate` returns false for a dropped or refused push; `back`, `backTo`, `finishFlow*`
     return false; `dispatch` returns `NavReduction.dropped`. A false `back` has two reasons, and `isInFront`

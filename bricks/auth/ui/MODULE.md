@@ -18,6 +18,9 @@
 - **Already signed in:** `SignInStep.AlreadySignedIn` names the account and offers "Continue" and "Sign out". The
   navigation policy leaves sign-in when a session appears; `AuthBrick` goes back for a member who was on the screen
   already. A host that places `AuthSignIn` itself does that in `onSignedIn`.
+- **Navigating after sign-in:** by the time `onSignedIn` runs, the new session may already have removed the sign-in
+  screen's entry, and what a screen that left asks for is dropped (stapel-navigation, "Who asks"). A host that opens
+  something there asks as no screen: `onSignedIn = { navigator.unbound.replaceAll(route) }`.
 - **A disabled account:** `AuthSignIn(disabledAccount = )` draws another library's `DisabledAccountPanel` under the notice
   at every step (`AuthSlots.account`) and tells it which identifier is refused; `AuthBrick` takes the bound one. When the
   panel resolves it, the refusal is dropped and the form is back.

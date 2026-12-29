@@ -35,7 +35,6 @@ class NavigatorOriginTest {
         "Replace" to { n -> n.replace(ItemRoute("late")) },
         "ReplaceAll" to { n -> n.replaceAll(ItemRoute("late")) },
         "SelectTab" to { n -> n.selectTab(DestinationId("feed.home")) },
-        "OpenStack" to { n -> assertTrue(n.open("https://demo.example/app/settings/security"), "still one of the app's links") },
     )
 
     private val departures: Map<String, (StapelNavigator) -> Unit> = mapOf(
@@ -66,6 +65,49 @@ class NavigatorOriginTest {
                 // Asked as no screen, the same command lands.
                 command(a.unbound)
                 if (n.state.value == before) failed += "$name, $departure: unbound did nothing"
+            }
+        }
+        scope.cancel()
+        assertEquals(emptyList(), failed)
+    }
+
+    private val link = "https://demo.example/app/settings/security"
+    private val linked = listOf<Route>(SettingsRoute, SecurityRoute)
+
+    @Test
+    fun aTappedPushsLinkLandsWhoeverOpensItAndWhateverCoversTheScreen() = runTest {
+        val scope = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
+        val failed = mutableListOf<String>()
+        for ((departure, leave) in departures) {
+            for (byScreen in listOf(false, true)) {
+                val n = member(scope)
+                n.navigate(ThreadRoute("a"))
+                val a = n.screen()
+                leave(n)
+                val opened = (if (byScreen) a else n).open(link)
+                if (!opened || n.state.value.visibleRoutes() != linked) failed += "$departure, by the screen: $byScreen: ${n.state.value.visibleRoutes()}"
+            }
+        }
+        scope.cancel()
+        assertEquals(emptyList(), failed)
+    }
+
+    @Test
+    fun aLinkThatStartsTheAppAndASheetOfferedAtTheSameTimeBothOpen() = runTest {
+        val scope = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
+        val failed = mutableListOf<String>()
+        val offered = linked + ConfirmRoute
+        for (resolved in listOf(listOf(NavAuthState.Member), listOf(NavAuthState.Anonymous, NavAuthState.Member))) {
+            for (sheetFirst in listOf(false, true)) {
+                val auth = MutableStateFlow(NavAuthState.Unresolved)
+                val n = StapelNavigator(testNav, redirectPolicy, { auth }, scope, links, logger = logger)
+                if (sheetFirst) n.navigate(ConfirmRoute)
+                assertTrue(n.open(link))
+                assertEquals(emptyList(), n.state.value.visibleRoutes(), "no screen is in front yet")
+                if (!sheetFirst) n.navigate(ConfirmRoute)
+                resolved.forEach { auth.value = it; testScheduler.advanceUntilIdle() }
+                val expected = if (sheetFirst) linked else offered
+                if (n.state.value.visibleRoutes() != expected) failed += "$resolved, sheet first: $sheetFirst: ${n.state.value.visibleRoutes()}"
             }
         }
         scope.cancel()

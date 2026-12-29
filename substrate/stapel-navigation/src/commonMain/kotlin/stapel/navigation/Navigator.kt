@@ -29,7 +29,7 @@ public class ResultKey<T : Any>(public val name: String, public val serializer: 
  * What screens use to navigate. Implemented by [StapelNavigator]; tests may record calls instead.
  *
  * The navigator a screen is given asks as that screen, and what it asks to change in the stack is dropped
- * once the screen is no longer in front ([isInFront]); [finishFlow] has its own rule.
+ * once the screen is no longer in front ([isInFront]); [finishFlow] has its own rule, and [open] always opens.
  */
 public interface Navigator {
     /** The navigation state. */
@@ -46,8 +46,8 @@ public interface Navigator {
     /**
      * Replaces with [route] as a new entry in one step ([NavCommand.Replace]): the top entry on a phone,
      * the detail pane's stack when [twoPane] (pass the host's `PaneLayout.twoPane`). Asked by a list-pane screen
-     * beside an open detail it always replaces the detail. Dropped when the asking screen is no longer in front;
-     * an answer that has to land waits for [isInFront], or asks through [unbound].
+     * beside an open detail it replaces the detail whatever [route] and [twoPane] are. Dropped when the asking
+     * screen is no longer in front; an answer that has to land waits for [isInFront], or asks through [unbound].
      */
     public fun replace(route: Route, twoPane: Boolean = false)
 
@@ -64,6 +64,9 @@ public interface Navigator {
      *
      * Tells apart the two reasons [back] and [backTo] return false, and lets a screen hold what it would ask
      * until it can. A value of the moment: collect [state] to follow it.
+     *
+     * A wrapper that implements each member itself has to pass this one on too: left to the default it says
+     * true for a screen that has left. `Navigator by wrapped` does it.
      */
     public val isInFront: Boolean get() = true
 
@@ -100,8 +103,8 @@ public interface Navigator {
      * Opens a link; false when it is not one of the app's links. A link whose screen is already on top
      * changes nothing (true): opening the same link twice never stacks or rebuilds that screen.
      *
-     * When the asking screen is no longer in front nothing is opened; the answer is still true for one of the
-     * app's links, so it is not handed to a browser instead.
+     * Never dropped, whoever asks: a link names where to go from anywhere (a tapped push), so it also closes a
+     * dialog or sheet over the asking screen. Before the session is known, or signed out, it opens once it can.
      */
     public fun open(uri: String): Boolean
 
@@ -136,7 +139,7 @@ public interface Navigator {
  *
  * The navigator a screen is given is this one bound to the screen's entry ([boundTo]): the same state,
  * but what it is told says who asks, and is dropped once that screen is no longer in front ([navigate],
- * [replace], [replaceAll], [selectTab], [open], [back], [backTo], [backWithResult]; [finishFlow] as
+ * [replace], [replaceAll], [selectTab], [back], [backTo], [backWithResult]; [finishFlow] as
  * documented there). A command handed to [dispatch] is applied as it is, and [unbound] asks as no screen.
  */
 public class StapelNavigator private constructor(
@@ -275,7 +278,7 @@ public class StapelNavigator private constructor(
         val match = core.deepLinks?.resolve(uri) ?: return false
         // The link's screen is already on top (a second tap, a push link for the open screen): nothing to do.
         if (mutableState.value.top?.route == match.stack.last()) return true
-        asScreen(NavCommand.OpenStack(match.stack))
+        dispatch(NavCommand.OpenStack(match.stack))
         return true
     }
 
