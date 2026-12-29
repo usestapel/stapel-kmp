@@ -24,6 +24,9 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.stapelTesting)
             implementation(projects.stapelPushTesting)
+            // The whole assembly of an app: both hosts and the permissions layer.
+            implementation(projects.stapelPermissionsUi)
+            implementation(projects.stapelPermissionsNotifications)
         }
     }
 }

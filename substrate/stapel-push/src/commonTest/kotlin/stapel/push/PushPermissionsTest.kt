@@ -3,6 +3,7 @@ package stapel.push
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import stapel.permissions.GrantLimit
 import stapel.permissions.InMemoryPermissionPromptStore
@@ -24,12 +25,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** The provider's notification permission answered by the permissions layer; the layer's prompt as the rationale. */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PushPermissionsTest {
     private class Layer : PermissionPlatform {
         val statuses = mutableMapOf<PermissionKind, PermissionStatus>()
@@ -81,6 +84,20 @@ class PushPermissionsTest {
         layer.statuses[PermissionKind.Notifications] = PermissionStatus.CanAsk
         layer.statuses[PermissionKind.NotificationsProvisional] = PermissionStatus.Granted(setOf(GrantLimit.Provisional))
         assertEquals(PushPermission.Provisional, provider.permission(), "iOS provisional: delivered quietly")
+    }
+
+    @Test
+    fun anUnknownStatusIsNoPermissionAtAll() = runTest {
+        val provider = FakePushProvider().withPermissions(system)
+        layer.statuses[PermissionKind.Notifications] = PermissionStatus.Unknown
+        assertNull(provider.knownPermission(), "a silence was named an answer")
+        val answers = mutableListOf<PushPermission>()
+        backgroundScope.launch { provider.permissionAnswers.collect { answers += it } }
+        runCurrent()
+        layer.statuses[PermissionKind.Notifications] = PermissionStatus.Granted()
+        system.status(PermissionKind.Notifications)
+        runCurrent()
+        assertEquals(PushPermission.Granted, answers.last(), "an answer to anyone's question reaches the controller")
     }
 
     @Test

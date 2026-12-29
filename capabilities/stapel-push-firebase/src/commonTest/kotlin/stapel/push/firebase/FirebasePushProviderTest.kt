@@ -22,8 +22,11 @@ import stapel.result.StapelResult
 import stapel.testing.TestDispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -36,6 +39,10 @@ internal class RecordingBridge(private val configured: Boolean = true) : Firebas
     var answer = "granted"
     var tokenError: String? = null
     var answerToken = true
+
+    /** While true the settings query and the prompt keep their callbacks in [held] instead of answering. */
+    var hold = false
+    val held = mutableListOf<(String) -> Unit>()
     private var serial = 0
     private var current: String? = null
     private var listener: FirebasePushListener? = null
@@ -45,11 +52,12 @@ internal class RecordingBridge(private val configured: Boolean = true) : Firebas
 
     override fun permission(completion: (status: String) -> Unit) {
         calls += "permission"
-        completion(os)
+        if (hold) held += completion else completion(os)
     }
 
     override fun requestPermission(provisional: Boolean, completion: (status: String) -> Unit) {
         calls += "request:$provisional"
+        if (hold) return Unit.also { held += completion }
         if (os == "notDetermined") os = if (provisional) "provisional" else answer
         completion(os)
     }
@@ -120,6 +128,30 @@ class FirebasePushProviderTest {
     @Test
     fun passesTheProviderContractOverTheBridge() = runTest {
         PushProviderContract.verify { Harness(this) }
+    }
+
+    @Test
+    fun aSystemThatNeverAnswersIsNoPermissionAndALateAnswerIsPassedOn() = runTest {
+        val bridge = RecordingBridge().also { it.hold = true }
+        val provider = provider(bridge)
+        val late = async { provider.permissionAnswers.first() }
+        assertNull(provider.knownPermission())
+        assertEquals(5_000, currentTime)
+        assertEquals(PushPermission.NotDetermined, provider.permission(), "the older call names no refusal")
+        bridge.held.forEach { it("granted") }
+        assertEquals(PushPermission.Granted, late.await())
+    }
+
+    @Test
+    fun thePromptWaitsForThePersonWithoutALimit() = runTest {
+        val bridge = RecordingBridge().also { it.hold = true }
+        val provider = provider(bridge)
+        val asked = async { provider.requestPermission(provisional = false) }
+        runCurrent()
+        advanceTimeBy(10.hours)
+        assertFalse(asked.isCompleted, "the person was given up on")
+        bridge.held.single()("denied")
+        assertEquals(PushPermission.Denied, asked.await())
     }
 
     @Test

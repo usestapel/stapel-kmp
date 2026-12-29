@@ -1,3 +1,5 @@
+@file:OptIn(InternalStapelApi::class)
+
 package stapel.push.firebase
 
 import kotlinx.coroutines.CompletableDeferred
@@ -6,9 +8,12 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import stapel.permissions.SystemPermissions
+import stapel.permissions.SystemQuestions
 import stapel.push.DevicePlatform
 import stapel.push.ForegroundPresentation
 import stapel.push.Importance
@@ -21,6 +26,7 @@ import stapel.push.PushPermission
 import stapel.push.PushProvider
 import stapel.push.PushToken
 import stapel.push.TokenKind
+import stapel.result.InternalStapelApi
 import stapel.result.StapelResult
 import stapel.runtime.StapelDispatchers
 import stapel.runtime.StapelLogger
@@ -42,6 +48,7 @@ internal class BridgePushProvider(
     private val unsupportedReason: String,
     private val dispatchers: StapelDispatchers,
     private val logger: StapelLogger,
+    statusTimeout: Duration = SystemPermissions.DEFAULT_STATUS_TIMEOUT,
 ) : PushProvider {
     override val id: String = FIREBASE_PUSH_PROVIDER_ID
     override val transactional: Boolean = true
@@ -84,18 +91,27 @@ internal class BridgePushProvider(
     private fun message(id: String?, title: String?, body: String?, data: Map<String, String>) =
         PushMessage(id = id, title = title, body = body, data = data.toMap(), provider = this.id)
 
-    override suspend fun permission(): PushPermission {
+    private val questions = SystemQuestions<Unit, PushPermission?>(statusTimeout, silent = null)
+
+    override val permissionAnswers: Flow<PushPermission> = questions.answers.mapNotNull { it[Unit] }
+
+    override suspend fun permission(): PushPermission = knownPermission() ?: PushPermission.NotDetermined
+
+    override suspend fun knownPermission(): PushPermission? {
         val b = bridge?.takeIf { ready } ?: return PushPermission.Unsupported
-        val answer = CompletableDeferred<String>()
-        withContext(dispatchers.main) { b.permission { answer.complete(it) } }
-        return parsePermission(answer.await())
+        return questions.ask(Unit) {
+            val answer = CompletableDeferred<String>()
+            withContext(dispatchers.main) { b.permission { answer.complete(it) } }
+            parsePermission(answer.await())
+        }
     }
 
     override suspend fun requestPermission(provisional: Boolean): PushPermission {
         val b = bridge?.takeIf { ready } ?: return PushPermission.Unsupported
         val answer = CompletableDeferred<String>()
+        // No limit: a person is looking at the prompt.
         withContext(dispatchers.main) { b.requestPermission(provisional) { answer.complete(it) } }
-        return parsePermission(answer.await())
+        return parsePermission(answer.await()).also { questions.answered(Unit, it) }
     }
 
     override suspend fun token(): StapelResult<PushToken, PushError> {

@@ -340,6 +340,20 @@ at once, with `diagnose.log` (marker file, crash report, `log show`) and
 afterwards. Artifacts (`samples/shop-mobile/build/ios-smoke`): screenshots, `markers.log`,
 `diagnose.log`, `uitest.log`, `uitest.xcresult`.
 
+**A simulator that does not answer about notifications.** iOS may leave
+`getNotificationSettings` without an answer: the iOS 27.0 simulator was seen silent
+for 11 and 21 minutes after a boot, for an app without this SDK too, while iOS 17.0
+answered in milliseconds on the same machine. A restart begins the silence anew, so
+nothing restarts the simulator. `ios-smoke.sh` keeps two things apart: the
+start-up marker `shop.permissions notifications=…` must come within 30 s whatever iOS
+does (`Unknown` past the SDK's limit), and one launch of the run must carry a real
+answer. Without one the app is launched again every 2 minutes, for at most 15 minutes
+(`IOS_SMOKE_ANSWER_SECONDS`), then the smoke is red with "iOS did not answer the
+notification settings query in N launches". The UI suites run after the answer: the
+sheet after sign-in needs it. The simulator is booted before the build, so part of the
+silence passes meanwhile; one left booted long enough answers at once. The silence
+itself is tested without a simulator's help: `IosSilentCentreTest`.
+
 ## The iOS floor
 
 The minimum iOS of everything iOS-facing is **15.0**: `IOS_FLOOR` in

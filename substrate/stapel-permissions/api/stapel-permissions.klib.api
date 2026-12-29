@@ -262,6 +262,12 @@ sealed interface stapel.permissions/PermissionStatus { // stapel.permissions/Per
         final fun hashCode(): kotlin/Int // stapel.permissions/PermissionStatus.Restricted.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.permissions/PermissionStatus.Restricted.toString|toString(){}[0]
     }
+
+    final object Unknown : stapel.permissions/PermissionStatus { // stapel.permissions/PermissionStatus.Unknown|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/PermissionStatus.Unknown.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/PermissionStatus.Unknown.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/PermissionStatus.Unknown.toString|toString(){}[0]
+    }
 }
 
 sealed interface stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason|null[0]
@@ -310,6 +316,12 @@ sealed interface stapel.permissions/SuppressReason { // stapel.permissions/Suppr
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.Never.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.Never.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.permissions/SuppressReason.Never.toString|toString(){}[0]
+    }
+
+    final object NoAnswer : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.NoAnswer|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.permissions/SuppressReason.NoAnswer.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.permissions/SuppressReason.NoAnswer.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.permissions/SuppressReason.NoAnswer.toString|toString(){}[0]
     }
 
     final object NoHost : stapel.permissions/SuppressReason { // stapel.permissions/SuppressReason.NoHost|null[0]
@@ -415,7 +427,7 @@ final class stapel.permissions/PermissionScenario { // stapel.permissions/Permis
 }
 
 final class stapel.permissions/Permissions { // stapel.permissions/Permissions|null[0]
-    constructor <init>(stapel.permissions/PermissionPlatform, stapel.permissions/PermissionPromptStore, kotlin.time/Clock) // stapel.permissions/Permissions.<init>|<init>(stapel.permissions.PermissionPlatform;stapel.permissions.PermissionPromptStore;kotlin.time.Clock){}[0]
+    constructor <init>(stapel.permissions/PermissionPlatform, stapel.permissions/PermissionPromptStore, kotlin.time/Clock, kotlin.time/Duration = ...) // stapel.permissions/Permissions.<init>|<init>(stapel.permissions.PermissionPlatform;stapel.permissions.PermissionPromptStore;kotlin.time.Clock;kotlin.time.Duration){}[0]
     constructor <init>(stapel.permissions/SystemPermissions, kotlin.time/Clock) // stapel.permissions/Permissions.<init>|<init>(stapel.permissions.SystemPermissions;kotlin.time.Clock){}[0]
 
     final val prompt // stapel.permissions/Permissions.prompt|{}prompt[0]
@@ -531,14 +543,23 @@ final class stapel.permissions/StepTexts { // stapel.permissions/StepTexts|null[
 }
 
 final class stapel.permissions/SystemPermissions { // stapel.permissions/SystemPermissions|null[0]
-    constructor <init>(stapel.permissions/PermissionPlatform, stapel.permissions/PermissionPromptStore) // stapel.permissions/SystemPermissions.<init>|<init>(stapel.permissions.PermissionPlatform;stapel.permissions.PermissionPromptStore){}[0]
+    constructor <init>(stapel.permissions/PermissionPlatform, stapel.permissions/PermissionPromptStore, kotlin.time/Duration = ...) // stapel.permissions/SystemPermissions.<init>|<init>(stapel.permissions.PermissionPlatform;stapel.permissions.PermissionPromptStore;kotlin.time.Duration){}[0]
 
     final val platform // stapel.permissions/SystemPermissions.platform|{}platform[0]
         final fun <get-platform>(): stapel.permissions/PermissionPlatform // stapel.permissions/SystemPermissions.platform.<get-platform>|<get-platform>(){}[0]
+    final val statusTimeout // stapel.permissions/SystemPermissions.statusTimeout|{}statusTimeout[0]
+        final fun <get-statusTimeout>(): kotlin.time/Duration // stapel.permissions/SystemPermissions.statusTimeout.<get-statusTimeout>|<get-statusTimeout>(){}[0]
+    final val statuses // stapel.permissions/SystemPermissions.statuses|{}statuses[0]
+        final fun <get-statuses>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/Map<stapel.permissions/PermissionKind, stapel.permissions/PermissionStatus>> // stapel.permissions/SystemPermissions.statuses.<get-statuses>|<get-statuses>(){}[0]
 
     final suspend fun openSettings(stapel.permissions/PermissionKind): kotlin/Boolean // stapel.permissions/SystemPermissions.openSettings|openSettings(stapel.permissions.PermissionKind){}[0]
     final suspend fun request(stapel.permissions/PermissionKind): stapel.permissions/PermissionStatus // stapel.permissions/SystemPermissions.request|request(stapel.permissions.PermissionKind){}[0]
     final suspend fun status(stapel.permissions/PermissionKind): stapel.permissions/PermissionStatus // stapel.permissions/SystemPermissions.status|status(stapel.permissions.PermissionKind){}[0]
+
+    final object Companion { // stapel.permissions/SystemPermissions.Companion|null[0]
+        final val DEFAULT_STATUS_TIMEOUT // stapel.permissions/SystemPermissions.Companion.DEFAULT_STATUS_TIMEOUT|{}DEFAULT_STATUS_TIMEOUT[0]
+            final fun <get-DEFAULT_STATUS_TIMEOUT>(): kotlin.time/Duration // stapel.permissions/SystemPermissions.Companion.DEFAULT_STATUS_TIMEOUT.<get-DEFAULT_STATUS_TIMEOUT>|<get-DEFAULT_STATUS_TIMEOUT>(){}[0]
+    }
 }
 
 open class stapel.permissions/PermissionKind { // stapel.permissions/PermissionKind|null[0]

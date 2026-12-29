@@ -11,6 +11,7 @@ import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
 import stapel.permissions.SystemAnswer
 import stapel.permissions.UnsupportedReason
+import stapel.permissions.withinStatusLimit
 import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
@@ -23,7 +24,7 @@ public interface PermissionHandler {
     /** The kind it answers. */
     public val kind: PermissionKind
 
-    /** The status now, without prompting ([PermissionPlatform.status]). */
+    /** The status now, without prompting ([PermissionPlatform.status]). It may simply wait: the platform bounds the wait. */
     public suspend fun status(previous: SystemAnswer?): PermissionStatus
 
     /** Asks the system when it will show a prompt ([PermissionPlatform.request]). */
@@ -93,7 +94,7 @@ internal class HandlerPermissionPlatform(
     }
 
     override suspend fun status(kind: PermissionKind, previous: SystemAnswer?): PermissionStatus =
-        handler(kind)?.status(previous) ?: NO_SUCH
+        handler(kind)?.let { withinStatusLimit { it.status(previous) } } ?: NO_SUCH
 
     override suspend fun request(kind: PermissionKind, previous: SystemAnswer?): PermissionRequestResult =
         handler(kind)?.request(previous) ?: PermissionRequestResult(NO_SUCH, prompted = false)

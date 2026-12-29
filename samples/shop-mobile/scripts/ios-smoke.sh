@@ -15,6 +15,12 @@
 # file in its data container (launch argument -stapelLogFile) and from the unified log; an app that
 # exits or crashes while a marker is awaited fails at once, with diagnose.log (marker file, crash
 # report, `log show`) and failure.png. Artifacts in samples/shop-mobile/build/ios-smoke.
+#
+# iOS may not answer the app's notification settings query: an iOS 27.0 simulator was seen silent for 11 and
+# 21 minutes after a boot, and a restart begins that anew. The start-up marker must come either way (the app
+# says `notifications=Unknown` past its own limit), but the run passes only on a real answer: while there is
+# none, the app is launched again every 2 minutes for at most IOS_SMOKE_ANSWER_SECONDS (default 900). The
+# simulator is never restarted for it. The UI suites come after that answer: the sheet they walk needs it.
 # The app is signed ad hoc ("Sign to Run Locally", no team) so it has a Keychain on the simulator.
 #
 # --uitest then uninstalls the app (a fresh install: no Keychain item, no install marker) and runs the
@@ -68,6 +74,8 @@ for rt,devs in json.load(sys.stdin)["devices"].items():
 echo "[ios-smoke] simulator $UDID ($RUNTIME)"
 echo "$RUNTIME" >"$OUT/runtime.txt"
 
+# Booted before the build: the minutes in which a fresh boot may not serve notification settings pass meanwhile.
+xcrun simctl boot "$UDID" 2>/dev/null || true
 echo "[ios-smoke] xcodebuild"
 xcodebuild -project "$HERE/iosApp/iosApp.xcodeproj" -scheme iosApp -configuration Debug \
     -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath "$DERIVED" \
@@ -80,7 +88,6 @@ MINOS="$(otool -l "$APP/ShopMobile" | awk '/LC_BUILD_VERSION/{b=1} b&&/minos/{pr
 echo "[ios-smoke] deployment target $FLOOR, app binary minos $MINOS"
 [[ "$MINOS" == "$FLOOR" ]] || { echo "[ios-smoke] the app binary's minos ($MINOS) is not the deployment target ($FLOOR)"; exit 1; }
 
-xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
@@ -142,16 +149,49 @@ wait_for() { # literal seconds
     echo "[ios-smoke] '$1' did not appear within $2 s"; diagnose; return 1
 }
 
+permission_markers() { grep -hs 'shop.permissions notifications=' "$MARKERS" "$LOG" || true; }
+answered_marker() { # the first marker that carries a real answer of iOS; fails without one
+    local all; all="$(permission_markers | grep -v 'notifications=Unknown')" || return 1
+    head -1 <<<"$all"
+}
+no_misconfigured_kind() {
+    local bad; bad="$(permission_markers | grep 'Misconfigured')" || return 0
+    head -1 <<<"$bad"; echo "[ios-smoke] a permission kind is misconfigured"; return 1
+}
+LAUNCHES=0
+require_real_answer() { # iOS has answered the notification settings query in a launch of this run
+    local limit="${IOS_SMOKE_ANSWER_SECONDS:-900}" started=$SECONDS relaunched=$SECONDS answer
+    until answer="$(answered_marker)"; do
+        if ! alive; then
+            sleep 1; ! answered_marker >/dev/null || continue
+            echo "[ios-smoke] the app is not running (crashed or exited) while iOS was silent"; diagnose; return 1
+        fi
+        if ((SECONDS - started >= limit)); then
+            echo "[ios-smoke] iOS did not answer the notification settings query in $LAUNCHES launches, $((SECONDS - started)) s after the first checks."
+            echo "[ios-smoke] The app is not the cause: it reported 'Unknown' and went on. The simulator $UDID ($RUNTIME) does not serve notification settings, which lasts for minutes after a boot: leave it booted (do not restart it) and run again."
+            diagnose; return 1
+        fi
+        if ((SECONDS - relaunched >= ${IOS_SMOKE_RELAUNCH_SECONDS:-120})); then
+            relaunched=$SECONDS
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BUNDLE_ID" -stapelLogFile "$MARKERS_NAME" >>"$OUT/launch.txt"
+            LAUNCHES=$((LAUNCHES + 1))
+            echo "[ios-smoke] iOS is silent on the notification settings for $((SECONDS - started)) s (limit $limit s); launch $LAUNCHES"
+        fi
+        sleep 2
+    done
+    echo "[ios-smoke] a real answer of iOS after $LAUNCHES launches: $answer"
+}
+
 echo "[ios-smoke] launch"
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -stapelLogFile "$MARKERS_NAME" >"$OUT/launch.txt"
+LAUNCHES=1
 wait_for 'stapel.app.ready' 120
 wait_for 'stapel.nav ' 30
 # The permissions layer reads every kind the app asks at start: none may be Misconfigured (a missing
 # Info.plist usage string or bundle id), which would refuse the prompt instead of showing it.
 wait_for 'shop.permissions notifications=' 30
-if grep -h 'shop.permissions notifications=' "$MARKERS" "$LOG" 2>/dev/null | grep -q 'Misconfigured'; then
-    grep -h 'shop.permissions notifications=' "$MARKERS" "$LOG" | head -1; echo "[ios-smoke] a permission kind is misconfigured"; exit 1
-fi
+no_misconfigured_kind
 grep -h 'shop.permissions notifications=' "$MARKERS" 2>/dev/null | head -1 | sed 's/^/[ios-smoke] marker: /'
 xcrun simctl io "$UDID" screenshot "$OUT/launched.png" >/dev/null
 
@@ -164,9 +204,12 @@ if seen "stapel.link "; then echo "[ios-smoke] the system delivered the link wit
 echo "[ios-smoke] relaunch with the link as a launch argument (the app's URL entry point)"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -stapelLogFile "$MARKERS_NAME" -stapelOpenUrl "$LINK" >>"$OUT/launch.txt"
+LAUNCHES=$((LAUNCHES + 1))
 wait_for "stapel.link $LINK_TARGET opened" 60
 sleep 2
 xcrun simctl io "$UDID" screenshot "$OUT/deep-link.png" >/dev/null
+require_real_answer
+no_misconfigured_kind
 cp "$MARKERS" "$OUT/markers.log"
 grep -E 'stapel\.(app|nav|link)' "$OUT/markers.log" | sed 's/^/[ios-smoke] marker: /'
 if grep -h 'stapel.session: vault' "$OUT/markers.log" "$LOG"; then echo "[ios-smoke] the token vault failed"; exit 1; fi

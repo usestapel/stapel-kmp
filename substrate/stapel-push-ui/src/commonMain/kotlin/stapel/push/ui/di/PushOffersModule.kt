@@ -1,6 +1,7 @@
 package stapel.push.ui.di
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.plus
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import stapel.di.StapelQualifiers
@@ -12,6 +13,7 @@ import stapel.push.ui.PushOffers
 import stapel.push.ui.installFirstByDefault
 import stapel.pwa.StapelPwa
 import stapel.pwa.platformPwa
+import stapel.runtime.StapelDispatchers
 import stapel.session.SessionManager
 import kotlin.time.Clock
 
@@ -33,7 +35,8 @@ public fun pushOffersModule(installFirst: Boolean = installFirstByDefault()): Mo
             store = get<PushOfferStore>(),
             pushStore = get<PushStore>(),
             clock = get<Clock>(),
-            scope = get<CoroutineScope>(StapelQualifiers.AppScope),
+            // On the main dispatcher: the step shows the app's rationale and the browser's dialogs.
+            scope = get<CoroutineScope>(StapelQualifiers.AppScope) + get<StapelDispatchers>().main,
             rationaleBound = getOrNull<PushRationale>() != null,
             installFirst = installFirst,
         )

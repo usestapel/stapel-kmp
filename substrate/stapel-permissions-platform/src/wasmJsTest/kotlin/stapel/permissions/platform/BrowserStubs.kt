@@ -1,7 +1,7 @@
 package stapel.permissions.platform
 
 // The browser APIs the platform reads, replaced on the page for one test and put back afterwards. The spec is
-// JSON: { query: { <name>: "granted"|"denied"|"prompt"|"throw" } | "absent", media: "grant"|"hang"|"absent"|
+// JSON: { query: { <name>: "granted"|"denied"|"prompt"|"throw"|"hang" } | "absent", media: "grant"|"hang"|"absent"|
 // <DOMException name>, notification: "absent" | { permission, answer }, geo: "grant"|<error code>|"absent",
 // secure: bool, policyDeny: [feature] }. `__stub.calls` records what was called, `__stub.stopped` how many
 // media tracks were stopped.
@@ -21,6 +21,7 @@ package stapel.permissions.platform
             query: (d) => {
                 stub.calls.push('query:' + d.name);
                 const s = spec.query[d.name];
+                if (s === 'hang') return new Promise(() => {});
                 if (s === 'throw' || s === undefined) return Promise.reject(new TypeError('unknown name'));
                 return Promise.resolve({ state: s });
             },

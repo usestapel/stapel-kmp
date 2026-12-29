@@ -2,12 +2,17 @@
 
 package stapel.permissions.platform
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import stapel.permissions.InMemoryPermissionPromptStore
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionPromptState
 import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
 import stapel.permissions.SystemAnswer
+import stapel.permissions.SystemPermissions
 import stapel.permissions.UnsupportedReason
 import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
@@ -18,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 
 @JsFun("() => localStorage.removeItem('stapel.permissions.state')")
@@ -117,6 +123,34 @@ class BrowserPermissionsTest {
         assertEquals(PermissionRequestResult(PermissionStatus.CanAsk, prompted = false), result)
         assertTrue(took < 5_000.milliseconds, "bounded by the decision timeout, took $took")
     }
+
+    @Test
+    fun aQueryThatNeverSettlesIsUnknownAndNothingIsAsked() = runTest {
+        installStubs("""{"query":{"camera":"hang","geolocation":"hang"},"media":"grant","geo":"grant"}""")
+        val system = system(BrowserPermissionHandlers.camera(camera), BrowserPermissionHandlers.geolocation(geo))
+        for (kind in listOf(camera, geo)) assertEquals(PermissionStatus.Unknown, onRealTime { system.status(kind) }, "$kind")
+        assertEquals("query:camera,query:geolocation", stubCalls())
+    }
+
+    @Test
+    fun aRefusalIsReportedWhenTheQueryAfterItNeverSettles() = runTest {
+        installStubs("""{"query":{"camera":"hang","geolocation":"hang"},"media":"NotAllowedError","geo":1}""")
+        val system = system(BrowserPermissionHandlers.camera(camera), BrowserPermissionHandlers.geolocation(geo))
+        for (kind in listOf(camera, geo)) assertEquals(PermissionStatus.CanAsk, onRealTime { system.request(kind) }, "$kind")
+    }
+
+    @Test
+    fun anUnansweredPromptEndsWhenTheQueryAfterItNeverSettles() = runTest {
+        installStubs("""{"query":{"camera":"hang"},"media":"hang"}""")
+        val system = system(BrowserPermissionHandlers.camera(camera, decisionTimeoutMs = 50))
+        assertEquals(PermissionStatus.CanAsk, onRealTime { system.request(camera) })
+    }
+
+    private fun system(vararg handlers: PermissionHandler): SystemPermissions =
+        SystemPermissions(platformPermissions(PlatformContext(), handlers.toList()), InMemoryPermissionPromptStore(), statusTimeout = 100.milliseconds)
+
+    /** The page's promises settle on real time, so the limit has to run on it too. */
+    private suspend fun <T> onRealTime(block: suspend () -> T): T = withContext(Dispatchers.Default) { withTimeout(5.seconds) { block() } }
 
     @Test
     fun noMediaDevicesIsNoSuchPermission() = runTest {
