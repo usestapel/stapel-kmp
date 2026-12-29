@@ -243,20 +243,55 @@ class FavouritesTest {
     }
 
     @Test
-    fun anOlderWishIsNotSentInPlaceOfALaterOneThatWasDoneWith() = runTest {
+    fun aPressRefusedWhileTheSessionStaysUndeterminedSaysSoAndDoesNotAskToSignIn() = runTest {
+        val f = Fixture(this, SessionState.Undetermined)
+        f.fake.on(Ops.SAVE) { FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) }
+        assertUndetermined(f.listings.favourites.set(7, true))
+        assertEquals(1, f.count(Ops.SAVE))
+        assertNull(f.listings.favourites.marks.value[7])
+    }
+
+    @Test
+    fun aPressMadeBeforeTheSessionIsDeterminedIsBoundToNoNamedAccount() = runTest {
+        val f = Fixture(this, SessionState.Undetermined)
+        f.listings.favourites.set(7, true)
+        assertEquals(listOf<Pair<String, String?>>(Ops.SAVE to GatedTransport.NAMELESS), f.transport.madeFor)
+    }
+
+    /** Refuses to save for as long as the session of now lasts. */
+    private fun Fixture.refuseUntilTheNextSession() {
+        val first = sessions.value
+        fake.on(Ops.SAVE) { if (sessions.value == first) FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) else FakeAnswer.Value(FavoriteToggleResponse(true, 7)) }
+    }
+
+    @Test
+    fun theLastOfThreePressesRefusedTogetherIsSentWhenTheSamePersonIsBack() = runTest {
         val f = Fixture(this)
-        val first = f.sessions.value
-        f.fake.on(Ops.SAVE) { if (f.sessions.value == first) FakeAnswer.Failure(TransportFailure.Unauthenticated(null)) else FakeAnswer.Value(FavoriteToggleResponse(true, 7)) }
+        f.refuseUntilTheNextSession()
         val gate = f.transport.holdNext(Ops.SAVE)
-        // The first is on its way while the next two are pressed; its refusal is the end of all three.
+        // The first is on its way while the next two are pressed; the last asks for what the first did, so its refusal is theirs.
         val presses = listOf(true, false, true).map { saved -> async { f.listings.favourites.set(7, saved) }.also { runCurrent() } }
         gate.complete(Unit)
         runCurrent()
         f.enter(Fixture.member(2, "u1"))
         runCurrent()
-        assertEquals(setOf<FavouriteOutcome>(FavouriteOutcome.Settled(false)), presses.map { it.await() }.toSet())
-        assertEquals(1, f.count(Ops.SAVE), "the first press is older than the reader's last word")
-        assertNull(f.listings.favourites.marks.value[7])
+        assertEquals(setOf<FavouriteOutcome>(FavouriteOutcome.Settled(true)), presses.map { it.await() }.toSet())
+        assertEquals(listOf(Ops.SAVE, Ops.SAVE), f.sent(), "refused once, then sent for the same person")
+        assertEquals(true, f.listings.favourites.marks.value[7])
+    }
+
+    @Test
+    fun anOlderPressIsNotSentAfterALaterOneThatWasDoneWith() = runTest {
+        val f = Fixture(this)
+        f.refuseUntilTheNextSession()
+        val on = async { f.listings.favourites.set(7, true) }
+        runCurrent()
+        assertEquals(false, on.isCompleted, "refused, and waiting to hear who follows")
+        assertEquals(FavouriteOutcome.Settled(false), f.listings.favourites.set(7, false))
+        f.enter(Fixture.member(2, "u1"))
+        runCurrent()
+        assertEquals(FavouriteOutcome.Settled(false), on.await())
+        assertEquals(listOf(Ops.SAVE, Ops.UNSAVE), f.sent(), "the reader's last word was no")
     }
 
     @Test

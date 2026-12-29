@@ -18,8 +18,7 @@
 - **Hearts:** the card, the page and the favourites draw one state (`StapelListings.favourites`). A host's own list
   takes it from `rememberListingHearts`. With nobody signed in a heart calls the host's sign-in and nothing else.
   When the reader changes, the cards on screen are asked about again (`stapel-listings`, "A row's own word").
-- **Width** (`LocalFavouritesMeasure`, `LocalListingMeasure`; one meaning in the catalogue, search and listings bricks):
-  how wide a default page may grow, a `PaneMeasure`. The subtree's local decides when it is not null; null, the default,
+- **Width** (`LocalFavouritesMeasure`, `LocalListingMeasure`): how wide a default page may grow, a `PaneMeasure`. The subtree's local decides when it is not null; null, the default,
   leaves it to what the brick was given (`favouritesMeasure`, `listingMeasure`), and without the brick to
   `PaneMeasure.Wide`. It bounds the page; a host's slot is as wide as its page. `PaneMeasure.Full` fills the window.
 - **The gallery:** `GalleryPager` (internal) is the one place that knows how the strip moves: it follows the finger,

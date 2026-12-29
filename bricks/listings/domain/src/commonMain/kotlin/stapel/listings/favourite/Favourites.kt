@@ -39,7 +39,6 @@ import stapel.result.StapelResult
 import stapel.session.SessionConfig
 import stapel.session.SessionState
 import stapel.wire.CallAccount
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -57,7 +56,7 @@ public sealed interface FavouriteOutcome {
     /**
      * It could not be done, and what is shown went back to what the server last said. With the code [Favourites.ACCOUNT_CHANGED]
      * another account took over before the write was sent, so it was sent for neither; with [Favourites.SESSION_UNDETERMINED]
-     * it was pressed before the app knew who is signed in, and was sent for nobody.
+     * the app did not know who is signed in when it was pressed, or did not learn it in time, and it was saved for nobody.
      */
     public data class Failed(
         /** Why. */
@@ -73,8 +72,8 @@ public sealed interface FavouriteOutcome {
  * read that started before a write is not believed. Writes run in the app's scope, so leaving a screen does not
  * lose them. A write is sent as the account that asked for it or not at all: when the session ends first, it goes out
  * once the same account has signed in again, and is dropped with a word to the reader when anybody else follows. A
- * press made before the app knows who is signed in belongs to no account: once it is known the press is dropped with
- * a word of its own. When the session changes, everything known about the previous reader is forgotten.
+ * press made before the app knows who is signed in belongs to no account: once it is known, or is not known in time, the
+ * press is dropped with a word of its own. When the session changes, everything known about the previous reader is forgotten.
  */
 public class Favourites internal constructor(
     private val api: ListingsApi,
@@ -183,7 +182,7 @@ public class Favourites internal constructor(
         Successor.Same -> ask(id, at) { saved }
         Successor.Nobody -> CompletableDeferred(FavouriteOutcome.SignInRequired)
         // Nobody was known behind the press: the account did not change, it was not known yet.
-        Successor.Another -> CompletableDeferred(FavouriteOutcome.Failed(ListingsError.of(if (asker.known) AccountChanged else SessionUndetermined)))
+        Successor.Another -> CompletableDeferred(if (asker.known) failed(AccountChanged) else failed(SessionUndetermined))
     }
 
     /** Sends wishes until the server holds the last one, or refuses it. */
@@ -202,9 +201,14 @@ public class Favourites internal constructor(
                 }
             } ?: break
             last = wish
-            // Another account may sign in from here on: the call stays the writer's.
-            val answer = withContext(by ?: EmptyCoroutineContext) { if (wish.saved) api.listingsFavorite(id) else api.listingsUnfavorite(id) }
-            outcome = lock.withLock { settle(id, entry, wish, answer.saved { it.favorited }) }
+            // Another account may sign in from here on: the call stays the writer's. While nobody is known it is bound to a
+            // session without a name, so it never goes out as whoever is found to be signed in meanwhile.
+            val answer = withContext(by ?: CallAccount(null)) { if (wish.saved) api.listingsFavorite(id) else api.listingsUnfavorite(id) }
+            outcome = lock.withLock {
+                // Pressed off and on again meanwhile: this answer is the answer to the latest press that asks for the same.
+                entry.wish?.takeIf { it.saved == wish.saved }?.let { last = it }
+                settle(id, entry, wish, answer.saved { it.favorited })
+            }
         }
         var end = outcome ?: FavouriteOutcome.Settled(entry.held == true)
         if (end == FavouriteOutcome.SignInRequired) end = askWhoFollows(id, entry, last)
@@ -219,10 +223,11 @@ public class Favourites internal constructor(
     /**
      * What becomes of a wish that found no session of its reader. Writes are refused from the moment a session ends, but
      * who follows is said only after its hooks have run, so that is waited for: somebody who has just signed in is not
-     * asked to again.
+     * asked to again. When it is still not known by then who is there, that is what the reader is told.
      */
     private suspend fun askWhoFollows(id: Int, entry: Entry, last: Wish?): FavouriteOutcome {
-        withTimeoutOrNull(SUCCESSION) { sessions.first { it.known && it.reader() != entry.session.reader() } } ?: return FavouriteOutcome.SignInRequired
+        withTimeoutOrNull(SUCCESSION) { sessions.first { it.known && it.reader() != entry.session.reader() } }
+            ?: return if (sessions.value.known) FavouriteOutcome.SignInRequired else failed(SessionUndetermined)
         return lock.withLock {
             follow()
             val wish = entry.wish ?: last
@@ -274,6 +279,8 @@ public class Favourites internal constructor(
         is StapelResult.Ok -> FavouriteOutcome.Settled(value)
         is StapelResult.Err -> if (error.reason == ListingsErrorReason.SignInRequired) FavouriteOutcome.SignInRequired else FavouriteOutcome.Failed(error)
     }
+
+    private fun failed(why: StapelError): FavouriteOutcome = FavouriteOutcome.Failed(ListingsError.of(why))
 
     private fun rest(entry: Entry) {
         entry.wish = null
@@ -352,7 +359,7 @@ public class Favourites internal constructor(
         /** The code of a [FavouriteOutcome.Failed] whose reader was followed by another account before the write was sent. */
         public const val ACCOUNT_CHANGED: String = "stapel.listings.account_changed"
 
-        /** The code of a [FavouriteOutcome.Failed] whose press was made before the app knew who is signed in. */
+        /** The code of a [FavouriteOutcome.Failed] whose reader the app did not know: when it was pressed, or in time to save it. */
         public const val SESSION_UNDETERMINED: String = "stapel.listings.session_undetermined"
 
         /** The most ids the server answers for in one call. */
@@ -376,7 +383,7 @@ private data object AccountChanged : StapelError {
     override val envelope: ErrorEnvelope? get() = null
 }
 
-/** The press was made before the app knew who is signed in: nobody was asked, and the reader may press again. */
+/** The app did not know who is signed in: it was saved for nobody, and the reader may press again. */
 private data object SessionUndetermined : StapelError {
     override val code: ErrorCode = ErrorCode(Favourites.SESSION_UNDETERMINED)
     override val status: Int? get() = null
