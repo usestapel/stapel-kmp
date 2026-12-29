@@ -1,0 +1,1084 @@
+{
+    "brick": "listings",
+    "contract": {
+        "module": "stapel-listings",
+        "profile": 2,
+        "ref": "3381d4518940b5c9c7af29f1ec24b82ee8a6991e",
+        "schema_sha256": "8baf5b76cfcfa6fc8185fb73f7edf0883f11ae8d1fa1111c26e1d772372c67bc",
+        "version": "0.31.0"
+    },
+    "counts": {
+        "W-DOC-PROPERTY": 179,
+        "W-DOC-TYPE": 27,
+        "W-UNTYPED-UNION": 7
+    },
+    "diagnostics": [
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property BoolDto.type has no description",
+            "pointer": "#/components/schemas/BoolDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property BoolDto.value has no description",
+            "pointer": "#/components/schemas/BoolDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitDto.type has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitDto.unit has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitDto/properties/unit"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ConvertibleUnitDto.value has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateDto.type has no description",
+            "pointer": "#/components/schemas/DateDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DateDto.value has no description",
+            "pointer": "#/components/schemas/DateDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DeleteResponse.deleted has no description",
+            "pointer": "#/components/schemas/DeleteResponse/properties/deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property DeleteResponse.success has no description",
+            "pointer": "#/components/schemas/DeleteResponse/properties/success"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FavoriteToggleResponse.favorited has no description",
+            "pointer": "#/components/schemas/FavoriteToggleResponse/properties/favorited"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FavoriteToggleResponse.listing_id has no description",
+            "pointer": "#/components/schemas/FavoriteToggleResponse/properties/listing_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.error has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/error"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.id has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.localizable_error has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/localizable_error"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.message has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/message"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.params has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/params"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.ref_value has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/ref_value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.slug has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/slug"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.status has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FeatureValidationResult.warnings has no description",
+            "pointer": "#/components/schemas/FeatureValidationResult/properties/warnings"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatDto.type has no description",
+            "pointer": "#/components/schemas/FloatDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property FloatDto.value has no description",
+            "pointer": "#/components/schemas/FloatDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupDto.type has no description",
+            "pointer": "#/components/schemas/GroupDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property GroupDto.value has no description",
+            "pointer": "#/components/schemas/GroupDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HeaderDto.type has no description",
+            "pointer": "#/components/schemas/HeaderDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HeaderDto.value has no description",
+            "pointer": "#/components/schemas/HeaderDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorDto.type has no description",
+            "pointer": "#/components/schemas/HexColorDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorDto.value has no description",
+            "pointer": "#/components/schemas/HexColorDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorValue.hex has no description",
+            "pointer": "#/components/schemas/HexColorValue/properties/hex"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorValue.label has no description",
+            "pointer": "#/components/schemas/HexColorValue/properties/label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HexColorValue.simple has no description",
+            "pointer": "#/components/schemas/HexColorValue/properties/simple"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectDto.type has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property HierarchicalSelectDto.value has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntDto.type has no description",
+            "pointer": "#/components/schemas/IntDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property IntDto.value has no description",
+            "pointer": "#/components/schemas/IntDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingActionResponse.status has no description",
+            "pointer": "#/components/schemas/ListingActionResponse/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingActionResponse.success has no description",
+            "pointer": "#/components/schemas/ListingActionResponse/properties/success"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.countable has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/countable"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.currency has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/currency"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.features_badges has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/features_badges"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.features_title has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/features_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.geohash has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/geohash"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.id has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.images has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/images"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.is_favorited has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/is_favorited"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.lat has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/lat"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.location_label has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/location_label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.lon has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/lon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.price has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/price"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.price_base has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/price_base"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.status has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.stock_quantity has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/stock_quantity"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.title has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.view_count has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/view_count"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingCard.viewed has no description",
+            "pointer": "#/components/schemas/ListingCard/properties/viewed"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.auto_republish has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/auto_republish"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.category_id has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/category_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.countable has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/countable"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.created_at has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/created_at"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.currency has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/currency"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.description has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/description"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.expires_at has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/expires_at"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.features has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/features"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.features_badges has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/features_badges"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.features_search has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/features_search"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.features_title has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/features_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.geohash has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/geohash"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.id has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.images has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/images"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.is_favorited has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/is_favorited"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.language has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/language"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.lat has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/lat"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.location_id has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/location_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.location_label has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/location_label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.lon has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/lon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.moderation_status has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/moderation_status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.owner has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/owner"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.price has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/price"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.price_base has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/price_base"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.published_at has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/published_at"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.status has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.stock has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/stock"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.stock_quantity has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/stock_quantity"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.title has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.updated_at has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/updated_at"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.view_count has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/view_count"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDetail.viewed has no description",
+            "pointer": "#/components/schemas/ListingDetail/properties/viewed"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.auto_republish has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/auto_republish"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.category_id has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/category_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.countable has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/countable"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.created_at has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/created_at"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.currency has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/currency"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.description_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/description_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.draft_meta has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/draft_meta"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.geohash_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/geohash_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.id has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.images_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/images_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.language has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/language"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.lat_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/lat_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.location_id_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/location_id_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.location_label_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/location_label_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.lon_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/lon_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.moderation_status has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/moderation_status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.price_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/price_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.status has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.stock_quantity has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/stock_quantity"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.title_draft has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/title_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingDraft.updated_at has no description",
+            "pointer": "#/components/schemas/ListingDraft/properties/updated_at"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingEngagementBatch.items has no description",
+            "pointer": "#/components/schemas/ListingEngagementBatch/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStatus.is_active has no description",
+            "pointer": "#/components/schemas/ListingStatus/properties/is_active"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStatus.is_deleted has no description",
+            "pointer": "#/components/schemas/ListingStatus/properties/is_deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStatus.is_expired has no description",
+            "pointer": "#/components/schemas/ListingStatus/properties/is_expired"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStatus.moderation_status has no description",
+            "pointer": "#/components/schemas/ListingStatus/properties/moderation_status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStatus.owner_id has no description",
+            "pointer": "#/components/schemas/ListingStatus/properties/owner_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStatus.status has no description",
+            "pointer": "#/components/schemas/ListingStatus/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStatusPublic.is_deleted has no description",
+            "pointer": "#/components/schemas/ListingStatusPublic/properties/is_deleted"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStock.in_stock has no description",
+            "pointer": "#/components/schemas/ListingStock/properties/in_stock"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStock.quantity has no description",
+            "pointer": "#/components/schemas/ListingStock/properties/quantity"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingStock.source has no description",
+            "pointer": "#/components/schemas/ListingStock/properties/source"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ListingTransitionRequest.to has no description",
+            "pointer": "#/components/schemas/ListingTransitionRequest/properties/to"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyCountersResponse.active has no description",
+            "pointer": "#/components/schemas/MyCountersResponse/properties/active"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyCountersResponse.archived has no description",
+            "pointer": "#/components/schemas/MyCountersResponse/properties/archived"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyCountersResponse.blocked has no description",
+            "pointer": "#/components/schemas/MyCountersResponse/properties/blocked"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyCountersResponse.drafts has no description",
+            "pointer": "#/components/schemas/MyCountersResponse/properties/drafts"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.available_transitions has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/available_transitions"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.countable has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/countable"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.created_at has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/created_at"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.currency has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/currency"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.features_badges has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/features_badges"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.features_title has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/features_title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.geohash has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/geohash"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.id has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.images has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/images"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.images_draft has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/images_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.is_favorited has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/is_favorited"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.lat has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/lat"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.location_label has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/location_label"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.lon has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/lon"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.moderation_status has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/moderation_status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.price has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/price"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.price_base has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/price_base"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.price_draft has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/price_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.status has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.stock_quantity has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/stock_quantity"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.title has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/title"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.title_draft has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/title_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.updated_at has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/updated_at"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.view_count has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/view_count"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property MyListingCard.viewed has no description",
+            "pointer": "#/components/schemas/MyListingCard/properties/viewed"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedListingCardList.items has no description",
+            "pointer": "#/components/schemas/PaginatedListingCardList/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PaginatedMyListingCardList.items has no description",
+            "pointer": "#/components/schemas/PaginatedMyListingCardList/properties/items"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.auto_republish has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/auto_republish"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.category_id has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/category_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.countable has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/countable"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.currency has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/currency"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.description_draft has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/description_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.draft_meta has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/draft_meta"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.images_draft has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/images_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.language has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/language"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.lat_draft has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/lat_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.location_id_draft has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/location_id_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.location_label_draft has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/location_label_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.lon_draft has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/lon_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.price_draft has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/price_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.stock_quantity has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/stock_quantity"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PatchedListingDraft.title_draft has no description",
+            "pointer": "#/components/schemas/PatchedListingDraft/properties/title_draft"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PublishResponse.listing_id has no description",
+            "pointer": "#/components/schemas/PublishResponse/properties/listing_id"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PublishResponse.published has no description",
+            "pointer": "#/components/schemas/PublishResponse/properties/published"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property PublishResponse.status has no description",
+            "pointer": "#/components/schemas/PublishResponse/properties/status"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectDto.type has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefHierarchicalSelectDto.value has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectDto.type has no description",
+            "pointer": "#/components/schemas/RefSelectDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property RefSelectDto.value has no description",
+            "pointer": "#/components/schemas/RefSelectDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectDto.type has no description",
+            "pointer": "#/components/schemas/SelectDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property SelectDto.value has no description",
+            "pointer": "#/components/schemas/SelectDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringDto.type has no description",
+            "pointer": "#/components/schemas/StringDto/properties/type"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property StringDto.value has no description",
+            "pointer": "#/components/schemas/StringDto/properties/value"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ValidationBatchResult.results has no description",
+            "pointer": "#/components/schemas/ValidationBatchResult/properties/results"
+        },
+        {
+            "code": "W-DOC-PROPERTY",
+            "message": "property ValidationBatchResult.valid has no description",
+            "pointer": "#/components/schemas/ValidationBatchResult/properties/valid"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type AvailableTransitions has no description",
+            "pointer": "#/components/schemas/AvailableTransitionsEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type BoolType has no description",
+            "pointer": "#/components/schemas/BoolTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ConvertibleUnitType has no description",
+            "pointer": "#/components/schemas/ConvertibleUnitTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type DateType has no description",
+            "pointer": "#/components/schemas/DateTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type Error has no description",
+            "pointer": "#/components/schemas/ErrorEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FeatureDto has no description",
+            "pointer": "#/components/schemas/FeatureDto"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FeatureValidationResultStatus has no description",
+            "pointer": "#/components/schemas/FeatureValidationResultStatusEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type FloatType has no description",
+            "pointer": "#/components/schemas/FloatTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type GroupType has no description",
+            "pointer": "#/components/schemas/GroupTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HeaderType has no description",
+            "pointer": "#/components/schemas/HeaderTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HexColorType has no description",
+            "pointer": "#/components/schemas/HexColorTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type HierarchicalSelectType has no description",
+            "pointer": "#/components/schemas/HierarchicalSelectTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type IntType has no description",
+            "pointer": "#/components/schemas/IntTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListingStatusEnum has no description",
+            "pointer": "#/components/schemas/ListingStatusEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListingStatusPublicScope has no description",
+            "pointer": "#/components/schemas/ListingStatusPublicScopeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListingStatusResponse has no description",
+            "pointer": "#/components/schemas/ListingStatusResponse"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListingStatusScope has no description",
+            "pointer": "#/components/schemas/ListingStatusScopeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListingStockSource has no description",
+            "pointer": "#/components/schemas/ListingStockSourceEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ModerationStatus has no description",
+            "pointer": "#/components/schemas/ModerationStatusEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type RefHierarchicalSelectType has no description",
+            "pointer": "#/components/schemas/RefHierarchicalSelectTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type RefSelectType has no description",
+            "pointer": "#/components/schemas/RefSelectTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type SelectType has no description",
+            "pointer": "#/components/schemas/SelectTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type StringType has no description",
+            "pointer": "#/components/schemas/StringTypeEnum"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListListingsDirection has no description",
+            "pointer": "#/paths/~1listings~1api~1v1~1listings~1/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListListingsMyFavoritesDirection has no description",
+            "pointer": "#/paths/~1listings~1api~1v1~1listings~1my~1favorites~1/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListListingsMyListingsDirection has no description",
+            "pointer": "#/paths/~1listings~1api~1v1~1listings~1my~1listings~1/get/parameters/direction"
+        },
+        {
+            "code": "W-DOC-TYPE",
+            "message": "type ListListingsMyListingsStatusItem has no description",
+            "pointer": "#/paths/~1listings~1api~1v1~1listings~1my~1listings~1/get/parameters/status/items"
+        },
+        {
+            "code": "W-UNTYPED-UNION",
+            "message": "heterogeneous oneOf [?, object] is mapped to JsonElement",
+            "pointer": "#/components/schemas/ListingCard/properties/features_badges/items"
+        },
+        {
+            "code": "W-UNTYPED-UNION",
+            "message": "heterogeneous oneOf [?, object] is mapped to JsonElement",
+            "pointer": "#/components/schemas/ListingCard/properties/features_title/items"
+        },
+        {
+            "code": "W-UNTYPED-UNION",
+            "message": "heterogeneous oneOf [?, object] is mapped to JsonElement",
+            "pointer": "#/components/schemas/ListingDetail/properties/features/items"
+        },
+        {
+            "code": "W-UNTYPED-UNION",
+            "message": "heterogeneous oneOf [?, object] is mapped to JsonElement",
+            "pointer": "#/components/schemas/ListingDetail/properties/features_badges/items"
+        },
+        {
+            "code": "W-UNTYPED-UNION",
+            "message": "heterogeneous oneOf [?, object] is mapped to JsonElement",
+            "pointer": "#/components/schemas/ListingDetail/properties/features_title/items"
+        },
+        {
+            "code": "W-UNTYPED-UNION",
+            "message": "heterogeneous oneOf [?, object] is mapped to JsonElement",
+            "pointer": "#/components/schemas/MyListingCard/properties/features_badges/items"
+        },
+        {
+            "code": "W-UNTYPED-UNION",
+            "message": "heterogeneous oneOf [?, object] is mapped to JsonElement",
+            "pointer": "#/components/schemas/MyListingCard/properties/features_title/items"
+        }
+    ],
+    "operations": 20,
+    "types": 62
+}
