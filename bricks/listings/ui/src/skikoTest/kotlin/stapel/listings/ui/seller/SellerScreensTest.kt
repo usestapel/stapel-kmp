@@ -325,17 +325,22 @@ class SellerScreensTest {
     fun aNumberIsReadOrKeptAsTypedAndSaid() = runComposeUiTest {
         val number = { it: Double -> AttributeValue.Number(it) }
         for ((typed, read) in listOf("7" to 7.0, "7." to 7.0, "1,5" to 1.5, "-0.25" to -0.25, " 3 " to 3.0, "007" to 7.0, "3000000000" to 3e9, "9".repeat(300) to "9".repeat(300).toDouble())) {
-            assertEquals(AttributeValue.Number(read), amountOf(typed, number), typed)
+            assertEquals(AttributeValue.Number(read), amountOf(typed, whole = false, number), typed)
         }
-        for (typed in listOf("-", ".", ".5", "1 234", "1.234,56", "1,234,567", "1e5", "NaN", "Infinity", "12abc", "9".repeat(400))) assertEquals(AttributeValue.Text(typed), amountOf(typed, number), typed)
-        for (typed in listOf("", "  ")) assertEquals(null, amountOf(typed, number))
+        // Thousands: spaces are read over, and a point before three digits is never a decimal one in a whole field.
+        for (typed in listOf("150 000", "150\u00A0000", "150\u202F000")) for (whole in listOf(true, false)) assertEquals(AttributeValue.Number(150_000.0), amountOf(typed, whole, number), typed)
+        for (typed in listOf("150.000", "1,000", "-1.000", "1.500.000", "1500.000", "150.0000")) assertEquals(AttributeValue.Text(typed), amountOf(typed, whole = true, number), typed)
+        assertEquals(AttributeValue.Number(1.125), amountOf("1.125", whole = false, number))
+        assertEquals(AttributeValue.Number(150.0), amountOf("150.00", whole = true, number))
+        for (typed in listOf("-", ".", ".5", "12 34", "1 23", "1  234", "1.234,56", "1,234,567", "1e5", "NaN", "Infinity", "12abc", "9".repeat(400))) assertEquals(AttributeValue.Text(typed), amountOf(typed, whole = false, number), typed)
+        for (typed in listOf("", "  ")) assertEquals(null, amountOf(typed, whole = false, number))
         // What cannot be read stays in the field, with the reason under it.
         val stage = Stage(this, bundle = SellerUiBundle)
         val show = compose(form(ComposeStep.Details("Basics")), stage = stage)
-        type(SellerTestTags.field("age"), "1 234")
-        assertEquals(ComposeIntent.SetAnswer("age", AttributeValue.Text("1 234")), intents.last())
-        show(form(ComposeStep.Details("Basics"), DraftContent(categoryId = "12", answers = mapOf("kind" to AttributeValue.Choice(listOf("used")), "age" to AttributeValue.Text("1 234")))))
-        assertTrue(shows("1 234") && "Check the format" in texts())
+        type(SellerTestTags.field("age"), "1.234")
+        assertEquals(ComposeIntent.SetAnswer("age", AttributeValue.Text("1.234")), intents.last())
+        show(form(ComposeStep.Details("Basics"), DraftContent(categoryId = "12", answers = mapOf("kind" to AttributeValue.Choice(listOf("used")), "age" to AttributeValue.Text("1.234")))))
+        assertTrue(shows("1.234") && "Check the format" in texts())
     }
 
     @Test

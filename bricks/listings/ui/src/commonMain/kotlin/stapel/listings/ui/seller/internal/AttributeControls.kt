@@ -95,16 +95,23 @@ internal fun plain(number: Double): String {
 /**
  * The answer [typed] into a field for a number: null for nothing, the number made by [answer], or the text itself
  * when it is no number. The form then holds what was typed, says so at the field, and sends it nowhere. A comma is
- * a decimal point too; a separator between thousands is not read.
+ * a decimal point too. Spaces between thousands are read over ("150 000"). In a [whole] field a point or a comma before
+ * three digits is not read at all: "150.000" is a hundred and fifty thousand to whoever writes it so, never 150.
  */
-internal fun amountOf(typed: String, answer: (Double) -> AttributeValue): AttributeValue? {
-    val text = typed.trim()
-    if (text.isEmpty()) return null
-    val number = text.replace(',', '.').takeIf(NUMBER::matches)?.removeSuffix(".")?.toDoubleOrNull()?.takeIf { it.isFinite() }
+internal fun amountOf(typed: String, whole: Boolean, answer: (Double) -> AttributeValue): AttributeValue? {
+    val trimmed = typed.trim()
+    if (trimmed.isEmpty()) return null
+    val text = if (SPACED.matches(trimmed)) trimmed.filterNot { it in SPACES } else trimmed
+    val number = text.takeUnless { whole && THOUSANDS.matches(it) }?.replace(',', '.')?.takeIf(NUMBER::matches)?.removeSuffix(".")?.toDoubleOrNull()?.takeIf { it.isFinite() }
     return if (number == null) AttributeValue.Text(typed) else answer(number)
 }
 
 private val NUMBER = Regex("-?\\d+(\\.\\d*)?")
+private val THOUSANDS = Regex("-?\\d+[.,]\\d{3,}")
+
+/** A space, the one that does not break a line, and its narrow kind. */
+private const val SPACES = " \u00A0\u202F"
+private val SPACED = Regex("-?\\d{1,3}([$SPACES]\\d{3})+([.,]\\d*)?")
 
 /**
  * One field of a category's form.
@@ -153,7 +160,7 @@ internal fun AttributeControl(
                 field.slug, label, hint, error, kind.options.map { AttributeOption(plain(it), listOfNotNull(prefix, plain(it), postfix).joinToString(" ")) },
                 setOfNotNull((value as? AttributeValue.Number)?.let { plain(it.number) }), emptySet(), single = true,
             ) { picked -> onAnswer(picked.firstOrNull()?.toDoubleOrNull()?.let { AttributeValue.Number(it) }) }
-            else -> Amount(value, (value as? AttributeValue.Number)?.number, edition, label, field.example, hint, error, postfix, tag, AttributeValue::Number, onAnswer)
+            else -> Amount(value, (value as? AttributeValue.Number)?.number, edition, label, field.example, hint, error, postfix, tag, kind.whole, AttributeValue::Number, onAnswer)
             }
         }
         is AttributeKind.Flag -> {
@@ -174,7 +181,7 @@ internal fun AttributeControl(
             val unit = if (held != null) held.unit else picked
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
                 Amount(
-                    value, held?.amount, edition, label, field.example, hint, error, unit ?: MeasureUnits.families[kind.family]?.base, tag,
+                    value, held?.amount, edition, label, field.example, hint, error, unit ?: MeasureUnits.families[kind.family]?.base, tag, whole = false,
                     answer = { AttributeValue.Measure(it, unit) },
                 ) {
                     picked = unit
@@ -214,13 +221,14 @@ private fun Amount(
     error: String?,
     suffix: String?,
     tag: String,
+    whole: Boolean,
     answer: (Double) -> AttributeValue,
     onAnswer: (AttributeValue?) -> Unit,
 ) {
     val unread = (value as? AttributeValue.Text)?.text
     val held by rememberUpdatedState(value)
     val text = boundField(unread ?: amount?.let(::plain).orEmpty(), edition) { typed ->
-        val read = amountOf(typed, answer)
+        val read = amountOf(typed, whole, answer)
         // "1." and "1.0" are the number the form already holds.
         if (read != held) onAnswer(read)
     }
