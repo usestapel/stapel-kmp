@@ -18,6 +18,7 @@ import stapel.push.PushOfferStore
 import stapel.push.PushPermission
 import stapel.push.PushRationale
 import stapel.push.PushRecord
+import stapel.push.PushState
 import stapel.push.PushStore
 import stapel.push.Registration
 import stapel.push.testing.FakeDeviceRegistry
@@ -75,6 +76,8 @@ class PushOffersTest {
         val clock: TestClock = TestClock(),
         signedInAs: String? = "alice",
         val installFirst: Boolean = true,
+        /** What the offers see of the controller. */
+        val seenController: (PushController) -> PushController = { it },
     ) {
         val pwa = FakePwa(install)
         val provider = FakePushProvider(platform = DevicePlatform.Web)
@@ -114,7 +117,7 @@ class PushOffersTest {
                 ),
             )
             offers = PushOffers(
-                controller, pwa, sessions, store, pushStore, clock, scope.backgroundScope,
+                seenController(controller), pwa, sessions, store, pushStore, clock, scope.backgroundScope,
                 rationaleBound = rationaleBound, installFirst = installFirst,
             )
             scope.runCurrent()
@@ -160,6 +163,26 @@ class PushOffersTest {
         }
         assertNull(f.offers.due.value, "a system that is late every time brings the offer back for ever")
         assertEquals(0, f.rationaleShown)
+        assertTrue(f.store.load().isEmpty(), "a silence was remembered as not now")
+    }
+
+    @Test
+    fun aSilenceCountsEvenWhenAnotherReaderWasAnsweredMeanwhile() = runTest {
+        val f = Flow(
+            this, PwaInstall.Installed,
+            seenController = { real ->
+                object : PushController by real {
+                    override suspend fun enable(): PushState = real.state.value.copy(permissionKnown = false)
+                }
+            },
+        ).start()
+        repeat(3) { i ->
+            assertEquals(PushOffer.Push, f.offers.due.value, "round ${i + 1}")
+            f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+            runCurrent()
+        }
+        assertTrue(f.controller.state.value.permissionKnown)
+        assertNull(f.offers.due.value, "a silence that is not counted brings the offer back for ever")
         assertTrue(f.store.load().isEmpty(), "a silence was remembered as not now")
     }
 
@@ -413,7 +436,7 @@ class PushOffersTest {
     }
 
     @Test
-    fun thePushStepStaysDueWhileItRunsAndACancelledStepIsNotSettled() = runTest {
+    fun thePushStepStaysDueWhileItRunsAndGoesOnWhenItsCallerIsCancelled() = runTest {
         val f = Flow(this, PwaInstall.Installed)
         val tap = CompletableDeferred<Boolean>()
         f.rationaleAnswer = { tap.await() }
@@ -427,14 +450,46 @@ class PushOffersTest {
         assertEquals(1, f.rationaleShown)
         step.cancel()
         runCurrent()
-        assertEquals(PushOffer.Push, f.offers.due.value, "a cancelled step was settled")
-        f.rationaleAnswer = { true }
-        f.offers.answer(PushOffer.Push, OfferChoice.Accept)
+        // The host is back: the question on screen is still the first one.
+        val back = launch { f.offers.answer(PushOffer.Push, OfferChoice.Accept) }
         runCurrent()
+        assertEquals(1, f.rationaleShown, "asked a second time")
+        tap.complete(true)
+        runCurrent()
+        assertTrue(back.isCompleted)
         assertTrue(f.registered)
         assertNull(f.offers.due.value)
     }
 
+    @Test
+    fun theTurnOnSheetIsGoneWithItsTapWhateverBecomesOfTheRegistration() = runTest {
+        for (refused in listOf(false, true)) {
+            val f = Flow(this, PwaInstall.Installed)
+            f.provider.osPermission = PushPermission.Granted
+            f.start()
+            assertEquals(PushOffer.TurnOn, f.offers.due.value)
+            val sent = CompletableDeferred<Unit>()
+            f.registry.gate = { sent.await() }
+            if (refused) f.registry.failure = f.registry.transportFailure()
+            val tap = launch { f.offers.answer(PushOffer.TurnOn, OfferChoice.Accept) }
+            runCurrent()
+            assertEquals(1, f.registry.reports.size, "the registration is on its way")
+            assertNull(f.offers.due.value, "the sheet waits for the registration")
+            f.offers.answer(PushOffer.TurnOn, OfferChoice.Accept)
+            f.offers.meaningfulAction()
+            // The screen the host was on is gone.
+            tap.cancel()
+            runCurrent()
+            assertNull(f.offers.due.value)
+            sent.complete(Unit)
+            runCurrent()
+            f.offers.meaningfulAction()
+            runCurrent()
+            assertEquals(1, f.registry.reports.size, "a second tap registered again")
+            assertEquals(!refused, f.registered)
+            assertNull(f.offers.due.value, "asked again after an answer")
+        }
+    }
 
     @Test
     fun aPermissionAllowedMeanwhileTurnsThePushStepIntoTheTurnOnSheet() = runTest {

@@ -39,15 +39,19 @@ of the app's own that answers `false` is always "not now"; `permissionsPushRatio
 
 ## Rules
 - The surface is the skin's Dialog slot (sheet on a phone, modal otherwise); no surface of its own.
-- An offer stays due while its step runs (the rationale open, the install dialog up) and is settled for the
-  process only when the step returns; the step runs in the host's scope, so recomposition never cancels it.
-  Cancelled midway, it is due again.
+- One question to a person per process: a sheet closes on its answer, not when the install dialog or the
+  registration has ended; nothing else is offered while the step runs, nor after it. The rationale and the
+  turn-on sheet never follow each other.
+- The step runs in `PushOffers`' scope (the app's): a host that leaves neither cancels it nor asks again. A
+  registration that fails is told by `PushController.state`.
 - "Not now" (also back, an outside tap, "not now" inside the rationale, iOS's "got it"): 7 days quiet;
   "Don't ask again": for good; both per account and shared by `Push` and `TurnOn`.
 
 ## Tests
 - `PushOffersTest` (every target): the state table, the latch, answers per account across processes, the
-  opt-out, the turn-on sheet, a step kept due while it runs.
+  opt-out, the turn-on sheet, a step that goes on without its caller.
+- `OneQuestionTest` (skiko): both hosts, the permissions layer, the controller and the offers as an app
+  assembles them: one sheet, one system prompt, then nothing, also when the push host leaves meanwhile.
 - `PushOfferHostTest` (skiko: desktop, iOS simulator, browser): the push step is not cancelled while the
   rationale is open, the three buttons and their events, dismissal, iOS's "got it", nothing turned on
   before the turn-on tap, Russian at 200 % text.

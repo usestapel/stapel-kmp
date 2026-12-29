@@ -679,6 +679,41 @@ class PushControllerTest {
     }
 
     @Test
+    fun theReturnFromThePromptAndEnableSendOneReport() = runTest {
+        val tap = CompletableDeferred<Boolean>()
+        val h = Harness(this, ownRationale = PushRationale { tap.await() }).start()
+        val enabling = launch { h.controller.enable() }
+        runCurrent()
+        h.provider.osPermission = PushPermission.Granted
+        h.returnToForeground()
+        assertEquals(1, h.registrations.size, "the return to the page reports the new permission")
+        tap.complete(true)
+        enabling.join()
+        assertEquals(1, h.registrations.size, "the same report went out twice")
+        assertEquals(Registration.Registered, h.controller.state.value.registration)
+        // On its own, turning push on always reports.
+        h.controller.enable()
+        assertEquals(2, h.registrations.size)
+    }
+
+    @Test
+    fun aNotNowStaysOneWhenAnotherReadGoesSilentUnderTheSheet() = runTest {
+        val reads = ArrayDeque<CompletableDeferred<PushPermission?>>()
+        val sheet = CompletableDeferred<Boolean>()
+        val h = Harness(this, seenProvider = { ScriptedReads(it, reads) }, ownRationale = PushRationale { sheet.await() }).start()
+        val result = async { h.controller.enable() }
+        runCurrent()
+        reads += CompletableDeferred<PushPermission?>(null as PushPermission?)
+        h.returnToForeground(after = 1.minutes)
+        assertFalse(h.controller.state.value.permissionKnown)
+        sheet.complete(false)
+        val state = result.await()
+        assertTrue(state.permissionKnown, "the person's \"not now\" was returned as a silence")
+        assertEquals(PushPermission.NotDetermined, state.permission)
+        assertEquals(0, h.provider.prompts)
+    }
+
+    @Test
     fun aSilentRequestKeepsTheOfferEvenWhenAReportWasAnsweredMeanwhile() = runTest {
         val request = CompletableDeferred<Unit>()
         var loadGate: CompletableDeferred<Unit>? = null

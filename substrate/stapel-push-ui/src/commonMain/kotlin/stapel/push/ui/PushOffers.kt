@@ -2,6 +2,7 @@ package stapel.push.ui
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,7 +82,8 @@ public enum class OfferChoice {
  * store format: only the person's own switch turns it back on).
  *
  * @param pushStore the controller's store, read for the account's opt-out.
- * @param scope where the flow follows the session, the controller and the install state.
+ * @param scope where the flow follows the session, the controller and the install state, and where an answered
+ *   offer runs to its end (the app's, not a screen's).
  * @param installFirst offer installing the web app before push where the browser can install it.
  * @param later how long "not now" keeps an offer quiet.
  */
@@ -92,7 +94,7 @@ public class PushOffers(
     private val store: PushOfferStore,
     private val pushStore: PushStore,
     private val clock: Clock,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val rationaleBound: Boolean,
     private val installFirst: Boolean = installFirstByDefault(),
     private val later: Duration = 7.days,
@@ -129,33 +131,44 @@ public class PushOffers(
     /**
      * Answers the due [offer] with [choice] (the host calls it from a sheet's buttons, and for
      * [PushOffer.Push] when it shows, the rationale being that sheet). [OfferChoice.Accept] runs it: the
-     * browser's install dialog, or [PushController.enable]. The offer stays due while this runs and is
-     * settled for this process only when it returns: cancelled midway, it is due again.
+     * browser's install dialog, or [PushController.enable].
+     *
+     * One question, one answer: an offer with a sheet of this module is no longer [due] from the answer on, before
+     * the install dialog or the registration has ended; [PushOffer.Push] stays due while it runs, its sheet being
+     * the rationale's own. Until the step has ended nothing else is due and a second answer does nothing. The step
+     * runs in the offers' scope: cancelling this call (the host left the screen) only stops waiting for it. A
+     * registration that fails is told by [PushController.state], not by a sheet.
      */
     public suspend fun answer(offer: PushOffer, choice: OfferChoice) {
         val account = account() ?: return
         val start = lock.withLock {
-            (running == null && mutableDue.value == offer).also { if (it) running = offer }
+            (running == null && mutableDue.value == offer).also {
+                if (it) {
+                    running = offer
+                    if (offer != PushOffer.Push) mutableDue.value = null
+                }
+            }
         }
         if (!start) return
-        val quiet: Instant? = try {
-            when (choice) {
-                OfferChoice.Accept -> accept(offer)
-                OfferChoice.Later -> clock.now() + later
-                OfferChoice.Never -> Instant.DISTANT_FUTURE
-            }
-        } catch (e: Throwable) {
-            // Cancelled or failed midway: not settled, it stays due.
-            lock.withLock { running = null }
-            throw e
+        // Undispatched: a browser opens its dialogs only from the tap itself.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { carryOut(offer, choice, account) }.join()
+    }
+
+    private suspend fun carryOut(offer: PushOffer, choice: OfferChoice, account: String) {
+        val result = when (choice) {
+            // A step that failed was answered all the same: not asked again in this process.
+            OfferChoice.Accept -> orNull { accept(offer) } ?: Answered(Instant.DISTANT_PAST)
+            OfferChoice.Later -> Answered(clock.now() + later)
+            OfferChoice.Never -> Answered(Instant.DISTANT_FUTURE)
         }
         lock.withLock {
             running = null
-            if (quiet != null) {
+            if (result is Answered) {
+                val quiet = result.quiet
                 // An answer that cannot be kept is settled for this process all the same.
                 if (quiet != Instant.DISTANT_PAST) orNull { remember(offer, choice, account, quiet) }
                 settled += account to group(offer)
-            } else if (!controller.state.value.permissionKnown) {
+            } else if (result == Silent) {
                 // An OS that is late every time would bring the offer back for ever.
                 val silences = (unanswered[account] ?: 0) + 1
                 unanswered[account] = silences
@@ -183,31 +196,43 @@ public class PushOffers(
         null
     }
 
-    /** Runs an accepted offer: until when it stays quiet ([Instant.DISTANT_PAST] = not quieted), null = not run. */
-    private suspend fun accept(offer: PushOffer): Instant? = when (offer) {
-        PushOffer.Install -> if (pwa.requestInstall() == InstallOutcome.Accepted) Instant.DISTANT_PAST else clock.now() + later
-        PushOffer.InstallManual -> clock.now() + later
+    /** What came of an answer to an offer. */
+    private sealed interface OfferResult
+
+    /** Settled, and quiet until [quiet] ([Instant.DISTANT_PAST] = not quieted). */
+    private class Answered(val quiet: Instant) : OfferResult
+
+    /** Not run: the permission moved meanwhile. */
+    private data object Moved : OfferResult
+
+    /** Not run: the OS did not answer this call, whatever another reader has learned since. */
+    private data object Silent : OfferResult
+
+    /** Runs an accepted offer. */
+    private suspend fun accept(offer: PushOffer): OfferResult = when (offer) {
+        PushOffer.Install -> Answered(if (pwa.requestInstall() == InstallOutcome.Accepted) Instant.DISTANT_PAST else clock.now() + later)
+        PushOffer.InstallManual -> Answered(clock.now() + later)
         // The live permission, not the cached state: allowed meanwhile (site settings, another tab), the push
         // step would turn push on with no tap; denied meanwhile, turning it on asks nothing and helps nothing.
         // Not run: the next pick shows the offer that fits now. An OS that does not say is not a "not now": the
         // offer comes back when it has answered.
-        PushOffer.Push -> if (livePermission() != PushPermission.NotDetermined) {
-            null
-        } else {
-            val state = controller.enable()
-            when {
-                !state.permissionKnown -> null
-                // "Not now" in the rationale: the same as here.
-                state.permission == PushPermission.NotDetermined -> clock.now() + later
-                else -> Instant.DISTANT_PAST
+        PushOffer.Push -> when (livePermission()) {
+            null -> Silent
+            PushPermission.NotDetermined -> {
+                val state = controller.enable()
+                when {
+                    !state.permissionKnown -> Silent
+                    // "Not now" in the rationale: the same as here.
+                    state.permission == PushPermission.NotDetermined -> Answered(clock.now() + later)
+                    else -> Answered(Instant.DISTANT_PAST)
+                }
             }
+            else -> Moved
         }
-        PushOffer.TurnOn -> if (livePermission()?.allowsDelivery != true) {
-            null
-        } else if (!controller.enable().permissionKnown) {
-            null
-        } else {
-            Instant.DISTANT_PAST
+        PushOffer.TurnOn -> when (livePermission()?.allowsDelivery) {
+            null -> Silent
+            true -> if (controller.enable().permissionKnown) Answered(Instant.DISTANT_PAST) else Silent
+            false -> Moved
         }
     }
 

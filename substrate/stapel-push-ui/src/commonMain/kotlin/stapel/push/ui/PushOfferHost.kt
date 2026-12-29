@@ -45,7 +45,8 @@ public object PushOfferTags {
  * the person's first meaningful act. It draws what [offers] has due (a bottom sheet on a phone, a modal
  * otherwise): the install sheet, the turn-on sheet, or for [PushOffer.Push] it starts
  * `PushController.enable()`, whose first step is the rationale sheet (no prompt and no registration without
- * its tap). Every step runs in this host's scope, so it outlives the sheet that started it.
+ * its tap). A sheet closes on its answer; the step it started runs in [offers]' own scope, so neither the sheet's
+ * nor this host's leaving cancels it or asks a second time.
  */
 @Composable
 public fun StapelPushOfferHost(offers: PushOffers) {

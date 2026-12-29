@@ -187,7 +187,9 @@ internal class DefaultPushController(
             log("unavailable ${availability.marker()}")
             return state.value
         }
+        var acknowledgedBefore: Pair<String, Instant>? = null
         val refused = ops.withLock {
+            acknowledgedBefore = acknowledged
             syncLocked()
             if (endedElsewhere) return@withLock "the session ended in another process"
             if (!read) {
@@ -223,12 +225,15 @@ internal class DefaultPushController(
                 } else if (currentAccount() != null) {
                     permissionUnknownLocked(currentAccount(), Trigger.Enable)
                 }
-                // The OS was silent to this call and nobody was asked: the caller must not read a "not now".
-                return@withLock state.value.copy(permissionKnown = false)
+                // Silent to this call: nobody was asked, and the caller must not read a "not now". A silence that
+                // came to someone else while the sheet was open does not take the person's answer back.
+                return@withLock state.value.copy(permissionKnown = asked?.permission != null)
             }
             if (before == PushPermission.NotDetermined && permission == PushPermission.Denied) rememberTurnedOffLocked(true)
-            // Granted through the rationale: the new token is reported now, not at the next foreground.
-            reportLocked(Trigger.Enable)
+            // Granted through the rationale: the new token is reported now, not at the next foreground. Unless the
+            // page's return from the prompt has just reported the same.
+            val reported = acknowledged != null && acknowledged !== acknowledgedBefore
+            reportLocked(if (reported) Trigger.Foreground else Trigger.Enable)
             state.value
         }
     }
