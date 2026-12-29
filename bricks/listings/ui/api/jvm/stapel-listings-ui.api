@@ -88,7 +88,7 @@ public final class stapel/listings/ui/ListingScreenKt {
 }
 
 public final class stapel/listings/ui/ListingShowcaseKt {
-	public static final fun ListingShowcase (Lstapel/listings/presentation/ListingState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ListingSlots;Landroidx/compose/ui/Modifier;ZLstapel/listings/ui/ListingSlot;ILandroidx/compose/foundation/layout/WindowInsets;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ListingShowcase (Lstapel/listings/presentation/ListingState;Lkotlin/jvm/functions/Function1;Lstapel/listings/ui/ListingSlots;Landroidx/compose/ui/Modifier;ZLstapel/listings/ui/ListingSlot;IZLandroidx/compose/foundation/layout/WindowInsets;Lstapel/ui/PaneMeasure;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class stapel/listings/ui/ListingSlot {

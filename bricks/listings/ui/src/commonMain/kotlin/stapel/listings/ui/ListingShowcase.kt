@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,6 +26,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -45,12 +48,14 @@ import stapel.listings.ui.internal.listingsImages
 import stapel.listings.ui.internal.money
 import stapel.listings.ui.internal.shortDay
 import stapel.ui.ErrorState
+import stapel.ui.LocalStapelChromeTitle
 import stapel.ui.PaneMeasure
 import stapel.ui.StapelBanner
 import stapel.ui.StapelButton
 import stapel.ui.StapelDivider
 import stapel.ui.StapelPage
 import stapel.ui.StapelProgress
+import stapel.ui.StapelScreenTitle
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.StapelTone
@@ -89,6 +94,8 @@ private const val WORTH_FOLDING = 3
  *   way to write.
  * @param questions what the host offers to ask the seller, under the seller; not drawn when [mine] or off the board.
  * @param foldAfter how many parameters are shown before the button to all of them.
+ * @param titleOnScroll the hosting chrome names the page only once its own title is out of sight, by the price over a
+ *   short title; before that the chrome's title is blank. For a chrome that draws nothing for a blank title.
  * @param insets what the window takes from the page.
  * @param measure how wide the page may grow.
  */
@@ -101,6 +108,7 @@ public fun ListingShowcase(
     mine: Boolean = false,
     questions: ListingSlot? = null,
     foldAfter: Int = 8,
+    titleOnScroll: Boolean = false,
     insets: WindowInsets = WindowInsets.safeDrawing,
     measure: PaneMeasure = PaneMeasure.Wide,
 ) {
@@ -117,6 +125,10 @@ public fun ListingShowcase(
             // What stays in sight beside the photos stands between the bars.
             val clearTop = LocalStapelTopChromeInset.current + insets.asPaddingValues().calculateTopPadding() + StapelTheme.spacing.s2
             val clearBottom = maxHeight - chrome - insets.asPaddingValues().calculateBottomPadding() - StapelTheme.spacing.s2
+            var passed by remember(listing?.id) { mutableStateOf(false) }
+            if (titleOnScroll && LocalStapelChromeTitle.current != null) ScrolledTitle(listing.takeIf { passed })
+            val clear = with(LocalDensity.current) { clearTop.toPx() }
+            val watched = if (!titleOnScroll) Modifier else Modifier.onGloballyPositioned { passed = it.positionInRoot().y + it.size.height < clear }
             // The bar takes the room of the chrome under it, so the page does not take it again.
             CompositionLocalProvider(LocalStapelBottomChromeInset provides if (bar) 0.dp else chrome) {
                 StapelPage(
@@ -155,24 +167,23 @@ public fun ListingShowcase(
                                     },
                                     side = {
                                         Block(Modifier) {
-                                            Facts(state, listing, onIntent, slots, mine)
+                                            Facts(state, listing, onIntent, slots, mine, watched)
                                             if (contact.isNotEmpty()) Contact(contact)
                                             slots.seller?.Content(listing)
                                             asked?.Content(listing)
-                                            Reporting(listing, slots, mine)
                                         }
                                     },
                                 )
                             } else {
                                 gallery()
-                                Facts(state, listing, onIntent, slots, mine)
+                                Facts(state, listing, onIntent, slots, mine, watched)
                                 Description(listing)
                                 Folded(listing, foldAfter)
                                 slots.seller?.Content(listing)
                                 asked?.Content(listing)
-                                Reporting(listing, slots, mine)
                             }
                             slots.similar?.Content(listing)
+                            Reporting(listing, slots, mine)
                         }
                     }
                 }
@@ -215,14 +226,14 @@ internal const val MAIN_SHARE: Float = 0.58f
 
 /** The title, the price with the buttons beside it, the line of the place, the date and the views, and the path. */
 @Composable
-private fun Facts(state: ListingState, listing: Listing, onIntent: (ListingIntent) -> Unit, slots: ListingSlots, mine: Boolean) {
+private fun Facts(state: ListingState, listing: Listing, onIntent: (ListingIntent) -> Unit, slots: ListingSlots, mine: Boolean, title: Modifier) {
     val type = StapelTheme.type
     val muted = StapelTheme.colors.textMuted
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
         if (mine) Mine(listing)
         StapelText(
             listing.title ?: stapelString(ListingsStrings.Untitled),
-            Modifier.padding(top = StapelTheme.spacing.s1).semantics { heading() },
+            title.padding(top = StapelTheme.spacing.s1).semantics { heading() },
             style = type.title,
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -309,11 +320,42 @@ private fun Folded(listing: Listing, after: Int) {
     }
 }
 
+/** A quiet line at the very end of the page: it is for the few who need it. */
 @Composable
 private fun Reporting(listing: Listing, slots: ListingSlots, mine: Boolean) {
     val report = slots.onReport?.takeIf { listing.status.onBoard && !mine } ?: return
-    StapelButton(
-        stapelString(ListingsStrings.Report), { report(listing) }, variant = ButtonVariant.Text, fillWidth = true,
-        testTag = ListingsTestTags.REPORT, event = ListingsUiEvents.Reported.with("id" to listing.id.toString()),
-    )
+    val interaction = remember { MutableInteractionSource() }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .heightIn(min = StapelTheme.layout.minTouchTarget)
+                .stapelFocusRing(interaction, StapelTheme.shapes.sm)
+                .clickable(
+                    interactionSource = interaction, indication = null, role = Role.Button,
+                    onClick = tracked(ListingsUiEvents.Reported.with("id" to listing.id.toString())) { report(listing) },
+                )
+                .padding(horizontal = StapelTheme.spacing.s4)
+                .testTag(ListingsTestTags.REPORT),
+            contentAlignment = Alignment.Center,
+        ) { StapelText(stapelString(ListingsStrings.Report), style = StapelTheme.type.bodySmall, color = StapelTheme.colors.textMuted) }
+    }
+}
+
+/** What the chrome says once the page's own title is out of sight: the price of [listing] over its title; blank for null. */
+@Composable
+private fun ScrolledTitle(listing: Listing?) {
+    val title = listing?.let { shortened(it.title ?: stapelString(ListingsStrings.Untitled), CHROME_TITLE) }
+    val price = listing?.price?.let(::money)
+    StapelScreenTitle(price ?: title.orEmpty(), subtitle = title.takeIf { price != null })
+}
+
+/** As much of a title as a chrome has room for on a phone, in letters. */
+private const val CHROME_TITLE = 28
+
+/** [text] of at most [most] letters, cut after a word with an ellipsis. */
+internal fun shortened(text: String, most: Int): String {
+    if (text.length <= most) return text
+    val cut = text.take(most)
+    val word = if (text[most].isWhitespace()) cut else cut.substringBeforeLast(' ', cut)
+    return word.trimEnd(' ', ',', '.', '-', '—') + "…"
 }

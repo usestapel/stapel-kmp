@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +34,8 @@ import stapel.listings.presentation.ListingState
 import stapel.listings.ui.internal.stuckAt
 import stapel.navigation.PathCodec
 import stapel.runtime.Untracked
+import stapel.ui.LocalStapelChromeTitle
+import stapel.ui.StapelChromeTitle
 import stapel.ui.skin.ButtonSpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -82,7 +85,7 @@ class ShowcaseTest {
             val order = listOf(
                 topOf("Desk lamp"), top(ListingsTestTags.PRICE), topOf(if (ru) "Riverside · сегодня · 12 просмотров" else "Riverside · today · 12 views"),
                 top(ListingsTestTags.crumb("12")), topOf("Works as it should."), topOf("name 0"), top(ListingsTestTags.PARAMETERS_ALL),
-                top("seller"), top("questions"), top(ListingsTestTags.REPORT), top("similar"),
+                top("seller"), top("questions"), top("similar"), top(ListingsTestTags.REPORT),
             )
             assertEquals(order.sortedBy { it.value }, order, variant)
             assertTrue(stage.exists("write"), variant)
@@ -101,6 +104,35 @@ class ShowcaseTest {
         assertEquals(
             listOf("listings.share.pressed", "listings.favourite.toggled", "listings.category.opened"), stage.recorder.tracked.map { it.first },
         )
+    }
+
+    @Test
+    fun theChromeNamesThePageOnceItsTitleIsOutOfSight() = runComposeUiTest {
+        val stage = Stage(this)
+        val chrome = StapelChromeTitle()
+        val listing = listing().copy(parameters = parameters(20))
+        stage.show {
+            CompositionLocalProvider(LocalStapelChromeTitle provides chrome) {
+                ListingShowcase(ListingState("7", listing, loading = false), {}, slots, titleOnScroll = true)
+            }
+        }
+        waitForIdle()
+        assertEquals("", chrome.current, "the title is on the page")
+        onNodeWithTag("similar").performScrollTo()
+        waitForIdle()
+        assertTrue(chrome.current.orEmpty().any { it.isDigit() }, "the price: ${chrome.current}")
+        assertEquals("Desk lamp", chrome.spec?.subtitle)
+        onNode(hasText("Desk lamp")).performScrollTo()
+        waitForIdle()
+        assertEquals("", chrome.current, "back at the top")
+    }
+
+    @Test
+    fun aLongTitleIsCutAfterAWord() {
+        assertEquals("Desk lamp", shortened("Desk lamp", 28))
+        assertEquals("Desk lamp, brass, with a…", shortened("Desk lamp, brass, with a green shade", 28))
+        assertEquals("Desk lamp…", shortened("Desk lamp, brass", 10))
+        assertEquals("abcde…", shortened("abcdefgh", 5))
     }
 
     @Test
