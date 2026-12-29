@@ -12,6 +12,7 @@ import stapel.cache.di.cacheModule
 import stapel.cdn.di.cdnModule
 import stapel.di.stapelKoin
 import stapel.mvi.PresenterContext
+import stapel.network.SessionMode
 import stapel.network.WireBody
 import stapel.network.WirePart
 import stapel.network.di.networkModule
@@ -26,6 +27,7 @@ import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.TokenPair
@@ -61,7 +63,7 @@ class GraphTest {
         modules = listOf(
             runtimeModule(object : PlatformContext {}),
             networkModule(testEnvironment()),
-            sessionModule(),
+            sessionModule(SessionConfig(mode = SessionMode.BearerTokens)),
             cacheModule(),
             refresher,
             profilesModule(upload),

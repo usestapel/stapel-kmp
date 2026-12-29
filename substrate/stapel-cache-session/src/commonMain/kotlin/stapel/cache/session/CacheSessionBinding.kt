@@ -31,12 +31,13 @@ import kotlin.time.Duration.Companion.seconds
  * - session end (logout, expiry, revocation, any cause): the account's partition is wiped from a
  *   [LogoutHook], which the session runs before it publishes "signed out" — no opt-out. Under
  *   [SessionEnd.AccountChanged] (another account took over, nobody signed out here) and when a bearer session
- *   expired ([SessionManager.keepsUnsent]) what the account has not sent yet, its `local` entries, is set aside without an
- *   age limit and is back when that account signs in again, or deleted when the person gives it up
+ *   expired, or in a browser lost its storage ([SessionManager.keepsUnsent]), what the account has not sent yet, its
+ *   `local` entries, is set aside without an age limit and is back when that account signs in again, or deleted when the person gives it up
  *   ([LogoutHook.onUnsentDiscarded]);
  * - first settled state: partitions of other accounts are wiped. With a session of an account, what the others had not
  *   sent yet is set aside first, as under [SessionEnd.AccountChanged]: the account may have changed while the app was
- *   closed. Without one, all of it goes: a sign-out may have been cut off;
+ *   closed. Without one, all of it goes: a sign-out may have been cut off. Unless the start itself ended the session as
+ *   [SessionEnd.Expired] and [SessionManager.keepsUnsent] says so: then it is set aside too;
  * - an account whose partition does not open (its last wipe is still unfinished) waits a moment and is tried once more;
  *   if it still does not open, the account works without a stored cache until the session changes again or the app
  *   restarts, and what it writes, its `local` entries included, lives in memory only; the cache reports it as
@@ -85,7 +86,14 @@ public class CacheSessionBinding(
         if (!attempt { cache.setAccount(account) }) reopenLater(account)
         if (!settledOnce) {
             settledOnce = true
-            attempt { cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account, keepLocal = true)) }
+            // The session of the last run ended at this start, and nobody chose it: unsent entries wait for their account.
+            val refused = (state as? SessionState.Unauthenticated)?.cause == SessionEnd.Expired && session.keepsUnsent(SessionEnd.Expired)
+            val target = when {
+                account != null -> WipeTarget.AllAccountsExcept(account, keepLocal = true)
+                refused -> WipeTarget.AllAccountsExcept(NOBODY, keepLocal = true)
+                else -> WipeTarget.AllAccounts
+            }
+            attempt { cache.wipe(target) }
         }
     }
 
@@ -164,6 +172,9 @@ public class CacheSessionBinding(
     }
 
     private companion object {
+        /** No account has this id: every partition is another one's. */
+        const val NOBODY = "stapel:nobody"
+
         /** Longer than a store waits for the calls that keep a partition from being deleted. */
         val REOPEN_AFTER = 3.seconds
     }

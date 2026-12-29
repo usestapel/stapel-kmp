@@ -1,8 +1,11 @@
 package stapel.conventions
 
+import org.gradle.api.GradleException
 import org.junit.jupiter.api.Test
 import java.io.File
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -20,6 +23,30 @@ class NamingAndVersionsTest {
         assertEquals(StapelNames("stapel-auth-ui", "stapel.auth.ui", "auth"), names("bricks/auth/ui"))
         assertEquals(StapelNames("stapel-auth-ui-demo", "stapel.auth.ui.demo", "auth"), names("bricks/auth/demo"))
         assertEquals(StapelNames("stapel-auth-biometric", "stapel.auth.biometric", "auth"), names("bricks/auth/adapters/biometric"))
+    }
+
+    @Test
+    fun `a part of a brick derives its own artifacts and packages`() {
+        assertEquals(StapelNames("stapel-shop-seller", "stapel.shop.seller", "shop", "seller"), names("bricks/shop/parts/seller/domain"))
+        assertEquals(StapelNames("stapel-shop-seller-ui", "stapel.shop.seller.ui", "shop", "seller"), names("bricks/shop/parts/seller/ui"))
+        assertEquals(StapelNames("stapel-shop-seller-ui-demo", "stapel.shop.seller.ui.demo", "shop", "seller"), names("bricks/shop/parts/seller/demo"))
+        assertEquals(StapelNames("stapel-shop-gift-cards", "stapel.shop.gift.cards", "shop", "gift-cards"), names("bricks/shop/parts/gift-cards/domain"))
+        assertEquals("stapel.shop.seller.ui.di.ShopSellerBrick", brickDescriptor(names("bricks/shop/parts/seller/ui")))
+        assertEquals("stapel.shop.ui.di.ShopBrick", brickDescriptor(names("bricks/shop/ui")))
+    }
+
+    @Test
+    fun `a part's name that collides with the brick's own modules or packages is refused`() {
+        for (part in listOf("ui", "demo", "e2e", "testing", "domain", "api", "di", "seller-ui", "ui-kit", "seller-demo",
+            "room", "chat-room", "jvm", "android", "iosarm64", "wasm-js", "gradle-plugin")) {
+            val e = assertFailsWith<GradleException>(part) { names("bricks/shop/parts/$part/domain") }
+            assertContains(e.message.orEmpty(), "bricks/shop/parts/$part: a part's name may not contain")
+        }
+        assertContains(assertFailsWith<GradleException> { names("bricks/chat-room/domain") }.message.orEmpty(), "may not end in '-room'")
+        assertContains(assertFailsWith<GradleException> { names("bricks/shop/parts/Seller/domain") }.message.orEmpty(), "kebab-case")
+        for (kind in listOf("testing", "e2e", "adapters")) {
+            assertContains(assertFailsWith<GradleException> { names("bricks/shop/parts/seller/$kind") }.message.orEmpty(), "outside the layout")
+        }
     }
 
     @Test

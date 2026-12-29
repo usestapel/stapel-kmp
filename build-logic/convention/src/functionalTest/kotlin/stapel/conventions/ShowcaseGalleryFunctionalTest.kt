@@ -90,5 +90,22 @@ class ShowcaseGalleryFunctionalTest {
         fx.succeeds(":showcase:gallery:checkDemoCoverage")
         val after = fx.dir.resolve("showcase/gallery/build/generated/stapel/showcaseRegistry/stapel/showcase/gallery/generated/GeneratedCatalogs.kt").readText()
         assertTrue("stapel.chat.ui.demo.storyCatalog" in after, after)
+
+        // A part of the brick brings its own demo; its screens are held to it, not to the main one.
+        fx.module("bricks/chat/parts/support/ui", substrate(plugin = "stapel.brick-ui"))
+        fx.file("bricks/chat/parts/support/ui/src/commonMain/kotlin/stapel/chat/support/ui/S.kt", "package stapel.chat.support.ui\n/** S. */\npublic const val S: String = \"s\"")
+        fx.file("bricks/chat/parts/support/ui/api/jvm/stapel-chat-support-ui.api", screensDump("chat/support", "ChatSupport", "Queue"))
+        assertContains(fx.fails(":showcase:gallery:checkDemoCoverage").output, "stapel-chat-support-ui has no demo module: create bricks/chat/parts/support/demo")
+        fx.module("bricks/chat/parts/support/demo", "plugins { id(\"stapel.brick-demo\") }")
+        fx.file(
+            "bricks/chat/parts/support/demo/src/commonMain/kotlin/stapel/chat/support/ui/demo/Stories.kt",
+            "package stapel.chat.support.ui.demo\nval storyCatalog = stapel.showcase.StoryCatalog(\"chat-support\")",
+        )
+        assertContains(fx.fails(":showcase:gallery:checkDemoCoverage").output, "screen 'Queue' of ChatSupportScreens has no story in catalogue 'chat-support'")
+        fx.file(
+            toolPath,
+            tool(mapOf("ui" to listOf("slot:Button"), "auth" to listOf("screen:SignIn", "screen:Sessions"), "chat" to listOf("screen:Thread"), "chat-support" to listOf("screen:Queue"))),
+        )
+        fx.succeeds(":showcase:gallery:checkDemoCoverage")
     }
 }

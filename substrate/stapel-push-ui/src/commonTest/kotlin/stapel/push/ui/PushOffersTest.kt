@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import stapel.network.SessionMode
 import stapel.push.DevicePlatform
 import stapel.push.InMemoryPushOfferStore
 import stapel.push.InMemoryPushStore
@@ -29,6 +30,7 @@ import stapel.pwa.StapelPwa
 import stapel.pwa.WebPushSubscription
 import stapel.session.InstallationIdentity
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionKind
 import stapel.session.SessionManager
@@ -87,6 +89,7 @@ class PushOffersTest {
                 TestClock(),
             ),
             { RefreshOutcome.Transient("offline") },
+            SessionConfig(mode = SessionMode.BearerTokens),
         )
         val registry = FakeDeviceRegistry({ (sessions.state.value as? SessionState.Authenticated)?.accountId })
         lateinit var offers: PushOffers

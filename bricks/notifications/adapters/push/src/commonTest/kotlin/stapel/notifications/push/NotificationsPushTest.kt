@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.koin.core.Koin
 import org.koin.dsl.module
 import stapel.di.stapelKoin
+import stapel.network.SessionMode
 import stapel.network.WireBody
 import stapel.network.di.networkModule
 import stapel.notifications.push.di.notificationsPushModule
@@ -30,6 +31,7 @@ import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.TokenPair
@@ -58,7 +60,7 @@ class NotificationsPushTest {
             modules = listOf(
                 runtimeModule(object : PlatformContext {}),
                 networkModule(testEnvironment()),
-                sessionModule(),
+                sessionModule(SessionConfig(mode = SessionMode.BearerTokens)),
                 module { single<TokenRefresher> { TokenRefresher { RefreshOutcome.Transient("tests") } } },
                 notificationsPushModule(),
             ),

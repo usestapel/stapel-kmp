@@ -59,7 +59,8 @@ class UnsentWorkTest {
             member.signIn("a")
             member.manager.sessionLost(cause)
         }
-        val keep = setOf(SessionEnd.Expired, SessionEnd.AccountChanged)
+        // In a browser StorageLost is a sign-in the vault refused (rule 17, BrowserVaultFailureTest).
+        val keep = setOfNotNull(SessionEnd.Expired, SessionEnd.AccountChanged, SessionEnd.StorageLost.takeIf { inBrowser })
         assertEquals(SessionEnd.entries.map { "$it ${if (it in keep) "keeps" else "deletes"}" }, member.told)
 
         val guest = harness()

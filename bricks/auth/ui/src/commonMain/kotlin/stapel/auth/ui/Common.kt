@@ -54,6 +54,15 @@ public object AuthTestTags {
     /** The notice banner. */
     public const val NOTICE: String = "auth.sign_in.notice"
 
+    /** "We could not open your session". */
+    public const val UNOPENED: String = "auth.sign_in.unopened"
+
+    /** Its "try again". */
+    public const val UNOPENED_RETRY: String = "auth.sign_in.unopened.retry"
+
+    /** Its way to the form. */
+    public const val UNOPENED_SIGN_IN: String = "auth.sign_in.unopened.sign_in"
+
     /** The tab strip of the main methods. */
     public const val METHOD_TABS: String = "auth.sign_in.methods"
 
@@ -216,6 +225,7 @@ internal fun AuthNotice.textKey(): StringKey = when (this) {
     AuthNotice.SignedOutElsewhere -> AuthUiStrings.NoticeRevoked
     AuthNotice.AccountDisabled -> AuthUiStrings.NoticeAccountDisabled
     AuthNotice.AccountClosed -> AuthUiStrings.NoticeAccountClosed
+    AuthNotice.NotKept -> AuthUiStrings.NoticeNotKept
 }
 
 /**

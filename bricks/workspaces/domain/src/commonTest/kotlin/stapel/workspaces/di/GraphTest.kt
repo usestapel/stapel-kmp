@@ -15,6 +15,7 @@ import stapel.cache.di.cacheModule
 import stapel.cache.session.di.cacheSessionModule
 import stapel.di.stapelKoin
 import stapel.mvi.PresenterContext
+import stapel.network.SessionMode
 import stapel.network.WireOutcome
 import stapel.network.WireRequest
 import stapel.network.di.networkModule
@@ -22,6 +23,7 @@ import stapel.result.state.Resource
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionKind
 import stapel.session.SessionManager
 import stapel.session.TokenPair
@@ -71,7 +73,7 @@ class GraphTest {
             modules = listOf(
                 runtimeModule(object : PlatformContext {}),
                 networkModule(testEnvironment()),
-                sessionModule(),
+                sessionModule(SessionConfig(mode = SessionMode.BearerTokens)),
                 cacheModule(),
                 cacheSessionModule(),
                 module { single<TokenRefresher> { TokenRefresher { RefreshOutcome.Transient("tests") } } },

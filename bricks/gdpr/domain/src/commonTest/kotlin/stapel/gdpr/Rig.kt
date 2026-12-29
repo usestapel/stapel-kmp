@@ -19,6 +19,7 @@ import stapel.di.stapelKoin
 import stapel.gdpr.di.GdprQualifiers
 import stapel.gdpr.di.gdprModule
 import stapel.network.HttpTransport
+import stapel.network.SessionMode
 import stapel.network.WireOutcome
 import stapel.network.WireRequest
 import stapel.network.di.networkModule
@@ -28,6 +29,7 @@ import stapel.result.TransportFailure
 import stapel.runtime.PlatformContext
 import stapel.runtime.di.runtimeModule
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionEnd
 import stapel.session.SessionEvent
 import stapel.session.SessionKind
@@ -216,7 +218,7 @@ internal class Rig(
             modules = listOfNotNull(
                 runtimeModule(object : PlatformContext {}),
                 networkModule(testEnvironment(api, if (api.startsWith("https:")) Posture.Live else Posture.Prototype)),
-                sessionModule(),
+                sessionModule(SessionConfig(mode = SessionMode.BearerTokens)),
                 module {
                     single<TokenRefresher> {
                         TokenRefresher { pair ->

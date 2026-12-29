@@ -39,7 +39,7 @@ class AccountIdTest {
     private fun TestScope.manager(initial: StoredSession?) = SessionManager(
         SessionDependencies(RecordingVault(initial), backgroundScope, FakeClock(), FakeConnectivity()),
         ScriptedRefresher { RefreshOutcome.Rotated(TokenPair(minted, "r2")) },
-        SessionConfig(),
+        Bearer,
     )
 
     @Test

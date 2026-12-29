@@ -117,7 +117,8 @@ protocol; this file says how the client half keeps it.
    they live in memory with the screen, and after a change their uploads fail without a request until that account is back.
    Added while nobody was signed in, or before the session is known (`SessionManager.awaitReady()`), they are never sent.
    **An expired session** (`SessionManager.keepsUnsent`): with bearer tokens the entries and their recordings are held as after
-   a change of account, and go when the same account signs in again. Under cookies they are deleted, because another tab's
+   a change of account, and go when the same account signs in again; in a browser also after a sign-in as the same account
+   that the host's vault refused (`StorageLost`). Under cookies they are deleted, because another tab's
    sign-out arrives as an expiry too, and so are a guest's, who cannot come back.
    **A sign-out** deletes the account's entries (its cache partition), its drafts and its recordings, files included
    (`LogoutHook` "chat.unsent" of `chatModule()`); no other account's. So does one the person confirmed while the session

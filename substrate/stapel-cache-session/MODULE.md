@@ -13,7 +13,7 @@
   - any session end (logout, expired, revoked, storage lost, …) → the partition is wiped from a
     `LogoutHook`, i.e. before the session publishes `Unauthenticated` (no opt-out, web parity). Hooks run
     concurrently under the session's `logoutHookTimeout`: an app hook that hangs neither delays nor skips the wipe;
-  - `SessionEnd.AccountChanged`, and `Expired` of a member's bearer session, set the account's `local` entries (what it had not sent)
+  - `SessionEnd.AccountChanged`, and `Expired` of a member's bearer session (in a browser its `StorageLost` too), set the account's `local` entries (what it had not sent)
     aside for it instead of deleting them (`SessionManager.keepsUnsent`, stapel-session); every other end deletes them, held
     ones included. An expired cookie session deletes: another tab's sign-out arrives as an expiry too. An expired guest's
     deletes: it cannot come back;
@@ -21,7 +21,8 @@
     account is deleted;
   - first settled state → partitions of other accounts are wiped, their `local` entries set aside for them (the account may
     have changed while the app was closed); no session at all → every account partition is wiped, `local` entries included
-    (a sign-out may have been cut off), except what had been set aside before;
+    (a sign-out may have been cut off), except what had been set aside before; but when the start ended as `Expired` with
+    `keepsUnsent` (the server will not renew this page's session) the `local` entries are set aside;
   - an account whose partition does not open (an unfinished wipe, a full disk) waits 3 s, its reads in `Loading` and its
     `local` writes suspended, and is tried once more. If that fails too it works without a stored cache until the session
     changes again or the app restarts: what it writes, `local` entries (an outbox, a draft) included, is in memory only, and the cache reports `CacheEvent.StorageFailed`;

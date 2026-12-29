@@ -11,6 +11,7 @@ import stapel.navigation.Placement
 import stapel.navigation.Route
 import stapel.navigation.compose.navContribution
 import stapel.navigation.resolveNav
+import stapel.network.SessionMode
 import stapel.profiles.StapelProfiles
 import stapel.profiles.avatar.AvatarUploader
 import stapel.profiles.avatar.MediaAvatarUploader
@@ -19,6 +20,7 @@ import stapel.profiles.model.Language
 import stapel.profiles.presentation.LanguageCatalogueState
 import stapel.profiles.ui.di.ProfilesBrick
 import stapel.runtime.PlatformContext
+import stapel.session.SessionConfig
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
 import stapel.testing.FakeApiTransport
@@ -38,6 +40,7 @@ private data object Security : Route
 class ProfilesBrickTest {
     private fun app(brick: ProfilesBrick = ProfilesBrick(), media: Boolean = true) = stapelApp(PlatformContext()) {
         environment(testEnvironment())
+        session(SessionConfig(mode = SessionMode.BearerTokens))
         bricks(brick)
         if (media) modules(cdnModule())
         overrides(module {

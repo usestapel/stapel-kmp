@@ -62,6 +62,7 @@ import stapel.network.SessionMode
 import stapel.network.di.NetworkQualifiers
 import stapel.runtime.PlatformContext
 import stapel.session.SessionConfig
+import stapel.session.SessionManager
 import stapel.session.SignInIdentifier
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.StoredSession
@@ -144,6 +145,7 @@ class AuthBrickTest {
 
     private fun app(vararg bricks: StapelBrick, vault: () -> TokenVault = { InMemoryTokenVault() }) = stapelApp(PlatformContext()) {
         environment(testEnvironment())
+        session(SessionConfig(mode = SessionMode.BearerTokens))
         bricks(*bricks)
         overrides(offline(vault))
         global(false)
@@ -230,7 +232,7 @@ class AuthBrickTest {
     }
 
     @Test
-    fun anUndeterminedCookieSessionWaitsAndOffersARetryButNeverTheSignInForm() = runComposeUiTest {
+    fun aSessionThatDoesNotOpenSaysSoOffersARetryAndClosesByItself() = runComposeUiTest {
         val status = FakeApiTransport().apply { on("jwt_status") { FakeAnswer.Failure(TransportFailure.Offline("test")) } }
         // The methods load: only the session's state keeps the form away.
         val api = FakeApiTransport().apply {
@@ -256,10 +258,12 @@ class AuthBrickTest {
             val auth = app.koin.get<StapelAuth>()
             awaitUntil(10_000) { auth.session.state.value == AuthState.Undetermined }
             waitForIdle()
-            assertEquals(1, onAllNodes(hasTestTag(ShellTags.Waiting)).fetchSemanticsNodes().size)
-            assertEquals(0, onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().size)
+            // In the shell: no endless spinner, and no form nobody asked for.
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.UNOPENED)).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(0, onAllNodes(hasTestTag(ShellTags.Waiting)).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().size)
 
-            // A host that shows the screen itself gets the retry surface in place of the form.
+            // A host that shows the screen itself gets the same.
             h.content = { AuthSignIn(auth, onSignedIn = {}) }
             bare = true
             val retry = hasText("Try again") or hasText("Retry")
@@ -269,6 +273,68 @@ class AuthBrickTest {
             onNode(retry).performClick()
             awaitUntil(5_000) { auth.session.state.value == AuthState.SignedOut(null) }
             awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            app.close()
+        }
+    }
+
+    /** An app on cookies; [bare] answers the session's own calls. */
+    private fun cookieApp(bare: FakeApiTransport) = stapelApp(PlatformContext()) {
+        environment(testEnvironment())
+        bricks(AuthBrick(), HostHomeBrick)
+        session(SessionConfig(mode = SessionMode.HttpOnlyCookies))
+        overrides(
+            offline { InMemoryTokenVault() },
+            module {
+                single<ApiTransport> { passwordRemovingApi(removed = null) }
+                single<ApiTransport>(NetworkQualifiers.Bare) { bare }
+            },
+        )
+        global(false)
+    }
+
+    /** Refused for good at start: the person signs in over it, and nobody was signed out for that. */
+    @Test
+    fun aSessionThatDoesNotOpenCanBeSignedInOver() = runComposeUiTest {
+        val app = cookieApp(FakeApiTransport().apply { on("jwt_status") { FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.404.not_found"), 404)) } })
+        try {
+            setContent { StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.UNOPENED_SIGN_IN)).fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithTag(AuthTestTags.UNOPENED_SIGN_IN).performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals<AuthState>(AuthState.Undetermined, auth.session.state.value)
+            signInByCode()
+            awaitUntil(5_000) { auth.session.state.value is AuthState.SignedIn }
+            awaitUntil(5_000) { onAllNodes(hasText("home")).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            app.close()
+        }
+    }
+
+    /** Sign in, refused, sign in, refused: the same words on the same screen, and never the spinner in between. */
+    @Test
+    fun aPageThatMayNotRenewShowsTheReasonEveryTime() = runComposeUiTest {
+        val bare = FakeApiTransport().apply {
+            on("jwt_status") { FakeAnswer.Value(JWTStatus(authenticated = false)) }
+            on("auth_api_v1_token_refresh_create") { FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.403.refresh_origin_unproven"), 403)) }
+        }
+        val app = cookieApp(bare)
+        try {
+            setContent { StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            repeat(2) {
+                signInByCode()
+                awaitUntil(5_000) { onAllNodes(hasText("home")).fetchSemanticsNodes().isNotEmpty() }
+                app.koin.get<SessionManager>().refresh()
+                awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.NOTICE)).fetchSemanticsNodes().isNotEmpty() }
+                val asked = bare.calls.size
+                waitForIdle()
+                assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.Expired), auth.session.state.value)
+                assertEquals(1, onAllNodes(hasTestTag(AuthTestTags.SIGN_IN)).fetchSemanticsNodes().size)
+                assertEquals(0, onAllNodes(hasTestTag(ShellTags.Waiting)).fetchSemanticsNodes().size)
+                assertEquals(asked, bare.calls.size)
+            }
         } finally {
             app.close()
         }
@@ -360,6 +426,7 @@ class AuthBrickTest {
         }
         val app = stapelApp(PlatformContext()) {
             environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
             bricks(AuthBrick(), other)
             overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
             global(false)
@@ -438,6 +505,7 @@ class AuthBrickTest {
         val api = passwordRemovingApi()
         val app = stapelApp(PlatformContext()) {
             environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
             bricks(AuthBrick(), HostHomeBrick)
             overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
             global(false)
@@ -464,6 +532,7 @@ class AuthBrickTest {
         val api = passwordRemovingApi()
         val app = stapelApp(PlatformContext()) {
             environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
             bricks(AuthBrick())
             overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
             global(false)
@@ -490,6 +559,7 @@ class AuthBrickTest {
 
     private fun noticeApp(api: FakeApiTransport, vararg bricks: StapelBrick) = stapelApp(PlatformContext()) {
         environment(testEnvironment())
+        session(SessionConfig(mode = SessionMode.BearerTokens))
         bricks(AuthBrick(), *bricks)
         overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api } })
         global(false)

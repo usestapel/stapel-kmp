@@ -25,10 +25,12 @@ import stapel.gdpr.ui.di.GdprBrick
 import stapel.i18n.CoreUiBundle
 import stapel.i18n.StapelStrings
 import stapel.network.HttpTransport
+import stapel.network.SessionMode
 import stapel.network.WireOutcome
 import stapel.result.StapelResult
 import stapel.runtime.PlatformContext
 import stapel.session.RefreshOutcome
+import stapel.session.SessionConfig
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.SessionManager
@@ -68,6 +70,7 @@ class GdprBrickTest {
 
     private fun app(): StapelApp = stapelApp(PlatformContext()) {
         environment(testEnvironment())
+        session(SessionConfig(mode = SessionMode.BearerTokens))
         // In a browser the tests' page and the API are two origins: this API allows the token's header.
         bricks(GdprBrick(ClosureOptions(cancellation = ClosureCancellation.DeviceToken(allowedCrossOrigin = true))))
         overrides(module {

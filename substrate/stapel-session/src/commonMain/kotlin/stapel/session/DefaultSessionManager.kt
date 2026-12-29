@@ -12,6 +12,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +45,7 @@ import stapel.network.SessionMode
 import stapel.runtime.AppPhase
 import stapel.runtime.NetworkStatus
 import stapel.runtime.SessionTelemetryEvent
+import stapel.runtime.error
 import stapel.runtime.info
 import stapel.runtime.warn
 import stapel.session.vault.StoredSession
@@ -98,7 +100,10 @@ internal class Live(
 }
 
 /** What a session that ends for a sign-in is followed by; [stored] is null when nothing is kept (cookies). */
-private class Successor(val stored: StoredSession?)
+private class Successor(val stored: StoredSession?) {
+    /** The vault did not take [stored] and the sign-in fails for it: nobody follows (rule 17). */
+    var refused = false
+}
 
 /** What asking about the browser's cookies found. */
 private sealed interface CookieFinding {
@@ -116,7 +121,11 @@ private sealed interface CookieFinding {
     /** The server's definite "nobody". */
     data object Nobody : CookieFinding
 
-    data object NoVerdict : CookieFinding
+    /** [repeatable] false: the server answered, and asking again changes nothing. */
+    class NoVerdict(val repeatable: Boolean) : CookieFinding
+
+    /** The server will never renew the session of this page ([RefreshOutcome.Rejected.unasked]). */
+    class Refused(val cause: SessionEnd) : CookieFinding
 }
 
 internal class DefaultSessionManager(
@@ -168,6 +177,10 @@ internal class DefaultSessionManager(
     @Volatile
     private var endedGuest = false
 
+    /** The server ended it for a reason nobody chose ([RefreshOutcome.Rejected.unasked]). */
+    @Volatile
+    private var unasked = false
+
     /** Completes when the running teardown's hooks finished or were cut off; [adopt] waits for it. */
     private var teardownJob: Job? = null
 
@@ -180,6 +193,10 @@ internal class DefaultSessionManager(
 
     /** One question about the cookies at a time ([attempt], [recheck]). */
     private val checkLock = Mutex()
+
+    /** Rule 11: answers in a row that asking again cannot change, and whether [retryUntilDetermined] runs. Guarded by [checkLock]. */
+    private var refusals = 0
+    private var retrying = false
 
     /** Rule 15: how many times the person came back, and which of those the cookies were asked about since. */
     private val returnsSeen = MutableStateFlow(0L)
@@ -196,8 +213,10 @@ internal class DefaultSessionManager(
             restored = true
             if (cookies) {
                 watchReturns()
-                checkLock.withLock { attempt(force = false) }
-                if (mutableState.value == SessionState.Undetermined) deps.scope.launch { retryUntilDetermined() }
+                checkLock.withLock {
+                    attempt(force = false)
+                    keepAsking()
+                }
                 return
             }
             var read = readVault()
@@ -248,33 +267,53 @@ internal class DefaultSessionManager(
             insist || config.cookieProbe == CookieProbe.HintThenStatus -> statusThenRefresh(insist)
             else -> CookieFinding.Nobody
         }
-        if (legacy != null && finding != CookieFinding.NoVerdict) {
+        if (legacy != null && finding !is CookieFinding.NoVerdict) {
             // Deleted before it is sent: a page closed meanwhile must not send a rotated token again.
             clearLegacy()
             if (finding == CookieFinding.Nobody && lock.withLock { epoch } == asked) {
                 finding = when (val outcome = askRefresh { refresher.refresh(legacy) }) {
                     is RefreshOutcome.Rotated -> sessionOf(outcome.tokens)
                     is RefreshOutcome.Rejected -> CookieFinding.Nobody
-                    is RefreshOutcome.Transient -> CookieFinding.NoVerdict
+                    is RefreshOutcome.Transient -> CookieFinding.NoVerdict(outcome.repeatable)
                 }
             }
         }
+        refusals = if ((finding as? CookieFinding.NoVerdict)?.repeatable == false) refusals + 1 else 0
         val found = adoptLock.withLock { lock.withLock {
-            if (epoch != asked || current != null || ending) return
+            if (epoch != asked || current != null || ending) return@withLock null
             when (finding) {
                 is CookieFinding.Session -> name(finding.live(++generation))
                 CookieFinding.Nobody -> {
                     if (!mutableState.value.settled) mutableState.value = SessionState.Unauthenticated(null)
                     null
                 }
-                CookieFinding.NoVerdict -> {
+                is CookieFinding.Refused -> {
+                    // No event, as for "nobody"; the state says why, and what the account had not sent is kept.
+                    if (!mutableState.value.settled) {
+                        unasked = true
+                        endedGuest = false
+                        mutableState.value = SessionState.Unauthenticated(finding.cause)
+                    }
+                    null
+                }
+                is CookieFinding.NoVerdict -> {
                     if (!mutableState.value.settled) mutableState.value = SessionState.Undetermined
                     null
                 }
             }
-        } } ?: return
+        } } ?: return overtaken(finding)
         if (!found.renewable) watchAccessExpiry(found)
         if (late) mutableEvents.tryEmit(SessionEvent.Discovered(found.accountId))
+    }
+
+    /**
+     * A sign-in was adopted while the cookies were asked about. The answer to a refresh sets cookies whoever is signed in by
+     * then: unless [late] is of the same account, the server says whose they are now, before anything goes on under them.
+     */
+    private suspend fun overtaken(late: CookieFinding) {
+        val live = lock.withLock { current } ?: return
+        if (late is CookieFinding.Session && late.accountId != null && !live.differsFrom(late.accountId)) return
+        recheckLive(live)
     }
 
     private val SessionState.settled: Boolean
@@ -282,18 +321,21 @@ internal class DefaultSessionManager(
 
     private suspend fun refreshThenStatus(): CookieFinding = when (val outcome = askRefresh { refresher.refreshCookies() }) {
         is RefreshOutcome.Rotated -> sessionOf(outcome.tokens)
-        is RefreshOutcome.Transient -> CookieFinding.NoVerdict
+        is RefreshOutcome.Transient -> CookieFinding.NoVerdict(outcome.repeatable)
         is RefreshOutcome.Rejected -> when (val status = askStatus()) {
-            is CookieStatus.Live -> if (status.accessValid) sessionOf(status, renewable = false) else CookieFinding.Nobody
-            is CookieStatus.Unknown -> CookieFinding.NoVerdict
-            CookieStatus.SignedOut, null -> CookieFinding.Nobody
+            is CookieStatus.Live -> if (status.accessValid) sessionOf(status, renewable = false) else outcome.finding()
+            is CookieStatus.Unknown -> CookieFinding.NoVerdict(status.repeatable)
+            CookieStatus.SignedOut, null -> outcome.finding()
         }
     }
+
+    /** An origin is refused only with a refresh cookie: there was a session, whatever the hint says. */
+    private fun RefreshOutcome.Rejected.finding(): CookieFinding = if (unasked) CookieFinding.Refused(cause) else CookieFinding.Nobody
 
     /** [insist]: a refresher without a status call is asked to refresh instead of answering "nobody" unasked. */
     private suspend fun statusThenRefresh(insist: Boolean): CookieFinding = when (val status = askStatus()) {
         is CookieStatus.Live -> identify(status)
-        is CookieStatus.Unknown -> CookieFinding.NoVerdict
+        is CookieStatus.Unknown -> CookieFinding.NoVerdict(status.repeatable)
         CookieStatus.SignedOut -> CookieFinding.Nobody
         null -> if (insist) refreshThenStatus() else CookieFinding.Nobody
     }
@@ -301,8 +343,9 @@ internal class DefaultSessionManager(
     /** A live answer names little; a refresh brings the claims, and its refusal leaves the access cookie. */
     private suspend fun identify(status: CookieStatus.Live): CookieFinding = when (val outcome = askRefresh { refresher.refreshCookies() }) {
         is RefreshOutcome.Rotated -> sessionOf(outcome.tokens)
-        is RefreshOutcome.Rejected -> if (status.accessValid) sessionOf(status, renewable = false) else CookieFinding.Nobody
-        is RefreshOutcome.Transient -> if (status.accessValid) sessionOf(status, renewable = true) else CookieFinding.NoVerdict
+        is RefreshOutcome.Rejected -> if (status.accessValid) sessionOf(status, renewable = false) else outcome.finding()
+        is RefreshOutcome.Transient ->
+            if (status.accessValid) sessionOf(status, renewable = true) else CookieFinding.NoVerdict(outcome.repeatable)
     }
 
     private fun sessionOf(pair: TokenPair) = CookieFinding.Session(
@@ -324,9 +367,23 @@ internal class DefaultSessionManager(
         } catch (e: Exception) {
             RefreshOutcome.Transient(e::class.simpleName)
         }
-        if (outcome is RefreshOutcome.Transient) deps.logger.info(TAG) { "refresh reached no verdict: ${outcome.detail}" }
+        note(outcome)
         return outcome
     }
+
+    /** The error code and the page's origin are what tells a misconfigured deployment; nothing of the credential is named. */
+    private fun note(outcome: RefreshOutcome) = when (outcome) {
+        is RefreshOutcome.Rotated -> Unit
+        is RefreshOutcome.Rejected -> deps.logger.warn(TAG) { "refresh refused: ${outcome.code} (${place()})" }
+        is RefreshOutcome.Transient ->
+            if (outcome.repeatable) {
+                deps.logger.info(TAG) { "refresh reached no verdict: ${outcome.detail}" }
+            } else {
+                deps.logger.warn(TAG) { "refresh reached no verdict, and asking again will not change it: ${outcome.detail} (${place()})" }
+            }
+    }
+
+    private fun place(): String = pageOrigin()?.let { "page $it" } ?: "no page"
 
     private suspend fun askStatus(): CookieStatus? {
         val status = try {
@@ -340,12 +397,25 @@ internal class DefaultSessionManager(
         return status
     }
 
+    /** Rule 11. Starts the retries when there is no verdict and asking again may bring one. Under [checkLock]. */
+    private fun keepAsking() {
+        if (retrying || !askingHelps()) return
+        retrying = true
+        deps.scope.launch { retryUntilDetermined() }
+    }
+
+    private fun askingHelps() = mutableState.value == SessionState.Undetermined && refusals < MAX_REFUSALS
+
     private suspend fun retryUntilDetermined() {
         var step = 0
-        while (mutableState.value == SessionState.Undetermined) {
+        while (true) {
             pauseOrWake(step++)
             checkLock.withLock {
-                if (mutableState.value == SessionState.Undetermined) attempt(force = true, late = true)
+                if (askingHelps()) attempt(force = true, late = true)
+                if (!askingHelps()) {
+                    retrying = false
+                    return
+                }
             }
         }
     }
@@ -394,7 +464,15 @@ internal class DefaultSessionManager(
                 val seen = returnsSeen.value
                 try {
                     checkLock.withLock {
-                        lock.withLock { current }?.let { recheckLive(it) }
+                        val live = lock.withLock { current }
+                        when {
+                            live != null -> recheckLive(live)
+                            // Rule 11: the retries have ended; one more question, and they are back if it may help.
+                            mutableState.value == SessionState.Undetermined && !retrying -> {
+                                attempt(force = true, late = true)
+                                keepAsking()
+                            }
+                        }
                     }
                 } finally {
                     returnsAnswered.value = seen
@@ -414,7 +492,12 @@ internal class DefaultSessionManager(
 
     private suspend fun askNow() = checkLock.withLock {
         val live = lock.withLock { current }
-        if (live == null) attempt(force = true, late = true) else recheckLive(live)
+        if (live != null) {
+            recheckLive(live)
+        } else {
+            attempt(force = true, late = true)
+            keepAsking()
+        }
     }
 
     /**
@@ -429,8 +512,8 @@ internal class DefaultSessionManager(
                 // Whoever the refresh finds, the cookies are not this account's: the session does not go on under them.
                 when (val found = identify(status)) {
                     is CookieFinding.Session -> switchAccount(live, found.named(status.accountId))
-                    CookieFinding.NoVerdict -> switchAccount(live, sessionOf(status, renewable = true))
-                    CookieFinding.Nobody -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live)
+                    is CookieFinding.NoVerdict -> switchAccount(live, sessionOf(status, renewable = true))
+                    is CookieFinding.Refused, CookieFinding.Nobody -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live)
                 }
                 false
             }
@@ -479,8 +562,8 @@ internal class DefaultSessionManager(
             vault.read()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            VaultRead.Unreadable(e::class.simpleName ?: "read failed")
+        } catch (e: Throwable) {
+            VaultRead.Unreadable(vaultFailure(e)::class.simpleName ?: "read failed")
         }
         return when (read) {
             is VaultRead.Present -> read.session.tokens.takeUnless { legacyDone }
@@ -496,9 +579,9 @@ internal class DefaultSessionManager(
         legacyDone = true
         try {
             deps.legacyVault?.clear()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            if (e is CancellationException) currentCoroutineContext().ensureActive()
+            vaultFailure(e)
             deps.logger.warn(TAG, e) { "legacy vault clear failed" }
         }
     }
@@ -520,26 +603,41 @@ internal class DefaultSessionManager(
         // The browser's session is the one this app already has: the answer is of nobody who is signed in.
         if (other != null && lock.withLock { current }?.let { sameAccount(it.accountId, account) } == true) return
         val stored = StoredSession(tokens, kind).takeUnless { cookies }
+        val member = account.takeIf { kind == SessionKind.Authenticated }
         var from: String? = null
         var persisted = false
+        var refused = false
         while (true) {
             // The previous session's local erasure finishes (or is cut off) before the next session starts.
             lock.withLock { teardownJob }?.join()
             val before = lock.withLock { current }
             if (before?.differsFrom(account) == true) {
-                if (!teardown(SessionEnd.AccountChanged, explicit = false, expected = before, next = Successor(stored))) continue
+                val successor = Successor(stored)
+                if (!teardown(SessionEnd.AccountChanged, explicit = false, expected = before, next = successor)) continue
+                if (successor.refused) return
                 from = before.accountId
                 persisted = true
+            }
+            if (inBrowser && stored != null && !persisted) {
+                // Before anybody is told of the account: a refused pair leaves no hook waiting for a session.
+                if (!lock.withLock { persist(stored, signIn = true) }) return failSignIn(member)
+                // A refresh of the session it replaces may still write its own pair: then it is written again below.
+                persisted = before == null
             }
             if (before == null || from != null || !sameAccount(before.accountId, account)) announce(account)
             val next = lock.withLock {
                 if (ending || current?.differsFrom(account) == true) return@withLock null
-                if (stored != null && !persisted) persist(stored)
+                if (stored != null && !persisted && !persist(stored, signIn = true) && inBrowser) {
+                    refused = true
+                    return@withLock null
+                }
                 name(
                     other?.live(++generation)
                         ?: Live.of(tokens, kind, keepTokens = !cookies, rotation = 1, generation = ++generation),
                 )
-            } ?: continue
+            }
+            if (refused) return failSignIn(member)
+            if (next == null) continue
             if (!next.renewable) watchAccessExpiry(next)
             break
         }
@@ -548,6 +646,16 @@ internal class DefaultSessionManager(
             from != null && account != null -> mutableEvents.tryEmit(SessionEvent.AccountSwitched(from, account, signedInHere = other == null))
             other != null -> mutableEvents.tryEmit(SessionEvent.Discovered(account))
         }
+    }
+
+    /**
+     * Rule 17, over nobody or over a session of the same account: that one ends as well, its pair may be superseded.
+     * [member]: the account the server has just named as a member's, who can come back even if its session here was a guest's.
+     */
+    private suspend fun failSignIn(member: String?) {
+        if (!teardown(SessionEnd.StorageLost, explicit = false, expected = null, member = member)) clearVault()
+        lock.withLock { teardownJob }?.join()
+        lock.withLock { if (current == null && !ending) mutableState.value = SessionState.Unauthenticated(SessionEnd.StorageLost) }
     }
 
     /**
@@ -633,6 +741,7 @@ internal class DefaultSessionManager(
             } catch (e: Exception) {
                 RefreshOutcome.Transient(e::class.simpleName)
             }
+            note(outcome)
             return when (outcome) {
                 is RefreshOutcome.Rotated -> {
                     if (pair == null) {
@@ -677,12 +786,11 @@ internal class DefaultSessionManager(
                         )
                     }
                     // Rule 6a: a sign-out is under way; it ends the session as Logout right after.
-                    if (!lock.withLock { leaving }) teardown(outcome.cause, explicit = false, expected = session)
+                    if (!lock.withLock { leaving }) teardown(outcome.cause, explicit = false, expected = session, unasked = outcome.unasked)
                     RefreshVerdict.SessionEnded
                 }
                 is RefreshOutcome.Transient -> {
                     if (pair != null) lock.withLock { if (current === session) persist(StoredSession(pair, session.kind)) }
-                    deps.logger.info(TAG) { "refresh reached no verdict: ${outcome.detail}" }
                     mutableEvents.tryEmit(SessionEvent.RefreshUnavailable)
                     outcome.answer?.let { RefreshVerdict.Deferred(it) } ?: RefreshVerdict.Unavailable
                 }
@@ -778,9 +886,13 @@ internal class DefaultSessionManager(
         }
     }
 
-    override fun keepsUnsent(cause: SessionEnd): Boolean = !discarding && when (cause) {
+    override fun keepsUnsent(cause: SessionEnd): Boolean = !discarding && (unasked && !endedGuest || keeps(cause))
+
+    private fun keeps(cause: SessionEnd): Boolean = when (cause) {
         SessionEnd.AccountChanged -> true
         SessionEnd.Expired -> !cookies && !endedGuest
+        // Rule 17: the vault refused the pair of the same account. Elsewhere this end is the app's own word (sessionLost).
+        SessionEnd.StorageLost -> inBrowser && !cookies && !endedGuest
         else -> false
     }
 
@@ -841,6 +953,8 @@ internal class DefaultSessionManager(
         expected: Live?,
         session: Long? = null,
         next: Successor? = null,
+        member: String? = null,
+        unasked: Boolean = false,
     ): Boolean {
         val finished = Job()
         val ended = lock.withLock {
@@ -853,7 +967,8 @@ internal class DefaultSessionManager(
                 else -> {
                     ending = true
                     discarding = live.generation in departing
-                    endedGuest = live.kind == SessionKind.Anonymous
+                    this.unasked = unasked
+                    endedGuest = live.kind == SessionKind.Anonymous && (member == null || !sameAccount(live.accountId, member))
                     current = null
                     epoch++
                     returnsAtEnd = returnsSeen.value
@@ -867,12 +982,17 @@ internal class DefaultSessionManager(
             withContext(NonCancellable) {
                 // The successor takes the record's place in one write: a process that ends in the hooks starts again as the
                 // successor and sets aside what this account had not sent; as nobody it would delete it.
-                if (next?.stored == null || !persist(next.stored)) clearVault()
+                val stored = next?.stored
+                if (stored == null || !persist(stored, signIn = true)) {
+                    clearVault()
+                    next?.refused = inBrowser && stored != null
+                }
                 runHooks("logout", hooks.value) { it.onSessionEnd(end) }
                 if (ended.accountId != null && keepsUnsent(end)) lock.withLock { kept[ended.generation] = ended.accountId }
-                if (next == null) {
-                    mutableState.value = SessionState.Unauthenticated(end)
-                    mutableEvents.tryEmit(SessionEvent.Ended(end))
+                val settled = if (next?.refused == true) SessionEnd.StorageLost else end
+                if (next == null || next.refused) {
+                    mutableState.value = SessionState.Unauthenticated(settled)
+                    mutableEvents.tryEmit(SessionEvent.Ended(settled))
                 }
             }
         } finally {
@@ -979,31 +1099,47 @@ internal class DefaultSessionManager(
         }
     }
 
+    /** A read that timed out is not [VaultRead.Unreadable]: that would delete a session the vault still has. */
     private suspend fun readVault(): VaultRead = try {
         deps.vault.read()
     } catch (e: CancellationException) {
         throw e
-    } catch (e: Exception) {
-        VaultRead.Unreadable(e::class.simpleName ?: "read failed")
+    } catch (e: Throwable) {
+        VaultRead.Unreadable(vaultFailure(e)::class.simpleName ?: "read failed")
     }
 
-    /** Writes [session]; false when it failed: a failing vault keeps the session in memory for this process only. */
-    private suspend fun persist(session: StoredSession): Boolean = try {
+    /**
+     * [e], when it is a failure of the vault; rethrown when it is not. What JavaScript throws is no [Exception]
+     * (a full or forbidden browser storage), so in a browser every throwable is one.
+     * Callers that write or delete rethrow a cancellation only when they were cancelled themselves: a timeout of the
+     * vault's own is a failure too.
+     */
+    private fun vaultFailure(e: Throwable): Throwable = if (e is Exception || inBrowser) e else throw e
+
+    /**
+     * Writes [session]; false when it failed: a failing vault keeps the session in memory for this process only, except that
+     * in a browser a [signIn] fails for it (rule 17).
+     */
+    private suspend fun persist(session: StoredSession, signIn: Boolean = false): Boolean = try {
         deps.vault.write(session)
         true
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        deps.logger.warn(TAG, e) { "vault write failed; the session lives in memory until the process ends" }
+    } catch (e: Throwable) {
+        if (e is CancellationException) currentCoroutineContext().ensureActive()
+        vaultFailure(e)
+        if (signIn && inBrowser) {
+            deps.logger.error(TAG, e) { "$SIGN_IN_REFUSED $BROWSER_SESSION_CHOICES" }
+        } else {
+            deps.logger.warn(TAG, e) { "vault write failed; the session lives in memory until the process ends" }
+        }
         false
     }
 
     private suspend fun clearVault() {
         try {
             deps.vault.clear()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            if (e is CancellationException) currentCoroutineContext().ensureActive()
+            vaultFailure(e)
             deps.logger.warn(TAG, e) { "vault clear failed" }
         }
     }
@@ -1014,11 +1150,18 @@ internal class DefaultSessionManager(
     }
 }
 
+/** Rule 17, in the log of a page whose vault did not take the pair. */
+private const val SIGN_IN_REFUSED =
+    "sign-in failed: the TokenVault refused the token pair, and a browser session is not kept in page memory alone."
+
 /** Events closer than this are one return of the person (a tab shown reports its visibility and its focus). */
 private val SAME_RETURN = 300.milliseconds
 
 /** How long a sign-in waits for the word whose the cookies are. */
 private val IDENTITY_PATIENCE = 3.seconds
+
+/** Rule 11: how many answers in a row that asking again cannot change end the retries. */
+private const val MAX_REFUSALS = 5
 
 /** The pauses between questions without a verdict (rule 11); the last one repeats. */
 private val RETRY_BACKOFF = listOf(2.seconds, 5.seconds, 15.seconds, 30.seconds, 60.seconds)

@@ -96,8 +96,15 @@ lockf -k /tmp/stapel-gradle.lock ./gradlew stapelCheckFast
 The wait blocks without a timeout. Hold the lock only while the build runs, keep the
 `-k` flag, and never delete the lock file. A private lock may be taken inside this one,
 never instead of it. Do not stop other checkouts' daemons (`./gradlew --stop`, killing
-`java`). `scripts/ios-gate.sh` still refuses to start beside another Gradle client, so
-run it under the same lock.
+`java`).
+
+Run `scripts/ios-gate.sh` under the same lock: it is what keeps other simulator runs
+away. Beside other work, it refuses to start (exit 2, naming the processes) only when a Gradle
+wrapper client works in its own checkout (the wrapper jar, the working directory or
+`-p` / `--project-dir` lies in it, or the working directory cannot be read) or when
+another `ios-gate.sh` is running, since two gates share simulators and stand ports. A
+gate still queued for the lock does not count, and neither does a Gradle build of
+another checkout.
 
 ## Lifecycle tasks
 
@@ -137,7 +144,7 @@ covers all modules.
 | `checkIosUsageKeys` (`stapel-permissions-<kind>`) | docs/lint.md | a permission kind module has no line in `gradle/ios-usage-keys.properties` (the table its POM property `stapel.ios.usageDescriptionKeys` is written from) | `gradle/ios-usage-keys.properties` |
 | `checkDependencyDirection` sensor 2, G-X2 | ARCH-PUSH-ANALYTICS G-X2 | a feature module other than `stapel-{analytics,push}-{firebase,appmetrica}` resolves `com.google.firebase:*`, `io.appmetrica*:*` or `com.google.android.gms:play-services-{measurement,ads}*` on any main classpath of any target | — |
 | `checkLibraryLines` (KMP modules) | one library line | a JetBrains module and its androidx twin resolve on one classpath: on klib/metadata classpaths always (duplicate `unique_name` breaks intermediate source sets), on jar classpaths unless the JetBrains artifact is a redirect | `REDIRECT_SHIMS` in build-logic, catalog `androidx-*` versions |
-| `checkDependencyDirection` sensor 1 | D6 | a declared main project edge breaks the layer table, the same-brick rule or the substrate rank order | `gradle/substrate-ranks.properties` |
+| `checkDependencyDirection` sensor 1 | D6 | a declared main project edge breaks the layer table, the same-brick rule, the rules of a brick's parts (main → part, part → another part, part → another brick) or the substrate rank order | `gradle/substrate-ranks.properties` |
 | `checkDependencyDirection` sensor 2 | D6/D9/R9/R1 | a resolved main compile/runtime classpath (any target) holds Compose / koin-compose / navigation in a pure module, Room/SQLite outside `*-room`, Material outside the skin, Coil on a brick-UI compile classpath, or a pre-release coordinate not on the allow-list in a published module (a scoped entry `group:name:version via <group:name> in <module>` admits a stable vendor artifact's transitive pre-release only in that module and only when every dependent is that parent or a sibling entry; declared directly, elsewhere or under another parent it fails; a scoped entry never admits a catalog version) | `gradle/material-allowed.txt`, `gradle/prerelease-allowlist.txt` |
 | `checkIosFloor` (root) | iOS floor | an Xcode project (any target or configuration), an xcconfig or an Info.plist `MinimumOSVersion` declares an iOS other than `IOS_FLOOR` (15.0); a Gradle build that links an Apple framework or executable does not pin `osVersionMin` of both iOS konan targets to the floor, or pins another value | `**/*.pbxproj`, `**/*.xcconfig`, `**/Info.plist`, `**/*.gradle.kts` outside build-logic |
 | `checkIosBinaries` (root, after the iOS binaries exist; CI `publish-smoke`; `ios-gate.sh` `ios-floor`, `sample-ios`) | iOS floor | a Mach-O object that holds instructions or imports a symbol (test executables, the sample's framework and app, objects bundled in a klib) has an `LC_BUILD_VERSION` / `LC_VERSION_MIN_IPHONEOS` minimum above the floor, or a klib manifest carries a newer `-m…-version-min` option. A data-only object above the floor (no instructions, no imports) is a note, not a failure | `build/staging-repo/**/*.klib`, `*/build/bin/ios*/**/*.kexe`, or `-Pstapel.ios.binaries=<paths>` |
@@ -151,7 +158,7 @@ covers all modules.
 | `checkKmpRegistry` (root) | scaffold | `kmp-registry.json` differs from what the build exports | published modules, nav manifests, `gradle/released-artifacts.txt` |
 | `checkPublishedCatalog` (`stapel-catalog`) | R1 | the generated catalog TOML carries a pre-release version or a consumer module | — |
 | `checkReleaseCoordinates` (release path) | R1 | a generated POM / Gradle module file carries a pre-release version — the allow-list does not apply | generated publication metadata |
-| `checkDemoCoverage` (`:showcase:gallery`) | showcase | a brick UI module has no `bricks/<brick>/demo` catalogue; a member of a brick's screen table (`interface <Brick>Screens` in its jvm ABI dump) is covered by no story of that brick's catalogue; a `StapelSkin` slot (stapel-ui's dump) is covered by no story; two catalogues share an id | `build/showcase/catalog-index.json` (written by `exportCatalogIndex` from the discovered catalogues), the committed ABI dumps |
+| `checkDemoCoverage` (`:showcase:gallery`) | showcase | a brick UI module (or a part's) has no `demo` catalogue next to it; a member of a brick's screen table (`interface <Brick>Screens` in its jvm ABI dump) is covered by no story of that brick's catalogue; a `StapelSkin` slot (stapel-ui's dump) is covered by no story; two catalogues share an id | `build/showcase/catalog-index.json` (written by `exportCatalogIndex` from the discovered catalogues), the committed ABI dumps |
 | `verifyScreenshots` (`:showcase:gallery`, in `stapelCheck` and `ios-gate.sh`, macOS only) | D12 | a story × state × {Material3, Foundation} × {light, dark} render of a catalogue that has a `snapshots/` directory differs from its baseline by any pixel, a baseline is missing, or an orphan baseline has no story; actual / expected / diff PNGs go to `showcase/gallery/build/showcase/screenshot-report` | `<catalogue module>/snapshots/*.png` |
 | `stapelGenerateCheck` (brick domain, once CODEGEN lands) | D4 | regenerated output differs from the committed generated tree | `contracts/` |
 
@@ -215,6 +222,8 @@ Nobody edits a total, so two branches that each add a brick do not break each ot
 - A brick that needs more says why on the line: `brick.<key>=<wasm raw>/<wasm gzip> <reason>`.
 - What a brick adds is measured, not guessed: `checkWebSize -Pstapel.showcase.bricks=<key>` against
   `-Pstapel.showcase.bricks=none` (the task prints the sizes before it judges them; `none` is also how the base is measured).
+- A part of a brick has a line of its own, `brick.<brick>-<part>`; what it adds is
+  `-Pstapel.showcase.bricks=<brick>,<brick>-<part>` against `-Pstapel.showcase.bricks=<brick>`.
 - `base.*` moves only when the substrate, the shared UI or `showcase/stories/*` grow, with a new measurement of `none`.
   JavaScript has no per-brick caps: `base.js.*` is the ceiling for the whole build.
 
@@ -241,8 +250,13 @@ constrains a consumer or an unpublished module.
 | brick domain | ✓ | | | | | | |
 | brick ui | ✓ | ✓ | | | same brick | | |
 | brick adapter | ✓ | | | | same brick | | |
+| part of a brick, domain | ✓ | | | | main domain | | |
+| part of a brick, ui | ✓ | ✓ | | | main domain, its own | main ui | |
 | demo / e2e / showcase (consumers) | ✓ | ✓ | ✓ | ✓ | any brick | any brick | any brick |
 | tool | tools only | | | | | | |
+
+A brick's main modules never depend on a part, nor does a part on another part or another brick
+(docs/adding-a-module.md, "A part of a brick").
 
 Test configurations are not edges. There is no per-module escape hatch; the
 only exception file is `gradle/depcheck-exceptions.toml` (empty, each entry
