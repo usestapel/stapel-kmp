@@ -6,6 +6,7 @@ import stapel.auth.error.AuthError
 import stapel.auth.model.AuthUser
 import stapel.auth.model.SignInKind
 import stapel.result.StapelResult
+import stapel.session.Erasure
 
 /** Who is acting, as the auth library sees it. */
 public sealed interface AuthState {
@@ -22,6 +23,8 @@ public sealed interface AuthState {
     public data class SignedOut(
         /** Why the last session ended. */
         val reason: SignOutReason?,
+        /** Whether the sign-in is off this device; not [Erasure.Done] after a sign-out that could not remove it, also after a restart. */
+        val erasure: Erasure = Erasure.Done,
     ) : AuthState
 
     /** A guest session. [user] is null until the profile was read after a cold start. */
@@ -112,13 +115,28 @@ public sealed interface SessionChange {
     ) : SessionChange
 }
 
-/** What a sign-out achieved on the server. Local state is cleared in every case. */
+/**
+ * What a sign-out achieved. The person is signed out in every case; [NotErased] and [MayReturn] say that the device still
+ * holds the sign-in, whatever the server did, and are to be told to the person.
+ */
 public enum class LogoutResult {
     /** The server revoked the session. */
     RevokedOnServer,
 
-    /** Only local state was cleared; the server may still hold the session (offline, or it refused). */
+    /**
+     * Only local state was cleared; the server may still hold the session (offline, or it refused). The call is repeated when
+     * the network is back, while the app runs.
+     */
     LocalOnly,
+
+    /**
+     * The sign-in could not be removed from this device: its store failed, or, with cookies, no server could be asked to clear
+     * them. The app does not sign in with it again and removes it at the next start (with cookies: when a server answers).
+     */
+    NotErased,
+
+    /** As [NotErased], and that could not be noted on the device either: the next start may sign this person in again. */
+    MayReturn,
 }
 
 /** What "sign out everywhere" achieved. Local state is cleared in every case. */
@@ -148,7 +166,8 @@ public interface AuthSession {
      * the bearer is still valid, bounded by `SessionConfig.farewellTimeout`, a failing or slow hook
      * never blocking the rest; then the server-side revoke when possible; then always the local end.
      * A cookie session is always revoked on the server, even when this app knows of none (the browser may still
-     * hold its cookies), and a failed call is repeated once. Never throws.
+     * hold its cookies), and a failed call is repeated once. The server's call that failed is repeated later too
+     * (rule 19 of `SessionManager`). Never throws.
      */
     public suspend fun logout(): LogoutResult
 

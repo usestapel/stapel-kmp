@@ -33,7 +33,11 @@ public interface TokenVault {
     /** Replaces the record atomically. Throws when the record could not be written. */
     public suspend fun write(session: StoredSession)
 
-    /** Deletes the record. */
+    /**
+     * Deletes the record; absent is fine. Throws when the record may still be there: returning means it is gone, and the
+     * sign-out is reported as complete. After a failure the person is signed out all the same, the record is marked as signed out
+     * of where the session has a mark store, and the next start clears again (rule 18 of `SessionManager`).
+     */
     public suspend fun clear()
 }
 

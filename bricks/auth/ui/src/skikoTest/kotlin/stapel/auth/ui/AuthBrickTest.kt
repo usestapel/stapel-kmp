@@ -70,6 +70,12 @@ import stapel.session.vault.VaultRead
 import stapel.session.vault.platformTokenVault
 import stapel.runtime.defaultDispatchers
 import stapel.auth.session.SignOutReason
+import stapel.session.TokenPair
+import stapel.session.SessionKind
+import stapel.session.di.SessionQualifiers
+import stapel.runtime.DeviceOnlyStore
+import kotlinx.coroutines.runBlocking
+import stapel.i18n.StringKey
 import kotlin.random.Random
 import stapel.shell.ShellTags
 import stapel.session.vault.TokenVault
@@ -91,7 +97,7 @@ import kotlin.test.assertTrue
 /** A transport answering the calls the sign-in screen makes with a typed offline failure. */
 private class OfflineTransport(private val fake: FakeApiTransport = FakeApiTransport()) : ApiTransport by fake {
     init {
-        listOf("auth_api_v1_capabilities_retrieve", "auth_api_v1_me_retrieve").forEach { op ->
+        listOf("auth_api_v1_capabilities_retrieve", "auth_api_v1_me_retrieve", "auth_api_v1_logout_create").forEach { op ->
             fake.on(op) { FakeAnswer.Failure(TransportFailure.Offline("test")) }
         }
     }
@@ -182,6 +188,46 @@ class AuthBrickTest {
         }
         assertEquals(AuthState.SignedOut(SignOutReason.StorageLost), state)
         assertEquals(1, onAllNodes(hasTestTag(AuthTestTags.NOTICE)).fetchSemanticsNodes().size)
+    }
+
+    /** The vault keeps the pair whatever it is told: the screen after the sign-out says so and what to do. */
+    @Test
+    fun aSignOutThatCouldNotRemoveTheSignInSaysSo() = signOutOverABusyVaultShows(AuthUiStrings.NoticeNotErased, markFails = false)
+
+    @Test
+    fun aSignOutThatCouldNotBeNotedEitherSaysThePersonMayComeBack() = signOutOverABusyVaultShows(AuthUiStrings.NoticeMayReturn, markFails = true)
+
+    private fun signOutOverABusyVaultShows(notice: StringKey, markFails: Boolean) = runComposeUiTest {
+        val stored = StoredSession(TokenPair("access", "refresh"), SessionKind.Authenticated)
+        val busy = object : TokenVault {
+            override suspend fun read(): VaultRead = VaultRead.Present(stored)
+            override suspend fun write(session: StoredSession) {}
+            override suspend fun clear(): Unit = error("busy")
+        }
+        val marks = object : DeviceOnlyStore {
+            var text: String? = null
+            override suspend fun read(key: String): String? = text
+            override suspend fun write(key: String, value: String?) {
+                check(!markFails) { "full" }
+                text = value
+            }
+        }
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
+            bricks(AuthBrick())
+            overrides(offline { busy }, module { single<DeviceOnlyStore>(SessionQualifiers.SignOutMarks) { marks } })
+            global(false)
+        }
+        try {
+            setContent { StapelAppContent(app) }
+            val auth = app.koin.get<StapelAuth>()
+            awaitUntil(10_000) { auth.session.state.value is AuthState.SignedIn }
+            runBlocking { auth.signOut() }
+            awaitUntil(10_000) { onAllNodes(hasText(app.strings.t(notice.key))).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            app.close()
+        }
     }
 
     @Test

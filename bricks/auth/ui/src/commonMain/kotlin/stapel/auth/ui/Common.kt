@@ -217,6 +217,8 @@ internal fun AuthNotice.textKey(): StringKey = when (this) {
     AuthNotice.AccountDisabled -> AuthUiStrings.NoticeAccountDisabled
     AuthNotice.AccountClosed -> AuthUiStrings.NoticeAccountClosed
     AuthNotice.NotKept -> AuthUiStrings.NoticeNotKept
+    AuthNotice.NotErased -> AuthUiStrings.NoticeNotErased
+    AuthNotice.MayReturn -> AuthUiStrings.NoticeMayReturn
 }
 
 /**

@@ -3,6 +3,7 @@
 ## Provides
 - `SessionManager` (+ `SessionDependencies`, `SessionConfig`, factory `SessionManager(...)`),
   `SessionState`, `SessionEnd`, `SessionKind`, `SessionEvent`, `TokenPair`, `jwtExpiry`.
+- `platformSignOutMarks`, `Erasure`, `RevokeOutcome` (rules 18 and 19, below).
 - Seams: `TokenRefresher` → `RefreshOutcome.Rotated | Rejected | Transient` (implemented by the
   authenticating brick over the bare transport); `LogoutHook`; `SessionStartHook` (before a sign-in or an account change is published);
   `SignInIdentifiers` (what an account signs in with, for a library that must know it again without a session; bound by the
@@ -18,7 +19,7 @@ Born `Initializing`; single-flight refresh; compare-before-rotate, per session (
 refresh never signs out: `RefreshOutcome.Transient` with the endpoint's `answer` gives
 `RefreshVerdict.Deferred`, so calls read as the server's answer; without one, `Unavailable`, read as the connection); rotated pair persisted before any waiter gets it, rotation marker before
 the call; explicit sign-out runs the farewell hooks first (once per session, concurrently, one shared budget;
-a refresh rejected meanwhile does not change the cause from `Logout`); teardown order tokens dropped (new requests see no session at once) → vault cleared → every logout hook, concurrently, one shared `SessionConfig.logoutHookTimeout` budget → state published → event, `sessionLost` a no-op during logout, the next `adopt` waits for the teardown;
+a refresh rejected meanwhile does not change the cause from `Logout`); the mark that it was signed out of comes before them; teardown order tokens dropped (new requests see no session at once) → vault cleared → every logout hook, concurrently, one shared `SessionConfig.logoutHookTimeout` budget → state published → event, `sessionLost` a no-op during logout, the next `adopt` waits for the teardown;
 proactive refresh before `exp` on the request path (none offline); unreadable vault (a record that
 exists but cannot be read) = `StorageLost`, never plaintext; a wiped or never-written vault, and an
 iOS process with no Keychain at all (`errSecMissingEntitlement` / `errSecNotAvailable`: nothing can
@@ -65,6 +66,50 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
   yes, the hooks get `LogoutHook.onUnsentDiscarded(accountId)` and delete what they had kept. A wrapper written without `by`
   delegates `keepsUnsent` and `signingOut`.
 - **Not here.** Work that needs the bearer (unregistering a push token on the server) is a `FarewellHook`.
+
+## A sign-out holds after a restart (rules 18 and 19, `SignOutMarkTest`)
+Clearing the vault can fail (an exception, its own timeout, a JavaScript error), and the process can die before it. So a
+sign-out is noted first, in a store of its own: `SessionDependencies.signOutMarks`, which `sessionModule()` fills with
+`platformSignOutMarks` (or yours, `SessionQualifiers.SignOutMarks`). A hand-built manager without one has no marks.
+- **Order.** Mark (`signingOut` or `farewell`, before the first request) → farewell hooks and the server's sign-out → vault
+  cleared → mark removed → logout hooks. Killed before the mark: nothing had begun, the person is still signed in. Killed after
+  it: the pair is there and named, the next start signs nobody in and deletes it. Killed before the mark is removed: it names
+  nothing that is stored, the next start removes it.
+- **A mark names a pair, not "the session"**: a salted 64-bit fingerprint of its refresh token. The pair of a later sign-in
+  replaces the old one in one write and is not named, so it stays signed in even when the mark could not be removed.
+  While the mark stands, a refresh of that session is not stored. `signingOut` that ends nothing takes the mark away.
+- **What is told.** `SessionState.Unauthenticated.erasure`: `Done`, `Pending` (still in the vault, marked; each start tries
+  again), `Failed` (no mark either), `Unknown` (a start could not read the mark, below). In memory the person is signed out in every case.
+
+| End | Marked |
+|---|---|
+| `Logout`: the person, `signingOut`, an account closure | before anything else |
+| `Expired`, `Revoked`, `AccountDisabled`, `Unknown`, `AccountChanged` by a sign-in here, `sessionLost(…)`, a browser sign-in the vault refused | when the vault fails to clear. Killed before that, the pair is refused by the server again, or the replaced account is still the one signed in: nobody asked it to leave |
+| `StorageLost` at a start (unreadable vault) | no, and nothing is deleted (`Erasure.Unknown`): nobody asked for it, and the pair may be readable next time |
+| any end with cookies but `Logout` | no: there is no pair, and the server decided |
+| the pair of `legacyVault` that cannot be deleted | under a mark of its own |
+
+- **Under cookies** only the server can clear the credential. An offline sign-out leaves the cookies, so the mark (a fingerprint
+  of the account id) stays, `erasure` is `Pending`, and a load asks for the server's sign-out before anything else: `Undetermined`
+  until a server answers, then signed out. Cookies that are another account's by then remove the mark.
+- **The server's sign-out is repeated** after `logout(generation, revokeLater = true)`: `TokenRefresher.revoke`, up to 5 times,
+  not while offline, one at a time, until the account signs in again. The pair is in memory for it, or was found under its mark;
+  it is never kept on the device for this, and no reader gets it.
+
+Limits:
+- Vault and mark store both fail: the next start signs the person in (`Erasure.Failed`).
+- The mark exists and cannot be read: nobody is signed in (`StorageLost`, `Erasure.Unknown`), and nothing is deleted: not the pair,
+  not the cache, not what was not sent. `recheck()` and the next start read the mark again. A mark that is damaged for good
+  stays so until somebody signs in, which replaces the pair and removes the mark.
+- The app is killed while offline after a clean sign-out: the server's session lives until it expires. Its token is nowhere.
+- Cookies, the same account signed in again meanwhile by another front end that knows no marks: signed out once more. The same
+  when the page dies between the answer of a sign-in and its adoption.
+- Cookies, a sign-out of a session that names no account, or before anybody was found: nothing to mark, `Failed`.
+- Cookies: an open page that was signed out of offline does not repeat the call by itself (a late answer would clear the cookies
+  of a new sign-in); the next load or `recheck()` does. A sign-in in another tab during that one call can lose its cookies.
+- A process that dies between `farewell()` and `logout()` starts signed out.
+- Killed while the vault holds an older pair than the server knows (a refresh on the wire, or refreshed pairs the vault refused):
+  the next start is signed out, but has only that older pair to revoke with, and the server's session may live until it expires.
 
 ## Session modes (`SessionConfig.mode`, rule 10)
 | Mode | Where the credential lives | Default on |

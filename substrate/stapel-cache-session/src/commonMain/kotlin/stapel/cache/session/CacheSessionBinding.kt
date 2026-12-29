@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import stapel.cache.ManagedStapelCache
 import stapel.cache.WipeTarget
+import stapel.session.Erasure
 import stapel.session.LogoutHook
 import stapel.session.SessionEnd
 import stapel.session.SessionManager
@@ -36,7 +37,8 @@ import kotlin.time.Duration.Companion.seconds
  *   ([LogoutHook.onUnsentDiscarded]);
  * - first settled state: partitions of other accounts are wiped. With a session of an account, what the others had not
  *   sent yet is set aside first, as under [SessionEnd.AccountChanged]: the account may have changed while the app was
- *   closed. Without one, all of it goes: a sign-out may have been cut off;
+ *   closed. Without one, all of it goes: a sign-out may have been cut off. Under [Erasure.Unknown] nothing goes until a later
+ *   state says who is signed in, or that nobody is;
  * - an account whose partition does not open (its last wipe is still unfinished) waits a moment and is tried once more;
  *   if it still does not open, the account works without a stored cache until the session changes again or the app
  *   restarts, and what it writes, its `local` entries included, lives in memory only; the cache reports it as
@@ -83,7 +85,9 @@ public class CacheSessionBinding(
         expecting = false
         current = account
         if (!attempt { cache.setAccount(account) }) reopenLater(account)
-        if (!settledOnce) {
+        // Nobody is known to have signed out: what the account holds waits for it.
+        val unknown = (state as? SessionState.Unauthenticated)?.erasure == Erasure.Unknown
+        if (!settledOnce && !unknown) {
             settledOnce = true
             attempt { cache.wipe(if (account == null) WipeTarget.AllAccounts else WipeTarget.AllAccountsExcept(account, keepLocal = true)) }
         }

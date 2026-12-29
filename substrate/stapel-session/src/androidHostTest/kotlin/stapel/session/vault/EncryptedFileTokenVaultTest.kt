@@ -42,6 +42,13 @@ class EncryptedFileTokenVaultTest {
         assertIs<VaultRead.Unreadable>(EncryptedFileTokenVault(file, GcmEnvelope { key }, TestDispatchers).read())
     }
 
+    /** `File.delete` answers false instead of throwing. */
+    @Test
+    fun aRecordThatCannotBeDeletedIsAFailedClear() = runTest {
+        File(file, "in the way").mkdirs()
+        assertFailsWith<java.io.IOException> { EncryptedFileTokenVault(file, GcmEnvelope { key }, TestDispatchers).clear() }
+    }
+
     @Test
     fun envelopeUsesAFreshIvPerSeal() {
         val envelope = GcmEnvelope { key }

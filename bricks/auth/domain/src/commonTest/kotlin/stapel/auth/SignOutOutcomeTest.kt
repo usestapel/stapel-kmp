@@ -1,0 +1,128 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+package stapel.auth
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import stapel.auth.api.AuthApiClient
+import stapel.auth.api.model.AuthResponseStatus
+import stapel.auth.api.model.LogoutRequest
+import stapel.auth.api.model.LogoutResponse
+import stapel.auth.session.AuthState
+import stapel.auth.session.AuthTokenRefresher
+import stapel.auth.session.LogoutResult
+import stapel.auth.session.SignOutReason
+import stapel.cache.StapelCache
+import stapel.cache.StapelCacheConfig
+import stapel.network.SessionMode
+import stapel.result.TransportFailure
+import stapel.runtime.DeviceOnlyStore
+import stapel.runtime.NetworkStatus
+import stapel.session.Erasure
+import stapel.session.RevokeOutcome
+import stapel.session.SessionConfig
+import stapel.session.SessionDependencies
+import stapel.session.SessionManager
+import stapel.session.vault.InMemoryTokenVault
+import stapel.session.vault.TokenVault
+import stapel.testing.FakeAnswer
+import stapel.testing.FakeApiTransport
+import stapel.testing.FakeConnectivity
+import stapel.testing.virtualTimeClock
+import stapel.wire.WireJson
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/** What a sign-out answers when the device or the server did not follow, over the real refresher. */
+class SignOutOutcomeTest {
+    private class Marks(val fails: Boolean) : DeviceOnlyStore {
+        private var text: String? = null
+
+        override suspend fun read(key: String): String? = text
+
+        override suspend fun write(key: String, value: String?) {
+            check(!fails) { "the disk is full" }
+            text = value
+        }
+    }
+
+    private class StuckVault(private val inner: TokenVault = InMemoryTokenVault()) : TokenVault by inner {
+        override suspend fun clear(): Unit = error("the vault is busy")
+    }
+
+    private class App(scope: TestScope, vault: TokenVault, marks: DeviceOnlyStore) {
+        val transport = FakeApiTransport()
+        val api = AuthApiClient(transport)
+        val network = FakeConnectivity()
+        private val clock = scope.virtualTimeClock()
+        val auth = StapelAuth(
+            api,
+            SessionManager(
+                SessionDependencies(vault, scope.backgroundScope, clock, network, signOutMarks = marks),
+                AuthTokenRefresher(api), SessionConfig(mode = SessionMode.BearerTokens),
+            ),
+            StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock)), scope.backgroundScope, clock = clock,
+        )
+
+        fun logout(up: Boolean) = transport.on(Ops.LOGOUT) {
+            if (up) FakeAnswer.Value(LogoutResponse("ok")) else FakeAnswer.Failure(TransportFailure.Offline("down"))
+        }
+
+        val sent: List<Any?> get() = transport.calls.filter { it.first == Ops.LOGOUT }.map { it.second.body }
+    }
+
+    @Test
+    fun aSignInThatStaysOnTheDeviceIsNotASuccessfulSignOut() = runTest {
+        for (online in listOf(true, false)) for (markFails in listOf(false, true)) {
+            val vault = StuckVault()
+            val marks = Marks(markFails)
+            val app = App(this, vault, marks)
+            app.logout(online)
+            app.auth.session.restore()
+            app.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+            assertEquals(if (markFails) LogoutResult.MayReturn else LogoutResult.NotErased, app.auth.session.logout())
+            runCurrent()
+            val left = if (markFails) Erasure.Failed else Erasure.Pending
+            assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.UserRequested, left), app.auth.session.state.value)
+
+            val next = App(this, vault, marks).apply { transport.on(Ops.ME) { FakeAnswer.Value(user("u1")) } }
+            next.auth.session.restore()
+            runCurrent()
+            assertEquals(markFails, next.auth.session.state.value is AuthState.SignedIn, "online=$online: only what the outcome warned of")
+        }
+    }
+
+    @Test
+    fun theServersSignOutIsRepeatedWithTheEndedPairAloneOnceTheNetworkIsBack() = runTest {
+        val app = App(this, InMemoryTokenVault(), Marks(false))
+        app.auth.session.restore()
+        app.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+        app.network.set(NetworkStatus.Offline)
+        app.logout(up = false)
+        assertEquals(LogoutResult.LocalOnly, app.auth.session.logout())
+        advanceTimeBy(10.minutes)
+        assertEquals(1, app.sent.size)
+        app.logout(up = true)
+        app.network.set(NetworkStatus.Online())
+        advanceTimeBy(1.seconds)
+        assertEquals(listOf<Any?>(LogoutRequest("r-u1-"), LogoutRequest("r-u1-")), app.sent)
+        advanceTimeBy(10.minutes)
+        assertEquals(2, app.sent.size)
+    }
+
+    @Test
+    fun theAnswerToARepeatedSignOutIsClassified() = runTest {
+        val transport = FakeApiTransport()
+        val refresher = AuthTokenRefresher(AuthApiClient(transport))
+        transport.on(Ops.LOGOUT) { FakeAnswer.Value(LogoutResponse("ok")) }
+        assertEquals(RevokeOutcome.Revoked, refresher.revoke(null))
+        transport.on(Ops.LOGOUT) { refusal("error.500.internal", 500) }
+        assertEquals(RevokeOutcome.Refused, refresher.revoke(null))
+        transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.Offline("down")) }
+        assertEquals(RevokeOutcome.NoAnswer, refresher.revoke(null))
+    }
+}

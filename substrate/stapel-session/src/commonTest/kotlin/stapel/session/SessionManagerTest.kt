@@ -88,13 +88,18 @@ class SessionManagerTest {
     // Rule 8 ---------------------------------------------------------------------------------
 
     @Test
-    fun unreadableVaultIsStorageLostAndCleared() = runTest {
+    fun anUnreadableVaultIsStorageLostAndKept() = runTest {
         val h = Harness(this)
+        val stored = h.vault.record
         h.vault.unreadable = "key invalidated"
         h.manager.restore()
-        assertEquals(SessionState.Unauthenticated(SessionEnd.StorageLost), h.manager.state.value)
-        assertTrue("clear" in h.vault.log)
-        assertNull(h.vault.record)
+        assertEquals(SessionState.Unauthenticated(SessionEnd.StorageLost, Erasure.Unknown), h.manager.state.value)
+        assertFalse("clear" in h.vault.log)
+        assertEquals(stored, h.vault.record)
+        h.manager.recheck()
+        assertIs<SessionState.Unauthenticated>(h.manager.state.value)
+        h.vault.unreadable = null
+        assertIs<SessionState.Authenticated>(h.manager.recheck())
     }
 
     // Rule 2 ---------------------------------------------------------------------------------

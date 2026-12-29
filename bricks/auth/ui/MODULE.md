@@ -36,6 +36,8 @@
 - **A disabled account:** `AuthSignIn(disabledAccount = )` draws another library's `DisabledAccountPanel` under the notice
   at every step (`AuthSlots.account`) and tells it which identifier is refused; `AuthBrick` takes the bound one. When the
   panel resolves it, the refusal is dropped and the form is back.
+- **A sign-out that left the sign-in on the device:** the sign-in screen says so and what to do (`AuthNotice.NotErased`,
+  `AuthNotice.MayReturn`), after the sign-out and at each start until it is gone (`AuthState.SignedOut.toNotice()`).
 - **One-time notices:** `AuthSignIn` shows what the sign-in did (password removed, contact released) through
   `AuthScreens.AccountNotice`, a dialog **over** the sign-in screen, and calls `onSignedIn` after "Continue". It is not
   a `SignInStep`, so a replaced `SignIn` screen gets it too. While a screen that tells them is composed and one is

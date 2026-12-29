@@ -19,6 +19,7 @@ import stapel.network.SessionMode
 import stapel.network.SessionSupport
 import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
+import stapel.runtime.DeviceOnlyStore
 import stapel.runtime.NoopLogger
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
@@ -35,6 +36,8 @@ import stapel.session.TokenRefresher
 import stapel.session.inBrowser
 import stapel.session.moveEarlierInstallationIds
 import stapel.session.platformSessionHint
+import stapel.session.platformSignOutMarks
+import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
 import stapel.session.vault.TokenVaultConfig
 import stapel.session.vault.platformTokenVault
@@ -49,6 +52,9 @@ public object SessionQualifiers {
      * first cookie start reads and empties it ([SessionDependencies.legacyVault]).
      */
     public val LegacyVault: Qualifier = named("stapel.session.legacyVault")
+
+    /** A [DeviceOnlyStore] of the app's own for [SessionDependencies.signOutMarks]; without one [platformSignOutMarks]. */
+    public val SignOutMarks: Qualifier = named("stapel.session.signOutMarks")
 }
 
 /**
@@ -60,7 +66,8 @@ public object SessionQualifiers {
  * transport for it), the platform [SessionHint], [SessionManager] (with every contributed [LogoutHook] registered), the [RequestAuthenticator]
  * that turns bearer auth on in `networkModule()` (declared as [SessionSupport.Sessions]), the [ActiveAccount], the platform
  * [TokenVault] and the Koin [SessionScopeHandle] (a session scope per generation, closed when the
- * session ends). At start it takes the installation id an earlier build left in iOS's `NSUserDefaults` out of device backups. Needs `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's
+ * session ends). Sign-outs are marked in [platformSignOutMarks], or in the store bound as [SessionQualifiers.SignOutMarks].
+ * At start it takes the installation id an earlier build left in iOS's `NSUserDefaults` out of device backups. Needs `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's
  * module provides it); without one, `stapelKoin` fails at start saying so.
  */
 public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVaultConfig = TokenVaultConfig()): Module = module {
@@ -84,6 +91,13 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
                 hint = get(),
                 lifecycle = getOrNull<AppLifecycle>(),
                 legacyVault = getOrNull<TokenVault>(SessionQualifiers.LegacyVault),
+                signOutMarks = getOrNull<DeviceOnlyStore>(SessionQualifiers.SignOutMarks) ?: run {
+                    val platform = getOrNull<PlatformContext>()
+                    val dispatchers = getOrNull<StapelDispatchers>()
+                    // Only what outlives the process needs a mark: not a vault in memory, not the cookie jar of a desktop app.
+                    val outlives = if (get<SessionMode>() == SessionMode.HttpOnlyCookies) inBrowser else get<TokenVault>() !is InMemoryTokenVault
+                    if (outlives && platform != null && dispatchers != null) platformSignOutMarks(platform, dispatchers, vault.namespace) else null
+                },
             ),
             refresher = getOrNull<TokenRefresher>() ?: error(NO_REFRESHER),
             config = config.copy(mode = get<SessionMode>()),

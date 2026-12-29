@@ -67,6 +67,12 @@ public enum class AuthNotice {
 
     /** The sign-in or the session could not be kept on this device (its store refused it or lost it). */
     NotKept,
+
+    /** The user signed out here, and the sign-in could not be removed from the device yet; it is not used again. */
+    NotErased,
+
+    /** The same, and the next start may sign them in again. */
+    MayReturn,
 }
 
 /** The guest entry under the sign-in form; present only when the server allows guests. */

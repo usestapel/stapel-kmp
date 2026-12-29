@@ -40,6 +40,7 @@ import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.session.CookieStatus
+import stapel.session.Erasure
 import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionKind
@@ -414,10 +415,11 @@ class CookieAuthTest {
         assertEquals(LogoutResult.LocalOnly, w.auth.session.logout())
         assertEquals(3, w.calls(Ops.LOGOUT), "one repeat")
 
+        // The cookies stay in the browser, and this app has no store to note it in.
         w.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
-        assertEquals(LogoutResult.LocalOnly, w.auth.session.logout())
+        assertEquals(LogoutResult.MayReturn, w.auth.session.logout())
         runCurrent()
-        assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.UserRequested), w.auth.session.state.value, "cleared whatever the server said")
+        assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.UserRequested, Erasure.Failed), w.auth.session.state.value, "signed out whatever the server said")
     }
 
     @Test

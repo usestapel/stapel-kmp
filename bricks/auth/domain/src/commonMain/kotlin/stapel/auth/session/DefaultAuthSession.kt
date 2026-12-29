@@ -37,6 +37,7 @@ import stapel.network.SessionMode
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
+import stapel.session.Erasure
 import stapel.session.SessionEnd
 import stapel.session.SessionEvent
 import stapel.session.SessionKind
@@ -95,7 +96,7 @@ internal class DefaultAuthSession(
             SessionState.Undetermined -> AuthState.Undetermined
             is SessionState.Authenticated -> AuthState.SignedIn(known?.takeIf { !it.isGuest && it.isOf(session) }, session.accountId)
             is SessionState.Anonymous -> AuthState.Guest(known?.takeIf { it.isGuest && it.isOf(session) }, session.accountId)
-            is SessionState.Unauthenticated -> AuthState.SignedOut(session.cause?.toReason())
+            is SessionState.Unauthenticated -> AuthState.SignedOut(session.cause?.toReason(), session.erasure)
         }
     }.stateIn(scope, SharingStarted.Eagerly, AuthState.Restoring)
 
@@ -181,8 +182,12 @@ internal class DefaultAuthSession(
             val tokens = sessions.currentTokens()
             session != null && stands() && revoke(asked, tokens?.let { LogoutRequest(refreshToken = it.refreshToken) })
         }
-        if (session == null) sessions.logout() else sessions.logout(session)
-        return if (revoked) LogoutResult.RevokedOnServer else LogoutResult.LocalOnly
+        sessions.logout(session, revokeLater = !revoked)
+        return when ((sessions.state.value as? SessionState.Unauthenticated)?.erasure) {
+            Erasure.Pending -> LogoutResult.NotErased
+            Erasure.Failed, Erasure.Unknown -> LogoutResult.MayReturn
+            Erasure.Done, null -> if (revoked) LogoutResult.RevokedOnServer else LogoutResult.LocalOnly
+        }
     }
 
     /** The server's sign-out, sent as the account of [asked] or not at all; the session may have learnt whose it is since. */

@@ -27,6 +27,8 @@ import stapel.cache.StapelCacheConfig
 import stapel.cache.StoredEntry
 import stapel.result.StapelResult
 import stapel.result.state.Resource
+import stapel.runtime.DeviceOnlyStore
+import stapel.session.Erasure
 import stapel.session.RefreshOutcome
 import stapel.session.SessionDependencies
 import stapel.session.SessionEnd
@@ -36,6 +38,8 @@ import stapel.session.SessionState
 import stapel.session.TokenPair
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.StoredSession
+import stapel.session.vault.TokenVault
+import stapel.session.vault.VaultRead
 import stapel.wire.CacheKey
 import kotlin.coroutines.CoroutineContext
 import kotlin.io.encoding.Base64
@@ -69,11 +73,16 @@ class CacheSessionBindingTest {
 
     private fun tokens(userId: Int) = TokenPair(jwt("{\"user_id\":$userId,\"exp\":4102444800}"), "refresh-$userId")
 
-    private fun TestScope.session(stored: TokenPair? = null): SessionManager = SessionManager(
+    private fun TestScope.session(
+        stored: TokenPair? = null,
+        vault: TokenVault = InMemoryTokenVault(stored?.let { StoredSession(it, SessionKind.Authenticated) }),
+        marks: DeviceOnlyStore? = null,
+    ): SessionManager = SessionManager(
         SessionDependencies(
-            vault = InMemoryTokenVault(stored?.let { StoredSession(it, SessionKind.Authenticated) }),
+            vault = vault,
             scope = backgroundScope,
             clock = clock,
+            signOutMarks = marks,
         ),
         refresher = { RefreshOutcome.Transient("offline in tests") },
         config = stapel.session.SessionConfig(mode = stapel.network.SessionMode.BearerTokens),
@@ -676,6 +685,72 @@ class CacheSessionBindingTest {
             session.adopt(tokens(7), SessionKind.Authenticated)
             runCurrent()
             assertEquals(if (starts != null) "from 7" else null, cache.peek(unsent)?.data)
+            binding.close()
+        }
+    }
+
+    /** The start cannot read whether 7 signed out: what 7 holds is deleted only when it turns out that it did. */
+    @Test
+    fun aStartThatCannotTellWhetherTheAccountSignedOutDeletesNothing() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        for (then in listOf("7 signs in", "8 signs in, then 7", "recheck: not signed out", "recheck: signed out")) {
+            var stored: StoredSession? = StoredSession(tokens(7), SessionKind.Authenticated)
+            var stuck = true
+            val vault = object : TokenVault {
+                override suspend fun read() = stored?.let { VaultRead.Present(it) } ?: VaultRead.Empty
+
+                override suspend fun write(session: StoredSession) {
+                    stored = session
+                }
+
+                override suspend fun clear() {
+                    check(!stuck) { "the vault is busy" }
+                    stored = null
+                }
+            }
+            val marks = mutableMapOf<String, String>()
+            var locked = false
+            val store = object : DeviceOnlyStore {
+                override suspend fun read(key: String): String? {
+                    check(!locked) { "locked" }
+                    return marks[key]
+                }
+
+                override suspend fun write(key: String, value: String?) {
+                    if (value == null) marks -= key else marks[key] = value
+                }
+            }
+            if (then == "recheck: signed out") session(vault = vault, marks = store).apply { restore() }.logout()
+
+            val factory = KeepingFactory()
+            cache(backgroundScope, factory).apply { setAccount("7") }.apply { write(unsent, "from 7") }.write(me, "me v1")
+            val cache = cache(backgroundScope, factory)
+            stuck = false
+            locked = true
+            val session = session(vault = vault, marks = store)
+            val binding = CacheSessionBinding(cache, session, backgroundScope)
+            session.restore()
+            runCurrent()
+            assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.StorageLost, Erasure.Unknown), session.state.value, then)
+            assertNull(cache.peek(unsent), "$then: nobody is signed in")
+            assertTrue(PartitionId.account("7") in factory.listPartitions(), then)
+            assertEquals("refresh-7", stored?.tokens?.refreshToken, then)
+
+            locked = false
+            if (then.startsWith("8")) {
+                session.adopt(tokens(8), SessionKind.Authenticated)
+                runCurrent()
+                assertNull(cache.peek(unsent), then)
+            }
+            if (then.startsWith("recheck")) session.recheck() else session.adopt(tokens(7), SessionKind.Authenticated)
+            runCurrent()
+            if (then == "recheck: signed out") {
+                assertEquals(emptyList(), factory.listPartitions(), then)
+                assertNull(stored, then)
+            } else {
+                assertEquals("from 7", cache.peek(unsent)?.data, then)
+                assertEquals(if (then.startsWith("8")) null else "me v1", cache.peek(me)?.data, then)
+            }
             binding.close()
         }
     }

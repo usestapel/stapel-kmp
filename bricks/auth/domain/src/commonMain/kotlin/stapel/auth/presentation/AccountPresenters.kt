@@ -199,7 +199,7 @@ public sealed interface SignOutState {
         val everywhere: Boolean,
     ) : SignOutState
 
-    /** Signed out locally; [result] says what the server did. */
+    /** Signed out locally; [result] says what the server did, and whether the sign-in is off the device. */
     public data class Done(
         /** What the server did. */
         val result: SignOutEverywhereResult,
@@ -232,7 +232,10 @@ public class SignOutPresenter(private val auth: StapelAuth, context: PresenterCo
         }
     }
 
-    /** True when the server confirmed this device's revocation. */
+    /**
+     * True when the server confirmed this device's revocation and nothing is left on the device. False says nothing about the
+     * server after [LogoutResult.NotErased] and [LogoutResult.MayReturn].
+     */
     public val revokedOnServer: Boolean
         get() = (state.value as? SignOutState.Done)?.result?.self == LogoutResult.RevokedOnServer
 }

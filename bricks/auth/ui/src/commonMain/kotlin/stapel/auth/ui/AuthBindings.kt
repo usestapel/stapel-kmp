@@ -60,6 +60,7 @@ import stapel.mvi.compose.LocalPresenterFactory
 import stapel.mvi.compose.PresenterFactory
 import stapel.mvi.compose.collectState
 import stapel.mvi.compose.rememberPresenter
+import stapel.session.Erasure
 import stapel.session.SignInIdentifier
 import stapel.result.TransportFailure
 import stapel.result.state.map
@@ -106,6 +107,17 @@ public fun SignOutReason.toNotice(): AuthNotice = when (this) {
     SignOutReason.AccountDisabled -> AuthNotice.AccountDisabled
     SignOutReason.StorageLost -> AuthNotice.NotKept
     SignOutReason.Expired, SignOutReason.Other -> AuthNotice.SessionExpired
+}
+
+/**
+ * The notice the sign-in screen shows: that of the reason, unless a sign-out (in this run or before it) left the sign-in on the
+ * device. Null when no session ended.
+ */
+public fun AuthState.SignedOut.toNotice(): AuthNotice? = when {
+    reason != null && reason != SignOutReason.UserRequested -> reason?.toNotice()
+    erasure == Erasure.Pending -> AuthNotice.NotErased
+    erasure == Erasure.Failed -> AuthNotice.MayReturn
+    else -> reason?.toNotice()
 }
 
 internal fun AuthMethodId.toSignInMethod(): SignInMethod? = when (this) {
@@ -269,7 +281,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             if (otpMethod == active) otpState.toStep(active, clock.now()) else SignInStep.Form()
         }
     }
-    val notice = (authState as? AuthState.SignedOut)?.reason?.toNotice()?.takeUnless { noticeDismissed }
+    val notice = (authState as? AuthState.SignedOut)?.toNotice()?.takeUnless { noticeDismissed }
     val state = base.copy(
         canRegister = registerMethods.all.isNotEmpty(),
         guest = GuestEntry(guestState == GuestState.Creating, (guestState as? GuestState.Failed)?.error)

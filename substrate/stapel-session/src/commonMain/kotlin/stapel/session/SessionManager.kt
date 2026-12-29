@@ -9,6 +9,7 @@ import stapel.network.SessionCredential
 import stapel.network.SessionMode
 import stapel.runtime.AppLifecycle
 import stapel.runtime.Connectivity
+import stapel.runtime.DeviceOnlyStore
 import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
 import stapel.runtime.StapelTelemetry
@@ -42,7 +43,8 @@ import kotlin.time.Duration.Companion.seconds
  *    [SessionConfig.proactiveRefreshWindow], clamped to a quarter of the token's own lifetime
  *    (`exp − iat`) so a short-lived token is not refreshed before every request; skipped while
  *    offline. No timers.
- * 8. An unreadable vault settles [SessionEnd.StorageLost] and is cleared; never a crash, never plaintext.
+ * 8. An unreadable vault settles [SessionEnd.StorageLost] with [Erasure.Unknown] and is kept: nobody is known to have signed
+ *    out, and the next start or [recheck] may read it. A sign-in replaces the record. Never a crash, never plaintext.
  * 9. One process owns the session: the vault is not safe for concurrent writers in several processes.
  * 10. [SessionConfig.mode] decides where the credential lives. [SessionMode.BearerTokens]: the pair is in
  *    the vault and [accessToken] answers the bearer. [SessionMode.HttpOnlyCookies] (the web): the backend's
@@ -81,6 +83,20 @@ import kotlin.time.Duration.Companion.seconds
  *    [adopt] in a browser fails it: nothing is kept in memory and the state is [SessionState.Unauthenticated] with
  *    [SessionEnd.StorageLost]. A live session it was made over ends too. On the other platforms such a session goes on in
  *    memory until the process ends, and so does a browser session whose refreshed pair the host's vault refuses.
+ * 18. Who signed out does not come back by a restart. The first step of a sign-out ([signingOut], [farewell]) is a mark in
+ *    [SessionDependencies.signOutMarks] that names the pair the vault holds; the last one, when the pair is deleted, takes the
+ *    mark away. A start that finds a named pair signs nobody in and deletes it. When any other end fails to clear the vault, the
+ *    mark is written then. A pair stored by a later sign-in is not named, so no mark signs it out. What is left is in
+ *    [SessionState.Unauthenticated.erasure]. Without a mark store, or when it fails together with the vault, that is
+ *    [Erasure.Failed]: the next start may sign the person in again. With cookies the mark names the account, and
+ *    [restore] repeats the server's sign-out before anybody is signed in; until a server answers the state is
+ *    [SessionState.Undetermined].
+ *    A mark that is there and cannot be read says nothing: nobody is signed in, nothing is deleted ([Erasure.Unknown]), and
+ *    [recheck] and the next start read it again.
+ * 19. A sign-out the server did not hear of ([logout] with `revokeLater`) is repeated by [TokenRefresher.revoke] when the
+ *    network is back: a few times, from the memory of this run, or once a start finds the pair under its mark. The pair is no
+ *    session meanwhile. The account's next sign-in cancels it. With cookies only a start or [recheck] repeats it: a page
+ *    that offers a sign-in must not have the new cookies cleared by the late answer of the old sign-out.
  */
 public interface SessionManager {
     /** Current state; starts at [SessionState.Initializing]. */
@@ -98,7 +114,8 @@ public interface SessionManager {
     /**
      * Asks the server now whose session the browser's cookies carry, adopts what it finds and returns the
      * state: a session unknown to this manager starts, another account replaces the current one (rule 13), and
-     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] nothing is asked. May be called
+     * an answer without a verdict changes nothing. With [SessionMode.BearerTokens] no server is asked; only a vault or a
+     * sign-out mark that could not be read at the start ([Erasure.Unknown]) is read again. May be called
      * while a deferred write is being sent (inside `deliver { }`).
      */
     public suspend fun recheck(): SessionState = awaitReady()
@@ -138,11 +155,19 @@ public interface SessionManager {
     public suspend fun logout(generation: Long): Unit = logout()
 
     /**
+     * [logout] of the session [generation], or, with null, of a browser whose cookies nobody has named yet. [revokeLater] says
+     * the server's sign-out was tried and did not get through: it is repeated (rule 19), and cookies count as not erased.
+     * An implementation of your own delegates it; by default nothing is repeated.
+     */
+    public suspend fun logout(generation: Long?, revokeLater: Boolean): Unit = if (generation == null) logout() else logout(generation)
+
+    /**
      * Runs [block], a sign-out the person has decided on, for the session [generation]. From here on that session can only end
      * as one: a refresh rejected meanwhile ends it as [SessionEnd.Logout], and whatever ends it, [keepsUnsent] is false. When
      * it has ended already, or ends as another account's sign-in, and its unsent work was kept, that is given up too
      * ([LogoutHook.onUnsentDiscarded]), unless its account is signed in again. Call it before the first request of the
-     * sign-out, not from a hook. When [block] ends without ending the session, the session goes on as before.
+     * sign-out, not from a hook. When [block] ends without ending the session, the session goes on as before. A process that
+     * dies inside [block] starts signed out (rule 18).
      *
      * An implementation of your own that wraps another manager delegates it; by default only [block] runs.
      */
@@ -153,8 +178,9 @@ public interface SessionManager {
      * again. The cache, the chat's outbox and its recordings follow it; a hook of yours that deletes unsent work should ask too.
      *
      * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]) and, with
-     * [SessionMode.BearerTokens], when a member's session expired, or ended in a browser because the vault refused the pair of
-     * a new sign-in as the same account ([SessionEnd.StorageLost], rule 17): nobody signed out in any of these. It says no for a
+     * [SessionMode.BearerTokens], when a member's session expired, or, in a browser, ended as [SessionEnd.StorageLost]: the vault
+     * refused the pair of a new sign-in as the same account (rule 17), or the host said so itself ([sessionLost]). Nobody signed
+     * out in any of these. It says no for a
      * sign-out, for one under way ([signingOut]), for a guest's expiry (a guest cannot come back) and for every other end.
      * Under [SessionMode.HttpOnlyCookies] an expiry is a no too: a sign-out in another tab reaches this one as
      * [SessionEnd.Expired], and what the person chose to delete there must not come back.
@@ -168,7 +194,8 @@ public interface SessionManager {
      * of them together get [SessionConfig.farewellTimeout], after which they are cancelled. A caller
      * that revokes the session on the server before [logout] calls this first, so the hooks'
      * authenticated calls are made with a live bearer. At most once per session: [logout] skips it
-     * when it already ran. Does nothing without a session.
+     * when it already ran. Does nothing without a session. It begins a sign-out: a process that dies after it starts signed
+     * out (rule 18), so call it only when [logout] follows.
      */
     public suspend fun farewell()
 
@@ -217,6 +244,12 @@ public class SessionDependencies(
      * Null when there was none (this library never stored a pair in a browser).
      */
     public val legacyVault: TokenVault? = null,
+    /**
+     * Where a sign-out is marked before the vault is cleared (rule 18): not the vault itself, not in a backup, and it must
+     * outlive the process. [platformSignOutMarks] is the platform's. Null, the default: a sign-out whose vault fails to clear may
+     * be undone by a restart, and says so ([Erasure.Failed]).
+     */
+    public val signOutMarks: DeviceOnlyStore? = null,
 )
 
 /** Tunables. */

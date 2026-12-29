@@ -7,11 +7,13 @@ import stapel.auth.model.OtpChannel
 import stapel.auth.presentation.ChallengeStep
 import stapel.auth.presentation.OtpSignInState
 import stapel.auth.presentation.PasswordRegisterState
+import stapel.auth.session.AuthState
 import stapel.auth.session.SignOutReason
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
 import stapel.result.ErrorParams
 import stapel.result.ServerRefusal
+import stapel.session.Erasure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -70,5 +72,18 @@ class BindingMappingTest {
         assertEquals(AuthNotice.NotKept, SignOutReason.StorageLost.toNotice(), "nothing expired")
         assertEquals(AuthNotice.SignedOut, SignOutReason.UserRequested.toNotice())
         assertEquals(AuthNotice.AccountDisabled, SignOutReason.AccountDisabled.toNotice())
+    }
+
+    @Test
+    fun aSignOutThatLeftTheSignInOnTheDeviceIsNotToldAsDone() {
+        assertNull(AuthState.SignedOut(null).toNotice())
+        assertEquals(AuthNotice.SignedOut, AuthState.SignedOut(SignOutReason.UserRequested).toNotice())
+        // In the run of the sign-out, and at a later start.
+        for (reason in listOf(SignOutReason.UserRequested, null)) {
+            assertEquals(AuthNotice.NotErased, AuthState.SignedOut(reason, Erasure.Pending).toNotice())
+            assertEquals(AuthNotice.MayReturn, AuthState.SignedOut(reason, Erasure.Failed).toNotice())
+        }
+        assertEquals(AuthNotice.SessionExpired, AuthState.SignedOut(SignOutReason.Expired, Erasure.Pending).toNotice())
+        assertEquals(AuthNotice.NotKept, AuthState.SignedOut(SignOutReason.StorageLost, Erasure.Failed).toNotice())
     }
 }

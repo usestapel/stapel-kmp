@@ -11,6 +11,7 @@ device. The rule for everything the SDK stores:
 | What | Android | iOS | In a backup |
 |---|---|---|---|
 | Session tokens (`stapel-session`) | an encrypted file in `noBackupFilesDir`, its key in the Keystore | a Keychain item, `AfterFirstUnlockThisDeviceOnly`, not synchronizable | no |
+| "This sign-in was signed out of" (`stapel-session`): a salted fingerprint, no token and no account id; there only while a sign-out runs or could not be finished | `noBackupFilesDir/stapel-session` | `Application Support/stapel-session` | no |
 | Installation id (`stapel-session`) | `noBackupFilesDir/<namespace>.installation-id` | `Application Support/stapel-session` | no |
 | Cached data, unsent messages (`stapel-cache-room`) | `noBackupFilesDir/stapel-cache` | `Application Support/stapel-cache` | no |
 | Voice recordings not sent yet (`stapel-audio-platform`) | `noBackupFilesDir/stapel-audio` | `Application Support/stapel-audio` | no |

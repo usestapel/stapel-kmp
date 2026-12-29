@@ -44,7 +44,8 @@
 - Cookie sessions (the web). `AuthTokenRefresher.cookieStatus()` is the one place that asks whose session the browser
   holds (`GET /jwt/status/`); another endpoint replaces it there. `AuthState.Undetermined` (no verdict yet) is never
   signed out: `ensureGuest()` mints nothing in it, `recheck()` asks at once. `logout()` always calls the server, with
-  or without a local session, and repeats a failed call once; `LogoutResult.LocalOnly` says both failed.
+  or without a local session, and repeats a failed call once. When both fail the cookies are still in the browser:
+  `LogoutResult.NotErased`; the next load finishes the sign-out before it signs anybody in (`stapel-session`, rule 18).
   A code request or a code check refused with `error.409.email_taken`, `error.409.phone_taken` or
   `error.403.change_requires_current` asks whose session it is: a member's session ends the flow as `Done` with
   `AuthEffect.SignedIn`, none leaves the refusal. Password registration is left out: it answers `*_taken` to
@@ -56,6 +57,11 @@
   `GET /me/`, else null) and nothing is adopted until `ContinueSignedIn`; `SignOut` asks `AuthConfig.confirmSignOut`, logs out
   and returns to the form, or stays when the app said no.
   A server that does not answer it behaves as above.
+- **What a sign-out answers** (`SignOutOutcomeTest`). `RevokedOnServer` and `LocalOnly`: nothing is left on the device. After `LocalOnly`
+  the server's call is repeated when the network is back, with the ended pair in the body over the bare transport
+  (`AuthTokenRefresher.revoke`); the server ends the session of that token and no other. `NotErased` and `MayReturn`: the device
+  still holds the sign-in, and `AuthState.SignedOut.erasure` says so, also at the next start. Tell the person;
+  `stapel-auth-ui` does.
 - **One way out.** Every sign-out a person asks the library's presenters or screens for is `StapelAuth.signOut()`:
   `AuthConfig.confirmSignOut` first (the app's question about unsent data), then `logout()` of the account that was asked about.
 - A sign-in as another account over a live session (`SignInOverSessionTest`): `SignedOut(previous, AccountChanged)`, `SignedIn(next)`;

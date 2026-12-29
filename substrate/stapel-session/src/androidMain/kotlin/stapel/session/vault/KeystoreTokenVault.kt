@@ -101,6 +101,8 @@ internal class EncryptedFileTokenVault(
     }
 
     override suspend fun clear() {
-        withContext(dispatchers.io) { file.delete() }
+        withContext(dispatchers.io) {
+            if (!file.delete() && file.exists()) throw IOException("could not delete ${file.name}")
+        }
     }
 }

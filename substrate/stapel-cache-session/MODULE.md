@@ -21,7 +21,8 @@
     account is deleted;
   - first settled state → partitions of other accounts are wiped, their `local` entries set aside for them (the account may
     have changed while the app was closed); no session at all → every account partition is wiped, `local` entries included
-    (a sign-out may have been cut off), except what had been set aside before;
+    (a sign-out may have been cut off), except what had been set aside before. `Erasure.Unknown` (the start could not read
+    whether the stored account signed out) → nothing is wiped until a later state says who is signed in, or that nobody is;
   - an account whose partition does not open (an unfinished wipe, a full disk) waits 3 s, its reads in `Loading` and its
     `local` writes suspended, and is tried once more. If that fails too it works without a stored cache until the session
     changes again or the app restarts: what it writes, `local` entries (an outbox, a draft) included, is in memory only, and the cache reports `CacheEvent.StorageFailed`;

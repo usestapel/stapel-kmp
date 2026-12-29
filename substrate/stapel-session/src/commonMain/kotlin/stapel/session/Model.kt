@@ -38,7 +38,30 @@ public sealed interface SessionState {
     public data class Unauthenticated(
         /** Why the last session ended. */
         val cause: SessionEnd?,
+        /** Whether what that session was signed in with is off this device (rule 18 of [SessionManager]). */
+        val erasure: Erasure = Erasure.Done,
     ) : SessionState
+}
+
+/** What became of the credential of a session that ended: the vault's pair, or the browser's cookies. */
+public enum class Erasure {
+    /** Nothing is left that a start could sign in with. */
+    Done,
+
+    /**
+     * It is still there: the vault failed to delete it, or no server could be asked to clear the cookies. A mark says it was
+     * signed out of: no start signs in with it, and each start tries again to be rid of it.
+     */
+    Pending,
+
+    /** It is still there, and no mark could be written: the next start may sign this person in again. */
+    Failed,
+
+    /**
+     * A start could not read the stored sign-in, or whether it was signed out of. Nobody is signed in with it, and it is kept, as
+     * must be whatever the app holds for its account. [SessionManager.recheck] and the next start look again.
+     */
+    Unknown,
 }
 
 /** Why a session ended. */
@@ -119,7 +142,7 @@ public sealed interface SessionEvent {
     /** A refresh reached no verdict; the session is untouched. Show "reconnecting", never "signed out". */
     public data object RefreshUnavailable : SessionEvent
 
-    /** A cookie session was found after the start had settled: a retried probe or [SessionManager.recheck]. */
+    /** A session was found after the start had settled: a retried cookie probe or [SessionManager.recheck]. */
     public data class Discovered(
         /** The account it belongs to, when known. */
         val accountId: String?,
@@ -164,6 +187,29 @@ public fun interface TokenRefresher {
      * has no such call: a start without a hint then asks nothing, and a refused refresh is the final word.
      */
     public suspend fun cookieStatus(): CookieStatus? = null
+
+    /**
+     * Repeats the server's sign-out of a session that has ended here ([SessionManager.logout] with `revokeLater`, rule 19).
+     * [ended] is its pair, to be sent as data and not as the caller's credential; null for the session of the browser's cookies,
+     * which the answer clears. Must end that session only. A thrown exception counts as [RevokeOutcome.NoAnswer]. The
+     * default has no such call: a sign-out without a connection is then not repeated.
+     */
+    public suspend fun revoke(ended: TokenPair?): RevokeOutcome = RevokeOutcome.Unsupported
+}
+
+/** What [TokenRefresher.revoke] achieved. */
+public enum class RevokeOutcome {
+    /** The server ended the session. */
+    Revoked,
+
+    /** The server answered, and did not. */
+    Refused,
+
+    /** No server answered. */
+    NoAnswer,
+
+    /** There is no such call. */
+    Unsupported,
 }
 
 /** What the server says about the session cookies of the request, see [TokenRefresher.cookieStatus]. */

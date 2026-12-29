@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import stapel.runtime.DeviceOnlyStore
 import stapel.session.vault.StoredSession
 import stapel.session.vault.TokenVault
 import kotlin.test.Test
@@ -27,8 +28,11 @@ class VaultTimeoutTest {
         override suspend fun clear() = if (slowClear) withTimeout(1.seconds) { awaitCancellation() } else stored.clear()
     }
 
-    private fun TestScope.manager(vault: TokenVault) =
-        SessionManager(SessionDependencies(vault, backgroundScope, FakeClock()), ScriptedRefresher { RefreshOutcome.Rotated(pair("A2")) }, Bearer)
+    private fun TestScope.manager(vault: TokenVault, marks: DeviceOnlyStore? = null) = SessionManager(
+        SessionDependencies(vault, backgroundScope, FakeClock(), signOutMarks = marks),
+        ScriptedRefresher { RefreshOutcome.Rotated(pair("A2")) },
+        Bearer,
+    )
 
     @Test
     fun aWriteThatTimesOutIsARefusedWrite() = runTest {
@@ -47,15 +51,25 @@ class VaultTimeoutTest {
         manager.restore()
         manager.logout()
         assertEquals(SessionEnd.Logout, ended)
-        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout), manager.state.value)
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout, Erasure.Failed), manager.state.value)
         assertNull(manager.accessToken())
     }
 
     /** The other way round: a caller that went away is still a cancellation. */
     @Test
     fun aCancelledCallerIsNotAFailureOfTheVault() = runTest {
-        val vault = SlowVault(RecordingVault().apply { unreadable = "key invalidated" }).apply { slowClear = true }
-        val manager = manager(vault)
+        // Signed out of, and still there: the start clears it again.
+        val vault = SlowVault(RecordingVault(StoredSession(pair("A"), SessionKind.Authenticated))).apply { slowClear = true }
+        val marks = mutableMapOf<String, String>()
+        val store = object : DeviceOnlyStore {
+            override suspend fun read(key: String): String? = marks[key]
+
+            override suspend fun write(key: String, value: String?) {
+                if (value == null) marks -= key else marks[key] = value
+            }
+        }
+        manager(vault, store).apply { restore() }.logout()
+        val manager = manager(vault, store)
         val starting = launch { manager.restore() }
         runCurrent()
         starting.cancel()

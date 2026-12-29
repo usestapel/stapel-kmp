@@ -6,6 +6,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import stapel.network.RefreshVerdict
 import stapel.network.SessionMode
+import stapel.runtime.DeviceOnlyStore
+import stapel.runtime.PlatformContext
+import stapel.runtime.defaultDispatchers
 import stapel.session.vault.StoredSession
 import stapel.session.vault.TokenVault
 import stapel.session.vault.VaultRead
@@ -119,8 +122,43 @@ class BrowserVaultFailureTest {
         val page = Page(this, JsVault(named("a")).apply { refuseClear = true })
         page.manager.restore()
         page.manager.logout()
-        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout), page.manager.state.value)
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout, Erasure.Failed), page.manager.state.value)
         assertEquals(listOf("Logout deletes"), page.told)
+    }
+
+    /** The page's own mark store, and a vault that throws from JavaScript. */
+    @Test
+    fun aClearThatThrowsFromJavaScriptDoesNotBringThePersonBack() = runTest {
+        val marks = platformSignOutMarks(PlatformContext(), defaultDispatchers(), "stapel.test.marks")
+        val vault = JsVault(named("a")).apply { refuseClear = true }
+        fun load() = SessionManager(SessionDependencies(vault, backgroundScope, FakeClock(), signOutMarks = marks), ScriptedRefresher { error("not asked") }, Bearer)
+        val page = load()
+        page.restore()
+        page.logout()
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout, Erasure.Pending), page.state.value)
+        val reloaded = load()
+        reloaded.restore()
+        assertEquals<SessionState>(SessionState.Unauthenticated(null, Erasure.Pending), reloaded.state.value)
+        reloaded.adopt(named("b"), SessionKind.Authenticated)
+        val next = load()
+        next.restore()
+        assertEquals("b", assertIs<SessionState.Authenticated>(next.state.value).accountId)
+        assertNull(marks.read("signed-out"))
+    }
+
+    /** A full storage takes no mark either; the outcome says so. */
+    @Test
+    fun aMarkStoreThatThrowsFromJavaScriptIsSaid() = runTest {
+        val full = object : DeviceOnlyStore {
+            override suspend fun read(key: String): String? = null
+
+            override suspend fun write(key: String, value: String?) = overfillStorage()
+        }
+        val vault = JsVault(named("a")).apply { refuseClear = true }
+        val page = SessionManager(SessionDependencies(vault, backgroundScope, FakeClock(), signOutMarks = full), ScriptedRefresher { error("not asked") }, Bearer)
+        page.restore()
+        page.logout()
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout, Erasure.Failed), page.state.value)
     }
 
     /** Cookie mode: what an earlier build left lies in the same storage. */

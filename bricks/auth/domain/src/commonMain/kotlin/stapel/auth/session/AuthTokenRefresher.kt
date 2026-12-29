@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import stapel.auth.api.AuthApi
+import stapel.auth.api.model.LogoutRequest
 import stapel.auth.api.model.TokenRefreshRequest
 import stapel.result.StapelError
 import stapel.result.StapelResult
@@ -12,6 +13,7 @@ import stapel.result.TransportFailure
 import stapel.result.classifyFailure
 import stapel.session.CookieStatus
 import stapel.session.RefreshOutcome
+import stapel.session.RevokeOutcome
 import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.TokenPair
@@ -52,6 +54,17 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
         is StapelResult.Ok -> RefreshOutcome.Rotated(TokenPair(answer.value.access, answer.value.refresh))
         is StapelResult.Err -> classifyRefreshFailure(answer.error)
     }
+
+    /**
+     * `POST /logout/` over the bare transport. With [ended] its refresh token is in the body and nothing else names a session:
+     * the server ends the session of that token (the access token issued with it included) and no other of the account. With
+     * null it ends the session of the request's cookies and clears them.
+     */
+    override suspend fun revoke(ended: TokenPair?): RevokeOutcome =
+        when (val answer = refreshApi.logout(ended?.let { LogoutRequest(refreshToken = it.refreshToken) })) {
+            is StapelResult.Ok -> RevokeOutcome.Revoked
+            is StapelResult.Err -> if (answered(answer.error) != null) RevokeOutcome.Refused else RevokeOutcome.NoAnswer
+        }
 
     /**
      * Whose session the request's cookies carry: `GET /jwt/status/`, the only place that knows which endpoint
