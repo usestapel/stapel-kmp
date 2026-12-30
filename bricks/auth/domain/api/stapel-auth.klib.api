@@ -5460,7 +5460,7 @@ sealed interface stapel.auth.presentation/OtpSignInState { // stapel.auth.presen
     }
 
     final class Locked : stapel.auth.presentation/OtpSignInState { // stapel.auth.presentation/OtpSignInState.Locked|null[0]
-        constructor <init>(stapel.auth.model/OtpChannel, kotlin/String, kotlin.time/Instant?, stapel.auth.error/AuthError) // stapel.auth.presentation/OtpSignInState.Locked.<init>|<init>(stapel.auth.model.OtpChannel;kotlin.String;kotlin.time.Instant?;stapel.auth.error.AuthError){}[0]
+        constructor <init>(stapel.auth.model/OtpChannel, kotlin/String, kotlin.time/Instant?, stapel.auth.error/AuthError, kotlin.time/Duration? = ...) // stapel.auth.presentation/OtpSignInState.Locked.<init>|<init>(stapel.auth.model.OtpChannel;kotlin.String;kotlin.time.Instant?;stapel.auth.error.AuthError;kotlin.time.Duration?){}[0]
 
         final val channel // stapel.auth.presentation/OtpSignInState.Locked.channel|{}channel[0]
             final fun <get-channel>(): stapel.auth.model/OtpChannel // stapel.auth.presentation/OtpSignInState.Locked.channel.<get-channel>|<get-channel>(){}[0]
@@ -5468,6 +5468,8 @@ sealed interface stapel.auth.presentation/OtpSignInState { // stapel.auth.presen
             final fun <get-error>(): stapel.auth.error/AuthError // stapel.auth.presentation/OtpSignInState.Locked.error.<get-error>|<get-error>(){}[0]
         final val identifier // stapel.auth.presentation/OtpSignInState.Locked.identifier|{}identifier[0]
             final fun <get-identifier>(): kotlin/String // stapel.auth.presentation/OtpSignInState.Locked.identifier.<get-identifier>|<get-identifier>(){}[0]
+        final val retryIn // stapel.auth.presentation/OtpSignInState.Locked.retryIn|{}retryIn[0]
+            final fun <get-retryIn>(): kotlin.time/Duration? // stapel.auth.presentation/OtpSignInState.Locked.retryIn.<get-retryIn>|<get-retryIn>(){}[0]
         final val until // stapel.auth.presentation/OtpSignInState.Locked.until|{}until[0]
             final fun <get-until>(): kotlin.time/Instant? // stapel.auth.presentation/OtpSignInState.Locked.until.<get-until>|<get-until>(){}[0]
 
@@ -5475,7 +5477,8 @@ sealed interface stapel.auth.presentation/OtpSignInState { // stapel.auth.presen
         final fun component2(): kotlin/String // stapel.auth.presentation/OtpSignInState.Locked.component2|component2(){}[0]
         final fun component3(): kotlin.time/Instant? // stapel.auth.presentation/OtpSignInState.Locked.component3|component3(){}[0]
         final fun component4(): stapel.auth.error/AuthError // stapel.auth.presentation/OtpSignInState.Locked.component4|component4(){}[0]
-        final fun copy(stapel.auth.model/OtpChannel = ..., kotlin/String = ..., kotlin.time/Instant? = ..., stapel.auth.error/AuthError = ...): stapel.auth.presentation/OtpSignInState.Locked // stapel.auth.presentation/OtpSignInState.Locked.copy|copy(stapel.auth.model.OtpChannel;kotlin.String;kotlin.time.Instant?;stapel.auth.error.AuthError){}[0]
+        final fun component5(): kotlin.time/Duration? // stapel.auth.presentation/OtpSignInState.Locked.component5|component5(){}[0]
+        final fun copy(stapel.auth.model/OtpChannel = ..., kotlin/String = ..., kotlin.time/Instant? = ..., stapel.auth.error/AuthError = ..., kotlin.time/Duration? = ...): stapel.auth.presentation/OtpSignInState.Locked // stapel.auth.presentation/OtpSignInState.Locked.copy|copy(stapel.auth.model.OtpChannel;kotlin.String;kotlin.time.Instant?;stapel.auth.error.AuthError;kotlin.time.Duration?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.auth.presentation/OtpSignInState.Locked.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.auth.presentation/OtpSignInState.Locked.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.auth.presentation/OtpSignInState.Locked.toString|toString(){}[0]

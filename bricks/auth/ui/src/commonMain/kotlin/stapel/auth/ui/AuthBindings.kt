@@ -69,6 +69,7 @@ import stapel.ui.StapelPage
 import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 /**
  * Creates this library's presenters for `rememberPresenter` from one [StapelAuth]; other types go
@@ -127,12 +128,12 @@ internal fun ChallengeStep.toStep(): SignInStep = when (this) {
     is ChallengeStep.MfaEnrollRequired -> SignInStep.MfaEnrollRequired
 }
 
-internal fun OtpSignInState.toStep(method: SignInMethod, now: kotlin.time.Instant): SignInStep = when (this) {
+internal fun OtpSignInState.toStep(method: SignInMethod): SignInStep = when (this) {
     is OtpSignInState.Idle -> SignInStep.Form(identifier = identifier.takeIf { channel.method() == method }.orEmpty())
     is OtpSignInState.Requesting -> SignInStep.Form(busy = true, identifier = identifier)
     is OtpSignInState.RequestFailed -> SignInStep.Form(error = error, fieldErrors = fieldOf(error), identifier = identifier)
     is OtpSignInState.CodeSent -> SignInStep.Code(OtpCodeState(channel.method(), maskedTarget, codeLength, resendIn, isMock, verifying, error))
-    is OtpSignInState.Locked -> SignInStep.Locked(LockedState(error, until?.let { (it - now).coerceAtLeast(Duration.ZERO) } ?: error.retryAfter))
+    is OtpSignInState.Locked -> SignInStep.Locked(LockedState(error, retryIn))
     is OtpSignInState.Challenge -> step.toStep()
     is OtpSignInState.AlreadySignedIn -> SignInStep.AlreadySignedIn(user?.let { it.email ?: it.phone ?: it.username }, busy)
     is OtpSignInState.Done -> SignInStep.Done
@@ -161,6 +162,7 @@ private fun fieldOf(error: AuthError): Map<String, stapel.result.StapelError> = 
  * [onSignedIn] runs once a session (or a guest session) exists; when there is something the person must be told
  * (the password was removed, a contact was taken off another account), only after they have read it.
  *
+ * @param clock not read: every wait is counted by the presenter, with [StapelAuth.clock].
  * @param disabledAccount what another library shows about a disabled account (a closure that can be cancelled); it
  *   is drawn at every step and told which sign-in is refused. Null: only this library's own notice.
  */
@@ -172,7 +174,7 @@ public fun AuthSignIn(
     clock: Clock = auth.clock,
     disabledAccount: DisabledAccountPanel? = null,
 ) {
-    ProvideAuthPresenters(auth) { BoundSignIn(auth, onSignedIn, slots, clock, disabledAccount) }
+    ProvideAuthPresenters(auth) { BoundSignIn(auth, onSignedIn, slots, disabledAccount) }
 }
 
 /** What was typed into a sign-in the server refused because the account is disabled, at the method in use. */
@@ -196,7 +198,7 @@ private fun OtpChannel.named(typed: String): SignInIdentifier = SignInIdentifier
 )
 
 @Composable
-private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlots, clock: Clock, disabledAccount: DisabledAccountPanel?) {
+private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlots, disabledAccount: DisabledAccountPanel?) {
     val chooser = rememberPresenter<MethodChooserPresenter>()
     val otp = rememberPresenter<OtpSignInPresenter>()
     val password = rememberPresenter<PasswordSignInPresenter>()
@@ -271,7 +273,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
                 is OtpSignInState.AlreadySignedIn -> s.channel.method()
                 else -> active
             }
-            if (otpMethod == active) otpState.toStep(active, clock.now()) else SignInStep.Form()
+            if (otpMethod == active) otpState.toStep(active) else SignInStep.Form()
         }
     }
     val notice = (authState as? AuthState.SignedOut)?.reason?.toNotice()?.takeUnless { noticeDismissed }

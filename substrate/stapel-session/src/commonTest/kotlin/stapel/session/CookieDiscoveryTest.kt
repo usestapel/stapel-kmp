@@ -237,6 +237,85 @@ class CookieDiscoveryTest {
         }
     }
 
+    // --- rule 4a beside rules 11 to 13 -----------------------------------------------------------
+
+    private val lost = RefreshOutcome.Transient("connection closed")
+
+    /** Five tries of two questions each, whatever they are; none of them is repeated at once. */
+    @Test
+    fun theWorstStartSendsTenRequestsAndThenWaitsForThePerson() = runTest {
+        val h = Harness(this, hinted = true)
+        h.refresh = { RefreshOutcome.Rejected(SessionEnd.Expired) }
+        h.status = { CookieStatus.Unknown("error.404.not_found", repeatable = false) }
+        h.manager.restore()
+        advanceTimeBy(120.minutes)
+        assertEquals(List(5) { listOf("refresh", "status") }.flatten(), h.calls)
+    }
+
+    @Test
+    fun aStartWhoseRefreshIsLostAsksOncePerTry() = runTest {
+        val h = Harness(this, hinted = true)
+        h.refresh = { lost }
+        h.manager.restore()
+        assertEquals(1, h.calls.size)
+        advanceTimeBy(3.seconds)
+        assertEquals(2, h.calls.size)
+    }
+
+    @Test
+    fun onlyALostRefreshOfAKnownSessionIsRepeatedNeverAnAnsweredOne() = runTest {
+        val refused = RefreshOutcome.Rejected(SessionEnd.Expired, "error.403.refresh_origin_unproven", unasked = true)
+        val unreadable = RefreshOutcome.Transient("unreadable 200", repeatable = false)
+        for ((answers, sent) in listOf(listOf(lost, lost) to 2, listOf(unreadable) to 1, listOf(refused) to 1, listOf(lost, refused) to 2)) {
+            val h = Harness(this).signedIn("u1", life = 1.minutes)
+            val left = ArrayDeque<RefreshOutcome>(answers)
+            h.refresh = { left.removeFirst() }
+            h.manager.refresh()
+            assertEquals(sent, h.calls.count { it == "refresh" }, "$answers")
+            val ends = refused in answers
+            assertEquals(if (ends) listOf(SessionEnd.Expired) else emptyList(), h.ended, "$answers")
+            if (ends) assertTrue(h.manager.keepsUnsent(SessionEnd.Expired))
+        }
+    }
+
+    @Test
+    fun aLostRefreshIsNotRepeatedForSomebodyWhoIsGone() = runTest {
+        for (signOut in listOf(true, false)) {
+            val h = Harness(this).signedIn("u1")
+            val wire = CompletableDeferred<Unit>()
+            h.refresh = { wire.await(); lost }
+            h.status = { h.live("u2", access = 5.minutes) }
+            val verdict = async { h.manager.refresh() }
+            runCurrent()
+            if (signOut) h.manager.logout() else h.manager.adopt(h.pair("u2"), SessionKind.Authenticated)
+            val settled = h.manager.state.value
+            wire.complete(Unit)
+            advanceTimeBy(10.seconds)
+            assertFalse(verdict.await() is RefreshVerdict.Refreshed)
+            assertEquals(1, h.calls.count { it == "refresh" }, "signOut=$signOut")
+            assertEquals(settled, h.manager.state.value)
+        }
+    }
+
+    /** The start's own refresh is answered after b signed in: b's cookies are asked about, and b's lost refresh goes twice, no more. */
+    @Test
+    fun theQuestionAfterALateAnswerRepeatsALostRefreshOnce() = runTest {
+        val h = Harness(this, hinted = true)
+        h.refresh = { RefreshOutcome.Transient("503") }
+        h.manager.restore()
+        val wire = CompletableDeferred<Unit>()
+        h.refresh = { wire.await(); h.rotated("a") }
+        advanceTimeBy(3.seconds)
+        h.manager.adopt(h.pair("b"), SessionKind.Authenticated)
+        h.calls.clear()
+        h.refresh = { lost }
+        h.status = { CookieStatus.SignedOut }
+        wire.complete(Unit)
+        advanceTimeBy(5.minutes)
+        assertEquals(listOf("status", "refresh", "refresh"), h.calls)
+        assertEquals("b", (h.manager.state.value as SessionState.Authenticated).accountId)
+    }
+
     /** The log names the code and the page, and nothing of the credential. */
     @Test
     fun aRefusalIsLoggedWithItsCodeAndThePage() = runTest {

@@ -35,6 +35,7 @@ import stapel.ui.StapelText
 import stapel.ui.StapelTextField
 import stapel.ui.StapelTheme
 import stapel.ui.StapelToggle
+import stapel.ui.avatarInitials
 import stapel.ui.skin.AvatarSize
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.ListItemAccessory
@@ -74,6 +75,8 @@ public fun ProfileSettingsScreen(
                         StapelAvatar(
                             contentDescription = profile.displayName.ifBlank { stapelString(ProfilesUiStrings.AvatarLabel) },
                             image = profile.avatar,
+                            // Nobody's name, nobody's letters: the skin draws its person glyph.
+                            initials = profile.displayName.takeIf { it.isNotBlank() }?.let(::avatarInitials),
                             size = AvatarSize.XLarge,
                             testTag = ProfilesTestTags.AVATAR,
                         )

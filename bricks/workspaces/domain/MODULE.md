@@ -35,7 +35,8 @@
 - The last thing the person asked for wins: a slower, earlier pick is kept on the server and does not move the app
   away from a later link; an earlier link answers `LinkOutcome.Superseded`. A link that failed is not followed later.
 - A list the server was asked for before a change made here (a pick, a new workspace, a link's look-up) decides nothing;
-  it is asked for again.
+  it is asked for again. So is one given to another session: a guest who registers keeps the account id, and the
+  guest's list, however new, is not the member's.
 - Which error keys refuse a workspace is data: `DefaultWorkspaceRefusals`, the contract's own keys (a re-pin that drops
   one fails `GeneratedContractTest`), plus what the host adds.
 

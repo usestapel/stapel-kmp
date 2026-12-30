@@ -28,6 +28,12 @@ import kotlin.time.Duration.Companion.seconds
  *    or another sign-in) the answer is [RefreshVerdict.SessionEnded], never another account's token.
  * 4. Three outcomes: rotated → persist, then publish; rejected → teardown; transient → nothing
  *    changes (an unmeasured refresh never signs anybody out).
+ * 4a. A refresh left without any answer is sent once more at once, with the same credential and for the same waiters: the
+ *    server may have rotated it, and answers the old one only for a short while (10 s). Not when 8 s have passed since it
+ *    began (before connecting), when the session is no longer the current one, or after an answer that could not be read
+ *    ([RefreshOutcome.Transient.repeatable]); a second one without an answer is transient. Offline, the
+ *    callers wait up to those 8 s for the network. A start that does not know the session yet
+ *    has its own pauses (rule 11) and never does this.
  * 5. The rotated pair is in the vault before any waiter receives it; a rotation marker is written
  *    before the refresh call so a process killed mid-rotation is detected on the next start.
  * 6. Teardown: tokens dropped (new requests see no session at once) → vault cleared → every [LogoutHook],
