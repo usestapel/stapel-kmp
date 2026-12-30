@@ -81,9 +81,10 @@ public object ListingsStrings {
     /** "Similar listings". */
     public val Similar: StringKey = StringKey("listings.detail.similar")
 
-    /** The answer yes, when the catalogue has no words of its own. */
     /** What stands before the fraction of a number. */
     public val DecimalPoint: StringKey = StringKey("listings.decimal_point")
+
+    /** The answer yes, when the catalogue has no words of its own. */
     public val Yes: StringKey = StringKey("listings.detail.yes")
 
     /** The answer no, when the catalogue has no words of its own. */

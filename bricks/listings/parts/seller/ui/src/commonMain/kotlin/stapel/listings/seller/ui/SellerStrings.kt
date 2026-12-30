@@ -47,10 +47,16 @@ public object SellerStrings {
     /** The last step. */
     public val StepFinish: StringKey = StringKey("listings.compose.step.finish")
 
-    /** To the next step. */
+    /** Past a step in which nothing is owed and nothing was written. */
     public val Skip: StringKey = StringKey("listings.compose.skip")
+
+    /** How much of a folded section is filled in: `{count}`. */
     public val SectionAnswered: StringKey = StringKey("listings.compose.section_answered")
+
+    /** To the first field that is still missing. */
     public val ShowOwed: StringKey = StringKey("listings.compose.show_owed")
+
+    /** To the next step. */
     public val Next: StringKey = StringKey("listings.compose.next")
 
     /** What the step still owes; takes `fields`. */
