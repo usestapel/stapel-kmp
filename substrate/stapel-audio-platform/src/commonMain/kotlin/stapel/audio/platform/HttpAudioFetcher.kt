@@ -104,13 +104,23 @@ public class HttpAudioFetcher(
     private suspend fun send(url: String, target: CredentialTarget?): WireOutcome {
         val authenticator = auth?.authenticator
         if (authenticator == null || target == null) return transport.send(request(url, null))
+        val asked = authenticator.caller()
         val credential = authenticator.credential()
+        // The browser would fetch it with whoever's cookies there are now.
+        if (asked != null && credential?.session != asked.session) return WireOutcome.Response(401, emptyList(), ByteArray(0))
         val token = (credential as? SessionCredential.Bearer)?.token
         val first = transport.send(request(target.url, token?.let(target::authorization)))
         if (first !is WireOutcome.Response || first.status != 401) return first
         // Bound to the session the first request went out under: another account's session never retries it.
         val verdict = if (credential != null) authenticator.refresh(credential) else authenticator.refresh(token)
-        return if (verdict is RefreshVerdict.Refreshed) transport.send(request(target.url, target.authorization(verdict.accessToken))) else first
+        if (verdict !is RefreshVerdict.Refreshed) return first
+        // Renewed cookies go by themselves: only a bearer is a token to send.
+        val renewed = when (credential) {
+            is SessionCredential.Bearer -> verdict.accessToken
+            is SessionCredential.Cookies -> null
+            null -> (authenticator.credential() as? SessionCredential.Bearer)?.token
+        }
+        return transport.send(request(target.url, renewed?.let(target::authorization)))
     }
 
     private fun request(url: String, authorization: Pair<String, String>?): WireRequest = WireRequest(

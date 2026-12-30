@@ -18,10 +18,13 @@ import stapel.runtime.StapelLogger
 import stapel.testing.FakeConnectivity
 import stapel.testing.FakeTransport
 import stapel.wire.AuthRequirement
+import stapel.wire.BodyEncoding
 import stapel.wire.CallAccount
 import stapel.wire.DeferredWrite
 import stapel.wire.OperationCall
+import stapel.wire.OperationKind
 import stapel.wire.OperationSpec
+import stapel.wire.ResponseKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -89,7 +92,7 @@ class CallIdentityTest {
 
     private fun transport(
         session: RequestAuthenticator,
-        config: NetworkConfig = NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("auth" to true))),
+        config: NetworkConfig = NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("auth" to true, "chat" to true))),
         services: ExpectedAccountServices? = null,
     ) = StapelTransport(deps(), config, session, null, emptyList(), wire, services)
 
@@ -225,16 +228,27 @@ class CallIdentityTest {
     // --- the header ------------------------------------------------------------------------------
 
     @Test
-    fun writesNameTheAccountAndReadsDoNot() = runTest {
+    fun writesNameTheAccountAndSoDoReadsThatTravelWithCookies() = runTest {
         for (cookies in listOf(true, false)) {
             val t = transport(Session("a", cookies))
             repeat(3) { ok() }
             t.execute(write(), OperationCall())
             assertEquals("a", lastExpected())
+            val read = if (cookies) "a" else null
             t.execute(getMe, OperationCall())
-            assertNull(lastExpected())
+            assertEquals(read, lastExpected())
             withContext(CallAccount("a")) { t.execute(getMe, OperationCall()) }
-            assertNull(lastExpected(), "a read names nobody, whoever's it is")
+            assertEquals(read, lastExpected(), "a bearer's read names nobody, whoever's it is")
+            for (method in listOf("GET", "POST")) {
+                ok()
+                val open = OperationSpec<Unit, Me, TestError>(
+                    id = "open", module = "chat", method = method, path = "/chat/api/v1/open/",
+                    kind = if (method == "GET") OperationKind.Query else OperationKind.Mutation, auth = AuthRequirement.Optional,
+                    bodyEncoding = BodyEncoding.None, body = null, responseKind = ResponseKind.Json, success = mapOf(200 to Me.serializer()), errors = getMe.errors,
+                )
+                t.execute(open, OperationCall())
+                assertEquals(read, lastExpected(), "open to a visitor, and made by somebody: $method")
+            }
             ok()
             t.execute(write(AuthRequirement.Optional), OperationCall())
             assertNull(lastExpected(), "a sign-in or a refresh would name the account it is about to change")
@@ -282,7 +296,7 @@ class CallIdentityTest {
         transport(Session("a")).execute(write(), OperationCall(headers = listOf("x-stapel-expected-account" to "b")))
         assertEquals("a", lastExpected())
         ok()
-        transport(Session("a")).execute(getMe, OperationCall(headers = listOf("x-stapel-expected-account" to "b")))
+        transport(Session("a", cookies = false)).execute(getMe, OperationCall(headers = listOf("x-stapel-expected-account" to "b")))
         assertNull(lastExpected())
         assertTrue(isCredentialHeader(ExpectedAccount.DEFAULT_HEADER), "it never leaves the credential origins")
     }
@@ -300,7 +314,7 @@ class CallIdentityTest {
     @Test
     fun aHeaderOfTheHostsOwnIsTakenOffAndSaidSo() = runTest {
         for (plugin in listOf(false, true)) {
-            for ((op, named) in listOf(getMe to null, write() to "a", write(AuthRequirement.Optional) to null, write(AuthRequirement.None) to null)) {
+            for ((op, named) in listOf(getMe to "a", write() to "a", write(AuthRequirement.Optional) to null, write(AuthRequirement.None) to null)) {
                 val log = LinesOf(LogLevel.Warn)
                 val config = ExpectedAccount(services = mapOf("auth" to true))
                 val switch = services(config, logger = log)
@@ -438,7 +452,10 @@ class CallIdentityTest {
         for (cookies in listOf(true, false)) {
             repeat(2) { ok() }
             val t = transport(Session("a", cookies), NetworkConfig(), services(ExpectedAccount()) { _, _ -> awaitCancellation() })
+            ok()
             val before = testScheduler.currentTime
+            t.execute(getMe, OperationCall())
+            assertEquals(before, testScheduler.currentTime, "a read never waits for it")
             t.execute(write(), OperationCall())
             assertEquals(if (cookies) 1_000 else 0, testScheduler.currentTime - before)
             t.execute(write(), OperationCall())

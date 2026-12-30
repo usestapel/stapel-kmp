@@ -39,6 +39,7 @@ class DecisionTableTest {
         "denied" to PermissionStatus.Denied,
         "restricted" to PermissionStatus.Restricted,
         "misconfigured" to PermissionStatus.Misconfigured(listOf("NSCameraUsageDescription")),
+        "unknown" to PermissionStatus.Unknown,
     )
 
     private fun scenario(purpose: ScenarioPurpose) = PermissionScenario("s", PermissionKind.Camera, purpose, maxAsks = 3)
@@ -51,6 +52,8 @@ class DecisionTableTest {
     private val restricted = PermissionDecision.Suppressed(SuppressReason.Restricted)
     private val misconfigured = PermissionDecision.Suppressed(SuppressReason.Misconfigured(listOf("NSCameraUsageDescription")))
 
+    private val noAnswer = PermissionDecision.Suppressed(SuppressReason.NoAnswer)
+
     /** Rows: status; columns: record, in the order of [records]. */
     private val essential: Map<String, List<PermissionDecision>> = mapOf(
         "granted" to List(7) { proceed },
@@ -60,6 +63,7 @@ class DecisionTableTest {
         "denied" to List(7) { show(PromptStep.DeniedSoft) },
         "restricted" to List(7) { restricted },
         "misconfigured" to List(7) { misconfigured },
+        "unknown" to List(7) { noAnswer },
     )
 
     private val opportunistic: Map<String, List<PermissionDecision>> = mapOf(
@@ -74,6 +78,7 @@ class DecisionTableTest {
         ),
         "restricted" to List(7) { restricted },
         "misconfigured" to List(7) { misconfigured },
+        "unknown" to List(7) { noAnswer },
     )
 
     @Test
@@ -90,7 +95,7 @@ class DecisionTableTest {
                 }
             }
         }
-        assertEquals(2 * 7 * 7, cells)
+        assertEquals(2 * 8 * 7, cells)
     }
 
     @Test

@@ -38,13 +38,26 @@ internal fun brickDir(rel: String): BrickDir? {
 }
 
 /**
- * Words no dash-separated segment of a part's name may be. They name the brick's own modules (`stapel-<brick>-ui`),
- * packages (`stapel.<brick>.api`) or published platform artifacts (`stapel-<brick>-jvm`), which the part would collide
- * with, or a kind of artifact that checks treat by its suffix (`*-room`, `*-gradle-plugin`).
+ * Words no dash-separated segment of a part's name may be: they name the brick's own modules (`stapel-<brick>-ui`)
+ * or packages (`stapel.<brick>.api`), which the part would collide with.
  */
 internal val RESERVED_PART_WORDS =
-    setOf("domain", "ui", "demo", "e2e", "testing", "adapters", "parts", "api", "di", "generated") +
-        setOf("jvm", "android", "iosarm64", "iossimulatorarm64", "wasm", "room", "gradle")
+    setOf("domain", "ui", "demo", "e2e", "testing", "adapters", "parts", "api", "di", "generated")
+
+/**
+ * Endings no brick's or part's artifact may have: checks treat them as a kind of artifact with its own rules
+ * (`*-room` may use Room, `*-gradle-plugin` is a JVM jar) or as a platform variant (`stapel-shop-jvm`).
+ */
+internal val RESERVED_ARTIFACT_SUFFIXES =
+    listOf("-room", "-gradle-plugin", "-jvm", "-android", "-iosarm64", "-iossimulatorarm64", "-wasm-js")
+
+private fun checkArtifactSuffix(dir: String, artifactId: String) {
+    val suffix = RESERVED_ARTIFACT_SUFFIXES.firstOrNull { artifactId.endsWith(it) } ?: return
+    throw GradleException(
+        "$dir: $artifactId may not end in '$suffix': checks treat such an artifact by rules of its own. " +
+            "Rename the directory (reserved endings: ${RESERVED_ARTIFACT_SUFFIXES.joinToString()}).",
+    )
+}
 
 private fun checkPartName(brick: String, part: String) {
     if (!Regex("[a-z][a-z0-9]*(-[a-z0-9]+)*").matches(part)) {
@@ -54,9 +67,10 @@ private fun checkPartName(brick: String, part: String) {
     if (reserved.isNotEmpty()) {
         throw GradleException(
             "bricks/$brick/parts/$part: a part's name may not contain '${reserved.first()}': stapel-$brick-$part would " +
-                "take the name of the brick's own modules, packages or artifacts, or of a kind of artifact with its own rules. Rename the part (reserved: ${RESERVED_PART_WORDS.joinToString()}).",
+                "collide with the brick's own modules or packages. Rename the part (reserved: ${RESERVED_PART_WORDS.joinToString()}).",
         )
     }
+    checkArtifactSuffix("bricks/$brick/parts/$part", "stapel-$brick-$part")
 }
 
 internal fun packageRoot(project: Project): String =
@@ -85,9 +99,7 @@ fun deriveNames(rootDir: File, projectDir: File, projectName: String, root: Stri
             if (rel.size < 3) fail()
             val brick = rel[1]
             val b = dotted(brick)
-            if (brick.endsWith("-room")) {
-                throw GradleException("bricks/$brick: a brick's name may not end in '-room': the Room rules exempt `*-room` artifacts. Rename the brick.")
-            }
+            checkArtifactSuffix("bricks/$brick", "stapel-$brick")
             when {
                 rel.size == 3 && rel[2] == "domain" -> StapelNames("stapel-$brick", "$root.$b", brick)
                 rel.size == 3 && rel[2] == "ui" -> StapelNames("stapel-$brick-ui", "$root.$b.ui", brick)

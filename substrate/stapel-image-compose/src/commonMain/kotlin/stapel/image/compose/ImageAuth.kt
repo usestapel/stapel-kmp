@@ -6,6 +6,7 @@ import coil3.fetch.Fetcher
 import coil3.intercept.Interceptor
 import coil3.network.HttpException
 import coil3.network.NetworkHeaders
+import coil3.network.NetworkResponse
 import coil3.network.httpHeaders
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
@@ -45,7 +46,12 @@ internal class BearerInterceptor(private val auth: ImageAuth) : Interceptor {
         val request = chain.request
         val target = auth.target(request.data.toString())
             ?: return chain.withRequest(request.withoutCredentials()).proceed()
+        val asked = auth.authenticator.caller()
         val credential = auth.authenticator.credential()
+        if (asked != null && credential?.session != asked.session) {
+            // The browser would fetch it with whoever's cookies there are now.
+            return ErrorResult(image = null, request = request, throwable = HttpException(NetworkResponse(code = 401)))
+        }
         val token = (credential as? SessionCredential.Bearer)?.token
             ?: return chain.withRequest(request.withoutCredentials()).proceed()
         val result = chain.withRequest(request.withBearer(target, token)).proceed()

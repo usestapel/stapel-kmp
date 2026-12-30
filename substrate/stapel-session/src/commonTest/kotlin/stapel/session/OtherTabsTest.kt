@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import stapel.network.RefreshVerdict
 import stapel.network.SessionMode
 import stapel.runtime.AppLifecycle
 import stapel.runtime.AppPhase
@@ -192,6 +193,24 @@ class OtherTabsTest {
             runCurrent()
             assertEquals(listOf(SessionEnd.OtherTab), other.ends, "$mode")
         }
+    }
+
+    /** Out and in again elsewhere while this tab slept: it takes the new pair, and what it had begun goes on with that. */
+    @Test
+    fun aRequestGoesOnWhenItsPersonSignedInAnewInAnotherTab() = runTest {
+        val browser = Browser(SessionMode.BearerTokens)
+        val here = tab(browser)
+        val other = tab(browser)
+        other.signIn("a", n = 2)
+        runCurrent()
+        val begun = other.manager.authenticator.credential()!!
+        other.asleep = true
+        here.signOut()
+        here.signIn("a", n = 3)
+        other.lifecycle.returned()
+        runCurrent()
+        assertEquals("a", other.account)
+        assertEquals(RefreshVerdict.Refreshed(tokens("a", 3).accessToken), other.manager.authenticator.refresh(begun))
     }
 
     @Test

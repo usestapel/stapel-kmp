@@ -28,7 +28,7 @@ public class NetworkDependencies(
     public val locale: LocaleProvider? = null,
     /** When present: `Offline` short-circuits calls, and every outcome reports reachability back. */
     public val connectivity: Connectivity? = null,
-    /** Diagnostics; never receives header values or bodies. */
+    /** Diagnostics, a failed attempt's cause among them; never receives header values, bodies or a URL past the host. */
     public val logger: StapelLogger = NoopLogger,
     /** Per-call telemetry. */
     public val telemetry: StapelTelemetry = StapelTelemetry.Noop,
@@ -61,7 +61,7 @@ public fun StapelTransport(
     authenticator: RequestAuthenticator = RequestAuthenticator.None,
     verification: VerificationHandler? = null,
     plugins: List<NetworkPlugin> = emptyList(),
-    transport: HttpTransport = platformTransport(config.pins),
+    transport: HttpTransport = platformTransport(config.pins, connections = config.connections, clock = deps.clock),
     expectedAccount: ExpectedAccountServices? = null,
 ): ApiTransport {
     val environment = deps.environment

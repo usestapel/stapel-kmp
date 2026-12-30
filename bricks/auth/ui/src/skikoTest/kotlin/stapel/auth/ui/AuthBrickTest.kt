@@ -19,6 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -43,10 +46,15 @@ import stapel.auth.api.model.User
 import stapel.auth.api.model.TokenPairResponse
 import kotlin.io.encoding.Base64
 import stapel.auth.api.model.AuthType
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import stapel.di.StapelQualifiers
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
+import stapel.result.ErrorParams
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import androidx.compose.ui.test.hasSetTextAction
@@ -87,6 +95,7 @@ import stapel.shell.ShellTags
 import stapel.session.vault.TokenVault
 import stapel.result.TransportFailure
 import stapel.testing.FakeAnswer
+import stapel.testing.TestClock
 import stapel.auth.api.model.AuthResponse
 import stapel.auth.api.model.AuthResponseStatus
 import stapel.auth.api.model.OtpSentResponse
@@ -588,6 +597,54 @@ class AuthBrickTest {
         onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
         awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.CODE_FIELD)).fetchSemanticsNodes().isNotEmpty() }
         onNode(hasTestTag(AuthTestTags.CODE_FIELD) and hasSetTextAction()).performTextInput("0000")
+    }
+
+    /** What is shown and what "Try again" does go by one countdown: a clock set back afterwards changes neither. */
+    @Test
+    fun aLockCountsDownToAnotherTryWhichWorksEvenWhenTheClockIsSetBack() = runComposeUiTest {
+        val clock = TestClock()
+        val limited = FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.429.rate_limit"), 429, ErrorParams(mapOf("retry_after" to "30"))))
+        var asked = 0
+        val api = passwordRemovingApi().apply {
+            on("auth_api_v1_email_request_create") {
+                if (++asked == 1) limited else FakeAnswer.Value(OtpSentResponse(message = "sent", target = "u***@example.com"))
+            }
+        }
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
+            bricks(AuthBrick())
+            overrides(offline { InMemoryTokenVault() }, module { single<ApiTransport> { api }; single<Clock> { clock } })
+            global(false)
+        }
+        // The presenter's timer runs on the test's own time, and reads [clock].
+        fun pass(time: Duration) {
+            clock.advance(time)
+            mainClock.advanceTimeBy(1_100)
+        }
+        fun waits(seconds: Int) = onAllNodes(hasTestTag(AuthTestTags.LOCKED_WAIT) and hasText(" $seconds ", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        val announced = SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription) and SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        try {
+            setContent { StapelAppContent(app) }
+            awaitUntil(10_000) { onAllNodes(hasTestTag(AuthTestTags.IDENTIFIER)).fetchSemanticsNodes().isNotEmpty() }
+            onNode(hasTestTag(AuthTestTags.IDENTIFIER) and hasSetTextAction()).performTextInput("u1@example.com")
+            onNodeWithTag(AuthTestTags.SEND_CODE).performClick()
+            awaitUntil(5_000) { waits(30) }
+            onAllNodes(announced).assertCountEquals(0)
+            pass(12.seconds)
+            awaitUntil(5_000) { waits(18) }
+            onNodeWithTag(AuthTestTags.LOCKED_RETRY).assertDoesNotExist()
+            pass(18.seconds)
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.LOCKED_RETRY)).fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithTag(AuthTestTags.LOCKED_WAIT).assertDoesNotExist()
+            onAllNodes(announced).assertCountEquals(1)
+            clock.advance((-1).hours)
+            onNodeWithTag(AuthTestTags.LOCKED_RETRY).performClick()
+            awaitUntil(5_000) { onAllNodes(hasTestTag(AuthTestTags.CODE_FIELD)).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(2, asked)
+        } finally {
+            app.close()
+        }
     }
 
     /** Navigation closes sign-in when a session appears; it must not do so before the person was told. */

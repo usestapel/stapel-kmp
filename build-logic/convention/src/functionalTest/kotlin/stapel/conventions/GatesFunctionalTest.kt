@@ -57,6 +57,20 @@ class GatesFunctionalTest {
     }
 
     @Test
+    fun `a test that drops its run fails where the browser runs it, in any of its source sets`() {
+        val drop = "package stapel.result\nclass %s { @kotlin.test.Test fun a() { kotlinx.coroutines.test.runTest { } } }"
+        fun fixture(name: String, vararg sets: String) = sets.fold(FixtureBuild(name).module("substrate/stapel-result", substrate())) { fx, set ->
+            fx.file("substrate/stapel-result/src/$set/kotlin/stapel/result/$set.kt", drop.format(set.replaceFirstChar(Char::uppercase)))
+        }
+        val r = fixture("dropped-run", "commonTest", "wasmJsTest", "jvmTest").fails(":stapel-result:checkTestsReturnTheirRun")
+        assertContains(r.output, "src/commonTest/kotlin/stapel/result/commonTest.kt:2: G-T2 a drops the run it starts")
+        assertContains(r.output, "src/wasmJsTest/kotlin/stapel/result/wasmJsTest.kt:2: G-T2")
+        assertContains(r.output, "Write `fun x() = runTest")
+        kotlin.test.assertFalse("jvmTest.kt" in r.output, "runTest blocks on the JVM")
+        fixture("dropped-run-jvm", "jvmTest").succeeds(":stapel-result:checkTestsReturnTheirRun")
+    }
+
+    @Test
     fun `brick may not depend on another brick`() {
         val r = FixtureBuild("brick-to-brick")
             .module("substrate/stapel-result", substrate())

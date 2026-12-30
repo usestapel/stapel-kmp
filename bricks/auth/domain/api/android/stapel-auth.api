@@ -10731,17 +10731,20 @@ public final class stapel/auth/presentation/OtpSignInState$Idle : stapel/auth/pr
 }
 
 public final class stapel/auth/presentation/OtpSignInState$Locked : stapel/auth/presentation/OtpSignInState {
-	public fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;Lkotlin/time/Instant;Lstapel/auth/error/AuthError;)V
+	public synthetic fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;Lkotlin/time/Instant;Lstapel/auth/error/AuthError;Lkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/auth/model/OtpChannel;Ljava/lang/String;Lkotlin/time/Instant;Lstapel/auth/error/AuthError;Lkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/model/OtpChannel;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlin/time/Instant;
 	public final fun component4 ()Lstapel/auth/error/AuthError;
-	public final fun copy (Lstapel/auth/model/OtpChannel;Ljava/lang/String;Lkotlin/time/Instant;Lstapel/auth/error/AuthError;)Lstapel/auth/presentation/OtpSignInState$Locked;
-	public static synthetic fun copy$default (Lstapel/auth/presentation/OtpSignInState$Locked;Lstapel/auth/model/OtpChannel;Ljava/lang/String;Lkotlin/time/Instant;Lstapel/auth/error/AuthError;ILjava/lang/Object;)Lstapel/auth/presentation/OtpSignInState$Locked;
+	public final fun component5-FghU774 ()Lkotlin/time/Duration;
+	public final fun copy-jSaE0eg (Lstapel/auth/model/OtpChannel;Ljava/lang/String;Lkotlin/time/Instant;Lstapel/auth/error/AuthError;Lkotlin/time/Duration;)Lstapel/auth/presentation/OtpSignInState$Locked;
+	public static synthetic fun copy-jSaE0eg$default (Lstapel/auth/presentation/OtpSignInState$Locked;Lstapel/auth/model/OtpChannel;Ljava/lang/String;Lkotlin/time/Instant;Lstapel/auth/error/AuthError;Lkotlin/time/Duration;ILjava/lang/Object;)Lstapel/auth/presentation/OtpSignInState$Locked;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getChannel ()Lstapel/auth/model/OtpChannel;
 	public final fun getError ()Lstapel/auth/error/AuthError;
 	public final fun getIdentifier ()Ljava/lang/String;
+	public final fun getRetryIn-FghU774 ()Lkotlin/time/Duration;
 	public final fun getUntil ()Lkotlin/time/Instant;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

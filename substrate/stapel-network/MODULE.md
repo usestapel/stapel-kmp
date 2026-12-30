@@ -2,12 +2,13 @@
 
 ## Provides
 - `StapelTransport(deps, config, authenticator, verification, plugins, transport): ApiTransport` —
-  the pipeline. `NetworkDependencies`, `NetworkConfig`, `RetryPolicy`, `TimeoutPolicy`, `CertificatePins`.
+  the pipeline. `NetworkDependencies`, `NetworkConfig`, `RetryPolicy`, `TimeoutPolicy`, `ConnectionPolicy`,
+  `CertificatePins`.
 - Seams: `RequestAuthenticator` (+ `RefreshVerdict`; implemented by `stapel-session`),
   `VerificationHandler` (+ `VerificationOutcome`; implemented by the auth domain), `NetworkPlugin`
   (+ `RequestContext`, `Recovery`, `CallEvent`; optional capabilities such as `stapel-captcha`).
-- The wire: `HttpTransport`, `WireRequest`, `WireBody`, `WirePart`, `WireOutcome`;
-  `platformTransport(pins, cookieOrigins)`.
+- The wire: `HttpTransport`, `WireRequest`, `WireBody`, `WirePart`, `WireOutcome`, `FailureCause`;
+  `platformTransport(pins, cookieOrigins, connections, clock)`.
 - **Picture client:** `platformImageClient(pins, sameOriginCookies = false): io.ktor.client.HttpClient`, the
   transport's engine and pins with no session: no authenticator, no `Authorization`, no cookie store; redirects
   followed. `networkModule()` binds it under `di.NetworkQualifiers.Images` (`config.pins`). In a browser under
@@ -61,8 +62,39 @@
   server (`src/engineTest`, runs on jvm and in the iOS simulator), with inversions showing the
   harness sees a cookie when a client keeps one.
 - **Engine retries and redirects are off.** OkHttp's `retryOnConnectionFailure` is forced off (Ktor's
-  engine default turns it on; the stale keep-alive test shows the default re-sends a POST). A 3xx is
+  engine default turns it on; the stale keep-alive test shows the default re-sends a POST). OkHttp's own repetition after a 503
+  with `Retry-After: 0` is off too: the header is taken away, and the call fails without `retryAfter`. A 3xx is
   returned, never followed (it would carry the bearer elsewhere).
+- **Kept connections** (`KeptConnectionsTest`, on real sockets, desktop and Android host; the whole app in
+  `AssembledConnectionsTest`, stapel-app). Two limits, both in `NetworkConfig.connections`:
+  - `keepIdle`, 30 s: how long a connection waits for a read. Under the common server limits of 60, 65 and 75 s. A server that
+    closes sooner costs a read one lost attempt, not an error: when an exchange fails, every idle connection of the pool is
+    dropped, so the repetition is never sent on one that was idle at that moment, and the first one after a closed kept
+    connection does not wait. A host whose server keeps connections longer may raise it.
+  - `keepIdleForWrites`, 4 s: how long a connection may have been idle and still carry anything but a `GET` or `HEAD` over HTTP/1. Under
+    the shortest common server limit (5 s). A write is not repeated, so it must not meet a closed connection. The price is a
+    new connection (TCP and TLS, two round trips) for the first write after a pause; a host whose server keeps
+    connections longer may raise it, below the server's limit.
+  - Over HTTP/2 `keepIdle` applies to writes too: a server that closes says so (GOAWAY), and the client hears it while idle.
+  - What no limit excludes: the server closes while the request is on its way, or the connection went silent (a NAT forgot it, no
+    GOAWAY, no FIN; `KeptHttp2Test`). A read goes again, but over HTTP/2 it can meet the same dead connection while parallel
+    calls still use it, and then fails too; a write ends as `ConnectionFailed` or, after `TimeoutPolicy.socket`,
+    `Timeout`, which the person sees, and is never sent twice.
+  - The pool's timer stands still while the device sleeps: when the injected `Clock` shows such a pause, the pool is emptied.
+  - **iOS and the browser** pool by themselves and take no setting; `NSURLSession` leaves a closed connection alone, repeats a
+    read lost to the close by itself, and reports a lost write as `ConnectionFailed` without repeating it (`KeptConnectionsIosTest`). The picture client keeps OkHttp's own pool and retries (it only reads).
+- **A lost connection is not a repeated write.** A request written to a connection the server had closed looks exactly like
+  one whose answer was lost, so a write (the token refresh included) then fails once and is not repeated. "Provably not
+  sent" on OkHttp is the event listener's word: writing the request never began.
+- **"Offline" is said by a call that gave up**, once, not by an attempt: without an OS observer (desktop) the report marks the
+  device offline, and the call's own next attempt would be refused. On a desktop a name that does not resolve, or a missing route, while no
+  interface has an address beyond the device itself is `Offline` at once, without another attempt (not on Android, where that is also
+  the moment between Wi-Fi and mobile); a virtual interface with
+  an address (a VPN, a container bridge) hides that, and the call makes all its attempts. A kept connection that turned out to be closed or silent is
+  not reported at all.
+- **The cause of a failed attempt is in the log**: `StapelLogger`, tag `stapel.network`, `<operation id>: attempt <n> failed, …:
+  <exception>: <message> (kept connection | new connection | connection unknown)`; Info when the call goes on, Warn when it gives up. URLs in a
+  message are cut after the host, and the message of anything but an I/O fault is left out (it may quote a header), as is a protocol error's (it quotes the server).
 - **Upload progress reaches the caller.** `OperationCall.onProgress` travels as `WireRequest.onUpload`
   to Ktor's body progress; a multipart upload reports up to the whole body (`EngineWireTest`, per
   engine) and the pipeline hands the listener over (`PipelineTest`).
@@ -82,8 +114,12 @@
   unbound (`PipelineSessionTest`, in stapel-session).
 - **Whose request it is** (`CallIdentityTest`; `IdentityWatchTest` in stapel-session). `RequestAuthenticator.caller()` is asked
   when the call is made, before anything suspends; a cookie session answers it, because its credential changes hands
-  without the client. A credential of another session than the caller's sends nothing (`Unauthenticated`, no envelope); an
-  `Optional` read whose caller signed out meanwhile goes anonymous, an `Optional` write does not. Under `CallAccount`
+  without the client. In every mode `callerWhenReady()` is asked before the first credential, and no attempt of a call begun
+  under a session carries another one's: it sends nothing (`Unauthenticated`, no envelope). What is open to a visitor
+  (`Optional`) and was not sent yet goes on as nobody's: with a bearer without a token, on every attempt; under cookies a read
+  only, without the header, and only while nobody else is named. A visitor's call, begun with nobody signed in, goes on after a
+  sign-in. The same account signed in over its own session (a guest who became a member and kept the id) is the same session here:
+  `SessionCaller.session` stays. Under `CallAccount`
   (every deferred write) the credential's `accountId` must be that account, in both modes and also for an `Optional`
   operation, and the call first waits for an identity question that is open (`settleIdentity()`).
 - **No bare calls under `CallAccount`.** A transport without a session (`NetworkQualifiers.Bare`, `noSessionsModule()`) cannot
@@ -92,35 +128,36 @@
   `AuthRequirement.None` calls go out as ever. To ask whose the cookies are inside a delivery, call `SessionManager.recheck()`:
   when they are another account's the session changes hands and the write is held. Without a verdict (a 5xx) nothing changes, and the write goes.
   A custom authenticator that never has a credential is not recognised as such: its deferred writes are answered `Held` for ever.
-- **The expected account.** Every mutation under `CallAccount` (a deferred write), and every other mutation whose operation is
-  `AuthRequirement.Required`, carries `X-Stapel-Expected-Account: <the account of its credential, as the server gave it>`, to
-  the credential origins only. Not a read ("who am I" is one), and not an `Optional` mutation made at once: the contract
-  marks every sign-in and the token refresh so (and with them a few that would do no harm: logout, an invitation's claim).
-  Without a known id nothing is sent. A call or a plug-in cannot set or change it: a header the app set itself is taken off,
+- **The expected account.** `X-Stapel-Expected-Account: <the account the call was begun under, as the server gave it>`, to the
+  credential origins only. **Under cookies** every call begun under a known account carries it, reads and `Optional` operations
+  included: the browser attaches the cookies when it sends, and only the server sees whose they are then. **With a bearer** the
+  mutations under `CallAccount` and those that are `AuthRequirement.Required`; its reads do not, the token names its owner. **Never**
+  the `Optional` operations of `auth` made at once: every sign-in, the token refresh and "who is signed in" are among them,
+  and they are what changes the account. A sign-out goes under `CallAccount`, so it carries it. Without a known id nothing is sent. A call or a plug-in cannot set or change it: a header the app set itself is taken off,
   on any call and on the bare transport too, with one warning a service and `HostHeaderRemoved` in `ExpectedAccountServices.states`.
   The mark stands over the service's other state until the process ends and changes nothing about what is sent. A `StapelTransport`
   you build yourself without the app's `ExpectedAccountServices` (`expectedAccount = get()`) logs the warning, but its mark is not in the
   app's `states`. With a `header` name of your own, a header under the default name is not reported. With
   `expectedAccount = null` the header is the app's own and stays on calls to the API's origins. `error.409.account_mismatch` goes to
-  `RequestAuthenticator.recheckIdentity` (the session asks whose it is, without the header): still this account, the write
+  `RequestAuthenticator.recheckIdentity` (the session asks whose it is, without the header): still this account, the call
   is repeated once; anything else, no answer included, ends it as `Unauthenticated` with the envelope.
   `error.400.expected_account_invalid` is the operation's own refusal. The sign-out of a cookie session that has ended here goes over the bare
   transport and names that account by the same rules; a mismatch there ends it as `Unauthenticated`, and nobody is asked.
   A 401 is refreshed and repeated with the same header.
-- **Which services get it** (`ExpectedAccountServicesTest`). By itself, a service whose `GET <prefix>api/version/` says
-  `capabilities.expected_account: true` **and** whose requests CORS cannot break: any service outside a browser, in a browser
-  one on the page's own origin. **A service on another origin than the page never gets it by itself** and is not asked: it
+- **Which services get it** (`ExpectedAccountServicesTest`). In a browser every service on the page's own origin, without asking:
+  there is no preflight, and one that does not know the header ignores it. Outside a browser a service whose
+  `GET <prefix>api/version/` says `capabilities.expected_account: true`. **A service on another origin than the page never gets it by itself** and is not asked: it
   needs `Access-Control-Allow-Headers: X-Stapel-Expected-Account` and then `ExpectedAccount(services = mapOf("chat" to true))`;
-  only the host knows of the first, and without it the browser refuses every write there. `services` decides for a module
+  only the host knows of the first, and without it the browser refuses every request there, reads included. `services` decides for a module
   either way without asking. `whenUnknown = true` adds the services that gave no answer, not the cross-origin ones.
 - **Unread means not sent, and said so**: a 404 for a non-staff caller, no answer, or a module with a base URL of its own, whose
   version address cannot be derived, is `InactiveUnknown`, logged as a warning once a service (as `InactiveCrossOrigin` is).
-- **What a write waits for.** The address is asked with the first write that would name an account, in the app's scope: once a
+- **What a call waits for.** The address is asked with the first call that would name an account, in the app's scope: once a
   process when it answers, again after a minute when it does not (5 s at most each, without a token or the header). That first
   write waits for the answer at most 1 s under a cookie session, and not at all with a bearer (it is whose it is), with
   `whenUnknown`, after an earlier question without an answer, or where the service is not asked. A write that did not get an
-  answer in time goes without the header.
-- **Your own optional writes.** An `Optional` mutation made at once names nobody (sign-ins are such). One made for the signed-in
+  answer in time goes without the header. A read never waits.
+- **Your own optional writes.** With a bearer an `Optional` mutation made at once names nobody. One made for the signed-in
   person (an invitation's claim, an unsubscribe) goes under `withContext(CallAccount(accountId)) { … }`: as that account, or not sent.
 - **A custom `RequestAuthenticator`** names the account on its `SessionCredential`, in bearer mode too: a deferred write (a queued
   chat message, a push token's report) is held for ever by a session that does not say whose it is.
@@ -158,11 +195,15 @@
   the former account in `X-Stapel-Expected-Account`. Only a service that checks the header, and is
   sent it, refuses it: where the flag cannot be read or the service is on another origin than the page, and the host said
   nothing, that window is open; so it is for a first write whose service did not answer the version question within a second.
-- A read names no account, so in that window an answer may be the other account's; it is dropped with the partition when the
-  session sees the change. Answered while the session is asking (`settleIdentity()`: the person just came back), a cookie
-  session's read is handed over after the verdict, 1 s later at most (`IdentityWatchTest`). One answered earlier, in a hidden tab
-  that polls, is in the former account's partition until that look; if the cookies are the former account's again by then,
-  nothing finds out (`CacheSessionBindingTest`). Only an answer that says whose it is would close this.
+- **What no header is on**: pictures (`<img>`, Coil), sound and other downloads, links and navigation. The library ends a picture or
+  recording whose session is over by the time it is sent; cookies that change after that are not seen.
+- A service that does not check (stapel-core before 0.108.0, or one on another origin that is not in `services`) answers a read as
+  whoever the cookies belong to. It is dropped with the partition when the session sees the change; answered while the session
+  is asking (`settleIdentity()`: the person just came back), it is handed over after the verdict, 1 s later at most (`IdentityWatchTest`).
+- Between a sign-in's answer, which sets the cookies, and the moment the account is named (the start hooks, the question whose the
+  cookies are), a read made by nobody carries the new person's cookies and no header.
+- A cache in front of the API: answers to requests with this header are a person's. One that keeps public answers by header
+  (`Vary`) keeps one per person for a signed-in page.
 - A custom `RequestAuthenticator` must name the account on its credentials (`SessionCredential.accountId`), or no deferred
-  write of a named account is ever sent. The bearer mode binds an ordinary call to the first credential it gets, not to
-  the caller.
+  write of a named account is ever sent; and answers `callerWhenReady()` if its accounts change, or a call is bound to the
+  first credential it gets.

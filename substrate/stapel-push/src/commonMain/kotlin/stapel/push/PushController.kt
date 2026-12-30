@@ -32,7 +32,10 @@ public enum class Registration {
     /** Push is wanted but the OS permission does not allow it (the installation reports itself denied). */
     Blocked,
 
-    /** The last report was not acknowledged; it is retried with backoff, then at the next trigger. */
+    /**
+     * The last report was not acknowledged, or could not be made because the OS did not say what it allows; it
+     * is retried with backoff, then at the next trigger.
+     */
     Failed,
 }
 
@@ -40,16 +43,19 @@ public enum class Registration {
  * What the push toggle and diagnostics show.
  *
  * @property availability whether the provider can work here.
- * @property permission the OS permission as last read.
+ * @property permission the OS permission as last read; [PushPermission.NotDetermined] before the first answer.
  * @property registration the registry state.
  * @property enabled the person's choice: per account while signed in ([PushController.disable] turns push
  *   off for that account only), the installation's while signed out; survives sign-out.
+ * @property permissionKnown false while the OS has not answered the last permission query: [permission] is then an
+ *   older answer or none at all, so show no prompt and no refusal on it. A late answer turns it true.
  */
 public data class PushState(
     val availability: ProviderAvailability,
     val permission: PushPermission,
     val registration: Registration,
     val enabled: Boolean,
+    val permissionKnown: Boolean = true,
 )
 
 /**
@@ -149,7 +155,9 @@ public interface PushController {
 
     /**
      * A deliberate act of the person: records the choice, asks permission when it was never asked
-     * (rationale first), mints a token and registers it when signed in. Returns the resulting state.
+     * (rationale first), mints a token and registers it when signed in. Returns the resulting state. An OS that
+     * does not say what it allows ends it with [PushState.permissionKnown] false: the choice is kept, nothing
+     * is asked, and the report is retried ([PushOptions.retryBackoff]).
      */
     public suspend fun enable(): PushState
 
@@ -172,7 +180,8 @@ public interface PushController {
     /**
      * The OS / browser permission as it is now: [state] refreshes it only at start and on return to the
      * foreground, while a person may allow notifications in the browser's site settings (or another tab) at
-     * any time. Updates [state]. By default, [state]'s.
+     * any time. Updates [state]. When the OS does not answer, the last one known, with
+     * [PushState.permissionKnown] false. By default, [state]'s.
      */
     public suspend fun currentPermission(): PushPermission = state.value.permission
 

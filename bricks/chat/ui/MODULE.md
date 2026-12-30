@@ -165,8 +165,8 @@
   `permissions.request(ChatVoicePermission)` (`chat.voice`, microphone, essential — asked on every press,
   never suppressed); already allowed starts at once under the finger; allowed through a prompt starts a
   locked recording (the prompt took the finger away; nothing is sent unseen); a refusal is the layer's own
-  step (open the settings through the layer, or not now) and nothing starts; misconfigured or restricted is
-  the "unavailable" line. The chat draws no permission line of its own then; its copy overrides the layer's
+  step (open the settings through the layer, or not now) and nothing starts; misconfigured, restricted or a
+  system that does not say is the "unavailable" line, and the next press asks again. The chat draws no permission line of its own then; its copy overrides the layer's
   under `stapel.permissions.chat.voice.<ask|denied_soft>.<title|rationale>` (`ChatPermissionKeys`, en + ru,
   in `ChatUiBundle`). While the thread's snackbar shows a message the layer's prompts are held
   (`Permissions.hold()`). **Without the layer** (the fallback, unchanged): down asks the recorder's

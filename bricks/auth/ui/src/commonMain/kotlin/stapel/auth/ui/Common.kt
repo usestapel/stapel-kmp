@@ -135,6 +135,9 @@ public object AuthTestTags {
     /** The lockout's "try again in …" line. */
     public const val LOCKED_WAIT: String = "auth.locked.wait"
 
+    /** "Try again" once the wait of the lockout is over. */
+    public const val LOCKED_RETRY: String = "auth.locked.retry"
+
     /** The "already signed in" step. */
     public const val ALREADY_SIGNED_IN: String = "auth.already_signed_in"
 

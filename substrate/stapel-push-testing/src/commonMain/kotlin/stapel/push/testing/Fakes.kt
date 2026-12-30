@@ -4,6 +4,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import stapel.push.DevicePlatform
@@ -26,6 +27,20 @@ import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
 import stapel.result.ServerRefusal
 import stapel.result.StapelResult
+
+/** Taken for one append: the controller asks for the permission beside its other calls, and fakes share a journal. */
+private val recording = MutableStateFlow(false)
+
+private fun MutableList<String>.record(call: String) {
+    while (!recording.compareAndSet(expect = false, update = true)) {
+        // Another thread appends: a list append long.
+    }
+    try {
+        add(call)
+    } finally {
+        recording.value = false
+    }
+}
 
 /**
  * A scriptable [PushProvider]: tokens are `fake-token-<n>` (see `tokenPrefix`), the OS answers [osAnswer] to a prompt,
@@ -61,6 +76,9 @@ public class FakePushProvider(
     /** When set, [token] fails with this error. */
     public var tokenFailure: PushError? = null
 
+    /** While true the OS does not answer: [knownPermission] and [requestKnownPermission] are null, nobody is asked. */
+    public var silent: Boolean = false
+
     /** How many OS prompts were shown. */
     public var prompts: Int = 0
         private set
@@ -88,13 +106,27 @@ public class FakePushProvider(
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun permission(): PushPermission {
-        log += "permission"
+        log.record("permission")
         return if (ready) osPermission else PushPermission.Unsupported
+    }
+
+    /** [permission], or null while [silent]. */
+    override suspend fun knownPermission(): PushPermission? = permission().takeUnless { ready && silent }
+
+    private val lateAnswers = MutableSharedFlow<PushPermission>(extraBufferCapacity = 16)
+
+    /** What [answerLate] sent. */
+    override val permissionAnswers: Flow<PushPermission> = lateAnswers.asSharedFlow()
+
+    /** The OS answers a permission query it had been silent on: [osPermission]. */
+    public fun answerLate() {
+        silent = false
+        lateAnswers.tryEmit(osPermission)
     }
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun requestPermission(provisional: Boolean): PushPermission {
-        log += "request:$provisional"
+        log.record("request:$provisional")
         if (!ready) return PushPermission.Unsupported
         if (osPermission == PushPermission.NotDetermined) {
             if (provisional && platform == DevicePlatform.Ios) {
@@ -107,9 +139,16 @@ public class FakePushProvider(
         return osPermission
     }
 
+    /** [requestPermission], or null while [silent]; recorded in [log] either way. */
+    override suspend fun requestKnownPermission(provisional: Boolean): PushPermission? {
+        if (!ready || !silent) return requestPermission(provisional)
+        log.record("request:$provisional")
+        return null
+    }
+
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun token(): StapelResult<PushToken, PushError> {
-        log += "token"
+        log.record("token")
         if (!ready) return StapelResult.Err(PushError.Unavailable(availability))
         tokenFailure?.let { return StapelResult.Err(it) }
         val token = current ?: mint()
@@ -118,7 +157,7 @@ public class FakePushProvider(
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun deleteToken(): StapelResult<Unit, PushError> {
-        log += "delete"
+        log.record("delete")
         if (!ready) return StapelResult.Err(PushError.Unavailable(availability))
         current = null
         return StapelResult.Ok(Unit)
@@ -126,13 +165,13 @@ public class FakePushProvider(
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override fun setForegroundPresentation(presentation: ForegroundPresentation) {
-        log += "foreground:${presentation.name}"
+        log.record("foreground:${presentation.name}")
         foreground = presentation
     }
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override fun ensureChannels(channels: List<PushChannelSpec>) {
-        log += "channels:${channels.joinToString(",") { it.id }}"
+        log.record("channels:${channels.joinToString(",") { it.id }}")
         this.channels = channels
     }
 
@@ -229,7 +268,7 @@ public class FakeDeviceRegistry(
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun register(device: PushDevice): StapelResult<Unit, RegistryError> {
         val token = device.token
-        log += "register:${token?.fingerprint ?: "-denied"}"
+        log.record("register:${token?.fingerprint ?: "-denied"}")
         reports += device
         gate?.invoke()
         nextRegisterFailures.removeFirstOrNull()?.let { return it }
@@ -264,7 +303,7 @@ public class FakeDeviceRegistry(
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun unregister(installationId: String): StapelResult<Unit, RegistryError> {
-        log += "unregister:$installationId"
+        log.record("unregister:$installationId")
         failure?.let { return it }
         val who = account() ?: return StapelResult.Err(RegistryError.NotAllowed(refusal(403, "error.403.forbidden")))
         rows.removeAll { it.installationId == installationId && it.account == who }
@@ -273,7 +312,7 @@ public class FakeDeviceRegistry(
 
     /** See [stapel.push.PushProvider] / [stapel.push.PushDeviceRegistry]; recorded in [log]. */
     override suspend fun status(token: PushToken): StapelResult<DeviceStatus, RegistryError> {
-        log += "status:${token.fingerprint}"
+        log.record("status:${token.fingerprint}")
         failure?.let { return it }
         val who = account() ?: return StapelResult.Err(RegistryError.NotAllowed(refusal(403, "error.403.forbidden")))
         val row = rows.firstOrNull { it.fingerprint == token.fingerprint && it.account == who }

@@ -32,6 +32,7 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.stapelTesting)
             implementation(projects.stapelRealtimeTesting)
+            implementation(projects.stapelCacheSession)
         }
     }
 }

@@ -1,6 +1,6 @@
 ---
 level: minor
-modules: [stapel-session, stapel-cache-session, stapel-auth, stapel-auth-ui, stapel-realtime, stapel-network, stapel-chat]
+modules: [stapel-session, stapel-cache-session, stapel-auth, stapel-auth-ui, stapel-realtime, stapel-network, stapel-chat, stapel-audio-platform]
 ---
 session: who signed out does not come back by a restart when the token vault could not be cleared
 
@@ -65,3 +65,5 @@ session: who signed out does not come back by a restart when the token vault cou
   take some seconds without a connection.
 - Chat: text in a composer survives a session that ended by itself, until its account is back or another one signs in.
 - Android: the platform vault's `clear()` throws when its file could not be deleted; before, that was silent.
+- Audio, cookie sessions: a download repeated after a refresh no longer carries an `Authorization` header; it held the session's own
+  counter, never a token.

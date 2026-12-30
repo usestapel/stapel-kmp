@@ -160,6 +160,7 @@ public final class stapel/auth/ui/AuthTestTags {
 	public static final field IDENTIFIER Ljava/lang/String;
 	public static final field INSTANCE Lstapel/auth/ui/AuthTestTags;
 	public static final field LOCKED Ljava/lang/String;
+	public static final field LOCKED_RETRY Ljava/lang/String;
 	public static final field LOCKED_WAIT Ljava/lang/String;
 	public static final field LOGIN Ljava/lang/String;
 	public static final field METHOD_BUTTON Ljava/lang/String;

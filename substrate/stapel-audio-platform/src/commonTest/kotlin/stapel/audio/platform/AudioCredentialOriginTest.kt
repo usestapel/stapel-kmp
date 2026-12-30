@@ -3,14 +3,19 @@ package stapel.audio.platform
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import stapel.audio.AudioFailure
 import stapel.audio.AudioStorage
+import stapel.audio.engine.FetchResult
 import stapel.network.CredentialOrigins
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCaller
+import stapel.network.SessionCredential
 import stapel.network.WireOutcome
 import stapel.testing.FakeTransport
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /** What a download outside the app's origins carries: the file is fetched, the session's token stays. */
@@ -50,6 +55,42 @@ class AudioCredentialOriginTest {
             assertNull(sent().last(), "the token went to $url")
         }
         assertEquals(foreign.size, transport.requests.size)
+    }
+
+    /** A recording asked for by one person is not fetched with the cookies of the next, nor of nobody. */
+    @Test
+    fun aFileIsNotFetchedAfterItsSessionEnded() = runTest {
+        for (after in listOf(null, SessionCredential.Cookies(1, 2, "b"))) {
+            val session = object : RequestAuthenticator by Session {
+                override fun caller(): SessionCaller = SessionCaller(1, "a")
+
+                override suspend fun credential(): SessionCredential? = after
+            }
+            val fetcher = HttpAudioFetcher(transport, AudioAuth(session, CredentialOrigins(setOf("https://api.example.test"))), AudioStorage.memory("d"), StandardTestDispatcher(testScheduler))
+            assertEquals(AudioFailure.Http(401), assertIs<FetchResult.Failed>(fetcher.fetch("https://api.example.test/v")).failure)
+        }
+        assertEquals(0, transport.requests.size)
+    }
+
+    /** Renewed cookies are sent by the browser; what stands for them in the session is no token. */
+    @Test
+    fun aRepeatAfterARefreshCarriesABearerOnly() = runTest {
+        for ((credential, expected) in listOf(
+            SessionCredential.Cookies(1, 1, "a") to listOf(null, null),
+            SessionCredential.Bearer("t1", 1, "a") to listOf("Bearer t1", "Bearer 2"),
+        )) {
+            val session = object : RequestAuthenticator by Session {
+                override suspend fun credential(): SessionCredential = credential
+
+                override suspend fun refresh(failed: SessionCredential): RefreshVerdict = RefreshVerdict.Refreshed("2")
+            }
+            val before = transport.requests.size
+            transport.enqueue(401)
+            audio()
+            val fetcher = HttpAudioFetcher(transport, AudioAuth(session, CredentialOrigins(setOf("https://api.example.test"))), AudioStorage.memory("d"), StandardTestDispatcher(testScheduler))
+            assertIs<FetchResult.Fetched>(fetcher.fetch("https://api.example.test/v"))
+            assertEquals(expected, sent().drop(before), "$credential")
+        }
     }
 
     @Test

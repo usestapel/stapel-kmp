@@ -172,7 +172,7 @@ public sealed interface SessionEvent {
 /**
  * Performs the refresh call. Implemented by the authenticating module (stapel-auth), which owns the
  * endpoint and the body. Must use a transport with NO authenticator (no re-entry into refresh) and
- * must not retry on its own.
+ * must not retry on its own: [SessionManager] asks once more when no answer came (its rule 4a).
  */
 public fun interface TokenRefresher {
     /** Exchanges [current] for a new pair. A thrown exception counts as [RefreshOutcome.Transient]. */
@@ -354,6 +354,13 @@ public fun interface FarewellHook {
  * Runs before a session of another account than the last one is published by a sign-in or an account change, after the
  * [LogoutHook]s of the one before. For what keeps data by account: from here on nothing it answers may be the former
  * account's. All of them share [SessionConfig.logoutHookTimeout].
+ *
+ * In a cookie session it also runs when the browser's cookies turn out to be another account's after a session ended here. The
+ * account of that ended session found again is no other account: no hook runs. A sign-in over nobody always runs it.
+ *
+ * **Not at a start.** A page loaded or an app started anew runs no hook, whoever is found, with cookies and with bearer tokens:
+ * nothing here remembers who was signed in before. Whoever keeps data of a person on the device stores the account id with it
+ * and compares it with the first settled [SessionManager.state].
  */
 public fun interface SessionStartHook {
     /** [accountId]: the account about to be named; null when its token names none. Must not call [SessionManager.adopt]. */

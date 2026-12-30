@@ -320,9 +320,13 @@ kotlin {
   registry (`shop.my_offers`, not `shop-seller.…`): an id does not change when a screen moves into a part.
   Each id must already be in the brick's entry of the pinned registry (`gradle/composition/`): a new one goes into
   stapel-tools first, then the pin moves. `checkNavParity` compares them with that entry and fails on an id, an embed or a
-  link (a path or an alias that matches the same URLs) that the main UI or another part already declares.
-- **Moving a screen out of the main UI** also changes the main UI's exports: where the registry has a `platforms.kmp`
-  block for the brick, take the id out of its `entries` in stapel-tools and re-pin, or `checkNavParity` fails on the main UI.
+  link (a path or an alias that matches the same URLs) that the main UI, another part or the manifest itself already declares.
+- **Moving a screen out of the main UI** also changes the main UI's exports, and `checkNavParity` fails on the main UI
+  where the registry has a `platforms.kmp` block for the brick. Nobody edits its `entries`: stapel-tools derives them
+  from its vendored copies of our `nav-manifest.json` files. Commit the new manifests and `kmp-registry.json`; in
+  stapel-tools run `python -m stapel_tools.composition.kmp.vendor --from <this checkout>` (it refuses uncommitted
+  changes), then `make registry-export`, and release it; here run `tools/composition/vendor.sh <version>`.
+  `checkNavParity` stays red from that commit until the new pin.
 - **The scaffold does not mount parts yet**: stapel-tools has no `platforms.kmp.parts`. An app adds the part itself, and
   `checkNavParity` prints `not compared: the registry has no platforms.kmp.parts.seller`.
 - **Registry**: `kmp-registry.json` lists it at `bricks.shop.parts.seller` with the fields of a brick's UI. Export
@@ -330,8 +334,8 @@ kotlin {
 - **Demo and size**: the catalogue id is `shop-seller`, the screen table `ShopSellerScreens`, and the part has its own line
   `brick.shop-seller=default` in `showcase/web/web-size-budget.properties`. What it adds to the web build is
   `checkWebSize -Pstapel.showcase.bricks=shop,shop-seller` against `-Pstapel.showcase.bricks=shop`.
-- **Names**: kebab-case, and no segment may be a word the brick's own modules use (`ui`, `demo`, `testing`, `api`, …) or that names
-  a kind of artifact (`jvm`, `android`, `room`, …; `RESERVED_PART_WORDS`); a part
+- **Names**: kebab-case, and no segment may be a word the brick's own modules use (`ui`, `demo`, `testing`, `api`, …) and the
+  artifact may not end like another kind of artifact (`-room`, `-jvm`, …; `RESERVED_ARTIFACT_SUFFIXES`, for a brick too); a part
   may not derive the name of an adapter or of another brick. The build names both directories when they clash.
 
 ## 7. Before you hand over

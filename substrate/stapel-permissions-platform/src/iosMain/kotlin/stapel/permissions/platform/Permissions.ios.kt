@@ -4,6 +4,7 @@ package stapel.permissions.platform
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSBundle
 import platform.Foundation.NSProcessInfo
@@ -20,6 +21,7 @@ import stapel.permissions.PermissionPromptStore
 import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
 import stapel.permissions.SystemAnswer
+import stapel.permissions.withinStatusLimit
 import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
@@ -74,21 +76,32 @@ public class IosPermissionHandler(
 
     override suspend fun status(previous: SystemAnswer?): PermissionStatus = misconfigured() ?: read(previous)
 
+    private suspend fun readInTime(previous: SystemAnswer?): PermissionStatus = withinStatusLimit { read(previous) }
+
     override suspend fun request(previous: SystemAnswer?): PermissionRequestResult {
         misconfigured()?.let { return PermissionRequestResult(it, prompted = false) }
-        val before = read(previous)
+        val before = readInTime(previous)
         if (before != PermissionStatus.CanAsk) return PermissionRequestResult(before, prompted = false)
         ask()
-        return PermissionRequestResult(read(previous), prompted = true)
+        return PermissionRequestResult(readInTime(previous), prompted = true)
     }
 }
 
-/** Suspends until the system's completion handler calls `done` (once; later calls are ignored). */
+/** Suspends until the system's completion handler calls `done`. */
 @InternalStapelApi
-public suspend fun awaitSystemCallback(start: (done: () -> Unit) -> Unit) {
-    suspendCancellableCoroutine { continuation ->
-        start { if (continuation.isActive) continuation.resume(Unit) }
-    }
+public suspend fun awaitSystemCallback(start: (done: () -> Unit) -> Unit): Unit =
+    awaitSystemAnswer { answer -> start { answer(Unit) } }
+
+/**
+ * Suspends until the system's completion handler passes its answer, on any thread. Only the first call
+ * counts; one after the caller is gone does nothing. No limit of its own: bound a status read with the
+ * layer's ([PermissionPlatform][stapel.permissions.PermissionPlatform] does), never a prompt.
+ */
+@InternalStapelApi
+public suspend fun <T> awaitSystemAnswer(start: (answer: (T) -> Unit) -> Unit): T {
+    val answered = CompletableDeferred<T>()
+    start { answered.complete(it) }
+    return answered.await()
 }
 
 /** Runs [block] on the main queue. */

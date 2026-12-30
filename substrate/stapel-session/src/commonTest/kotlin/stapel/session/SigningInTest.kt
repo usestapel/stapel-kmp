@@ -198,6 +198,36 @@ class SigningInTest {
         }
     }
 
+    /** A refresh without an answer is asked once more, after the sign-in that waited for it, and only when it still makes sense. */
+    @Test
+    fun aRepeatedRefreshWaitsForTheSignInToo() = runTest {
+        for ((case, seconds) in listOf("b signs in" to 2, "refused in time" to 2, "refused too late" to 9)) {
+            val b = Browser(this).live("a")
+            val wire = CompletableDeferred<Unit>()
+            b.wire = wire
+            b.answers = false
+            val old = async { b.manager.refresh() }
+            runCurrent()
+            val signIn = launch {
+                b.manager.signingIn {
+                    delay(seconds.seconds)
+                    if (case == "b signs in") b.signIn("b")
+                }
+            }
+            runCurrent()
+            wire.complete(Unit)
+            advanceTimeBy(1.seconds)
+            assertEquals(1, b.sent.size, "$case: beside the sign-in")
+            b.answers = true
+            signIn.join()
+            val verdict = old.await()
+            assertEquals(if (case == "refused in time") 2 else 1, b.sent.size, case)
+            assertEquals(case == "refused in time", verdict is RefreshVerdict.Refreshed, case)
+            val next = if (case == "b signs in") "b" else "a"
+            assertEquals(next to next, b.jar to b.account, case)
+        }
+    }
+
     /** Its request was answered, and set b's cookies, but nobody was left to take the answer: the page does not go on as a. */
     @Test
     fun aSignInCancelledAfterItsAnswerIsFoundInTheCookies() = runTest {

@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import stapel.i18n.StapelStrings
 import stapel.permissions.InMemoryPermissionPromptStore
 import stapel.permissions.PermissionKind
@@ -42,6 +43,7 @@ import stapel.permissions.Permissions
 import stapel.permissions.PromptStep
 import stapel.permissions.PromptTexts
 import stapel.permissions.ScenarioPurpose
+import stapel.permissions.SuppressReason
 import stapel.permissions.SystemAnswer
 import stapel.tokens.StapelDefaultTokens
 import stapel.tokens.ThemeMode
@@ -56,6 +58,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 private object FixedClock : Clock {
@@ -125,6 +128,20 @@ class PermissionsHostTest {
         assertEquals(1, platform.requests)
         waitForIdle()
         assertTrue(onAllNodesWithTag(PermissionPromptTags.PROMPT).fetchSemanticsNodes().isEmpty(), "closed after the answer")
+    }
+
+    @Test
+    fun aSystemThatNeverAnswersEndsTheRequestAndShowsNothing() = runComposeUiTest {
+        val silent = object : PermissionPlatform by ScriptedPlatform(PermissionStatus.CanAsk) {
+            override suspend fun status(kind: PermissionKind, previous: SystemAnswer?): PermissionStatus = awaitCancellation()
+        }
+        val permissions = Permissions(silent, InMemoryPermissionPromptStore(), FixedClock, statusTimeout = 100.milliseconds)
+        setContent { Themed { StapelPermissionsHost(permissions) } }
+        waitForIdle()
+        val pending = CoroutineScope(Dispatchers.Default).async { permissions.request(voice) }
+        assertEquals(PermissionOutcome.Suppressed(SuppressReason.NoAnswer), outcome(pending))
+        waitForIdle()
+        assertTrue(onAllNodesWithTag(PermissionPromptTags.PROMPT).fetchSemanticsNodes().isEmpty(), "a sheet over a silence")
     }
 
     @Test

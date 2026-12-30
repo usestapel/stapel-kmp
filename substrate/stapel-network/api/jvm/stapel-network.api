@@ -61,6 +61,21 @@ public final class stapel/network/CertificatePins$Companion {
 	public final fun getNone ()Lstapel/network/CertificatePins;
 }
 
+public final class stapel/network/ConnectionPolicy {
+	public fun <init> ()V
+	public synthetic fun <init> (JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2-UwyO8pc ()J
+	public final fun copy-QTBD994 (JJ)Lstapel/network/ConnectionPolicy;
+	public static synthetic fun copy-QTBD994$default (Lstapel/network/ConnectionPolicy;JJILjava/lang/Object;)Lstapel/network/ConnectionPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKeepIdle-UwyO8pc ()J
+	public final fun getKeepIdleForWrites-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/network/CookieScopedTransportKt {
 	public static final fun cookieScopedTransport (Lstapel/network/CredentialOrigins;Lstapel/network/HttpTransport;Lstapel/network/HttpTransport;)Lstapel/network/HttpTransport;
 }
@@ -162,6 +177,14 @@ public abstract interface class stapel/network/ExpectedAccountSupport {
 	public abstract fun checks (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class stapel/network/FailureCause {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public final fun getConnectionReused ()Ljava/lang/Boolean;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class stapel/network/HttpTransport : java/lang/AutoCloseable {
 	public abstract fun send (Lstapel/network/WireRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -177,15 +200,17 @@ public final class stapel/network/IdentityVerdict : java/lang/Enum {
 
 public final class stapel/network/NetworkConfig {
 	public fun <init> ()V
-	public fun <init> (Lstapel/network/TimeoutPolicy;Lstapel/network/RetryPolicy;Lstapel/network/CertificatePins;Lstapel/network/ExpectedAccount;)V
-	public synthetic fun <init> (Lstapel/network/TimeoutPolicy;Lstapel/network/RetryPolicy;Lstapel/network/CertificatePins;Lstapel/network/ExpectedAccount;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/network/TimeoutPolicy;Lstapel/network/RetryPolicy;Lstapel/network/CertificatePins;Lstapel/network/ExpectedAccount;Lstapel/network/ConnectionPolicy;)V
+	public synthetic fun <init> (Lstapel/network/TimeoutPolicy;Lstapel/network/RetryPolicy;Lstapel/network/CertificatePins;Lstapel/network/ExpectedAccount;Lstapel/network/ConnectionPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/network/TimeoutPolicy;
 	public final fun component2 ()Lstapel/network/RetryPolicy;
 	public final fun component3 ()Lstapel/network/CertificatePins;
 	public final fun component4 ()Lstapel/network/ExpectedAccount;
-	public final fun copy (Lstapel/network/TimeoutPolicy;Lstapel/network/RetryPolicy;Lstapel/network/CertificatePins;Lstapel/network/ExpectedAccount;)Lstapel/network/NetworkConfig;
-	public static synthetic fun copy$default (Lstapel/network/NetworkConfig;Lstapel/network/TimeoutPolicy;Lstapel/network/RetryPolicy;Lstapel/network/CertificatePins;Lstapel/network/ExpectedAccount;ILjava/lang/Object;)Lstapel/network/NetworkConfig;
+	public final fun component5 ()Lstapel/network/ConnectionPolicy;
+	public final fun copy (Lstapel/network/TimeoutPolicy;Lstapel/network/RetryPolicy;Lstapel/network/CertificatePins;Lstapel/network/ExpectedAccount;Lstapel/network/ConnectionPolicy;)Lstapel/network/NetworkConfig;
+	public static synthetic fun copy$default (Lstapel/network/NetworkConfig;Lstapel/network/TimeoutPolicy;Lstapel/network/RetryPolicy;Lstapel/network/CertificatePins;Lstapel/network/ExpectedAccount;Lstapel/network/ConnectionPolicy;ILjava/lang/Object;)Lstapel/network/NetworkConfig;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConnections ()Lstapel/network/ConnectionPolicy;
 	public final fun getExpectedAccount ()Lstapel/network/ExpectedAccount;
 	public final fun getPins ()Lstapel/network/CertificatePins;
 	public final fun getRetry ()Lstapel/network/RetryPolicy;
@@ -227,8 +252,8 @@ public final class stapel/network/NetworkPlugin$DefaultImpls {
 public final class stapel/network/PlatformTransport_okhttpKt {
 	public static final fun platformImageClient (Lstapel/network/CertificatePins;Z)Lio/ktor/client/HttpClient;
 	public static synthetic fun platformImageClient$default (Lstapel/network/CertificatePins;ZILjava/lang/Object;)Lio/ktor/client/HttpClient;
-	public static final fun platformTransport (Lstapel/network/CertificatePins;Lstapel/network/CredentialOrigins;)Lstapel/network/HttpTransport;
-	public static synthetic fun platformTransport$default (Lstapel/network/CertificatePins;Lstapel/network/CredentialOrigins;ILjava/lang/Object;)Lstapel/network/HttpTransport;
+	public static final fun platformTransport (Lstapel/network/CertificatePins;Lstapel/network/CredentialOrigins;Lstapel/network/ConnectionPolicy;Lkotlin/time/Clock;)Lstapel/network/HttpTransport;
+	public static synthetic fun platformTransport$default (Lstapel/network/CertificatePins;Lstapel/network/CredentialOrigins;Lstapel/network/ConnectionPolicy;Lkotlin/time/Clock;ILjava/lang/Object;)Lstapel/network/HttpTransport;
 }
 
 public abstract interface class stapel/network/Recovery {
@@ -303,6 +328,7 @@ public abstract interface class stapel/network/RequestAuthenticator {
 	public static final field Companion Lstapel/network/RequestAuthenticator$Companion;
 	public abstract fun accessToken (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun caller ()Lstapel/network/SessionCaller;
+	public fun callerWhenReady (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun credential (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getIdentityChanges ()Lkotlinx/coroutines/flow/Flow;
 	public fun recheckIdentity (Lstapel/network/SessionCredential;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -317,6 +343,7 @@ public final class stapel/network/RequestAuthenticator$Companion {
 
 public final class stapel/network/RequestAuthenticator$DefaultImpls {
 	public static fun caller (Lstapel/network/RequestAuthenticator;)Lstapel/network/SessionCaller;
+	public static fun callerWhenReady (Lstapel/network/RequestAuthenticator;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun credential (Lstapel/network/RequestAuthenticator;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun getIdentityChanges (Lstapel/network/RequestAuthenticator;)Lkotlinx/coroutines/flow/Flow;
 	public static fun recheckIdentity (Lstapel/network/RequestAuthenticator;Lstapel/network/SessionCredential;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -492,6 +519,8 @@ public abstract interface class stapel/network/WireOutcome {
 
 public final class stapel/network/WireOutcome$Failure : stapel/network/WireOutcome {
 	public fun <init> (Lstapel/result/TransportFailure$NoResponse;Z)V
+	public fun <init> (Lstapel/result/TransportFailure$NoResponse;ZLstapel/network/FailureCause;)V
+	public final fun getCause ()Lstapel/network/FailureCause;
 	public final fun getError ()Lstapel/result/TransportFailure$NoResponse;
 	public final fun getRequestSent ()Z
 	public fun toString ()Ljava/lang/String;

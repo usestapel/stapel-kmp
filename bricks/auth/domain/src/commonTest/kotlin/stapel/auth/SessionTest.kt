@@ -164,6 +164,7 @@ class SessionTest {
             val f = Fixture(this, vault = vault).start()
             f.transport.on(Ops.ANONYMOUS) { FakeAnswer.Value(session("guest-1", AuthResponseStatus.Registered, guest = true)) }
             val left = if (lost) Erasure.Done else Erasure.Unknown
+            runCurrent()
             assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.StorageLost, left), f.auth.session.state.value)
             if (!lost) {
                 assertIs<StapelResult.Err<*>>(f.auth.session.ensureGuest())

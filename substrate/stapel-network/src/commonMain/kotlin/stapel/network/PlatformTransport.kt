@@ -1,5 +1,7 @@
 package stapel.network
 
+import kotlin.time.Clock
+
 /**
  * The platform [HttpTransport]: Ktor OkHttp on Android and desktop, Ktor Darwin (`NSURLSession`) on
  * iOS, Ktor Js (`fetch`) in the browser. Engine-level retries and redirects are off (every retry decision
@@ -13,10 +15,16 @@ package stapel.network
  * stores the session's httpOnly cookies, which the app never reads) and a mutation carries [CSRF_HEADER];
  * every other origin stays `omit`. A platform without a browser cookie jar refuses a non-empty set
  * ([IllegalArgumentException]) instead of sending requests without the session.
+ *
+ * @param connections how long an idle connection is kept (Android and desktop only).
+ * @param clock tells the time a sleeping device spent: the pool's own timer stands still meanwhile, so without it a
+ *   connection kept before the sleep passes for a recent one.
  */
 public expect fun platformTransport(
     pins: CertificatePins = CertificatePins.None,
     cookieOrigins: CredentialOrigins = CredentialOrigins.None,
+    connections: ConnectionPolicy = ConnectionPolicy(),
+    clock: Clock? = null,
 ): HttpTransport
 
 internal const val NO_COOKIE_JAR: String =

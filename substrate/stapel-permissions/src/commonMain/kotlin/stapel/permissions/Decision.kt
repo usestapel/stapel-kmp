@@ -54,6 +54,12 @@ public sealed interface SuppressReason {
     /** A nudge came while another prompt was on screen or waiting: nudges never stack. */
     public data object Busy : SuppressReason
 
+    /**
+     * The system did not say where the permission stands ([PermissionStatus.Unknown]). The scenario's record is
+     * untouched, so the next request asks at once.
+     */
+    public data object NoAnswer : SuppressReason
+
     /** No `StapelPermissionsHost` is on screen to draw an opportunistic prompt. */
     public data object NoHost : SuppressReason
 }
@@ -64,6 +70,7 @@ public sealed interface SuppressReason {
  *
  * - [PermissionStatus.Granted] / [PermissionStatus.Unsupported] → [PermissionDecision.Proceed].
  * - [PermissionStatus.Misconfigured] / [PermissionStatus.Restricted] → suppressed with that reason.
+ * - [PermissionStatus.Unknown] → suppressed as [SuppressReason.NoAnswer], whatever the purpose.
  * - [PermissionStatus.CanAsk]: essential → [PromptStep.Ask] (or [PermissionDecision.AskSystem] without
  *   an explanation); opportunistic → the same unless "never", the ask cap, or the ask step's own
  *   cooldown since it was last shown. Never shown = shown at once.
@@ -87,6 +94,7 @@ public fun decide(
         is PermissionStatus.Granted, is PermissionStatus.Unsupported -> PermissionDecision.Proceed
         is PermissionStatus.Misconfigured -> PermissionDecision.Suppressed(SuppressReason.Misconfigured(status.missing))
         PermissionStatus.Restricted -> PermissionDecision.Suppressed(SuppressReason.Restricted)
+        PermissionStatus.Unknown -> PermissionDecision.Suppressed(SuppressReason.NoAnswer)
         PermissionStatus.CanAsk -> {
             val ask = if (scenario.explain && scenario.kind.id != PermissionKind.NOTIFICATIONS_PROVISIONAL_ID) {
                 PermissionDecision.Show(PromptStep.Ask)

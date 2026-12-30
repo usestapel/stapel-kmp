@@ -1037,6 +1037,8 @@ final object stapel.auth.ui/AuthTestTags { // stapel.auth.ui/AuthTestTags|null[0
         final fun <get-IDENTIFIER>(): kotlin/String // stapel.auth.ui/AuthTestTags.IDENTIFIER.<get-IDENTIFIER>|<get-IDENTIFIER>(){}[0]
     final const val LOCKED // stapel.auth.ui/AuthTestTags.LOCKED|{}LOCKED[0]
         final fun <get-LOCKED>(): kotlin/String // stapel.auth.ui/AuthTestTags.LOCKED.<get-LOCKED>|<get-LOCKED>(){}[0]
+    final const val LOCKED_RETRY // stapel.auth.ui/AuthTestTags.LOCKED_RETRY|{}LOCKED_RETRY[0]
+        final fun <get-LOCKED_RETRY>(): kotlin/String // stapel.auth.ui/AuthTestTags.LOCKED_RETRY.<get-LOCKED_RETRY>|<get-LOCKED_RETRY>(){}[0]
     final const val LOCKED_WAIT // stapel.auth.ui/AuthTestTags.LOCKED_WAIT|{}LOCKED_WAIT[0]
         final fun <get-LOCKED_WAIT>(): kotlin/String // stapel.auth.ui/AuthTestTags.LOCKED_WAIT.<get-LOCKED_WAIT>|<get-LOCKED_WAIT>(){}[0]
     final const val LOGIN // stapel.auth.ui/AuthTestTags.LOGIN|{}LOGIN[0]

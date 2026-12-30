@@ -68,6 +68,11 @@ class GraphTest {
 
     private fun headerOfRoles(): List<String?> = wire.requests.filter { it.path().endsWith("/roles") }.map { r -> r.headers.firstOrNull { it.first == "X-Workspace-Id" }?.second }
 
+    private val ownKey = "error.403.space_closed"
+    private val ownRule = mapOf(
+        ownKey to WorkspaceRefusalRule { if (it["reason"] == "second_factor_required") WorkspaceRefusal.SecondFactorRequired else WorkspaceRefusal.NotAdmitted },
+    )
+
     private fun app(refusals: Map<String, WorkspaceRefusalRule> = emptyMap(), block: suspend TestScope.(Koin, StapelWorkspaces) -> Unit) = runTest {
         val app = stapelKoin(
             modules = listOf(
@@ -147,24 +152,17 @@ class GraphTest {
     }
 
     @Test
-    fun aKeyOfTheAppsOwnBackendMeansWhatTheAppSays() {
-        val gate = "error.403.space_closed"
-        val own = mapOf(
-            gate to WorkspaceRefusalRule { if (it["reason"] == "second_factor_required") WorkspaceRefusal.SecondFactorRequired else WorkspaceRefusal.NotAdmitted },
-        )
-        val params = """{"reason":"second_factor_required"}"""
-        app(own) { _, workspaces ->
-            other = { refusal(403, gate, params) }
-            workspaces.api.getRoles()
-            runCurrent()
-            assertEquals("a", assertIs<ActiveWorkspaceState.SecondFactorRequired>(workspaces.active.value).workspace.id)
-            workspaces.refresh()
-            runCurrent()
-            other = { refusal(403, gate) }
-            workspaces.api.getRoles()
-            runCurrent()
-            assertEquals("b", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
-        }
+    fun aKeyOfTheAppsOwnBackendMeansWhatTheAppSays() = app(ownRule) { _, workspaces ->
+        other = { refusal(403, ownKey, """{"reason":"second_factor_required"}""") }
+        workspaces.api.getRoles()
+        runCurrent()
+        assertEquals("a", assertIs<ActiveWorkspaceState.SecondFactorRequired>(workspaces.active.value).workspace.id)
+        workspaces.refresh()
+        runCurrent()
+        other = { refusal(403, ownKey) }
+        workspaces.api.getRoles()
+        runCurrent()
+        assertEquals("b", assertIs<ActiveWorkspaceState.Active>(workspaces.active.value).workspace.id)
     }
 
     @Test

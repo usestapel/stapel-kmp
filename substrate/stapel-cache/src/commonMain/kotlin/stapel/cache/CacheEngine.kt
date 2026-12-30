@@ -37,6 +37,7 @@ import stapel.result.TransportFailure
 import stapel.result.state.Freshness
 import stapel.result.state.Origin
 import stapel.result.state.Resource
+import stapel.result.transportFailureOrNull
 import stapel.runtime.NetworkStatus
 import stapel.wire.CacheKey
 import stapel.wire.CacheScope
@@ -827,8 +828,9 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         fetcher: suspend () -> StapelResult<Any?, StapelError>,
     ) {
         val started = now()
+        val person = user.value
         val result = try {
-            fetcher()
+            fetcher().let { if (endedWithAnotherSession(it, runtime, person) && watched(runtime, slot)) (slot.fetcher ?: fetcher)() else it }
         } catch (e: CancellationException) {
             slot.state.update { it.copy(refreshing = false) }
             throw e
@@ -860,6 +862,16 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
             }
         }
     }
+
+    /**
+     * Whether a read of what everybody shares ended only because the session it was begun under did: [person] was here then,
+     * and somebody else, or nobody, is now. It is begun anew, once, for whoever watches; a person's own entry never is.
+     */
+    private fun endedWithAnotherSession(result: StapelResult<Any?, StapelError>, runtime: Runtime, person: Target): Boolean =
+        runtime.partition == PartitionId.App && person is Target.Live && user.value !== person &&
+            (result as? StapelResult.Err)?.error?.transportFailureOrNull() is TransportFailure.Unauthenticated
+
+    private suspend fun watched(runtime: Runtime, slot: Slot): Boolean = runtime.lock.withLock { runtime.alive && slot.observers > 0 }
 
     /** Write-through to the partition's store; returns whether the value is stored. */
     private suspend fun <T> persist(runtime: Runtime, slot: Slot, spec: QuerySpec<T>, value: T, at: Long): Boolean {

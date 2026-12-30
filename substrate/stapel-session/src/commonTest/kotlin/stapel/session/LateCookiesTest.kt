@@ -268,6 +268,44 @@ class LateCookiesTest {
         world.assertGone("after the reload")
     }
 
+    /** Hooks are told of the next person before they are shown, and never of the one who signed out. */
+    @Test
+    fun afterASignOutOnlyTheNextPersonIsAnnounced() = runTest {
+        for (next in listOf("a", "b")) {
+            val world = World(this)
+            val page = Page(world).open()
+            page.signIn("a", "s1")
+            val told = mutableListOf<String?>()
+            page.manager.registerStartHook { told += "$it over ${page.account}" }
+            world.online = false
+            page.signOut()
+            world.online = true
+            if (next == "b") {
+                world.signOut()
+                world.signedIn("b", "s2")
+            }
+            page.manager.recheck()
+            runCurrent()
+            assertEquals(if (next == "b") listOf<String?>("b over null") else emptyList(), told, next)
+            assertEquals(if (next == "b") "b" else null, page.account, next)
+            assertEquals(if (next == "b") 0 else 1, page.revoked, next)
+            assertTrue(world.marks.isEmpty(), next)
+        }
+    }
+
+    /** Signed in again over the session of the same account: it is the new one that is signed out of. */
+    @Test
+    fun aSignInOverTheSameAccountIsMarkedByItsOwnSession() = runTest {
+        val world = World(this)
+        val page = Page(world, revokes = false).open()
+        page.signIn("a", "s1")
+        page.signIn("a", "s2")
+        world.online = false
+        page.signOut()
+        world.online = true
+        assertEquals<SessionState>(SessionState.Unauthenticated(null, Erasure.Pending), world.reload(revokes = false).state)
+    }
+
     /** A second tap stops the sign-out that is being made once more: what is left for the next load is said. */
     @Test
     fun aSecondTapDoesNotHideWhatIsLeft() = runTest {

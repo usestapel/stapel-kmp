@@ -27,6 +27,7 @@ import stapel.network.CredentialTarget
 import stapel.network.CookieOwner
 import stapel.network.ExpectedAccountServices
 import stapel.network.HttpTransport
+import stapel.network.lostKeptConnection
 import stapel.network.IdentityVerdict
 import stapel.network.NetworkConfig
 import stapel.network.NetworkPlugin
@@ -34,7 +35,9 @@ import stapel.network.Recovery
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.RequestContext
+import stapel.network.SessionCaller
 import stapel.network.SessionCredential
+import stapel.network.UnreachedReport
 import stapel.network.VerificationHandler
 import stapel.network.VerificationOutcome
 import stapel.network.WireBody
@@ -58,6 +61,8 @@ import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
 import stapel.runtime.StapelTelemetry
 import stapel.runtime.error
+import stapel.runtime.info
+import stapel.runtime.warn
 import stapel.wire.ApiTransport
 import stapel.wire.AuthRequirement
 import stapel.wire.BinaryBody
@@ -79,6 +84,7 @@ internal const val VERIFICATION_TOKEN_HEADER = "X-Verification-Token"
 internal const val REQUEST_ID_HEADER = "X-Request-ID"
 internal const val AUTH_RECOVERY = "stapel.auth"
 internal const val ACCOUNT_RECOVERY = "stapel.account"
+internal const val SIGN_IN_SERVICE = "auth"
 internal const val VERIFICATION_RECOVERY = "stapel.verification"
 
 /** Everything the pipeline reads from its environment, as plain values (no config types). */
@@ -154,6 +160,7 @@ internal class Pipeline(
         val failure: TransportFailure?,
         val envelope: ErrorEnvelope?,
         val requestSent: Boolean,
+        val lostKeptConnection: Boolean = false,
     ) {
         /** What recoveries see: the transport failure, or the server refusal as such. */
         val error: StapelError get() = failure ?: ServerRefusal(envelope!!)
@@ -174,13 +181,11 @@ internal class Pipeline(
         val used = mutableSetOf<String>()
         var transportAttempts = 0
         var final: Final
-        // The session the call was made in, else the one of its first credential; every attempt carries that one.
-        var boundSession: Long? = caller?.session
-        var bound = caller != null
+        // The session the call was begun under, else the one of its first credential: no attempt carries another one's.
+        var own = caller
+        var carried = false
         if (made != null && spec.auth != AuthRequirement.None) authenticator.settleIdentity()
 
-        // Not on an operation open to a visitor: those are what signs in and refreshes.
-        val names = config.expectedAccount?.takeIf { owner != null || spec.kind == OperationKind.Mutation && (made != null || spec.auth == AuthRequirement.Required) }
         var checked: Boolean? = null
 
         attempts@ while (true) {
@@ -196,38 +201,37 @@ internal class Pipeline(
                 final = Final.Failed(TransportFailure.Offline("device offline"), null)
                 break
             }
-            val sent = if (spec.auth == AuthRequirement.None || target == null) null else authenticator.credential()
-            if (spec.auth != AuthRequirement.None) {
-                if (caller != null && sent == null && context.attempt == 1 && spec.kind == OperationKind.Query) {
-                    // Nothing was sent and nobody is signed in any more: an optional read goes out anonymous. A write
-                    // does not: its request would still arrive as whoever the browser's cookies belong to now.
-                    bound = false
-                }
-                val foreign = bound && sent?.session != boundSession
-                val lapsed = bound && sent == null
-                if (target != null && (foreign || lapsed || made != null && (sent == null || !sameAccount(sent.accountId, made.id)))) {
+            var sent: SessionCredential? = null
+            if (spec.auth != AuthRequirement.None && target != null) {
+                own = own ?: authenticator.callerWhenReady()
+                sent = authenticator.credential()
+                val over = own != null && (sent == null || sent.session != own.session)
+                if (over && !carried && made == null && goesUnnamed(spec, own.session, sent, caller)) {
+                    sent = null
+                } else if (over || made != null && (sent == null || !sameAccount(sent.accountId, made.id))) {
                     // The call's session is over (signed out, or signed in as someone else): it is never sent
                     // under another session's credential.
                     final = Final.Failed(TransportFailure.Unauthenticated(null), null)
                     break
                 }
-                if (!bound && sent != null) {
-                    bound = true
-                    boundSession = sent.session
-                }
+                if (own == null && sent != null) own = SessionCaller(sent.session, sent.accountId)
             }
             if (sent == null && spec.auth == AuthRequirement.Required) {
                 // A protected call with no session fails locally: no request is sent.
                 final = Final.Failed(TransportFailure.Unauthenticated(null), null)
                 break
             }
+            val names = config.expectedAccount?.takeIf { namesAccount(spec, sent, made, owner) }
             val named = if (sent != null) sent.accountId else owner
             if (names != null && checked == null && !named.isNullOrBlank()) {
-                val wait = if (sent == null || sent is SessionCredential.Cookies) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
+                val write = spec.kind == OperationKind.Mutation
+                val wait = if (write && sent !is SessionCredential.Bearer) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
                 checked = expectedAccounts?.tells(spec.module, spec.path, wait) == true
-                // That may have taken a while: the credential is asked for again, and must still be this session's.
-                context.attempt--
-                continue@attempts
+                if (write) {
+                    // That may have taken a while: the credential is asked for again, and must still be this session's.
+                    context.attempt--
+                    continue@attempts
+                }
             }
             for (plugin in plugins) plugin.decorate(context)
             transportAttempts++
@@ -235,9 +239,10 @@ internal class Pipeline(
             val expected = names?.takeIf { checked == true }?.let {
                 named?.takeIf { id -> id.isNotBlank() }?.let { id -> target?.expectedAccount(it.header, id) }
             }
+            carried = carried || sent != null
             val outcome = transport.send(context.wireRequest(target, (sent as? SessionCredential.Bearer)?.token, expected, config, env.defaultHeaders()))
             val failed = classify(outcome, callId, spec.errors)
-            reportReachability(outcome)
+            if (outcome is WireOutcome.Response) env.connectivity?.reportReachable()
             observe(
                 CallEvent.Attempt(
                     spec.id, callId, context.attempt,
@@ -256,7 +261,7 @@ internal class Pipeline(
                 break
             }
 
-            // Authenticated as someone else: the session asks whose it is. Refused, the write was not carried out, so
+            // Authenticated as someone else: the session asks whose it is. Refused, the call was not carried out, so
             // it may go again, once, when the answer is still this account.
             if ((sent != null || owner != null) && failed.envelope != null && failed.envelope.code.value == config.expectedAccount?.mismatchCode) {
                 if (sent != null && ACCOUNT_RECOVERY !in used && authenticator.recheckIdentity(sent) == IdentityVerdict.Same) {
@@ -329,12 +334,15 @@ internal class Pipeline(
                 when (val recovery = plugin.recover(context, failed.error)) {
                     Recovery.Pass -> Unit
                     is Recovery.Retry -> {
+                        if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = true)
                         used += plugin.id
                         recovery.mutate(context)
                         transportAttempts--
                         continue@attempts
                     }
                     is Recovery.Fail -> {
+                        if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = false)
+                        reportUnreached(outcome)
                         final = Final.Failed(recovery.failure, recovery.failure.envelope)
                         break@attempts
                     }
@@ -343,10 +351,12 @@ internal class Pipeline(
 
             // Last: the transport retry policy.
             val wait = retryDelay(spec.kind, failed, transportAttempts)
+            if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = wait != null)
             if (wait != null) {
                 delay(wait)
                 continue@attempts
             }
+            reportUnreached(outcome)
             final = failed.final()
             break
         }
@@ -361,6 +371,30 @@ internal class Pipeline(
     }
 
     /**
+     * Whether a call whose session is over, and that was never sent as it, goes out as nobody's. Only what is open to a
+     * visitor. A bearer's then carries nothing. The browser attaches its cookies whatever is said here ([caller] answers), so
+     * there only a read does, and only while nobody else is named: it says nothing for the person.
+     */
+    private fun goesUnnamed(spec: OperationSpec<*, *, *>, own: Long?, sent: SessionCredential?, caller: SessionCaller?): Boolean {
+        if (spec.auth != AuthRequirement.Optional) return false
+        val now = authenticator.caller()
+        if (caller == null && now == null) return true
+        return spec.kind == OperationKind.Query && sent == null && (now == null || now.session == own)
+    }
+
+    /**
+     * Whether a call says which account it is of. In a browser every one does, for the cookies may be somebody else's by the
+     * time it is sent; a bearer names its owner, so only its writes do. What signs in and refreshes does not, for it is about
+     * to change the account: the operations of [SIGN_IN_SERVICE] that are open to a visitor, unless made as an account (a logout).
+     * Without a session only what is said to be about somebody's cookies does ([CookieOwner]).
+     */
+    private fun namesAccount(spec: OperationSpec<*, *, *>, sent: SessionCredential?, made: CallAccount?, owner: String?): Boolean = when {
+        sent == null -> owner != null
+        made != null || spec.auth == AuthRequirement.Required -> spec.kind == OperationKind.Mutation || sent is SessionCredential.Cookies
+        else -> sent is SessionCredential.Cookies && spec.module != SIGN_IN_SERVICE
+    }
+
+    /**
      * A call made as an account on a transport that has no session, now or later. "Unauthenticated" would read as the
      * session of a write that has to wait. A call that needs no credential is not one of these.
      */
@@ -370,7 +404,7 @@ internal class Pipeline(
             (spec.auth == AuthRequirement.Required || spec.auth == AuthRequirement.Optional && target != null)
 
     private fun classify(outcome: WireOutcome, callId: String, errors: ErrorDecoder<*>): AttemptFailure? = when (outcome) {
-        is WireOutcome.Failure -> AttemptFailure(outcome.error, null, outcome.requestSent)
+        is WireOutcome.Failure -> AttemptFailure(outcome.error, null, outcome.requestSent, outcome.lostKeptConnection)
         is WireOutcome.Response -> if (outcome.status in 200..299) {
             null
         } else {
@@ -386,9 +420,10 @@ internal class Pipeline(
         if (sent >= policy.maxAttempts) return null
         val query = kind == OperationKind.Query
         val failure = failed.failure
-        val backoff = { backoff(sent) }
+        // A closed kept connection is no sign of trouble at the server: the first repetition, on a new one, does not wait.
+        val backoff = { if (failed.lostKeptConnection && sent == 1) Duration.ZERO else backoff(sent) }
         return when {
-            failure is TransportFailure.TlsRejected -> null
+            failure is TransportFailure.TlsRejected || failure is TransportFailure.Offline -> null
             failure is TransportFailure.NoResponse && !failed.requestSent -> backoff()
             failure is TransportFailure.NoResponse && query -> backoff()
             failure is TransportFailure.Unavailable && query -> backoff()
@@ -405,12 +440,25 @@ internal class Pipeline(
         return if (millis <= 0) Duration.ZERO else env.random.nextLong(0, millis + 1).milliseconds
     }
 
-    private fun reportReachability(outcome: WireOutcome) {
+    /**
+     * The server was not reached: said when the call gives up, not per attempt, or a platform without a network observer
+     * would refuse the next attempt as offline. A kept connection that was closed or went silent says nothing about the network.
+     */
+    private suspend fun reportUnreached(outcome: WireOutcome) {
+        if (outcome !is WireOutcome.Failure || outcome.error is TransportFailure.TlsRejected) return
+        if (outcome.cause?.connectionReused == true) return
         val connectivity = env.connectivity ?: return
-        when {
-            outcome is WireOutcome.Response -> connectivity.reportReachable()
-            outcome is WireOutcome.Failure && outcome.error !is TransportFailure.TlsRejected -> connectivity.reportUnreachable()
+        val later = currentCoroutineContext()[UnreachedReport]
+        if (later == null) connectivity.reportUnreachable() else later.hold(connectivity::reportUnreachable)
+    }
+
+    /** The cause of a failed attempt, by the operation's name: a URL, a header or a body is never logged. */
+    private fun log(spec: OperationSpec<*, *, *>, failure: WireOutcome.Failure, attempt: Int, again: Boolean) {
+        val line = {
+            val sent = if (failure.requestSent) "the request may have arrived" else "the request was not sent"
+            "${spec.id}: attempt $attempt failed, $sent, ${if (again) "trying again" else "giving up"}: ${failure.cause ?: failure.error.code.value}"
         }
+        if (again) logger.info(TAG, line) else logger.warn(TAG, message = line)
     }
 
     private fun observe(event: CallEvent) {
