@@ -35,6 +35,7 @@ import stapel.wire.ApiTransport
 import stapel.wire.MediaUploader
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
+import kotlin.time.Duration
 import stapel.di.contribute
 import stapel.di.requiresSession
 
@@ -50,7 +51,8 @@ import stapel.di.requiresSession
  * cannot be sent.
  *
  * [sendPictures] and [sendVoice] switch the sending off whatever is bound ([ChatConfig.sendPictures],
- * [ChatConfig.sendVoice]); what others send is still shown and played.
+ * [ChatConfig.sendVoice]); what others send is still shown and played. [attachmentRetryLimit] is
+ * [ChatConfig.attachmentRetryLimit].
  *
  * A sign-out deletes the account's recordings and drafts as the cache deletes its unsent messages; where the messages
  * are kept ([SessionManager.keepsUnsent]) so are the recordings. Drafts live in memory and end with the session.
@@ -58,7 +60,12 @@ import stapel.di.requiresSession
  * Never binds the cache to the session: the app (or the auth brick) does that once. Needs
  * `runtimeModule()`, `networkModule()`, `sessionModule()`, `realtimeModule()` and a [ManagedStapelCache].
  */
-public fun chatModule(pageSize: Int = 50, sendPictures: Boolean = true, sendVoice: Boolean = true): Module = module {
+public fun chatModule(
+    pageSize: Int = 50,
+    sendPictures: Boolean = true,
+    sendVoice: Boolean = true,
+    attachmentRetryLimit: Duration = ChatConfig.DefaultAttachmentRetryLimit,
+): Module = module {
     single<ChatApi> { ChatApiClient(get<ApiTransport>()) }
     requiresSession("stapel-chat")
     single {
@@ -85,6 +92,7 @@ public fun chatModule(pageSize: Int = 50, sendPictures: Boolean = true, sendVoic
                 viewerChanges = sessions,
                 sendPictures = sendPictures,
                 sendVoice = sendVoice,
+                attachmentRetryLimit = attachmentRetryLimit,
             ),
         )
         chat.also { get<BuiltChat>().chat = it }

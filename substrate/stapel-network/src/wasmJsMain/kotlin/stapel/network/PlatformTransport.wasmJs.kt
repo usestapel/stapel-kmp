@@ -22,7 +22,10 @@ import kotlin.time.Clock
  * reads them) and a mutation there carries [CSRF_HEADER]; every other origin stays `omit`. A cross-origin API
  * must answer CORS with `Access-Control-Allow-Credentials: true` and the page's origin for that to work.
  * Redirects are not followed (`redirect: "manual"`, Ktor's `followRedirects = false`): a redirect answers as
- * the browser's opaque status 0.
+ * the browser's opaque status 0. The exception is a download that asks for it
+ * ([WireRequest.browserFollowsRedirects]): the browser follows, and it never has `credentials: "include"`. The
+ * session's cookies go to the page's own origin only and to no origin a redirect leads to; with a cookie API on
+ * another origin than the page's the redirect stays unfollowed. Another origin must answer CORS.
  *
  * What the browser does not allow, and the transport therefore cannot do: certificate pins (TLS belongs to
  * the browser; a non-empty [pins] is refused rather than ignored), setting `User-Agent` or `Sec-*` headers
@@ -54,7 +57,33 @@ public actual fun platformImageClient(pins: CertificatePins, sameOriginCookies: 
 /** The `credentials` mode of one engine. [SameOrigin] is the browser's default: only for the tests' inversion. */
 internal enum class BrowserCredentials { Omit, Include, SameOrigin }
 
-internal fun browserTransport(credentials: BrowserCredentials): HttpTransport {
+internal fun browserTransport(credentials: BrowserCredentials): HttpTransport = DownloadRedirects(credentials)
+
+/** Sends a download that asks for it through a `fetch` that follows redirects, everything else through one that does not. */
+private class DownloadRedirects(private val credentials: BrowserCredentials) : HttpTransport {
+    private val manual = fetchTransport(credentials, follow = false)
+
+    // Never `include`: the browser would send the cookies of whatever origin the redirect names.
+    private val following = lazy {
+        fetchTransport(if (credentials == BrowserCredentials.Omit) BrowserCredentials.Omit else BrowserCredentials.SameOrigin, follow = true)
+    }
+
+    override suspend fun send(request: WireRequest): WireOutcome {
+        val follow = request.browserFollowsRedirects && (credentials == BrowserCredentials.Omit || isPageOrigin(request.url))
+        return (if (follow) following.value else manual).send(request)
+    }
+
+    override fun close() {
+        manual.close()
+        if (following.isInitialized()) following.value.close()
+    }
+}
+
+/** Whether [url] (absolute) is on the origin the page was loaded from. */
+@JsFun("(url) => { try { return new URL(url).origin === globalThis.location.origin; } catch (e) { return false; } }")
+private external fun isPageOrigin(url: String): Boolean
+
+private fun fetchTransport(credentials: BrowserCredentials, follow: Boolean): HttpTransport {
     val engine = Js.create {
         when (credentials) {
             BrowserCredentials.Omit -> configureRequest { this.credentials = RequestCredentials.OMIT }
@@ -62,7 +91,7 @@ internal fun browserTransport(credentials: BrowserCredentials): HttpTransport {
             BrowserCredentials.SameOrigin -> Unit
         }
     }
-    return FetchFailures(KtorTransport(engine, ::classifyFetchFailure))
+    return FetchFailures(KtorTransport(engine, ::classifyFetchFailure) { followRedirects = follow })
 }
 
 /**

@@ -49,6 +49,7 @@ import stapel.audio.PlaybackState
 import stapel.audio.waveformOf
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.model.OutboxVoice
+import stapel.chat.model.isUnavailable
 import stapel.image.PreviewKind
 import stapel.image.decodePreview
 import stapel.ui.StapelIconIds
@@ -80,7 +81,7 @@ internal const val VOICE_TYPE: String = OutboxVoice.ATTACHMENT_TYPE
  * What one voice bubble draws.
  *
  * @property id the playback id ([ChatTestTags.voice]).
- * @property source what plays; null = nothing to play (no link yet).
+ * @property source what plays; null = nothing to play (the server gave no link, or the file is gone).
  * @property durationMs the known length (the server's `duration_ms`, else the recorder's), or null.
  * @property preview the server's waveform strip (`preview_b64` of kind `waveform`), drawn first when present.
  * @property levels the recorder's own level trace (a recording made on this device), else null.
@@ -90,7 +91,7 @@ internal class VoiceSpec(val id: String, val source: AudioSource?, val durationM
 /** The voice spec of a committed attachment; [local] is what this device recorded for it, when it did. */
 internal fun voiceSpec(id: String, attachment: AttachmentResponse, local: OutboxVoice?): VoiceSpec = VoiceSpec(
     id = id,
-    source = attachment.href?.takeIf { it.isNotBlank() }?.let { AudioSource.Url(it) },
+    source = attachment.href?.takeIf { it.isNotBlank() && !attachment.isUnavailable }?.let { AudioSource.Url(it) },
     durationMs = attachment.durationMs?.toLong() ?: local?.durationMs,
     preview = attachment.previewB64?.takeIf { attachment.previewKind == "waveform" && it.isNotBlank() },
     levels = local?.waveform,
@@ -130,7 +131,7 @@ private fun PlaybackState.position(): Duration = when (this) {
  * A voice message: the play / pause disc (a spinner while loading, retry after a failure), the waveform
  * (the server's strip when it has one, else the recorder's levels, else a flat line) split into played
  * and unplayed at the position, which a tap or a drag on it moves; under it the length (the position
- * while playing), the speed step where the platform can change it, and [meta] (time and ticks) at the end.
+ * while playing) or why it does not play, the speed step where the platform can change it, and [meta] (time and ticks) at the end.
  */
 @Composable
 internal fun VoiceMessage(spec: VoiceSpec, mine: Boolean, modifier: Modifier = Modifier, meta: @Composable () -> Unit) {
@@ -150,25 +151,31 @@ private fun VoiceRow(spec: VoiceSpec, ink: Color, metaInk: Color, disc: Dp, modi
     val palette = chatSkin().palette()
     val playback = LocalVoicePlayback.current
     val track = playback?.track(spec.id)
-    val state = track?.state ?: PlaybackState.Idle
+    // A failure is of the address that failed, not of one that came since.
+    val state = track?.state?.takeUnless { it is PlaybackState.Failed && it.source != spec.source } ?: PlaybackState.Idle
     val totalMs = spec.durationMs ?: state.durationOrNull()?.inWholeMilliseconds ?: 0L
     val positionMs = state.position().inWholeMilliseconds
     val fraction = track?.scrubFraction ?: track?.pendingFraction ?: if (totalMs > 0) (positionMs.toFloat() / totalMs).coerceIn(0f, 1f) else 0f
     val playing = state is PlaybackState.Playing
     val failure = (state as? PlaybackState.Failed)?.failure
+    val gone = spec.source == null || failure is AudioFailure.Http && isGoneStatus(failure.status)
     val label = stapelString(ChatUiStrings.VoiceMessage)
     Row(
         modifier.semantics { contentDescription = label }.testTag(ChatTestTags.voice(spec.id)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayDisc(spec, state, failure, track, disc)
+        PlayDisc(spec, state, failure, gone, track, disc)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Waveform(spec, fraction, ink, track, Modifier.fillMaxWidth().height(VoiceMetrics.WaveHeight).testTag(ChatTestTags.voiceWave(spec.id)))
+            Waveform(spec, fraction, ink, track.takeUnless { gone }, Modifier.fillMaxWidth().height(VoiceMetrics.WaveHeight).testTag(ChatTestTags.voiceWave(spec.id)))
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val meta2 = metaInk
                 when {
+                    gone -> StapelText(
+                        stapelString(ChatUiStrings.AttachmentUnavailable), Modifier.weight(1f).testTag(ChatTestTags.voiceReason(spec.id)),
+                        style = metaTextStyle(), color = meta2, maxLines = 2,
+                    )
                     failure is AudioFailure.Unsupported -> StapelText(
                         stapelString(ChatUiStrings.VoiceUnsupported), Modifier.weight(1f), style = metaTextStyle(), color = palette.failed, maxLines = 2,
                     )
@@ -191,14 +198,14 @@ private fun VoiceRow(spec: VoiceSpec, ink: Color, metaInk: Color, disc: Dp, modi
 }
 
 @Composable
-private fun PlayDisc(spec: VoiceSpec, state: PlaybackState, failure: AudioFailure?, track: VoiceTrack?, disc: Dp) {
+private fun PlayDisc(spec: VoiceSpec, state: PlaybackState, failure: AudioFailure?, gone: Boolean, track: VoiceTrack?, disc: Dp) {
     val palette = chatSkin().palette()
     val source = spec.source
-    val unsupported = failure is AudioFailure.Unsupported
-    val enabled = track != null && source != null && !unsupported
+    val final = gone || failure is AudioFailure.Unsupported
+    val enabled = track != null && source != null && !final
     val label = stapelString(
         when {
-            failure != null -> ChatUiStrings.VoiceRetry
+            failure != null && !final -> ChatUiStrings.VoiceRetry
             state is PlaybackState.Playing || state is PlaybackState.Loading -> ChatUiStrings.VoicePause
             else -> ChatUiStrings.VoicePlay
         },
@@ -216,7 +223,7 @@ private fun PlayDisc(spec: VoiceSpec, state: PlaybackState, failure: AudioFailur
     ) {
         when {
             state is PlaybackState.Loading -> StapelProgress(modifier = Modifier.size(20.dp))
-            unsupported -> ChatGlyph(ChatIconIds.Alert, palette.onAccent, size = 22.dp)
+            final -> ChatGlyph(ChatIconIds.Alert, palette.onAccent, size = 22.dp)
             failure != null -> ChatGlyph(StapelIconIds.Refresh, palette.onAccent, size = 22.dp)
             state is PlaybackState.Playing -> ChatGlyph(ChatIconIds.Pause, palette.onAccent, size = 22.dp)
             else -> ChatGlyph(ChatIconIds.Play, palette.onAccent, size = 22.dp)

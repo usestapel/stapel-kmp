@@ -54,12 +54,16 @@ internal class FakeRecorderEngine(
 
     /** Where [start] writes (the recorder's storage; the rig sets it). */
     lateinit var storage: MemoryAudioStorage
+
+    /** While set, [start] has the microphone and has not answered yet. */
+    var opening: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     val content = byteArrayOf(0, 0, 0, 24, 'f'.code.toByte(), 't'.code.toByte(), 'y'.code.toByte(), 'p'.code.toByte())
 
     override suspend fun start(target: AudioHandle): AudioFailure? {
         calls += "start"
         this.path = target
         storage.put(target, if (startFailure == null) content else byteArrayOf(1))
+        opening?.await()
         return startFailure
     }
 

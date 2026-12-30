@@ -103,8 +103,10 @@ public class ChatMessageAction(
  * @property composerIdle drawn in the send button's place while the composer is empty; when filled it
  *   replaces the built-in voice button ([LocalChatAudio]).
  * @property attachment draws an attachment this library does not render (anything but `image`/`gif`/
- *   `audio`: video, documents); null = a neutral "Attachment" line in the bubble.
- * @property onOpenImage a tapped picture (a full-screen viewer); null = pictures are not tappable.
+ *   `audio`: video, documents); null = a chip with the file's name and type. Check
+ *   `attachment.isLinkWithheld` (stapel.chat.model): the server gave no link, so there is nothing to open.
+ * @property onOpenImage a tapped picture (a full-screen viewer); null = the library's own viewer. A picture that
+ *   has nothing to load is a chip and is not tappable.
  * @property systemText the words of a system line from its marker key; null or a null answer =
  *   "System message".
  * @property messageActions actions the app adds to every message's menu ([ChatMessageAction]), after

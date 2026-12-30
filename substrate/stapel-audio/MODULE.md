@@ -23,8 +23,8 @@
   is bounded (`levelCapacity`, default 1024 values): when full, adjacent pairs merge into their peak and
   each value covers twice the time (`RecordedAudio.levelInterval`), so the whole recording is always
   covered in at most `levelCapacity` values; shorter than `minDuration` (300 ms) is `TooShort` and the
-  file is deleted; `cancel()` deletes the file (also one an interruption already kept); a failed start
-  or an unusable file leaves nothing behind; `maxDuration` (default 15 min, null = none) ends the
+  file is deleted; `cancel()` deletes the file (also one an interruption already kept); a failed start,
+  a `start()` cancelled while the microphone opens, or an unusable file leaves nothing behind; `maxDuration` (default 15 min, null = none) ends the
   recording as `EndCause.MaxDuration`.
 - **Interruptions are defined:** audio focus / session lost (a phone or VoIP call, another app taking
   the audio, Siri) and the app going to the background (`stapel.runtime.AppLifecycle`) **finish the

@@ -4,8 +4,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
-/** An unsent message: its text and the message it answers. */
-internal data class ChatDraft(val text: String, val replyTo: String? = null)
+/** An unsent message: its text, the message it answers and the refused one it is to replace (its `client_msg_id`). */
+internal data class ChatDraft(val text: String, val replyTo: String? = null, val resending: String? = null) {
+    /** Nothing is being written. */
+    val isEmpty: Boolean get() = text.isBlank() && replyTo == null && resending == null
+}
 
 /**
  * The unsent message of each conversation, for as long as the app runs: a thread opened again shows what
@@ -27,13 +30,13 @@ internal class ChatDrafts(private val viewer: () -> String?) {
     /** What [account] was writing in [conversationId]; null when nothing, or when it is not signed in. */
     operator fun get(account: String?, conversationId: String): ChatDraft? = of(account)?.get(conversationId)
 
-    /** Keeps [draft] of [account] for [conversationId]; one with no text and no reply target removes what is kept. */
+    /** Keeps [draft] of [account] for [conversationId]; an empty one removes what is kept. */
     operator fun set(account: String?, conversationId: String, draft: ChatDraft) {
         if (of(account) == null) return
         held.update { now ->
             when {
                 now.owner != account -> now
-                draft.text.isBlank() && draft.replyTo == null -> now.copy(drafts = now.drafts - conversationId)
+                draft.isEmpty -> now.copy(drafts = now.drafts - conversationId)
                 else -> now.copy(drafts = now.drafts + (conversationId to draft))
             }
         }

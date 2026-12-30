@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonObject
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.ParticipantResponse
+import stapel.chat.model.isUnavailable
 import stapel.image.PreviewKind
 import stapel.image.StapelImage
 import stapel.image.VariantMeta
@@ -146,6 +147,10 @@ internal fun degradationKey(stream: StreamStatus?, realtime: RealtimeState): sta
 
 /** The picture kinds this library renders inline. */
 internal val PICTURE_TYPES: Set<String> = setOf("image", "gif")
+
+/** Whether there is anything to load for this picture: its link or a size of it. Without either no request is made. */
+internal val AttachmentResponse.loadable: Boolean
+    get() = !isUnavailable && (!href.isNullOrBlank() || variants.orEmpty().any { it.toVariant() != null })
 
 private val AttachmentJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

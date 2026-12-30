@@ -47,7 +47,8 @@ public class AudioAuth(
  * the URL, the extension from the response's media type or the URL). One GET through
  * [transport] (stapel-network's wire: no cookies, no automatic redirects); the bearer token only for
  * [auth]'s origins, one refresh and retry on a 401; up to [maxRedirects] redirects followed by hand: the token
- * goes along while every hop stays on the first URL's origin, and never again once one left it. Bodies over [maxBytes] are refused. A host-relative URL (`/path`, the
+ * goes along while every hop stays on the first URL's origin, and never again once one left it. In a browser
+ * `fetch` follows them instead, because a page cannot read a redirect. Bodies over [maxBytes] are refused. A host-relative URL (`/path`, the
  * `href` a backend renders for an attachment) is resolved against [baseUrl], the same rule as the image
  * loader's; without a [baseUrl] it fails as a network error.
  *
@@ -132,6 +133,7 @@ public class HttpAudioFetcher(
             add("Accept" to ACCEPT)
             authorization?.let(::add)
         },
+        browserFollowsRedirects = true,
     )
 
     private suspend fun cached(key: String): AudioHandle? = withContext(ioContext) {

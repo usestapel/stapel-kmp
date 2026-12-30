@@ -28,7 +28,8 @@ import kotlin.time.Duration.Companion.minutes
  *   without [permissions]: with the layer its refusal step opens the settings.
  * @property permissions the app's permissions layer (`stapel-permissions-platform`'s `permissionsModule()`),
  *   or null. With it the voice button asks through [voiceScenario] (`permissions.request`): the layer draws
- *   its own prompt and refusal step, and the chat shows no permission line of its own. Without it the
+ *   its own prompt and refusal step, and the chat adds a line only where that ends without a word: a refusal of the
+ *   system prompt, settings that could not be opened, a microphone nobody can ask for. Without it the
  *   recorder's own permission API is used (a system prompt, then the explanation with [onOpenSettings]).
  * @property voiceScenario the scenario the voice button requests through [permissions] ([ChatVoicePermission]).
  */

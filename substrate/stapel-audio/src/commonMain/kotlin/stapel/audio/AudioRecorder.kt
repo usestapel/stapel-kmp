@@ -32,7 +32,7 @@ public interface AudioRecorder {
 
     /**
      * Starts recording into a new file: checks the permission (never prompts), takes the audio session
-     * (pausing any sounding player), opens the microphone.
+     * (pausing any sounding player), opens the microphone. A caller cancelled meanwhile leaves no recording behind.
      */
     public suspend fun start(): StartOutcome
 

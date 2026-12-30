@@ -31,7 +31,18 @@ public class WireRequest(
      * when unknown); null = nobody listens. The pipeline passes the call's `OperationCall.onProgress`.
      */
     public val onUpload: ((sent: Long, total: Long?) -> Unit)? = null,
+    /**
+     * Lets a browser follow the redirects of this download itself: there a redirect is otherwise an opaque
+     * answer (status 0, no `Location`), so nobody can follow it by hand. For a `GET` of media only; any other
+     * method is refused. Android, iOS and the desktop ignore it: they answer the 3xx and the caller follows.
+     * API calls leave it false.
+     */
+    public val browserFollowsRedirects: Boolean = false,
 ) {
+    init {
+        require(!browserFollowsRedirects || method == "GET") { "browserFollowsRedirects is for GET downloads only, not $method" }
+    }
+
     /** First value of header [name] (case-insensitive), or null. */
     public fun header(name: String): String? = headers.firstOrNull { it.first.equals(name, ignoreCase = true) }?.second
 

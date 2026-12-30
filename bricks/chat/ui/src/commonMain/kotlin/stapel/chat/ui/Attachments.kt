@@ -74,7 +74,11 @@ internal fun attachmentKey(element: JsonElement): String? = when (element) {
 }
 
 /** The `type` of a send attachment, or null (a bare string names none). */
-internal fun attachmentType(element: JsonElement): String? = ((element as? JsonObject)?.get("type") as? JsonPrimitive)?.content
+internal fun attachmentType(element: JsonElement): String? = attachmentText(element, "type")
+
+/** The text [field] of a send attachment, or null. */
+internal fun attachmentText(element: JsonElement, field: String): String? =
+    ((element as? JsonObject)?.get(field) as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
 
 /** The playback id of voice attachment [index] of a committed message. */
 internal fun messageVoiceId(messageId: String, index: Int): String = "m:$messageId#$index"
@@ -96,18 +100,19 @@ internal fun messagePictureId(messageId: String, index: Int): String = "m:$messa
 /** The id of picture [index] of a pending send. */
 internal fun pendingPictureId(clientMsgId: String, index: Int): String = "p:$clientMsgId#$index"
 
-/** The pictures of a committed message, in order. */
+/** The pictures of a committed message, in order, each at the index its id and test tag carry. */
 internal fun ChatMessage.pictures(): List<AttachmentResponse> = attachments.filter { it.type in PICTURE_TYPES }
 
 /**
  * Every picture of the thread in display order (oldest first; a message's pictures in their order;
- * pending sends after the committed messages, drawn from [local]): what the viewer pages through.
+ * pending sends after the committed messages, drawn from [local]): what the viewer pages through. A picture with
+ * nothing to load is left out; the others keep their index.
  */
 internal fun threadPictures(items: List<ThreadItem>, local: Map<String, LocalPicture>): List<ThreadPicture> = buildList {
     for (item in items) {
         when (item) {
             is ThreadItem.Message -> if (!item.message.deleted) {
-                item.message.pictures().forEachIndexed { i, a -> add(ThreadPicture(messagePictureId(item.message.id, i), a.toStapelImage())) }
+                item.message.pictures().forEachIndexed { i, a -> if (a.loadable) add(ThreadPicture(messagePictureId(item.message.id, i), a.toStapelImage())) }
             }
             is ThreadItem.Pending -> item.entry.attachments.filter { attachmentType(it) != VOICE_TYPE }.mapNotNull { attachmentKey(it) }.forEachIndexed { i, key ->
                 local[key]?.takeIf { it.preview != null }?.let { add(ThreadPicture(pendingPictureId(item.entry.clientMsgId, i), it.toStapelImage())) }
