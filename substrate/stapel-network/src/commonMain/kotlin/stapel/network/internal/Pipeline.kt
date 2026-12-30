@@ -34,6 +34,7 @@ import stapel.network.Recovery
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.RequestContext
+import stapel.network.SessionCaller
 import stapel.network.SessionCredential
 import stapel.network.UnreachedReport
 import stapel.network.VerificationHandler
@@ -82,6 +83,7 @@ internal const val VERIFICATION_TOKEN_HEADER = "X-Verification-Token"
 internal const val REQUEST_ID_HEADER = "X-Request-ID"
 internal const val AUTH_RECOVERY = "stapel.auth"
 internal const val ACCOUNT_RECOVERY = "stapel.account"
+internal const val SIGN_IN_SERVICE = "auth"
 internal const val VERIFICATION_RECOVERY = "stapel.verification"
 
 /** Everything the pipeline reads from its environment, as plain values (no config types). */
@@ -177,13 +179,11 @@ internal class Pipeline(
         val used = mutableSetOf<String>()
         var transportAttempts = 0
         var final: Final
-        // The session the call was made in, else the one of its first credential; every attempt carries that one.
-        var boundSession: Long? = caller?.session
-        var bound = caller != null
+        // The session the call was begun under, else the one of its first credential: no attempt carries another one's.
+        var own = caller
+        var carried = false
         if (made != null && spec.auth != AuthRequirement.None) authenticator.settleIdentity()
 
-        // Not on an operation open to a visitor: those are what signs in and refreshes.
-        val names = config.expectedAccount?.takeIf { spec.kind == OperationKind.Mutation && (made != null || spec.auth == AuthRequirement.Required) }
         var checked: Boolean? = null
 
         attempts@ while (true) {
@@ -199,38 +199,36 @@ internal class Pipeline(
                 final = Final.Failed(TransportFailure.Offline("device offline"), null)
                 break
             }
-            val sent = if (spec.auth == AuthRequirement.None || target == null) null else authenticator.credential()
-            if (spec.auth != AuthRequirement.None) {
-                if (caller != null && sent == null && context.attempt == 1 && spec.kind == OperationKind.Query) {
-                    // Nothing was sent and nobody is signed in any more: an optional read goes out anonymous. A write
-                    // does not, nor a read once another session is there: its request would still arrive as whoever the
-                    // browser's cookies belong to now.
-                    bound = authenticator.caller() != null
-                }
-                val foreign = bound && sent?.session != boundSession
-                val lapsed = bound && sent == null
-                if (target != null && (foreign || lapsed || made != null && (sent == null || !sameAccount(sent.accountId, made.id)))) {
+            var sent: SessionCredential? = null
+            if (spec.auth != AuthRequirement.None && target != null) {
+                own = own ?: authenticator.callerWhenReady()
+                sent = authenticator.credential()
+                val over = own != null && (sent == null || sent.session != own.session)
+                if (over && !carried && made == null && goesUnnamed(spec, own.session, sent, caller)) {
+                    sent = null
+                } else if (over || made != null && (sent == null || !sameAccount(sent.accountId, made.id))) {
                     // The call's session is over (signed out, or signed in as someone else): it is never sent
                     // under another session's credential.
                     final = Final.Failed(TransportFailure.Unauthenticated(null), null)
                     break
                 }
-                if (!bound && sent != null) {
-                    bound = true
-                    boundSession = sent.session
-                }
+                if (own == null && sent != null) own = SessionCaller(sent.session, sent.accountId)
             }
             if (sent == null && spec.auth == AuthRequirement.Required) {
                 // A protected call with no session fails locally: no request is sent.
                 final = Final.Failed(TransportFailure.Unauthenticated(null), null)
                 break
             }
+            val names = config.expectedAccount?.takeIf { namesAccount(spec, sent, made) }
             if (names != null && checked == null && !sent?.accountId.isNullOrBlank()) {
-                val wait = if (sent is SessionCredential.Cookies) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
+                val write = spec.kind == OperationKind.Mutation
+                val wait = if (write && sent is SessionCredential.Cookies) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
                 checked = expectedAccounts?.tells(spec.module, spec.path, wait) == true
-                // That may have taken a while: the credential is asked for again, and must still be this session's.
-                context.attempt--
-                continue@attempts
+                if (write) {
+                    // That may have taken a while: the credential is asked for again, and must still be this session's.
+                    context.attempt--
+                    continue@attempts
+                }
             }
             for (plugin in plugins) plugin.decorate(context)
             transportAttempts++
@@ -238,6 +236,7 @@ internal class Pipeline(
             val expected = names?.takeIf { checked == true }?.let {
                 sent?.accountId?.takeIf { id -> id.isNotBlank() }?.let { id -> target?.expectedAccount(it.header, id) }
             }
+            carried = carried || sent != null
             val outcome = transport.send(context.wireRequest(target, (sent as? SessionCredential.Bearer)?.token, expected, config, env.defaultHeaders()))
             val failed = classify(outcome, callId, spec.errors)
             if (outcome is WireOutcome.Response) env.connectivity?.reportReachable()
@@ -259,7 +258,7 @@ internal class Pipeline(
                 break
             }
 
-            // Authenticated as someone else: the session asks whose it is. Refused, the write was not carried out, so
+            // Authenticated as someone else: the session asks whose it is. Refused, the call was not carried out, so
             // it may go again, once, when the answer is still this account.
             if (sent != null && failed.envelope != null && failed.envelope.code.value == config.expectedAccount?.mismatchCode) {
                 if (ACCOUNT_RECOVERY !in used && authenticator.recheckIdentity(sent) == IdentityVerdict.Same) {
@@ -366,6 +365,28 @@ internal class Pipeline(
             HttpCallEvent(spec.id, spec.method, (final as? Final.Succeeded)?.response?.status, code, duration, context.attempt),
         )
         return final
+    }
+
+    /**
+     * Whether a call whose session is over, and that was never sent as it, goes out as nobody's. Only what is open to a
+     * visitor. A bearer's then carries nothing. The browser attaches its cookies whatever is said here ([caller] answers), so
+     * there only a read does, and only while nobody else is named: it says nothing for the person.
+     */
+    private fun goesUnnamed(spec: OperationSpec<*, *, *>, own: Long?, sent: SessionCredential?, caller: SessionCaller?): Boolean {
+        if (spec.auth != AuthRequirement.Optional) return false
+        val now = authenticator.caller()
+        if (caller == null && now == null) return true
+        return spec.kind == OperationKind.Query && sent == null && (now == null || now.session == own)
+    }
+
+    /**
+     * Whether a call says which account it is of. In a browser every one does, for the cookies may be somebody else's by the
+     * time it is sent; a bearer names its owner, so only its writes do. What signs in and refreshes does not, for it is about
+     * to change the account: the operations of [SIGN_IN_SERVICE] that are open to a visitor, unless made as an account (a logout).
+     */
+    private fun namesAccount(spec: OperationSpec<*, *, *>, sent: SessionCredential?, made: CallAccount?): Boolean = when {
+        made != null || spec.auth == AuthRequirement.Required -> spec.kind == OperationKind.Mutation || sent is SessionCredential.Cookies
+        else -> sent is SessionCredential.Cookies && spec.module != SIGN_IN_SERVICE
     }
 
     /**

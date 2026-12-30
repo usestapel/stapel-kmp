@@ -7,7 +7,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -52,17 +54,21 @@ import kotlin.time.Duration.Companion.seconds
  * pipeline and session over a wire where the browser's cookies are shared by everything.
  */
 class RequestKeepsItsSessionTest {
-    private class Arrived(val path: String, val user: String?) {
+    private class Arrived(val path: String, val user: String?, val named: String?) {
         override fun toString() = "$path as $user"
     }
 
-    private class World(val test: TestScope, val cookies: Boolean, namesAccount: Boolean = true) : HttpTransport {
+    /** [checks]: the server compares the account a request names with the one its cookies belong to. */
+    private class World(val test: TestScope, val cookies: Boolean, namesAccount: Boolean = true, val checks: Boolean = false) : HttpTransport {
         val clock = test.virtualTimeClock()
         val connectivity = FakeConnectivity()
 
         /** Whose the browser's cookies are: set by the answer to a sign-in or a refresh, when it arrives. */
         var jar: String? = null
         val arrived = mutableListOf<Arrived>()
+
+        /** The notes are open to everybody. */
+        var open = false
 
         /** The answer to the next request of a path waits for its gate; null in it is the server's own answer. */
         val gates = mutableMapOf<String, CompletableDeferred<WireOutcome?>>()
@@ -88,10 +94,12 @@ class RequestKeepsItsSessionTest {
             },
             SessionConfig(mode = if (cookies) SessionMode.HttpOnlyCookies else SessionMode.BearerTokens),
         )
-        val api = StapelTransport(deps, NetworkConfig(expectedAccount = ExpectedAccount().takeIf { namesAccount }), authenticator = session.authenticator, transport = this)
+        val api = StapelTransport(deps, NetworkConfig(expectedAccount = ExpectedAccount(services = if (checks) mapOf("notes" to true) else emptyMap()).takeIf { namesAccount }), authenticator = session.authenticator, transport = this)
+
+        private var issued = 0
 
         fun pair(user: String): TokenPair {
-            val claims = """{"user_id":"$user","iat":${clock.now().epochSeconds},"exp":${(clock.now() + 15.minutes).epochSeconds}}"""
+            val claims = """{"user_id":"$user","n":${++issued},"iat":${clock.now().epochSeconds},"exp":${(clock.now() + 15.minutes).epochSeconds}}"""
             return TokenPair("h.${B64.encode(claims.encodeToByteArray())}.s", "r-$user")
         }
 
@@ -102,10 +110,12 @@ class RequestKeepsItsSessionTest {
                 path == REFRESH -> (request.body as WireBody.Bytes).text().trim('"').removePrefix("r-")
                 else -> request.header("Authorization")?.removePrefix("Bearer ")?.let(::userOf)
             }
-            arrived += Arrived(path, user)
+            val named = request.header(ExpectedAccount.DEFAULT_HEADER)
+            arrived += Arrived(path, user, named)
             gates.remove(path)?.await()?.let { return it }
             return when {
-                user == null -> refused(401)
+                checks && named != null && named != user -> refused(409, ExpectedAccount.DEFAULT_MISMATCH_CODE)
+                user == null -> if (open && path == NOTES) ok("everybody's") else refused(401)
                 path == REFRESH -> ok(pair(user).accessToken).also { if (cookies) jar = user }
                 else -> ok(user)
             }
@@ -140,6 +150,9 @@ class RequestKeepsItsSessionTest {
 
         /** As whom the server took the requests that are not the session's own. */
         val notes: List<String?> get() = arrived.filter { it.path == NOTES }.map { it.user }
+
+        /** The accounts those requests named. */
+        val names: List<String?> get() = arrived.filter { it.path == NOTES }.map { it.named }
     }
 
     /** From one session to the next; the person of the first is always `a`. */
@@ -148,7 +161,10 @@ class RequestKeepsItsSessionTest {
         Direct("b", false),
         SamePersonAgain("a", true),
         GuestToMember("b", false, SessionKind.Anonymous),
-        GuestKeepsItsId("a", false, SessionKind.Anonymous),
+        GuestKeepsItsId("a", false, SessionKind.Anonymous);
+
+        /** The same person, who never left: what was begun before goes on. */
+        val goesOn: Boolean get() = next == "a" && !signsOut
     }
 
     private suspend fun World.begun(change: Change) = apply {
@@ -178,9 +194,9 @@ class RequestKeepsItsSessionTest {
             world.make(change)
             gate.complete(refused(401))
             runCurrent()
-            assertEquals(listOf<String?>("a"), world.notes, "$case: repeated")
+            assertEquals(if (change.goesOn) listOf<String?>("a", "a") else listOf("a"), world.notes, case)
             assertEquals(0, world.arrived.count { it.path == REFRESH }, "$case: the next session was refreshed for it")
-            ended(call, case)
+            if (change.goesOn) assertIs<StapelResult.Ok<String>>(call.await(), case) else ended(call, case)
             assertEquals(change.next, world.account, case)
         }
     }
@@ -207,7 +223,7 @@ class RequestKeepsItsSessionTest {
     private fun waitsForRefresh(cookies: Boolean, ending: Ending, auth: AuthRequirement = AuthRequirement.Required) = runTest {
         val wrong = mutableListOf<String>()
         // With and without the expected-account header: what keeps a write back must not depend on it.
-        for (names in listOf(true, false)) for (change in Change.entries.filter { it.next == "b" } + null) for (method in listOf("GET", "POST")) {
+        for (names in listOf(true, false)) for (change in Change.entries + null) for (method in listOf("GET", "POST")) {
             val case = "${change ?: "OtherTab"} $method header=$names"
             val world = World(this, cookies, names).begun(change ?: Change.Direct)
             advanceTimeBy(15.minutes - 5.seconds)
@@ -219,13 +235,15 @@ class RequestKeepsItsSessionTest {
             gate.complete(ending.answer)
             advanceTimeBy(1.seconds)
             // A bearer session is not told of another window's: it goes on, and as itself.
-            val goesOn = change == null && !cookies
-            val error = (call.await() as? StapelResult.Err)?.error
-            if ("b" in world.notes) wrong += "$case: sent as the next person"
-            if (cookies && world.notes.isNotEmpty()) wrong += "$case: sent with whatever cookies there are"
-            if (!goesOn && world.notes.any { it != null }) wrong += "$case: sent after its session"
-            if (!goesOn && (cookies || auth == AuthRequirement.Required) && error !is TransportFailure.Unauthenticated) wrong += "$case: ended with $error"
-            if (world.account != if (goesOn) "a" else "b") wrong += "$case: ${world.account} is signed in"
+            val goesOn = change?.goesOn ?: !cookies
+            // Without its token a bearer's request is nobody's, and what is open to everybody is asked for as nobody.
+            val asNobody = !goesOn && !cookies && auth == AuthRequirement.Optional
+            val expected = if (goesOn) listOf("a") else if (asNobody) listOf(null) else emptyList()
+            val result = call.await()
+            if (world.notes != expected) wrong += "$case: sent as ${world.notes}"
+            if (goesOn != (result is StapelResult.Ok)) wrong += "$case: ended with $result"
+            if (!goesOn && (result as? StapelResult.Err)?.error !is TransportFailure.Unauthenticated) wrong += "$case: ended with $result"
+            if (world.account != if (goesOn) "a" else change?.next ?: "b") wrong += "$case: ${world.account} is signed in"
         }
         assertEquals(emptyList(), wrong)
     }
@@ -298,6 +316,111 @@ class RequestKeepsItsSessionTest {
         }
     }
 
+    private fun noRoute() = WireOutcome.Failure(TransportFailure.ConnectionFailed("no route"), requestSent = false)
+
+    /** Its session ended while it waited and it went out as nobody's: whoever signs in before it is tried again, it is not theirs. */
+    @Test
+    fun aRequestBegunUnderASessionIsTiedToNoOtherOnAnyAttempt() = runTest {
+        val wrong = mutableListOf<String>()
+        for (cookies in listOf(true, false)) for (next in listOf("b", "a")) for (method in if (cookies) listOf("GET") else listOf("GET", "POST")) {
+            val case = "cookies=$cookies $method then $next"
+            val world = World(this, cookies).begun(Change.Direct).apply { open = true }
+            advanceTimeBy(15.minutes - 5.seconds)
+            val gate = world.hold(REFRESH)
+            val call = world.begin(method, AuthRequirement.Optional)
+            runCurrent()
+            world.signOut()
+            world.hold(NOTES).complete(noRoute())
+            gate.complete(refused(401))
+            runCurrent()
+            assertEquals(listOf<String?>(null), world.notes, "$case: it goes out as nobody's")
+            world.signIn(next)
+            advanceTimeBy(1.minutes)
+            // The browser would put the next person's cookies on it; a request without a token stays nobody's.
+            val expected = if (cookies) listOf<String?>(null) else listOf(null, null)
+            if (world.notes != expected) wrong += "$case: ${world.notes}"
+            if (cookies) ended(call, case) else assertIs<StapelResult.Ok<String>>(call.await(), case)
+        }
+        assertEquals(emptyList(), wrong)
+    }
+
+    /** Begun by nobody, a request has no session to keep: it goes on, as whoever is signed in when it is tried again. */
+    @Test
+    fun aVisitorsRequestGoesOnAfterTheVisitorSignedIn() = runTest {
+        for (cookies in listOf(true, false)) for (method in listOf("GET", "POST")) {
+            val world = World(this, cookies)
+            world.session.restore()
+            world.hold(NOTES).complete(noRoute())
+            val call = world.begin(method, AuthRequirement.Optional)
+            runCurrent()
+            assertEquals(listOf<String?>(null), world.notes)
+            world.signIn("b")
+            advanceTimeBy(1.minutes)
+            assertEquals(listOf(null, "b"), world.notes, "cookies=$cookies $method")
+            assertIs<StapelResult.Ok<String>>(call.await(), "cookies=$cookies $method")
+        }
+    }
+
+    /** While the session is being left, what is open to everybody is asked for as nobody, and nothing waits for the hooks. */
+    @Test
+    fun anOptionalReadBegunWhileTheSessionIsLeftGoesOutUnnamed() = runTest {
+        for (cookies in listOf(true, false)) {
+            val world = World(this, cookies, checks = true).begun(Change.Direct).apply { open = true }
+            val done = CompletableDeferred<Unit>()
+            var own: StapelResult<String, TransportFailure>? = null
+            world.session.registerLogoutHook(object : LogoutHook {
+                override suspend fun onSessionEnd(cause: SessionEnd) {
+                    own = world.begin("GET", AuthRequirement.Optional).await()
+                    done.await()
+                }
+            })
+            if (cookies) world.jar = null
+            backgroundScope.launch { world.session.logout() }
+            runCurrent()
+            assertIs<StapelResult.Ok<String>>(own, "cookies=$cookies: a hook's own")
+            assertEquals("a", world.account, "the hooks are still running")
+            assertIs<StapelResult.Ok<String>>(world.begin("GET", AuthRequirement.Optional).await(), "cookies=$cookies")
+            assertEquals(listOf<String?>(null, null), world.notes)
+            assertEquals(listOf<String?>(null, null), world.names)
+            done.complete(Unit)
+        }
+    }
+
+    // ---- what the server refuses -------------------------------------------------------------------------------------
+
+    /** The cookies became another person's after the last look and before the browser sent it: the server is told whose it is. */
+    @Test
+    fun aRequestThatArrivesWithAnotherPersonsCookiesIsRefusedAndEnds() = runTest {
+        for (method in listOf("GET", "POST")) for (auth in listOf(AuthRequirement.Required, AuthRequirement.Optional)) for (next in listOf("b", null)) {
+            val case = "$method $auth $next"
+            val world = World(this, cookies = true, checks = true).begun(Change.Direct)
+            world.jar = next
+            val call = world.begin(method, auth)
+            advanceTimeBy(1.seconds)
+            assertEquals(listOf<String?>("a"), world.names, "$case: named, and sent once")
+            ended(call, case)
+            assertEquals(next, world.account, "$case: the session follows the cookies")
+        }
+    }
+
+    /** Refused although it is still the same person: repeated once, and not for ever. */
+    @Test
+    fun aRefusedRequestOfTheSamePersonIsRepeatedOnce() = runTest {
+        for (method in listOf("GET", "POST")) for (auth in listOf(AuthRequirement.Required, AuthRequirement.Optional)) {
+            val world = World(this, cookies = true, checks = true).begun(Change.Direct)
+            world.hold(NOTES).complete(refused(409, ExpectedAccount.DEFAULT_MISMATCH_CODE))
+            assertIs<StapelResult.Ok<String>>(world.begin(method, auth).await(), "$method $auth")
+            assertEquals(listOf<String?>("a", "a"), world.names)
+        }
+    }
+
+    @Test
+    fun aBearersReadsNameNobodyForTheirTokenDoes() = runTest {
+        val world = World(this, cookies = false, checks = true).begun(Change.Direct)
+        for (auth in listOf(AuthRequirement.Required, AuthRequirement.Optional)) world.begin("GET", auth).await()
+        assertEquals(listOf<String?>(null, null), world.names)
+    }
+
     private fun waitsForRetry(cookies: Boolean) = runTest {
         for (change in Change.entries) for (method in listOf("GET", "POST")) {
             val case = "$change $method"
@@ -308,8 +431,8 @@ class RequestKeepsItsSessionTest {
             assertEquals(listOf<String?>("a"), world.notes, case)
             world.make(change)
             advanceTimeBy(1.minutes)
-            assertEquals(listOf<String?>("a"), world.notes, "$case: tried again in the next session")
-            ended(call, case)
+            assertEquals(if (change.goesOn) listOf<String?>("a", "a") else listOf("a"), world.notes, case)
+            if (change.goesOn) assertIs<StapelResult.Ok<String>>(call.await(), case) else ended(call, case)
         }
     }
 
@@ -410,6 +533,110 @@ class RequestKeepsItsSessionTest {
     @Test
     fun aRefreshRefusedAfterTheNextSignInChangesNothingOfItWithCookies() = lateRefresh(cookies = true, answer = refused(401))
 
+    // ---- 5: a sign-in over a known person ----------------------------------------------------------------------------
+
+    /** What an app that follows the hooks is told, and what it shows, in order. */
+    private fun World.journal(): MutableList<String> = mutableListOf<String>().also { journal ->
+        session.registerLogoutHook { journal += "end" }
+        session.registerStartHook { journal += "start $it" }
+        test.backgroundScope.launch(UnconfinedTestDispatcher(test.testScheduler)) { session.state.collect { journal += "shown $account" } }
+        journal.clear()
+    }
+
+    /** A code, or a QR whose answer holds the pair: the app adopts it. */
+    @Test
+    fun aGuestWhoSignsInToAnExistingAccountIsToldAsAChangeOfPerson() = runTest {
+        for (cookies in listOf(true, false)) for (from in listOf(SessionKind.Anonymous, SessionKind.Authenticated)) {
+            val world = World(this, cookies)
+            world.session.restore()
+            world.signIn("a", from)
+            val journal = world.journal()
+            world.signIn("b")
+            assertEquals(listOf("end", "start b", "shown b"), journal, "cookies=$cookies from $from")
+        }
+    }
+
+    /** The server set the cookies itself: a QR confirmed elsewhere, a return from a provider, a sign-in in another tab. */
+    @Test
+    fun aGuestWhoseCookiesBecomeAnExistingAccountsIsToldAsAChangeOfPerson() = runTest {
+        for (from in listOf(SessionKind.Anonymous, SessionKind.Authenticated)) {
+            val world = World(this, cookies = true)
+            world.session.restore()
+            world.signIn("a", from)
+            val journal = world.journal()
+            world.otherTab()
+            assertEquals(listOf("end", "shown null", "start b", "shown b"), journal, "from $from")
+        }
+    }
+
+    @Test
+    fun aGuestRaisedToAMemberUnderTheSameIdIsNoChangeOfPerson() = runTest {
+        for (cookies in listOf(true, false)) {
+            val world = World(this, cookies).begun(Change.GuestKeepsItsId)
+            val journal = world.journal()
+            world.signIn("a")
+            if (cookies) world.session.recheck()
+            runCurrent()
+            assertEquals(listOf("shown a"), journal, "cookies=$cookies")
+        }
+    }
+
+    /** The session ended on this page: its cookies were gone, or the person signed out. Somebody signs in in another tab. */
+    private suspend fun World.foundAfterNobody(user: String, signsOut: Boolean) {
+        jar = null
+        if (signsOut) session.logout() else session.recheck()
+        test.runCurrent()
+        assertEquals(null, account)
+        jar = user
+        session.recheck()
+        test.runCurrent()
+    }
+
+    @Test
+    fun anotherPersonFoundAfterASessionEndedIsAnnouncedBeforeBeingShown() = runTest {
+        for (signsOut in listOf(false, true)) for (from in listOf(SessionKind.Anonymous, SessionKind.Authenticated)) {
+            val world = World(this, cookies = true)
+            world.session.restore()
+            world.signIn("a", from)
+            val journal = world.journal()
+            world.foundAfterNobody("b", signsOut)
+            assertEquals(listOf("end", "shown null", "start b", "shown b"), journal, "signsOut=$signsOut from $from")
+        }
+    }
+
+    /** No start hook: it is no other account than the last one. What the end erased stays erased. */
+    @Test
+    fun theSamePersonFoundAgainAfterASessionEndedIsShownWithoutAStartHook() = runTest {
+        for (signsOut in listOf(false, true)) {
+            val world = World(this, cookies = true).begun(Change.Direct)
+            val journal = world.journal()
+            world.foundAfterNobody("a", signsOut)
+            assertEquals(listOf("end", "shown null", "shown a"), journal, "signsOut=$signsOut")
+        }
+    }
+
+    /** What the hooks were told of ends with the logout hooks, and nobody is shown. */
+    @Test
+    fun aSignOutWhileTheNextPersonIsAnnouncedWins() = runTest {
+        val world = World(this, cookies = true).begun(Change.Direct)
+        val journal = world.journal()
+        val room = CompletableDeferred<Unit>()
+        world.session.registerStartHook { room.await() }
+        world.jar = null
+        world.session.recheck()
+        runCurrent()
+        world.jar = "b"
+        backgroundScope.launch { world.session.recheck() }
+        runCurrent()
+        assertEquals(listOf("end", "shown null", "start b"), journal)
+        world.signOut()
+        room.complete(Unit)
+        runCurrent()
+        assertEquals(null, world.account)
+        assertEquals("end", journal.last())
+        assertEquals(emptyList(), journal.filter { it == "shown b" })
+    }
+
     private companion object {
         const val NOTES = "/notes/api/v1/notes/"
         const val REFRESH = "/auth/api/v1/token/refresh/"
@@ -421,7 +648,7 @@ class RequestKeepsItsSessionTest {
 
         fun ok(text: String) = WireOutcome.Response(200, emptyList(), "\"$text\"".encodeToByteArray())
 
-        fun refused(status: Int) = WireOutcome.Response(status, emptyList(), """{"localizable_error":"error.$status.x","params":{}}""".encodeToByteArray())
+        fun refused(status: Int, code: String = "error.$status.x") = WireOutcome.Response(status, emptyList(), """{"localizable_error":"$code","params":{}}""".encodeToByteArray())
 
         fun op(path: String, method: String, auth: AuthRequirement): OperationSpec<String, String, TransportFailure> = OperationSpec(
             id = "op$path", module = path.split('/')[1], method = method, path = path, kind = if (method == "GET") OperationKind.Query else OperationKind.Mutation, auth = auth,

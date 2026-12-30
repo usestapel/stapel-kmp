@@ -1,14 +1,22 @@
 ---
-level: patch
-modules: [stapel-session, stapel-network, stapel-cache]
+level: minor
+modules: [stapel-session, stapel-network, stapel-cache, stapel-audio-platform, stapel-image-compose]
 ---
 A request belongs to the session it was begun under and ends with it.
-- A request that waits for a credential goes out only while the session it was begun under is the current one, renewed or
-  not. When another session is current by then, it is not sent and ends as `TransportFailure.Unauthenticated`, reads and
-  writes alike, whatever `NetworkConfig.expectedAccount` is.
-- What an app may notice, only for a request that was still waiting when the person changed: it can end as
-  `Unauthenticated`, which is not transient, so nothing repeats it by itself. An open search may show its error state with
-  "Try again" when the person changes at that very moment.
+- No attempt of a request begun under a session is sent under another one: it ends as `TransportFailure.Unauthenticated`, reads
+  and writes alike. What is open to a visitor goes on without the person: with bearer tokens it goes out without a credential,
+  in a cookie session a read does, unless somebody else is signed in by then. The same holds for a picture or a recording.
+- The same account is the same person: a guest who becomes a member and keeps the id, or an account signed in again over its own
+  session, loses no request. A visitor's request goes on after the sign-in.
+- network: in a cookie session every request of a signed-in person names the account (`X-Stapel-Expected-Account`), reads and
+  operations open to visitors included; sign-ins, the token refresh and the question who is signed in do not. On the page's own
+  origin every service gets it without being asked; on another origin nothing changes (`ExpectedAccount.services`; the service must
+  allow the header, now for reads too). `ExpectedAccount(services = mapOf("chat" to false))` and `expectedAccount = null` turn it off.
+  Bearer tokens: nothing new is sent. A refusal (409 `error.409.account_mismatch`) asks who is signed in: the same account, the
+  request is repeated once; anybody else or nobody, it ends.
+- network: `RequestAuthenticator.callerWhenReady()`, with a default. An authenticator of your own whose accounts change answers it.
+- session: with cookies, a `SessionStartHook` also runs when another account is found after a session ended on this page. A page
+  or an app started anew runs none: data kept for a person carries its account id, and is compared at the start.
+- What an app may notice, only for a request still under way when the person changed: it can end as `Unauthenticated`, which is not
+  transient, so nothing repeats it by itself. An open search may show its error state with "Try again" at that very moment.
 - cache: an entry everybody shares (`CacheScope.App`) whose read ended that way is read once more for whoever watches it.
-- Unchanged: a request goes on when its own session was renewed, or could not be renewed yet. A read open to everybody
-  goes out for a guest, for a visitor without a session, and for a person who signed out while it waited.

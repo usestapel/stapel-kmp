@@ -22,9 +22,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** Whether a service is told the account a write or a socket is made as, and why. */
+/** Whether a service is told the account a request or a socket is made as, and why. */
 public enum class ExpectedAccountState {
-    /** It is: the service says it checks it. */
+    /** It is: the service says it checks it, or it is on the page's own origin, where one that does not ignores it. */
     Active,
 
     /** It is not: the service answered, and does not say it checks it. */
@@ -34,7 +34,7 @@ public enum class ExpectedAccountState {
     InactiveUnknown,
 
     /**
-     * It is not: this is a web page, and the service is on another origin, where the browser refuses every write with a
+     * It is not: this is a web page, and the service is on another origin, where the browser refuses every request with a
      * header that is not in `Access-Control-Allow-Headers`. Only the host knows whether it is
      * ([ExpectedAccount.services]).
      */
@@ -55,12 +55,12 @@ public enum class ExpectedAccountState {
 }
 
 /**
- * Which services are told the expected account ([ExpectedAccount]): the one switch of the header on writes and of the
+ * Which services are told the expected account ([ExpectedAccount]): the one switch of the header on requests and of the
  * query parameter on sockets. `networkModule()` binds one for the app; show [states] where the app shows what its
  * backend can do.
  *
- * A service is told when [ExpectedAccount.services] says so, or, by itself, when it reports the flag and the browser
- * cannot be what refuses the request: outside a browser, or for a service on the page's own origin. Every other outcome
+ * A service is told when [ExpectedAccount.services] says so, or by itself: in a browser, when it is on the page's own
+ * origin (it is not asked first), and outside one when it reports the flag. Every other outcome
  * is in [states], and one that leaves the check off without the service or the host having said so is logged once a service.
  *
  * @param config null turns the check off everywhere.
@@ -116,6 +116,10 @@ public class ExpectedAccountServices internal constructor(
         if (crossOrigin(service)) {
             settle(service, ExpectedAccountState.InactiveCrossOrigin, "is on another origin than the page")
             return false
+        }
+        if (page != null) {
+            settle(service, ExpectedAccountState.Active)
+            return true
         }
         val question = lock.withLock {
             val last = questions[service]
@@ -174,7 +178,7 @@ public class ExpectedAccountServices internal constructor(
         }
         if (first) {
             logger.warn(TAG) {
-                "writes and sockets of '$service' do not name their account: the service $unsaid. " +
+                "requests and sockets of '$service' do not name their account: the service $unsaid. " +
                     "ExpectedAccount(services = mapOf(\"$service\" to true)) turns it on, false settles it as off"
             }
         }
@@ -190,7 +194,7 @@ public class ExpectedAccountServices internal constructor(
         if (first) {
             logger.warn(TAG) {
                 "the app sets ${config?.header ?: ExpectedAccount.DEFAULT_HEADER} on calls to '$service' itself, and it is taken off: " +
-                    "only the library sends it, on writes, to services that are told. Remove it from the app; " +
+                    "only the library sends it, to services that are told. Remove it from the app; " +
                     "ExpectedAccount(services = mapOf(\"$service\" to true)) tells '$service' whatever it reports"
             }
         }

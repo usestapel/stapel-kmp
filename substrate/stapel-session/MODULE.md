@@ -67,6 +67,15 @@ send the app to its sign-in screen), and the vault goes from pair to pair in one
 - The hook budget (`SessionConfig.logoutHookTimeout`) counts twice: once for the `LogoutHook`s, once for the `SessionStartHook`s.
 - One account change at a time: `adopt`, rule 13 and a late discovery take turns.
 
+## When a `SessionStartHook` runs (`RequestKeepsItsSessionTest`)
+- A sign-in over nobody, or over another account; the cookies of a live session becoming another account's.
+- Cookies: nobody is signed in after a session ended here, and another account is found. A sign-out while these hooks run wins:
+  the account is not named, and the `LogoutHook`s run with `AccountChanged` for it.
+- Not for the same account: raised from a guest under its id, signed in again over its session, or found again after it ended.
+- **Not at a start.** A page loaded or an app started anew runs none, with cookies and with bearer tokens: nothing here remembers
+  who was signed in before. Whoever keeps data of a person on the device stores the account id with it and compares it with the
+  first settled `state` (`stapel-cache-session` does so for the cache's partitions).
+
 ## Logout hooks: the contract
 - **Order.** Nothing orders the hooks among themselves: they all start at once, in the application scope. The
   cache's per-account partition wipe (`stapel-cache-session`'s `CacheSessionBinding`) is just one `LogoutHook`
@@ -167,7 +176,8 @@ Tested on the JVM and in the browser (`CookieSessionTest`, `CookieDiscoveryTest`
 **Known limits.** The window between a change of the cookies and the next of these looks is closed only by a server that
 checks `X-Stapel-Expected-Account` (`stapel-network`); nothing polls. A tab that looks between the two sign-ins sees "nobody"
 first: that is an ordinary end of the session, and unsent entries go with it. A sign-in overtaken by another tab's while nothing
-says the person was away is named as answered until the next look. A hook cut off by the budget may leave the former
+says the person was away is named as answered until the next look. While a sign-in is being named (its start hooks run) the cookies are the
+new account's already: a read made by nobody carries them. A hook cut off by the budget may leave the former
 account's work unfinished when the next one is named (`stapel-cache-session` still finishes the wipe). The refresh request itself carries no
 expected account. A refused write whose session is still this account's, with an expired access cookie, is repeated after a
 refresh. `Unauthenticated(AccountChanged)` is what an app shows a notice from; this module draws none.

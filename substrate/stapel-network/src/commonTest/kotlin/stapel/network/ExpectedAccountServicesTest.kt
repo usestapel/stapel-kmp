@@ -59,8 +59,17 @@ class ExpectedAccountServicesTest {
             val services = services(page = page) { true }
             assertEquals(told, services.told(), "$page")
             assertEquals(mapOf("chat" to state), services.states.value, "$page")
-            assertEquals(if (told) 1 else 0, asked.size, "$page")
+            assertEquals(if (page == null) 1 else 0, asked.size, "$page")
         }
+    }
+
+    /** No preflight, and a service that does not know the header ignores it: there is nothing to ask. */
+    @Test
+    fun onThePagesOwnOriginEveryServiceIsToldUnlessTheHostSaysNo() = runTest {
+        for (says in listOf(false, null)) assertTrue(services(page = own) { says }.told())
+        assertFalse(services(ExpectedAccount(services = mapOf("chat" to false)), own) { true }.told())
+        assertFalse(services(null, own) { true }.told())
+        assertTrue(asked.isEmpty())
     }
 
     @Test

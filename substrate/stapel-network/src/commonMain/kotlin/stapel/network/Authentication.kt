@@ -48,6 +48,13 @@ public interface RequestAuthenticator {
     public fun caller(): SessionCaller? = null
 
     /**
+     * The session current now, in every mode, once the start has read it. The pipeline asks before a call's first credential:
+     * a call begun under a session is never sent under another one, also when an attempt went out without a credential.
+     * The default is [caller]; an implementation with bearer tokens whose accounts change answers it too.
+     */
+    public suspend fun callerWhenReady(): SessionCaller? = caller()
+
+    /**
      * Emits when [caller] became another account or nobody, for what stays open as an account: a socket. Empty by
      * default and for a session whose credential does not change hands.
      */

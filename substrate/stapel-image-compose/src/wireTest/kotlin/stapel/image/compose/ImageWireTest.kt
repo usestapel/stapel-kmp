@@ -24,6 +24,8 @@ import kotlinx.coroutines.test.runTest
 import stapel.network.CredentialOrigins
 import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
+import stapel.network.SessionCaller
+import stapel.network.SessionCredential
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -164,6 +166,22 @@ class ImageWireTest {
             val images = loader(auth(Session("t1"), server.api))
             assertIs<ErrorResult>(images.execute(request("${server.api}/redirect-out.png")))
             assertEquals(listOf("/redirect-out.png"), server.seen().map { it.path }, "$engineName followed the redirect")
+        }
+    }
+
+    /** A picture asked for by one person is not fetched with the cookies of the next, nor of nobody. */
+    @Test
+    fun aPictureIsNotFetchedAfterItsSessionEnded() = runTest(timeout = 60.seconds) {
+        withServer { server ->
+            for (after in listOf(null, SessionCredential.Cookies(1, 2, "b"))) {
+                val session = object : RequestAuthenticator by Session() {
+                    override fun caller(): SessionCaller = SessionCaller(1, "a")
+
+                    override suspend fun credential(): SessionCredential? = after
+                }
+                assertIs<ErrorResult>(loader(auth(session, server.api)).execute(request("${server.api}/img.png")))
+            }
+            assertEquals(emptyList(), server.seen().map { it.path })
         }
     }
 

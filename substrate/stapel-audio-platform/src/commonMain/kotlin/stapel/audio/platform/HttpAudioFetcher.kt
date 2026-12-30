@@ -104,7 +104,10 @@ public class HttpAudioFetcher(
     private suspend fun send(url: String, target: CredentialTarget?): WireOutcome {
         val authenticator = auth?.authenticator
         if (authenticator == null || target == null) return transport.send(request(url, null))
+        val asked = authenticator.caller()
         val credential = authenticator.credential()
+        // The browser would fetch it with whoever's cookies there are now.
+        if (asked != null && credential?.session != asked.session) return WireOutcome.Response(401, emptyList(), ByteArray(0))
         val token = (credential as? SessionCredential.Bearer)?.token
         val first = transport.send(request(target.url, token?.let(target::authorization)))
         if (first !is WireOutcome.Response || first.status != 401) return first
