@@ -2,6 +2,9 @@ package stapel.auth.session
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -12,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -48,6 +52,7 @@ import stapel.session.TokenPair
 import stapel.wire.CallAccount
 import stapel.wire.sameAccount
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 
@@ -65,7 +70,7 @@ internal sealed interface Completion {
 internal class DefaultAuthSession(
     private val api: AuthApi,
     private val sessions: SessionManager,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val clock: Clock,
     private val deviceId: suspend () -> String?,
     private val notices: PendingNotices,
@@ -140,7 +145,15 @@ internal class DefaultAuthSession(
         }
     }
 
-    override suspend fun logout(): LogoutResult = sessions.awaitReady().let { asked -> leaving(asked) { logout(asked) } }
+    override suspend fun logout(): LogoutResult = sessions.awaitReady().let { asked -> finished { leaving(asked) { logout(asked) } } }
+
+    /** Runs [signOut] to its end in the app's scope, also when whoever asked is gone: a screen left on the way. */
+    private suspend fun <T> finished(signOut: suspend () -> T): T {
+        if (!scope.isActive) return signOut()
+        // What the caller is inside of stays known; its job and its dispatcher end with it.
+        val context = currentCoroutineContext().minusKey(Job).minusKey(ContinuationInterceptor)
+        return scope.async(context) { signOut() }.await()
+    }
 
     /** Marks the session of [asked] as being signed out of, so that a refresh refused on the way does not end it as expired. */
     private suspend fun <T> leaving(asked: SessionState, block: suspend () -> T): T {
@@ -156,8 +169,10 @@ internal class DefaultAuthSession(
         val asked = sessions.awaitReady()
         if (!confirmed()) return null
         if (!asked.isLive() && sessions.state.value.isLive()) return null
-        return leaving(asked) {
-            if (everywhere) logoutEverywhere(asked) else SignOutEverywhereResult(othersRevoked = false, self = logout(asked))
+        return finished {
+            leaving(asked) {
+                if (everywhere) logoutEverywhere(asked) else SignOutEverywhereResult(othersRevoked = false, self = logout(asked))
+            }
         }
     }
 
@@ -197,7 +212,7 @@ internal class DefaultAuthSession(
         return withContext(CallAccount(account)) { api.logout(body) } is StapelResult.Ok
     }
 
-    override suspend fun logoutEverywhere(): SignOutEverywhereResult = sessions.awaitReady().let { asked -> leaving(asked) { logoutEverywhere(asked) } }
+    override suspend fun logoutEverywhere(): SignOutEverywhereResult = sessions.awaitReady().let { asked -> finished { leaving(asked) { logoutEverywhere(asked) } } }
 
     private suspend fun logoutEverywhere(asked: SessionState): SignOutEverywhereResult {
         val others = asked.isLive() && withContext(CallAccount(asked.accountId())) { api.deleteSessions() } is StapelResult.Ok

@@ -128,7 +128,9 @@ class SignOutOfTheRightPersonTest {
         val page = signedIn(browser, marks)
         browser.lapsed = true
         assertEquals(LogoutResult.RevokedOnServer, page.auth.session.logout())
-        assertEquals(listOf<String?>("a", "a"), browser.named)
+        // What follows is the repeat for the refresh answered during the sign-out; it finds nobody.
+        runCurrent()
+        assertEquals(listOf<String?>("a", "a"), browser.named.take(2))
         assertNull(browser.jar)
         assertNull(page.account)
     }

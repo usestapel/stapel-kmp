@@ -133,9 +133,13 @@ class CookieAuthTest {
         }
     }
 
-    /** 503 to a sign-out, and to its repeat after a reload: nobody is signed in, and it is made once the server can. */
+    /** 503 to a sign-out, or a line that is cut, and to its repeat after a reload: nobody is signed in, and it is made once the server can. */
     @Test
     fun aSignOutAnswered503IsFinishedByALaterLoad() = runTest {
+        for (answer in listOf(refusal("error.503.unavailable", 503), FakeAnswer.Failure(TransportFailure.ConnectionFailed("cut off")))) finishedByALaterLoad(answer)
+    }
+
+    private suspend fun TestScope.finishedByALaterLoad(answer: FakeAnswer) {
         val marks = mutableMapOf<String, String>()
         val store = object : DeviceOnlyStore {
             override suspend fun read(key: String): String? = marks[key]
@@ -148,12 +152,12 @@ class CookieAuthTest {
         w.cookiesOf("u1")
         w.auth.session.restore()
         runCurrent()
-        w.transport.on(Ops.LOGOUT) { refusal("error.503.unavailable", 503) }
+        w.transport.on(Ops.LOGOUT) { answer }
         assertEquals(LogoutResult.NotErased, w.auth.session.logout())
 
         val next = Web(this, marks = store)
         next.cookiesOf("u1")
-        next.transport.on(Ops.LOGOUT) { refusal("error.503.unavailable", 503) }
+        next.transport.on(Ops.LOGOUT) { answer }
         next.auth.session.restore()
         runCurrent()
         assertEquals<AuthState>(AuthState.Undetermined, next.auth.session.state.value)
@@ -162,6 +166,40 @@ class CookieAuthTest {
         assertIs<AuthState.SignedOut>(next.auth.session.state.value)
         assertEquals(2, next.calls(Ops.LOGOUT))
         assertTrue(marks.isEmpty())
+    }
+
+    /** No answer to whose the cookies are ends the waiting: it is said, asked again a few times or for as long as it helps, and when the person asks. */
+    @Test
+    fun aStartWithoutAnAnswerIsNeverAWaitWithoutEnd() = runTest {
+        for (status in listOf(429, 503, 403)) {
+            val w = Web(this)
+            w.transport.on(STATUS) { refusal("error.$status.x", status) }
+            w.auth.session.restore()
+            runCurrent()
+            assertEquals<AuthState>(AuthState.Undetermined, w.auth.session.state.value, "$status")
+            advanceTimeBy(30.minutes)
+            assertEquals<AuthState>(AuthState.Undetermined, w.auth.session.state.value, "$status")
+            if (status == 403) assertTrue(w.calls(STATUS) <= 6, "asked ${w.calls(STATUS)} times")
+            w.cookiesOf("u1")
+            assertEquals("u1", assertIs<AuthState.SignedIn>(w.auth.session.recheck(), "$status").accountId)
+        }
+    }
+
+    /** Who is signed in is known without `me/`: the app opens, and only the name is missing until it is asked for again. */
+    @Test
+    fun aStartWithoutTheProfileOpensAllTheSame() = runTest {
+        for (status in listOf(429, 503, 403)) {
+            val w = Web(this)
+            w.cookiesOf("u1")
+            w.transport.on(Ops.ME) { refusal("error.$status.x", status) }
+            w.auth.session.restore()
+            runCurrent()
+            assertEquals<AuthState>(AuthState.SignedIn(null, "u1"), w.auth.session.state.value, "$status")
+            w.cookiesOf("u1")
+            w.auth.session.recheck()
+            runCurrent()
+            assertEquals("u1", assertIs<AuthState.SignedIn>(w.auth.session.state.value, "$status").user?.id)
+        }
     }
 
     @Test

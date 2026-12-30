@@ -482,7 +482,7 @@ class SignOutMarkTest {
             assertEquals(1, ++open)
             kotlinx.coroutines.delay(1.seconds)
             open--
-            RevokeOutcome.NoAnswer
+            RevokeOutcome.NoAnswer()
         }
         run.manager.logout(run.generation, revokeLater = true)
         run.manager.adopt(tokens("b"), SessionKind.Authenticated)
@@ -494,6 +494,36 @@ class SignOutMarkTest {
         run.manager.logout()
         advanceTimeBy(60.minutes)
         assertEquals(10, run.revoked.size)
+    }
+
+    /** A time limit inside the call is no answer either: the repeats go on, also those of the next sign-out. */
+    @Test
+    fun aRepeatThatTimesOutByItselfIsNotTheLast() = runTest {
+        val run = started(Device(StoredSession(tokens("a"), SessionKind.Authenticated)))
+        run.revoke = { if (run.revoked.size == 1) withTimeout(1.seconds) { awaitCancellation() } else RevokeOutcome.Revoked }
+        run.manager.logout(run.generation, revokeLater = true)
+        advanceTimeBy(60.minutes)
+        assertEquals(listOf<String?>("refresh-a-1", "refresh-a-1"), run.revoked)
+        run.manager.adopt(tokens("b"), SessionKind.Authenticated)
+        run.manager.logout(run.generation, revokeLater = true)
+        advanceTimeBy(60.minutes)
+        assertEquals("refresh-b-1", run.revoked.last())
+    }
+
+    /** The server said how long: neither the pauses nor a network that returns ask it sooner. */
+    @Test
+    fun aRepeatWaitsAsLongAsTheServerAskedFor() = runTest {
+        val run = started(Device(StoredSession(tokens("a"), SessionKind.Authenticated)))
+        run.revoke = { if (run.revoked.size == 1) RevokeOutcome.NoAnswer(10.minutes) else RevokeOutcome.Revoked }
+        run.manager.logout(run.generation, revokeLater = true)
+        advanceTimeBy(5.minutes)
+        assertEquals(1, run.revoked.size)
+        run.network.set(NetworkStatus.Offline)
+        run.network.set(NetworkStatus.Online())
+        advanceTimeBy(4.minutes)
+        assertEquals(1, run.revoked.size)
+        advanceTimeBy(3.minutes)
+        assertEquals(2, run.revoked.size)
     }
 
     /** The server's definite "no" is not asked for again. */
@@ -532,7 +562,7 @@ class SignOutMarkTest {
 
     /** The jar every page of the browser shares; it outlives them. */
     private class Browser(var account: String? = null, var online: Boolean = true) {
-        fun signOut(): RevokeOutcome = if (online) RevokeOutcome.Revoked.also { account = null } else RevokeOutcome.NoAnswer
+        fun signOut(): RevokeOutcome = if (online) RevokeOutcome.Revoked.also { account = null } else RevokeOutcome.NoAnswer()
     }
 
     private suspend fun TestScope.page(browser: Browser, device: Device) =

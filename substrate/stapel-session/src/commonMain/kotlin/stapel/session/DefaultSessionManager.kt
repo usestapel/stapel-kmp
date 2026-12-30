@@ -150,6 +150,7 @@ private sealed interface CookieFinding {
 /** The pair of a session that ended without the server hearing of it. No session: only [TokenRefresher.revoke] gets it. */
 private class Unrevoked(val pair: TokenPair, val accountId: String?, val generation: Long) {
     var tries = 0
+    var retryAfter: Duration? = null
 }
 
 internal class DefaultSessionManager(
@@ -283,20 +284,28 @@ internal class DefaultSessionManager(
     private var returnsAtEnd = 0L
     private val restoreLock = Mutex()
     private var restored = false
+    private var watching = false
 
     override suspend fun restore() {
         restoreLock.withLock {
             if (restored) return
             restored = true
-            watch()
-            if (cookies) {
-                checkLock.withLock {
-                    attempt(force = false)
-                    keepAsking()
+            if (!watching) watch()
+            watching = true
+            try {
+                if (cookies) {
+                    checkLock.withLock {
+                        attempt(force = false)
+                        keepAsking()
+                    }
+                } else {
+                    restoreStored()
                 }
-                return
+            } catch (e: CancellationException) {
+                // The next call starts anew, or everybody would wait for ever.
+                if (!mutableState.value.settled && !retrying) restored = false
+                throw e
             }
-            restoreStored()
         }
     }
 
@@ -533,7 +542,7 @@ internal class DefaultSessionManager(
         }
         return when (outcome) {
             RevokeOutcome.Revoked -> CookieFinding.Nobody.also { marks.remove() }
-            null, RevokeOutcome.NoAnswer, RevokeOutcome.OtherAccount -> CookieFinding.NoVerdict(repeatable = true)
+            null, is RevokeOutcome.NoAnswer, RevokeOutcome.OtherAccount -> CookieFinding.NoVerdict(repeatable = true)
             RevokeOutcome.Refused, RevokeOutcome.Unsupported -> leftOrNew(mark, status)
         }
     }
@@ -625,11 +634,12 @@ internal class DefaultSessionManager(
 
     private suspend fun askRevoke(ended: TokenPair?, accountId: String?): RevokeOutcome = try {
         refresher.revoke(ended, accountId)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        deps.logger.info(TAG) { "sign-out not repeated: ${e::class.simpleName}" }
-        RevokeOutcome.NoAnswer
+    } catch (e: Throwable) {
+        // Here and below: a time limit of the refresher's own is no answer; the end of the caller is the caller's.
+        if (e is CancellationException) currentCoroutineContext().ensureActive()
+        val failure = vaultFailure(e)
+        deps.logger.info(TAG) { "sign-out not repeated: ${failure::class.simpleName}" }
+        RevokeOutcome.NoAnswer()
     }
 
     /** Rule 19. [pair] takes the place of an older one of the same session: the server may know that session by the newest only. */
@@ -652,11 +662,14 @@ internal class DefaultSessionManager(
     private suspend fun revokeAll() {
         while (true) {
             val next = lock.withLock { unrevoked.firstOrNull().also { if (it == null) revoking = null } } ?: return
+            // What the server asked for is not cut short by a network that returns.
+            next.retryAfter?.let { delay(it) }
             pauseOrWake(next.tries)
             deps.connectivity?.status?.first { it != NetworkStatus.Offline }
             if (lock.withLock { next !in unrevoked }) continue
             val outcome = askRevoke(next.pair, accountId = null)
-            val over = outcome != RevokeOutcome.NoAnswer || ++next.tries >= REVOKE_TRIES
+            next.retryAfter = (outcome as? RevokeOutcome.NoAnswer)?.retryAfter
+            val over = outcome !is RevokeOutcome.NoAnswer || ++next.tries >= REVOKE_TRIES
             if (over) lock.withLock { unrevoked -= next }
         }
     }
@@ -842,10 +855,9 @@ internal class DefaultSessionManager(
     private suspend fun askRefresh(call: suspend () -> RefreshOutcome): RefreshOutcome {
         val outcome = try {
             checkNotNull(gate.pass(call = call))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            RefreshOutcome.Transient(e::class.simpleName)
+        } catch (e: Throwable) {
+            if (e is CancellationException) currentCoroutineContext().ensureActive()
+            RefreshOutcome.Transient(vaultFailure(e)::class.simpleName)
         }
         note(outcome)
         return outcome
@@ -868,10 +880,9 @@ internal class DefaultSessionManager(
     private suspend fun askStatus(): CookieStatus? {
         val status = try {
             refresher.cookieStatus()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            CookieStatus.Unknown(e::class.simpleName)
+        } catch (e: Throwable) {
+            if (e is CancellationException) currentCoroutineContext().ensureActive()
+            CookieStatus.Unknown(vaultFailure(e)::class.simpleName)
         }
         if (status is CookieStatus.Unknown) deps.logger.info(TAG) { "cookie status reached no verdict: ${status.detail}" }
         return status
@@ -1020,7 +1031,14 @@ internal class DefaultSessionManager(
         val to = found.accountId ?: return false
         if (from == to || lock.withLock { leaving }) return false
         lock.withLock { gone.firstOrNull { it.keepsOut(found) } }?.let {
-            followAnswer(it.live, to)
+            if (lock.withLock { it.roundsUnder(session) } <= MAX_ROUNDS) {
+                followAnswer(it.live, to)
+            } else {
+                // The status call and the refresh keep naming different people: [session] does not go on under such cookies.
+                deps.logger.warn(TAG) { "the status and the refresh name different accounts; the session is ended" }
+                marks.add(cookieMarks(it.live))
+                teardown(SessionEnd.AccountChanged, explicit = false, expected = session)
+            }
             return false
         }
         if (!teardown(SessionEnd.AccountChanged, explicit = false, expected = session)) return false
@@ -1387,10 +1405,9 @@ internal class DefaultSessionManager(
         suspend fun ask(): RefreshOutcome = try {
             begun()
             if (pair != null) refresher.refresh(pair) else refresher.refreshCookies()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            RefreshOutcome.Transient(e::class.simpleName)
+        } catch (e: Throwable) {
+            if (e is CancellationException) currentCoroutineContext().ensureActive()
+            RefreshOutcome.Transient(vaultFailure(e)::class.simpleName)
         }
         return if (pair != null) ask() else gate.pass(stands) { ask() }
     }
@@ -1955,7 +1972,17 @@ private val SAME_RETURN = 300.milliseconds
  * [mayReturn]: its account may have signed in elsewhere since; then only the same `sid` says that it is the old session.
  * [returned]: it is known to have: a late answer of the old session is then the same person's.
  */
-private class Gone(val live: Live, val signedOut: Boolean, var mayReturn: Boolean = false, var returned: Boolean = false)
+private class Gone(val live: Live, val signedOut: Boolean, var mayReturn: Boolean = false, var returned: Boolean = false) {
+    private var under = 0L
+    private var rounds = 0
+
+    /** How often this session was found in the cookies of [other], this time included. */
+    fun roundsUnder(other: Live): Int {
+        rounds = if (under == other.generation) rounds + 1 else 1
+        under = other.generation
+        return rounds
+    }
+}
 
 /** The ends that are a person's sign-out. */
 private val SIGN_OUTS = listOf(SessionEnd.Logout, SessionEnd.OtherTab)
@@ -1974,6 +2001,9 @@ private val REPEAT_WITHIN = 8.seconds
 
 /** Rule 11: how many answers in a row that asking again cannot change end the retries. */
 private const val MAX_REFUSALS = 5
+
+/** How often one session asks again whose the cookies are when they were found to be of somebody who had signed out. */
+private const val MAX_ROUNDS = 3
 
 /** The pauses between questions without a verdict (rule 11); the last one repeats. */
 private val RETRY_BACKOFF = listOf(2.seconds, 5.seconds, 15.seconds, 30.seconds, 60.seconds)

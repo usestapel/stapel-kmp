@@ -2,6 +2,8 @@
 
 package stapel.auth
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -45,8 +47,11 @@ import stapel.testing.virtualTimeClock
 import stapel.wire.WireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+
+private const val SESSIONS_DELETE = "auth_api_v1_sessions_destroy"
 
 /** What a sign-out answers when the device or the server did not follow, over the real refresher. */
 class SignOutOutcomeTest {
@@ -70,12 +75,12 @@ class SignOutOutcomeTest {
         val api = AuthApiClient(transport)
         val network = FakeConnectivity()
         private val clock = scope.virtualTimeClock()
+        val sessions = SessionManager(
+            SessionDependencies(vault, scope.backgroundScope, clock, network, signOutMarks = marks),
+            AuthTokenRefresher(api), SessionConfig(mode = SessionMode.BearerTokens),
+        )
         val auth = StapelAuth(
-            api,
-            SessionManager(
-                SessionDependencies(vault, scope.backgroundScope, clock, network, signOutMarks = marks),
-                AuthTokenRefresher(api), SessionConfig(mode = SessionMode.BearerTokens),
-            ),
+            api, sessions,
             StapelCache(StapelCacheConfig(json = WireJson, scope = scope.backgroundScope, clock = clock)), scope.backgroundScope, clock = clock,
         )
 
@@ -140,13 +145,82 @@ class SignOutOutcomeTest {
         assertEquals(3, app.sent.size)
     }
 
+    /** Refused for the moment or cut off: the app started anew is nobody's, whether or not the device could delete the sign-in. */
+    @Test
+    fun aSignOutWithoutTheServersAnswerHoldsAfterARestart() = runTest {
+        for (answer in listOf(refusal("error.503.unavailable", 503), FakeAnswer.Failure(TransportFailure.ConnectionFailed("cut off")))) {
+            for (vault in listOf(InMemoryTokenVault(), StuckVault())) {
+                val case = "$answer ${vault::class.simpleName}"
+                val marks = Marks(false)
+                val app = App(this, vault, marks)
+                app.transport.on(Ops.LOGOUT) { answer }
+                app.auth.session.restore()
+                app.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+                assertEquals(if (vault is StuckVault) LogoutResult.NotErased else LogoutResult.LocalOnly, app.auth.session.logout(), case)
+                repeat(2) {
+                    val next = App(this, vault, marks).apply { transport.on(Ops.ME) { FakeAnswer.Value(user("u1")) } }
+                    next.transport.on(Ops.LOGOUT) { answer }
+                    next.auth.session.restore()
+                    advanceTimeBy(1.minutes)
+                    assertIs<AuthState.SignedOut>(next.auth.session.state.value, case)
+                }
+            }
+        }
+    }
+
+    /** The screen with the button is left on the way: the sign-out is finished all the same, on the server too. */
+    @Test
+    fun aSignOutIsFinishedWhenWhoeverAskedForItIsGone() = runTest {
+        val ways = mapOf<String, suspend (App) -> Unit>(
+            "signOut" to { it.auth.signOut() },
+            "signOut everywhere" to { it.auth.signOut(everywhere = true) },
+            "logout" to { it.auth.session.logout() },
+            "logoutEverywhere" to { it.auth.session.logoutEverywhere() },
+        )
+        for ((way, signOut) in ways) {
+            val app = App(this, InMemoryTokenVault(), Marks(false))
+            app.logout(up = true)
+            app.transport.on(SESSIONS_DELETE) { FakeAnswer.Failure(TransportFailure.Offline("down")) }
+            app.auth.session.restore()
+            app.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+            val gate = CompletableDeferred<Unit>()
+            app.sessions.registerFarewellHook { gate.await() }
+            val screen = launch { signOut(app) }
+            runCurrent()
+            screen.cancel()
+            screen.join()
+            gate.complete(Unit)
+            runCurrent()
+            assertIs<AuthState.SignedOut>(app.auth.session.state.value, way)
+            assertEquals(listOf<Any?>(LogoutRequest("r-u1-")), app.sent, way)
+        }
+    }
+
+    /** The wait the server asked for goes along with the answer. */
+    @Test
+    fun aRateLimitedSignOutIsNotRepeatedBeforeTheServersTime() = runTest {
+        val app = App(this, InMemoryTokenVault(), Marks(false))
+        app.auth.session.restore()
+        app.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+        val envelope = ErrorEnvelope(ErrorCode("error.429.rate_limited"), 429, ErrorParams.Empty)
+        app.transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.RateLimited(10.minutes, envelope)) }
+        assertEquals(LogoutResult.LocalOnly, app.auth.session.logout())
+        advanceTimeBy(3.seconds)
+        assertEquals(2, app.sent.size, "the first repeat learns the wait")
+        app.logout(up = true)
+        advanceTimeBy(9.minutes)
+        assertEquals(2, app.sent.size)
+        advanceTimeBy(2.minutes)
+        assertEquals(3, app.sent.size)
+    }
+
     @Test
     fun theAnswerToARepeatedSignOutIsClassified() = runTest {
         val transport = FakeApiTransport()
         val refresher = AuthTokenRefresher(AuthApiClient(transport))
         transport.on(Ops.LOGOUT) { FakeAnswer.Value(LogoutResponse("ok")) }
         assertEquals(RevokeOutcome.Revoked, refresher.revoke(null, null))
-        for ((status, outcome) in listOf(400 to RevokeOutcome.Refused, 403 to RevokeOutcome.Refused) + listOf(408, 429, 500, 503).map { it to RevokeOutcome.NoAnswer }) {
+        for ((status, outcome) in listOf(400 to RevokeOutcome.Refused, 403 to RevokeOutcome.Refused) + listOf(408, 429, 500, 503).map { it to RevokeOutcome.NoAnswer() }) {
             transport.on(Ops.LOGOUT) { refusal("error.$status.x", status) }
             for (ended in listOf(null, TokenPair("a", "r"))) assertEquals(outcome, refresher.revoke(ended, null), "$status")
             val envelope = ErrorEnvelope(ErrorCode("error.$status.x"), status, ErrorParams.Empty)
@@ -159,7 +233,7 @@ class SignOutOutcomeTest {
         transport.on(Ops.LOGOUT) { refusal("error.409.busy", 409) }
         assertEquals(RevokeOutcome.Refused, refresher.revoke(null, "a"))
         transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.Offline("down")) }
-        assertEquals(RevokeOutcome.NoAnswer, refresher.revoke(null, null))
+        assertEquals(RevokeOutcome.NoAnswer(), refresher.revoke(null, null))
     }
 
     /** The cookies' sign-out says whose they are; one with a refresh token in the body is nobody's by its cookies and must not. */

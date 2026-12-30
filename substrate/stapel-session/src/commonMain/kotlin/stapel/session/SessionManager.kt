@@ -109,7 +109,8 @@ import kotlin.time.Duration.Companion.seconds
  *    With cookies a refresh answered beside the sign-out would leave them live: [signingOut] and [farewell] wait up to 5 s for one on the wire, and
  *    when one is answered later the sign-out is marked and made once more.
  * 19. A sign-out the server did not hear of ([logout] with `revokeLater`) is repeated by [TokenRefresher.revoke] when the
- *    network is back: a few times, from the memory of this run, or once a start finds the pair under its mark. The pair is no
+ *    network is back: a few times, from the memory of this run, or once a start finds the pair under its mark, and not
+ *    before the time the server asked for ([RevokeOutcome.NoAnswer]). The pair is no
  *    session meanwhile. The account's next sign-in cancels it. With cookies only a start or [recheck] repeats it: a page
  *    that offers a sign-in must not have the new cookies cleared by the late answer of the old sign-out. It names the account it is
  *    of where that is known, so that a server that checks it ends nobody else's session.

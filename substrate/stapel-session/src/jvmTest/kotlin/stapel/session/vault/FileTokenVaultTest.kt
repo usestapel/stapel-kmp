@@ -1,10 +1,12 @@
 package stapel.session.vault
 
 import kotlinx.coroutines.test.runTest
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -42,6 +44,13 @@ class FileTokenVaultTest {
     fun aFileThatCannotBeOpenedIsNotLost() = runTest {
         Files.createDirectories(file)
         assertFalse(assertIs<VaultRead.Unreadable>(vault.read()).lost)
+    }
+
+    /** A sign-out relies on it: an erase that did not happen is thrown, never passed over. */
+    @Test
+    fun aFileThatCannotBeDeletedIsAFailedClear() = runTest {
+        Files.createDirectories(file.resolve("in the way"))
+        assertFailsWith<IOException> { vault.clear() }
     }
 
     @Test

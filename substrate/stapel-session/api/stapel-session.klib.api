@@ -32,19 +32,6 @@ final enum class stapel.session/Erasure : kotlin/Enum<stapel.session/Erasure> { 
     final fun values(): kotlin/Array<stapel.session/Erasure> // stapel.session/Erasure.values|values#static(){}[0]
 }
 
-final enum class stapel.session/RevokeOutcome : kotlin/Enum<stapel.session/RevokeOutcome> { // stapel.session/RevokeOutcome|null[0]
-    enum entry NoAnswer // stapel.session/RevokeOutcome.NoAnswer|null[0]
-    enum entry Refused // stapel.session/RevokeOutcome.Refused|null[0]
-    enum entry Revoked // stapel.session/RevokeOutcome.Revoked|null[0]
-    enum entry Unsupported // stapel.session/RevokeOutcome.Unsupported|null[0]
-
-    final val entries // stapel.session/RevokeOutcome.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.session/RevokeOutcome> // stapel.session/RevokeOutcome.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): stapel.session/RevokeOutcome // stapel.session/RevokeOutcome.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<stapel.session/RevokeOutcome> // stapel.session/RevokeOutcome.values|values#static(){}[0]
-}
-
 final enum class stapel.session/SessionEnd : kotlin/Enum<stapel.session/SessionEnd> { // stapel.session/SessionEnd|null[0]
     enum entry AccountChanged // stapel.session/SessionEnd.AccountChanged|null[0]
     enum entry AccountDisabled // stapel.session/SessionEnd.AccountDisabled|null[0]
@@ -103,7 +90,7 @@ abstract fun interface stapel.session/TokenRefresher { // stapel.session/TokenRe
     abstract suspend fun refresh(stapel.session/TokenPair): stapel.session/RefreshOutcome // stapel.session/TokenRefresher.refresh|refresh(stapel.session.TokenPair){}[0]
     open suspend fun cookieStatus(): stapel.session/CookieStatus? // stapel.session/TokenRefresher.cookieStatus|cookieStatus(){}[0]
     open suspend fun refreshCookies(): stapel.session/RefreshOutcome // stapel.session/TokenRefresher.refreshCookies|refreshCookies(){}[0]
-    open suspend fun revoke(stapel.session/TokenPair?): stapel.session/RevokeOutcome // stapel.session/TokenRefresher.revoke|revoke(stapel.session.TokenPair?){}[0]
+    open suspend fun revoke(stapel.session/TokenPair?, kotlin/String?): stapel.session/RevokeOutcome // stapel.session/TokenRefresher.revoke|revoke(stapel.session.TokenPair?;kotlin.String?){}[0]
 }
 
 abstract interface stapel.session.vault/TokenVault { // stapel.session.vault/TokenVault|null[0]
@@ -163,8 +150,10 @@ sealed interface stapel.session.vault/VaultRead { // stapel.session.vault/VaultR
     }
 
     final class Unreadable : stapel.session.vault/VaultRead { // stapel.session.vault/VaultRead.Unreadable|null[0]
-        constructor <init>(kotlin/String) // stapel.session.vault/VaultRead.Unreadable.<init>|<init>(kotlin.String){}[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ...) // stapel.session.vault/VaultRead.Unreadable.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
 
+        final val lost // stapel.session.vault/VaultRead.Unreadable.lost|{}lost[0]
+            final fun <get-lost>(): kotlin/Boolean // stapel.session.vault/VaultRead.Unreadable.lost.<get-lost>|<get-lost>(){}[0]
         final val reason // stapel.session.vault/VaultRead.Unreadable.reason|{}reason[0]
             final fun <get-reason>(): kotlin/String // stapel.session.vault/VaultRead.Unreadable.reason.<get-reason>|<get-reason>(){}[0]
     }
@@ -272,6 +261,45 @@ sealed interface stapel.session/RefreshOutcome { // stapel.session/RefreshOutcom
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RefreshOutcome.Transient.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.session/RefreshOutcome.Transient.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.session/RefreshOutcome.Transient.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.session/RevokeOutcome { // stapel.session/RevokeOutcome|null[0]
+    final class NoAnswer : stapel.session/RevokeOutcome { // stapel.session/RevokeOutcome.NoAnswer|null[0]
+        constructor <init>(kotlin.time/Duration? = ...) // stapel.session/RevokeOutcome.NoAnswer.<init>|<init>(kotlin.time.Duration?){}[0]
+
+        final val retryAfter // stapel.session/RevokeOutcome.NoAnswer.retryAfter|{}retryAfter[0]
+            final fun <get-retryAfter>(): kotlin.time/Duration? // stapel.session/RevokeOutcome.NoAnswer.retryAfter.<get-retryAfter>|<get-retryAfter>(){}[0]
+
+        final fun component1(): kotlin.time/Duration? // stapel.session/RevokeOutcome.NoAnswer.component1|component1(){}[0]
+        final fun copy(kotlin.time/Duration? = ...): stapel.session/RevokeOutcome.NoAnswer // stapel.session/RevokeOutcome.NoAnswer.copy|copy(kotlin.time.Duration?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RevokeOutcome.NoAnswer.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/RevokeOutcome.NoAnswer.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/RevokeOutcome.NoAnswer.toString|toString(){}[0]
+    }
+
+    final object OtherAccount : stapel.session/RevokeOutcome { // stapel.session/RevokeOutcome.OtherAccount|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RevokeOutcome.OtherAccount.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/RevokeOutcome.OtherAccount.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/RevokeOutcome.OtherAccount.toString|toString(){}[0]
+    }
+
+    final object Refused : stapel.session/RevokeOutcome { // stapel.session/RevokeOutcome.Refused|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RevokeOutcome.Refused.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/RevokeOutcome.Refused.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/RevokeOutcome.Refused.toString|toString(){}[0]
+    }
+
+    final object Revoked : stapel.session/RevokeOutcome { // stapel.session/RevokeOutcome.Revoked|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RevokeOutcome.Revoked.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/RevokeOutcome.Revoked.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/RevokeOutcome.Revoked.toString|toString(){}[0]
+    }
+
+    final object Unsupported : stapel.session/RevokeOutcome { // stapel.session/RevokeOutcome.Unsupported|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.session/RevokeOutcome.Unsupported.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.session/RevokeOutcome.Unsupported.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.session/RevokeOutcome.Unsupported.toString|toString(){}[0]
     }
 }
 

@@ -76,6 +76,9 @@ public final class stapel/network/ConnectionPolicy {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/network/CookieOwner$Key : kotlin/coroutines/CoroutineContext$Key {
+}
+
 public final class stapel/network/CookieScopedTransportKt {
 	public static final fun cookieScopedTransport (Lstapel/network/CredentialOrigins;Lstapel/network/HttpTransport;Lstapel/network/HttpTransport;)Lstapel/network/HttpTransport;
 }

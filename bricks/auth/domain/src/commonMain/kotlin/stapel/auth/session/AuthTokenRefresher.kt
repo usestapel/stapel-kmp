@@ -15,6 +15,7 @@ import stapel.result.TransportCarrier
 import stapel.result.TransportFailure
 import stapel.result.classifyFailure
 import stapel.result.isTransient
+import stapel.result.retryAfter
 import stapel.session.CookieStatus
 import stapel.session.RefreshOutcome
 import stapel.session.RevokeOutcome
@@ -68,7 +69,7 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
      * `POST /logout/` over the bare transport. With [ended] its refresh token is in the body and nothing else names a session:
      * the server ends the session of that token (the access token issued with it included) and no other of the account. With
      * null it ends the session of the request's cookies and clears them, and [accountId] goes along as the expected account: where the
-     * server says that they are not that account's, nothing was ended ([RevokeOutcome.OtherAccount]). A 408, 429 or 5xx is no verdict.
+     * server says that they are not that account's, nothing was ended ([RevokeOutcome.OtherAccount]). A 408, 429 or 5xx is no verdict; the wait it asks for is passed on.
      */
     @OptIn(InternalStapelApi::class)
     override suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome {
@@ -77,10 +78,10 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
         return when (val answer = withContext(owner) { refreshApi.logout(body) }) {
             is StapelResult.Ok -> RevokeOutcome.Revoked
             is StapelResult.Err -> when (answered(answer.error)?.status) {
-                408, 429 -> RevokeOutcome.NoAnswer
+                408, 429 -> RevokeOutcome.NoAnswer(answer.error.retryAfter)
                 409 -> if ((answer.error as? TransportCarrier)?.failure is TransportFailure.Unauthenticated) RevokeOutcome.OtherAccount else RevokeOutcome.Refused
                 in 400..499 -> RevokeOutcome.Refused
-                else -> RevokeOutcome.NoAnswer
+                else -> RevokeOutcome.NoAnswer(answer.error.retryAfter)
             }
         }
     }

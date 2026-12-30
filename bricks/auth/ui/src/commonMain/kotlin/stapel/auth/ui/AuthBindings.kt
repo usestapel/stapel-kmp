@@ -616,6 +616,7 @@ public fun AuthGuestWall(onSignIn: () -> Unit, onRegister: () -> Unit, onNotNow:
 /**
  * Signs out from code (a "sign out" button of the app's own), as [StapelAuth.signOut]. Ignored while one is under way. A sign-out
  * can take some seconds without a connection: [AuthAccountMenu] shows that it goes on, a button of the app's own should too.
+ * Leaving the screen does not stop it; while `AuthConfig.confirmSignOut` still asks, it does.
  */
 @Composable
 public fun rememberSignOut(auth: StapelAuth): () -> Unit {

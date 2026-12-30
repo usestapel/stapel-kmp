@@ -35,6 +35,7 @@ import stapel.runtime.error
 import stapel.wire.sameAccount
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 internal class DefaultRealtimeClient(
@@ -93,7 +94,7 @@ internal class DefaultRealtimeClient(
                 if (sub.opened) continue
                 sub.attempt = 0
                 sub.refreshArmed = true
-                sub.mismatched = false
+                sub.mismatchedAt = null
                 sub.wake.trySend(Unit)
             }
         }
@@ -245,8 +246,8 @@ internal class DefaultRealtimeClient(
         var attempt = 0
         var refreshArmed = true
 
-        /** Closed with 4409 since the last `welcome`, though the session said that the account is still the same. */
-        var mismatched = false
+        /** When a 4409 came since the last `welcome`, though the session said that the account is still the same. */
+        var mismatchedAt: Instant? = null
 
         var cursor = 0L
         var kickReason: String? = null
@@ -382,7 +383,7 @@ internal class DefaultRealtimeClient(
                 return
             }
             evicted = true
-            mismatched = false
+            mismatchedAt = null
             events?.trySend(SocketEvent.Closed(null, null))
         }
 
@@ -416,10 +417,12 @@ internal class DefaultRealtimeClient(
                 if (outcome.unanswered && refused is SessionCredential.Bearer) renewStale(refused)
                 return
             }
-            if (outcome.mismatch && mismatched) {
+            val refusedAt = now()
+            // A device that slept in between goes on with a new count: what the first one was about may be long over.
+            if (outcome.mismatch && mismatchedAt?.let { refusedAt - it < MISMATCH_WITHIN } == true) {
                 // Server and session contradict each other, and the one reconnect is spent.
                 refuseAndWait(RealtimeRefusal.Session, null)
-                mismatched = false
+                mismatchedAt = null
                 return
             }
             // 4409 is said about cookies the server read: they are another account's now, whatever the answer turns out to be.
@@ -432,7 +435,7 @@ internal class DefaultRealtimeClient(
                 when (identityOf(refused)) {
                     IdentityVerdict.Same -> {
                         if (outcome.mismatch) {
-                            mismatched = true
+                            mismatchedAt = refusedAt
                             setStatus { it.copy(refusal = null) }
                         }
                         if (!waited) backoff(outcome.reason)
@@ -638,7 +641,7 @@ internal class DefaultRealtimeClient(
                     // The backoff resets here, not on open: an accepted-then-refused handshake proved nothing.
                     attempt = 0
                     refreshArmed = true
-                    mismatched = false
+                    mismatchedAt = null
                     val ephemeral = (frame.payload["ephemeral"] as? JsonPrimitive)?.booleanOrNull == true
                     // A renewal's catch-up is the few frames of the swap: the stream stays Live through it.
                     val keepLive = ephemeral || renewing
@@ -729,5 +732,8 @@ internal class DefaultRealtimeClient(
         const val RENEW_SHARE: Double = 0.25
 
         const val TAG: String = "stapel.realtime"
+
+        /** Two 4409s closer than this are one contradiction. */
+        val MISMATCH_WITHIN: Duration = 1.minutes
     }
 }

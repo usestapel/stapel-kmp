@@ -3,12 +3,14 @@ package stapel.session
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import stapel.network.RefreshVerdict
 import stapel.network.SessionMode
 import stapel.runtime.AppPhase
@@ -110,6 +112,27 @@ class CookieDiscoveryTest {
     }
 
     // --- rule 11 -------------------------------------------------------------------------------
+
+    /** A refresher with a time limit of its own: its end is no answer, and ends neither the start nor whoever waits. */
+    @Test
+    fun aRefresherThatTimesOutByItselfIsNoAnswer() = runTest {
+        for (hinted in listOf(true, false)) {
+            val h = Harness(this, hinted = hinted)
+            h.refresh = { withTimeout(1.seconds) { awaitCancellation() } }
+            h.status = { withTimeout(1.seconds) { awaitCancellation() } }
+            h.manager.restore()
+            assertEquals<SessionState>(SessionState.Undetermined, h.manager.state.value, "hinted=$hinted")
+            h.refresh = { h.rotated("a") }
+            h.status = { h.live("a", access = 5.minutes) }
+            advanceTimeBy(1.minutes)
+            assertIs<SessionState.Authenticated>(h.manager.state.value, "hinted=$hinted")
+            h.refresh = { withTimeout(1.seconds) { awaitCancellation() } }
+            val waiting = List(2) { async { h.manager.refresh() } }
+            waiting.forEach { assertEquals<RefreshVerdict>(RefreshVerdict.Unavailable, it.await(), "hinted=$hinted") }
+            h.refresh = { h.rotated("a") }
+            assertIs<RefreshVerdict.Refreshed>(h.manager.refresh(), "hinted=$hinted")
+        }
+    }
 
     @Test
     fun aProbeWithoutAVerdictIsUndeterminedAndIsRetriedWithBackoff() = runTest {

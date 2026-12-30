@@ -92,6 +92,17 @@ class KeychainTokenVaultTest {
         assertFailsWith<KeychainException> { vault().read() }
     }
 
+    /** A sign-out relies on it: an erase that did not happen is thrown, never passed over. */
+    @Test
+    fun anItemThatCannotBeDeletedIsAFailedClear() = runTest {
+        NSUserDefaults.standardUserDefaults.setBool(true, "$service.installed")
+        keychain.item = encodeRecord(sample)
+        keychain.failing = -25308 // errSecInteractionNotAllowed
+        assertFailsWith<KeychainException> { vault().clear() }
+        keychain.failing = null
+        assertIs<VaultRead.Present>(vault().read())
+    }
+
     @Test
     fun garbageItemIsUnreadable() = runTest {
         NSUserDefaults.standardUserDefaults.setBool(true, "$service.installed")

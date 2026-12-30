@@ -76,5 +76,8 @@ class VaultTimeoutTest {
         starting.join()
         assertTrue(starting.isCancelled)
         assertEquals<SessionState>(SessionState.Initializing, manager.state.value, "nothing goes on after the cancellation")
+        vault.slowClear = false
+        manager.restore()
+        assertEquals<SessionState>(SessionState.Unauthenticated(null, Erasure.Done), manager.state.value, "the next start is one")
     }
 }

@@ -11977,7 +11977,7 @@ final class stapel.auth.session/AuthTokenRefresher : stapel.session/TokenRefresh
     final suspend fun cookieStatus(): stapel.session/CookieStatus // stapel.auth.session/AuthTokenRefresher.cookieStatus|cookieStatus(){}[0]
     final suspend fun refresh(stapel.session/TokenPair): stapel.session/RefreshOutcome // stapel.auth.session/AuthTokenRefresher.refresh|refresh(stapel.session.TokenPair){}[0]
     final suspend fun refreshCookies(): stapel.session/RefreshOutcome // stapel.auth.session/AuthTokenRefresher.refreshCookies|refreshCookies(){}[0]
-    final suspend fun revoke(stapel.session/TokenPair?): stapel.session/RevokeOutcome // stapel.auth.session/AuthTokenRefresher.revoke|revoke(stapel.session.TokenPair?){}[0]
+    final suspend fun revoke(stapel.session/TokenPair?, kotlin/String?): stapel.session/RevokeOutcome // stapel.auth.session/AuthTokenRefresher.revoke|revoke(stapel.session.TokenPair?;kotlin.String?){}[0]
 }
 
 final class stapel.auth.session/ContactReleasedNotice { // stapel.auth.session/ContactReleasedNotice|null[0]

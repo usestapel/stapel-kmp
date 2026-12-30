@@ -48,6 +48,12 @@ class LateCookiesTest {
         /** What the answer to a status call waits for. */
         var asking: CompletableDeferred<Unit>? = null
 
+        /** Whom the status call names, whatever a refresh says: a second access cookie, left from before. */
+        var claimed: String? = null
+
+        /** Status calls so far. Past the limit they fail, so that pages asking for ever end the test and not the run. */
+        var statuses = 0
+
         /** The access cookie ran out: the server knows nobody until a refresh. */
         var lapsed = false
 
@@ -55,7 +61,7 @@ class LateCookiesTest {
         var hidden = false
 
         /** What a page answers that cannot end a session: it has no such call, or the server always refuses it. */
-        var denial = RevokeOutcome.Unsupported
+        var denial: RevokeOutcome = RevokeOutcome.Unsupported
 
         /** The server refuses every refresh. */
         var refuses = false
@@ -125,16 +131,17 @@ class LateCookiesTest {
                 }
 
                 override suspend fun cookieStatus(): CookieStatus {
+                    check(++world.statuses <= 100) { "asked for ever" }
                     if (!world.online) return CookieStatus.Unknown("offline")
                     val sent = world.jar?.takeIf { world.alive[it.sid] == it.n } ?: return CookieStatus.SignedOut
                     world.asking?.await()
                     if (world.hidden) return CookieStatus.SignedOut
-                    return CookieStatus.Live(sent.account, SessionKind.Authenticated, accessValid = !world.lapsed, accessExpiresAt = world.clock.now() + 15.minutes)
+                    return CookieStatus.Live(world.claimed ?: sent.account, SessionKind.Authenticated, accessValid = !world.lapsed, accessExpiresAt = world.clock.now() + 15.minutes)
                 }
 
                 override suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome {
                     if (!revokes) return world.denial
-                    if (!world.online) return RevokeOutcome.NoAnswer
+                    if (!world.online) return RevokeOutcome.NoAnswer()
                     named += accountId
                     world.meanwhile()
                     if (accountId != null && (world.lapsed || world.jar?.account != accountId)) return RevokeOutcome.OtherAccount
@@ -332,6 +339,28 @@ class LateCookiesTest {
             // Another session of theirs is a sign-in made since.
             assertEquals(if (sid == "s1") null else "a", page.account, case)
             assertEquals(if (sid == "s1") null else "a", world.jar?.account, case)
+        }
+    }
+
+    /** The status names one person, and the refresh somebody who signed out here, however often they are asked. */
+    @Test
+    fun cookiesThatNameTwoPeopleAreNotAskedAboutForEver() = runTest {
+        for (sees in listOf("question", "refresh")) {
+            val world = World(this)
+            val page = Page(world).open()
+            page.signIn("a", "s1")
+            page.signOut()
+            page.signIn("b", "s2")
+            world.signedIn("a", "s1")
+            world.claimed = "c"
+            if (sees == "question") page.manager.recheck() else page.manager.refresh()
+            advanceTimeBy(1.minutes)
+            assertTrue(world.statuses <= 20, "$sees: ${world.statuses} questions")
+            assertNull(page.account, sees)
+            assertEquals(SessionEnd.AccountChanged, assertIs<SessionState.Unauthenticated>(page.state, sees).cause, sees)
+            world.claimed = null
+            page.signIn("b", "s3")
+            assertEquals("b", page.account, sees)
         }
     }
 
@@ -675,12 +704,16 @@ class LateCookiesTest {
         val here = Page(world, marked = false).open()
         here.signIn("a", "s1")
         val other = Page(world, marked = false).open()
+        // Its cookies are not fresh: only the late answer is a reason to sign out again.
+        advanceTimeBy(1.minutes)
         val wire = CompletableDeferred<Unit>()
         world.wire = wire
         launch { other.manager.refresh() }
         runCurrent()
         here.signOut()
-        // Asleep: it is not told, but may read.
+        runCurrent()
+        assertNull(other.account)
+        // Asleep: it is not told of what follows, but may read.
         other.asleep = true
         world.asking = CompletableDeferred()
         wire.complete(Unit)

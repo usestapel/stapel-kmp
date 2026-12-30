@@ -35,6 +35,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.io.encoding.Base64
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -346,9 +348,10 @@ class RealtimeClientTest {
         auth: RequestAuthenticator,
         config: RealtimeConfig = RealtimeConfig(),
         services: ExpectedAccountServices? = null,
+        clock: Clock = virtualTimeClock(),
     ) = RealtimeClient(
         RealtimeDependencies(
-            server, auth, CredentialOrigins(setOf("https://host.test")), backgroundScope, virtualTimeClock(), Random(7), expectedAccount = services,
+            server, auth, CredentialOrigins(setOf("https://host.test")), backgroundScope, clock, Random(7), expectedAccount = services,
         ),
         config,
     )
@@ -564,6 +567,37 @@ class RealtimeClientTest {
                 changes.emit(Unit)
             }
             twiceThenNoMore(asked = 4)
+        }
+    }
+
+    /** The device sleeps in the backoff, where no timer runs: a second 4409 a minute after the first is a first one again. */
+    @Test
+    fun aMismatchAfterASleepIsCountedAnew() = runTest {
+        for (slept in listOf(50.seconds, 60.seconds)) {
+            val server = FakeRealtimeServer()
+            val auth = CookieAuth { IdentityVerdict.Same }
+            var sleep = Duration.ZERO
+            val awake = virtualTimeClock()
+            val clock = object : Clock {
+                override fun now() = awake.now() + sleep
+            }
+            val sub = client(server, auth, clock = clock).subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            suspend fun mismatch() = server.nextConnection().accept().also { it.awaitHello() }.close(CloseCodes.ACCOUNT_MISMATCH)
+            mismatch()
+            runCurrent()
+            sleep = slept
+            mismatch()
+            if (slept == 60.seconds) {
+                server.nextConnection().accept().also { it.awaitHello() }.welcome()
+                runCurrent()
+                assertNull(sub.status.value.refusal, "$slept")
+                assertEquals(2, auth.asked, "$slept")
+            } else {
+                advanceTimeBy(600_000)
+                assertNull(server.pendingConnection(), "$slept")
+                assertEquals(RealtimeRefusal.Session, sub.status.value.refusal, "$slept")
+                assertEquals(1, auth.asked, "$slept")
+            }
         }
     }
 

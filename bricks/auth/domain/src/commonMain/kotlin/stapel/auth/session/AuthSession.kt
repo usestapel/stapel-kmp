@@ -170,7 +170,7 @@ public interface AuthSession {
      * never blocking the rest; then the server-side revoke when possible; then always the local end.
      * A cookie session is always revoked on the server, even when this app knows of none (the browser may still
      * hold its cookies), and a failed call is repeated once. The server's call that failed is repeated later too
-     * (rule 19 of `SessionManager`). Never throws.
+     * (rule 19 of `SessionManager`). Never throws. Once begun it is finished, in the app's scope, also when the caller is cancelled.
      */
     public suspend fun logout(): LogoutResult
 

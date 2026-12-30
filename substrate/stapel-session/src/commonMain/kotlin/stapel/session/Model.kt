@@ -1,6 +1,7 @@
 package stapel.session
 
 import stapel.result.TransportFailure
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** Whether a session exists. Born [Initializing]: nothing may read "signed out" before the vault was read. */
@@ -206,21 +207,24 @@ public fun interface TokenRefresher {
 }
 
 /** What [TokenRefresher.revoke] achieved. */
-public enum class RevokeOutcome {
+public sealed interface RevokeOutcome {
     /** The server ended the session. */
-    Revoked,
+    public data object Revoked : RevokeOutcome
 
     /** Nothing was ended: the server took the cookies for another account's than the named one, or for nobody's. */
-    OtherAccount,
+    public data object OtherAccount : RevokeOutcome
 
     /** The server answered that it will not; asking again changes nothing. Not for a 408, 429 or 5xx: that is [NoAnswer]. */
-    Refused,
+    public data object Refused : RevokeOutcome
 
     /** No verdict: nothing answered, or the server could not do it now. It is asked again. */
-    NoAnswer,
+    public data class NoAnswer(
+        /** How long the server asked to wait (`Retry-After`); it is not asked again before. */
+        val retryAfter: Duration? = null,
+    ) : RevokeOutcome
 
     /** There is no such call. */
-    Unsupported,
+    public data object Unsupported : RevokeOutcome
 }
 
 /** What the server says about the session cookies of the request, see [TokenRefresher.cookieStatus]. */

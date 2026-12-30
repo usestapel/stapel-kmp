@@ -22,7 +22,7 @@ A request belongs to the session it was begun under and ends with it.
   when the code was asked for, or not at all; with nobody signed in nothing is sent. "Already signed in as" names whoever the
   browser's cookies are and changes no session.
 - realtime: a stream closed with 4409 (the cookies are another account's) while the session says that the account is still the same
-  is opened once more. A second 4409 before a `welcome` leaves it `Refused(Session)` until `reconnect()` or a change of the session; before,
+  is opened once more. A second 4409 within a minute and before a `welcome` leaves it `Refused(Session)` until `reconnect()` or a change of the session; before,
   it was opened again and again.
 - Not covered: a service with stapel-core before 0.108.0, or on another origin and not in `ExpectedAccount.services`, does not
   compare the account. There everything a page does between a change of the browser's cookies and its next look at them is carried

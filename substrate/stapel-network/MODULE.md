@@ -120,7 +120,8 @@
   only, without the header, and only while nobody follows the person (`isSucceeded()`: the next account is signed in, or is
   being named). A read open to a visitor that was sent and answered 401 (the access cookie ran out, and the call names its account) is
   renewed and repeated once; when the refresh is refused the session ends and the read goes on as nobody's in the same way; when the
-  refresh gets no answer it fails as `ConnectionFailed`, which is transient. A visitor's call, begun with nobody signed in, goes on after a
+  refresh gets no answer it fails as `ConnectionFailed`, which is transient. After `error.403.refresh_origin_unproven` or an offline
+  sign-out the person's own leftover cookies may still travel with a public read: the browser attaches them. A visitor's call, begun with nobody signed in, goes on after a
   sign-in. The same account signed in over its own session (a guest who became a member and kept the id) is the same session here:
   `SessionCaller.session` stays. Under `CallAccount`
   (every deferred write) the credential's `accountId` must be that account, in both modes and also for an `Optional`

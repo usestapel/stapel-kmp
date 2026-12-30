@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import stapel.network.RefreshVerdict
 import stapel.network.SessionMode
 import stapel.runtime.DeviceOnlyStore
@@ -195,6 +196,52 @@ class SigningInTest {
             waiting.forEach { assertIs<RefreshVerdict.Refreshed>(it.await(), failure) }
             assertEquals(before, b.manager.state.value, failure)
             assertEquals(emptyList(), b.ended, failure)
+        }
+    }
+
+    /** Whoever asked for the refresh, or waited for it inside the sign-in, may go away: it is made for the others, once, and the next one too. */
+    @Test
+    fun aRefreshOutlivesWhoeverAskedForIt() = runTest {
+        for (signInEnds in listOf("cancelled", "answered")) {
+            val b = Browser(this).live("a")
+            val wire = CompletableDeferred<Unit>()
+            val done = CompletableDeferred<Unit>()
+            val signIn = launch {
+                b.manager.signingIn {
+                    done.await()
+                    // Lets the refresh go for itself, and gives up on it: from then on refreshes are held back again.
+                    withTimeoutOrNull(1.seconds) { b.manager.refresh() }
+                    awaitCancellation()
+                }
+            }
+            runCurrent()
+            val first = launch { b.manager.refresh() }
+            runCurrent()
+            val other = async { b.manager.refresh() }
+            runCurrent()
+            first.cancel()
+            runCurrent()
+            assertEquals(emptyList(), b.sent, signInEnds)
+            if (signInEnds == "answered") {
+                b.wire = wire
+                done.complete(Unit)
+                advanceTimeBy(2.seconds)
+                assertEquals(1, b.sent.size)
+                b.wire = null
+                wire.complete(Unit)
+                assertIs<RefreshVerdict.Refreshed>(other.await())
+                val next = async { b.manager.refresh() }
+                advanceTimeBy(2.seconds)
+                assertEquals(1, b.sent.size, "beside the sign-in")
+                signIn.cancel()
+                assertIs<RefreshVerdict.Refreshed>(next.await())
+                assertEquals(2, b.sent.size)
+            } else {
+                signIn.cancel()
+                assertIs<RefreshVerdict.Refreshed>(other.await())
+                assertEquals(1, b.sent.size)
+                assertIs<RefreshVerdict.Refreshed>(b.manager.refresh())
+            }
         }
     }
 

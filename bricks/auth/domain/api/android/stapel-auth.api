@@ -11313,7 +11313,7 @@ public final class stapel/auth/session/AuthTokenRefresher : stapel/session/Token
 	public fun cookieStatus (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refresh (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refreshCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun revoke (Lstapel/session/TokenPair;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun revoke (Lstapel/session/TokenPair;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/auth/session/ContactReleasedNotice {

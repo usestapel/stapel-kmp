@@ -18,7 +18,7 @@ session: who signed out does not come back by a restart when the token vault cou
 - **If you have a `TokenVault` of your own**, `clear()` must throw when the record may still be there. Returning means it is gone.
   Return `VaultRead.Unreadable(reason, lost = true)` for a record that can never be read again (key gone, damaged): it is then deleted
   and a guest can begin. Without `lost` it is kept until a sign-in or `logout()`.
-- **If you have a `TokenRefresher` of your own**, implement `revoke(ended, accountId)`: `Refused` for a definite 4xx only, `NoAnswer` for no
+- **If you have a `TokenRefresher` of your own**, implement `revoke(ended, accountId)`: `Refused` for a definite 4xx only, `NoAnswer(retryAfter)` for no
   answer, 408, 429 and 5xx, `OtherAccount` when the server says that the cookies are not `accountId`'s. Without it, or where it is always
   `Refused`, a sign-out made offline is not repeated on the server. Under cookies the page then stays signed
   out of that session, cookies and all, and a new one of the same account is let in; where the access token has no `sid` claim the
@@ -55,6 +55,12 @@ session: who signed out does not come back by a restart when the token vault cou
   signed in by then, that late answer has replaced their cookies: nobody is signed in after it, and they sign in once more.
   Not covered: a server whose access token has no `sid` claim, or a session whose `sid` no refresh could tell. There a tab whose own refresh is answered late, after a sign-out and a sign-in
   in another tab, can show the person who signed out.
+- Cookies: where the status call and the refresh keep naming different accounts, one of them signed out here, the session is ended after three rounds instead of being asked about for ever.
+- **A sign-out begun is finished when its caller is gone** (the screen of `rememberSignOut` left on the way): it runs in the app's
+  scope, and so do your farewell and logout hooks, no longer on the caller's dispatcher. Before, it stopped half-way.
+- A sign-out repeated on the server waits as long as a 429 asks for (`Retry-After`).
+- A `restore()` that is cancelled before it is done can be called again; before, the session stayed `Initializing` for good.
+- A time limit inside your `TokenRefresher` (`withTimeout`) counts as no answer. Before, it cancelled whoever waited for the refresh, or the start.
 - Cookies: a sign-in cancelled after its request was sent is followed by a look at whose the cookies are.
 - A vault that cannot be read at a start is no longer deleted (`StorageLost` with `Erasure.Unknown`), unless the record is lost for good
   (`Erasure.Done`; its account's unsent work is kept): a next start that can read it is signed
