@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -226,8 +227,11 @@ class SellerScreensTest {
         assertTrue(exists(SellerTestTags.option("t1", "ok")))
         tap(SellerTestTags.section("Tests"))
         assertFalse(exists(SellerTestTags.option("t1", "ok")))
+        // An answer elsewhere makes a section owed: it is marked and open at once, also one the seller had folded, and the
+        // step is not skipped any more.
+        repeat(2) { tap(SellerTestTags.section("Faults")) }
+        assertFalse(exists(SellerTestTags.option("screen", "ok")))
         assertEquals(emptyList(), intents)
-        // An answer elsewhere makes a section owed: it is marked and open at once, and the step is not skipped any more.
         show(rest("kind" to "used"))
         assertTrue(shows("Faults *") && shows("Still needed: Screen") && shows("Next") && exists(SellerTestTags.option("screen", "ok")), texts())
         assertFalse(exists(SellerTestTags.option("t1", "ok")))
@@ -643,8 +647,9 @@ class SellerScreensTest {
         onNodeWithText("Drafts 1").performClick()
         tap(SellerTestTags.row(1))
         tap(SellerTestTags.rowMenu(1))
-        // A listing on the board is taken down, never deleted.
+        // A listing on the board is taken down, never deleted, and archived only after that.
         assertFalse(shows("Delete"))
+        assertTrue(onAllNodesWithText("Archive").fetchSemanticsNodes().isEmpty())
         onNodeWithText("Take down").performClick()
         tap(SellerTestTags.rowMenu(1))
         onNodeWithText("Edit").performClick()
