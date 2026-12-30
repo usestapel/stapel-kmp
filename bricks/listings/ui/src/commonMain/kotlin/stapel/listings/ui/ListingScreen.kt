@@ -38,6 +38,7 @@ import stapel.listings.ui.internal.WithGallery
 import stapel.listings.ui.internal.day
 import stapel.listings.ui.internal.line
 import stapel.listings.ui.internal.listingsImages
+import stapel.listings.ui.internal.decimalPoint
 import stapel.listings.ui.internal.money
 import stapel.listings.ui.internal.words
 import stapel.ui.EmptyState
@@ -225,7 +226,7 @@ private fun Summary(state: ListingState, listing: Listing, onIntent: (ListingInt
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val price = listing.price
             StapelText(
-                price?.let(::money) ?: stapelString(ListingsStrings.NoPrice),
+                price?.let { money(it, decimalPoint()) } ?: stapelString(ListingsStrings.NoPrice),
                 Modifier.weight(1f).testTag(ListingsTestTags.PRICE),
                 style = if (price != null) StapelTheme.type.heading else StapelTheme.type.title,
                 color = if (price != null) StapelTheme.colors.text else StapelTheme.colors.textMuted,

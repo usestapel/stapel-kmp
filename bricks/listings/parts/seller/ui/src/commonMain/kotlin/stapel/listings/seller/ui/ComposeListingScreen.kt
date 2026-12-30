@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -42,8 +43,8 @@ import stapel.listings.ui.ListingsStrings
 import stapel.listings.seller.ui.internal.AttributeControl
 import stapel.listings.seller.ui.internal.ComposePhotos
 import stapel.listings.seller.ui.internal.FormOnly
-import stapel.listings.seller.ui.internal.GroupedAmount
 import stapel.listings.seller.ui.internal.LongHelp
+import stapel.listings.seller.ui.internal.NumberLook
 import stapel.listings.seller.ui.internal.TermsControl
 import stapel.listings.seller.ui.internal.boundField
 import stapel.listings.seller.ui.internal.plain
@@ -232,7 +233,7 @@ private fun Notices(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
         AssistState.Done -> if (state.assisted > 0) {
             StapelBanner(StapelTone.Success, stapelString(SellerStrings.AssistDone), Modifier.fillMaxWidth(), testTag = SellerTestTags.ASSIST)
         }
-        is AssistState.Failed -> StapelBanner(
+        is AssistState.Failed -> if (state.step == ComposeStep.Photos || !state.assistPassed) StapelBanner(
             StapelTone.Warning, stapelString(SellerStrings.AssistFailed), Modifier.fillMaxWidth(),
             action = ButtonSpec(stapelString(SellerStrings.AssistAgain), { onIntent(ComposeIntent.AssistAgain) }, ButtonVariant.Text, event = answered("again")),
             onDismiss = { onIntent(ComposeIntent.AssistOptOut) },
@@ -373,11 +374,11 @@ private fun Finish(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots
         StapelTextField(
             price, stapelString(SellerStrings.PriceLabel) + if (required) " *" else "", Modifier.fillMaxWidth(), TextFieldKind.Number,
             error = errorOf(state, ComposeField.Price), enabled = !state.content.noPrice, suffix = ListingsLook.currency(state.content.currency ?: offer.currency), testTag = SellerTestTags.PRICE,
-            outputTransformation = GroupedAmount,
+            outputTransformation = NumberLook(ListingsLook.point(), grouped = true),
         )
         StapelToggle(
             ToggleKind.Checkbox, state.content.noPrice, { onIntent(ComposeIntent.SetNoPrice(it)) }, stapelString(SellerStrings.NoPriceToggle),
-            Modifier.fillMaxWidth(), testTag = SellerTestTags.NO_PRICE, event = FormOnly,
+            Modifier.fillMaxWidth().heightIn(min = StapelTheme.layout.controlHeight), testTag = SellerTestTags.NO_PRICE, event = FormOnly,
         )
     }
     if (offer.place != FieldRule.Off) {
@@ -451,7 +452,7 @@ private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit, placeles
                 StapelButton(stapelString(CoreUiStrings.Done), { onIntent(ComposeIntent.Close) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.DONE, event = SellerUiEvents.ComposeClosed)
             } else if (last) {
                 StapelButton(
-                    stapelString(if (state.live) SellerStrings.PublishChanges else SellerStrings.Publish), { onIntent(ComposeIntent.Publish) }, Modifier.weight(1f),
+                    stapelString(if (state.live) SellerStrings.PublishChanges else SellerStrings.Publish), { onIntent(ComposeIntent.Publish) }, Modifier.weight(if (state.live) 1.8f else 1f),
                     enabled = !placeless, loading = state.publishing, fillWidth = true, testTag = SellerTestTags.PUBLISH, event = SellerUiEvents.ComposePublished.with("live" to state.live.toString()),
                 )
             } else {

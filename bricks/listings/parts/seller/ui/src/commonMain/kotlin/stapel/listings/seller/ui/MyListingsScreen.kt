@@ -220,6 +220,14 @@ private fun Append(append: AppendStatus, onIntent: (MyListingsIntent) -> Unit) {
     }
 }
 
+/**
+ * The moves of [moves] a seller is offered, the ways off the board last. Taking down and archiving both end in the archive,
+ * and only what was taken down comes back without a new review: while it can be taken down, that is the one offered.
+ */
+internal fun offered(moves: List<ListingStatus>): List<ListingStatus> = moves.filterNot { it == ListingStatus.Archived && ListingStatus.Paused in moves }.sortedBy(ORDER::indexOf)
+
+private val ORDER = listOf(ListingStatus.Published, ListingStatus.Pending, ListingStatus.Draft, ListingStatus.Paused, ListingStatus.Sold, ListingStatus.Archived)
+
 /** What moving a listing to [to] is called. */
 private fun moveName(to: ListingStatus): StringKey? = when (to) {
     ListingStatus.Paused -> SellerStrings.MoveTakeDown
@@ -292,7 +300,7 @@ private fun ListingRow(
                             if (listing.status != ListingStatus.Blocked) {
                                 add(MenuItemSpec(stapelString(SellerStrings.MineEdit), { onEdit(listing) }, icon = StapelIconIds.Pencil, event = action(id, "edit")))
                             }
-                            for (to in listing.moves) {
+                            for (to in offered(listing.moves)) {
                                 val name = moveName(to) ?: continue
                                 add(MenuItemSpec(stapelString(name), { onIntent(MyListingsIntent.Move(id, to)) }, event = action(id, to.name.lowercase())))
                             }

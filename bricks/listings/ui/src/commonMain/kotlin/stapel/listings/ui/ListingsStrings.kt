@@ -82,6 +82,8 @@ public object ListingsStrings {
     public val Similar: StringKey = StringKey("listings.detail.similar")
 
     /** The answer yes, when the catalogue has no words of its own. */
+    /** What stands before the fraction of a number. */
+    public val DecimalPoint: StringKey = StringKey("listings.decimal_point")
     public val Yes: StringKey = StringKey("listings.detail.yes")
 
     /** The answer no, when the catalogue has no words of its own. */
@@ -161,6 +163,7 @@ private val EN: Map<String, String> = mapOf(
     "listings.detail.gallery_next" to "Next photo",
     "listings.detail.gallery_close" to "Close photos",
     "listings.detail.similar" to "Similar listings",
+    "listings.decimal_point" to ".",
     "listings.detail.yes" to "Yes",
     "listings.detail.no" to "No",
     "listings.detail.withheld" to "Provided, not shown",
@@ -208,6 +211,7 @@ private val RU: Map<String, String> = mapOf(
     "listings.detail.gallery_next" to "Следующее фото",
     "listings.detail.gallery_close" to "Закрыть фото",
     "listings.detail.similar" to "Похожие объявления",
+    "listings.decimal_point" to ",",
     "listings.detail.yes" to "Да",
     "listings.detail.no" to "Нет",
     "listings.detail.withheld" to "Указано, не показывается",

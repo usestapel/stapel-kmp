@@ -139,7 +139,8 @@ public final class stapel/listings/ui/ListingsLook {
 	public static final field INSTANCE Lstapel/listings/ui/ListingsLook;
 	public final fun currency (Ljava/lang/String;)Ljava/lang/String;
 	public final fun images (Landroidx/compose/runtime/Composer;I)Lstapel/listings/ui/ListingsImages;
-	public final fun price (Lstapel/listings/model/ListingPrice;)Ljava/lang/String;
+	public final fun point (Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
+	public final fun price (Lstapel/listings/model/ListingPrice;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
 	public final fun words (Lstapel/listings/model/ListingText;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
 }
 
@@ -181,6 +182,7 @@ public final class stapel/listings/ui/ListingsStrings {
 	public static final field INSTANCE Lstapel/listings/ui/ListingsStrings;
 	public final fun getCounter-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getDate-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getDecimalPoint-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getDescription-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getExpiresAt-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFavourites-GpgQ0-4 ()Ljava/lang/String;

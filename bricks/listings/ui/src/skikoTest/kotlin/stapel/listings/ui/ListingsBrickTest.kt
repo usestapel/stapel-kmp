@@ -60,13 +60,14 @@ class ListingsBrickTest {
 
     @Test
     fun moneyIsWrittenForReading() {
-        assertEquals("12\u202F500.50", groupedAmount("12500.50"))
-        assertEquals("-1\u202F234\u202F567", groupedAmount("-1234567"))
-        assertEquals("999", groupedAmount("999"))
-        assertEquals("on request", groupedAmount("on request"))
-        assertEquals("12\u202F500\u00A0€", money(ListingPrice("12500.00", "EUR")))
-        assertEquals("0.99\u00A0XYZ", money(ListingPrice("0.99", "XYZ")))
-        assertEquals("5", money(ListingPrice("5")))
+        assertEquals("12\u202F500.50", groupedAmount("12500.50", "."))
+        assertEquals("-1\u202F234\u202F567", groupedAmount("-1234567", "."))
+        assertEquals("999", groupedAmount("999", "."))
+        assertEquals("on request", groupedAmount("on request", "."))
+        assertEquals("12\u202F500\u00A0€", money(ListingPrice("12500.00", "EUR"), "."))
+        assertEquals("0.99\u00A0XYZ", money(ListingPrice("0.99", "XYZ"), "."))
+        assertEquals("12\u202F500,50\u00A0₽", money(ListingPrice("12500.50", "RUB"), ","))
+        assertEquals("5", money(ListingPrice("5"), "."))
     }
 
     @Test

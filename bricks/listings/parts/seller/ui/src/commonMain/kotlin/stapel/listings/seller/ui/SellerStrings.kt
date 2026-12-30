@@ -500,7 +500,7 @@ private val RU: Map<String, String> = mapOf(
     "listings.compose.details_loading" to "Загружаем характеристики категории…",
     "listings.compose.details_failed" to "Не удалось загрузить характеристики категории.",
     "listings.compose.price_label" to "Цена",
-    "listings.compose.price_invalid" to "Введите число, например 1500 или 99.90",
+    "listings.compose.price_invalid" to "Введите число, например 1500 или 99,90",
     "listings.compose.no_price" to "Не указывать цену",
     "listings.compose.location_label" to "Где находится",
     "listings.compose.geo_incomplete" to "Место указано не полностью: выберите его заново",

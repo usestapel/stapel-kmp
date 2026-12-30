@@ -734,6 +734,7 @@ public class ComposePresenter(
     private fun next() {
         val s = state.value
         if (s.issues.any { s.stepOf(it) == s.step }) return reduce { copy(flagged = flagged + step) }
+        if (s.assist is AssistState.Failed) reduce { copy(assistPassed = true) }
         s.steps.getOrNull(s.steps.indexOf(s.step) + 1)?.let(::go)
     }
 
@@ -884,7 +885,7 @@ public class ComposePresenter(
             categoryId = s.content.categoryId.takeIf { CATEGORY in written },
             sellerFilled = written.filter { it.startsWith(ANSWER) }.mapTo(HashSet()) { it.removePrefix(ANSWER) },
         )
-        reduce { copy(assist = AssistState.Working) }
+        reduce { copy(assist = AssistState.Working, assistPassed = false) }
         launch(ASSIST) {
             var failure: StapelError? = null
             assistant.assist(request).collect { update ->

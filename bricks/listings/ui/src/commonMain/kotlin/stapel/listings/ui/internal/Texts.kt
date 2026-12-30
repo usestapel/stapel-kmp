@@ -19,18 +19,22 @@ private const val SPACE = "\u00A0"
 
 private val AMOUNT = Regex("(-?)(\\d+)(?:\\.(\\d+))?")
 
-/** A plain decimal number with its thousands set apart; anything else stays as it is. */
-internal fun groupedAmount(amount: String): String {
+/** A plain decimal number with its thousands set apart and [point] before its fraction; anything else stays as it is. */
+internal fun groupedAmount(amount: String, point: String): String {
     val (sign, whole, fraction) = AMOUNT.matchEntire(amount)?.destructured ?: return amount
     val grouped = whole.reversed().chunked(3).joinToString(THIN_SPACE).reversed()
-    return sign + grouped + if (fraction.isEmpty()) "" else ".$fraction"
+    return sign + grouped + if (fraction.isEmpty()) "" else "$point$fraction"
 }
 
+/** What the reader's language puts before the fraction of a number. */
+@Composable
+internal fun decimalPoint(): String = stapelString(ListingsStrings.DecimalPoint)
+
 /** An amount of money; cents are written only when there are any. */
-internal fun money(price: ListingPrice): String {
+internal fun money(price: ListingPrice, point: String): String {
     val fraction = price.amount.substringAfter('.', "")
     val amount = if (fraction.all { it == '0' }) price.amount.substringBefore('.') else price.amount
-    return listOfNotNull(groupedAmount(amount), price.currency?.let(::currencySign)).joinToString(SPACE)
+    return listOfNotNull(groupedAmount(amount, point), price.currency?.let(::currencySign)).joinToString(SPACE)
 }
 
 /** The sign of the currency [code], or the code where no sign names one currency. */
@@ -66,7 +70,7 @@ internal fun words(text: ListingText): String {
 internal fun line(value: ParameterValue): String? = when (value) {
     is ParameterValue.Words ->
         affixed(value.prefix, value.words.map { words(it) }.joinToString(if (value.path) " / " else ", "), value.unit)
-    is ParameterValue.Number -> affixed(value.prefix, if (value.grouped) groupedAmount(value.amount) else value.amount, value.unit)
+    is ParameterValue.Number -> affixed(value.prefix, if (value.grouped) groupedAmount(value.amount, decimalPoint()) else value.amount.replace(".", decimalPoint()), value.unit)
     is ParameterValue.Flag -> value.label?.let { words(it) } ?: stapelString(if (value.on) ListingsStrings.Yes else ListingsStrings.No)
     is ParameterValue.Day -> day(value.instant)
     is ParameterValue.Colour -> words(value.label)

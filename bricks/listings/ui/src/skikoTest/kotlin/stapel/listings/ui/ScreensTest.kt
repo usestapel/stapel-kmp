@@ -146,7 +146,7 @@ class ScreensTest {
         detail(ready(), slots, stage)
         stage.eachVariant { variant ->
             val ru = stage.locale == "ru"
-            for (text in listOf("Desk lamp", "1\u202F250.50\u00A0€", "Riverside", "Works as it should.", if (ru) "Опубликовано 4 марта 2026" else "Published March 4, 2026", if (ru) "Просмотры: 12" else "Views: 12")) {
+            for (text in listOf("Desk lamp", if (ru) "1\u202F250,50\u00A0€" else "1\u202F250.50\u00A0€", "Riverside", "Works as it should.", if (ru) "Опубликовано 4 марта 2026" else "Published March 4, 2026", if (ru) "Просмотры: 12" else "Views: 12")) {
                 assertTrue(stage.shows(text), "$variant $text")
             }
             assertTrue(stage.exists("seller seller-1") && stage.exists("similar"), variant)

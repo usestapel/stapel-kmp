@@ -233,8 +233,14 @@ public data class MyListing(
 private val PRICE = Regex("\\d{1,10}(\\.\\d{1,2})?")
 private val COORDINATE = Regex("-?\\d{1,3}(\\.\\d{1,6})?")
 
-/** The price as the server takes it: a comma for a point is the seller's habit, not a mistake. */
-internal fun DraftContent.priceText(): String = price.trim().replace(',', '.').removeSuffix(".")
+/** The price as the server takes it: a comma for a point and thousands set apart are the seller's habit, not a mistake. */
+internal fun DraftContent.priceText(): String {
+    val typed = price.trim().replace(',', '.').removeSuffix(".")
+    return if (THOUSANDS.matches(typed)) typed.filterNot { it in SPACES } else typed
+}
+
+private const val SPACES = " \u00A0\u202F"
+private val THOUSANDS = Regex("\\d{1,3}([$SPACES]\\d{3})+(\\.\\d*)?")
 
 /** The longest title and the longest name of a place a draft holds. */
 internal const val TEXT_MAX: Int = 255

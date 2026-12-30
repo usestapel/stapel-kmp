@@ -56,6 +56,18 @@ class SellerListingsTest {
     }
 
     @Test
+    fun centsAreShownOnlyWhenThereAreAnyAndTypedWithAPointOrAComma() = runTest {
+        val f = SellerFixture(this)
+        for ((id, price) in listOf("45.00", "45.50", "100", null).withIndex()) f.draft(id + 1, price = price)
+        assertEquals(listOf("45", "45.50", "100", ""), List(4) { f.seller.open(it + 1).ok().content.price })
+        f.own("stored/a")
+        for (typed in listOf("1500,50", "1500.50", "1 500,50")) {
+            f.seller.create(content.copy(price = typed), null, "t-$typed").ok()
+            assertEquals("1500.50", (f.bodies(SellerOps.CREATE).last() as ListingDraftRequest).priceDraft?.text, typed)
+        }
+    }
+
+    @Test
     fun aCreationThatWasNotAnsweredIsLookedForBeforeItIsRepeated() = runTest {
         val f = SellerFixture(this)
         f.own("stored/a")

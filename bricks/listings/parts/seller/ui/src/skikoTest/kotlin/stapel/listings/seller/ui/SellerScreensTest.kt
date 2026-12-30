@@ -67,7 +67,7 @@ import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.seller.presentation.SaveState
 import stapel.listings.seller.presentation.TermSearch
-import stapel.listings.seller.ui.internal.GroupedAmount
+import stapel.listings.seller.ui.internal.NumberLook
 import stapel.listings.seller.ui.internal.amountOf
 import stapel.listings.seller.ui.internal.exampleOf
 import stapel.mvi.paging.AppendStatus
@@ -189,7 +189,7 @@ class SellerScreensTest {
     @Test
     fun helpThatOnlyRepeatsTheNameIsNotShown() = runComposeUiTest {
         val fields = AttributeSchema.parse(
-            Json.parseToJsonElement("""[{"slug":"a","name":"Colour","description":"colour.","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}},{"slug":"b","name":"Size","description":"As on the label","group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}}]""").jsonArray.map { it.jsonObject },
+            Json.parseToJsonElement("""[{"slug":"a","name":"Colour","description":"colour.","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}},{"slug":"b","name":"Size","description":"Size\n\nAs on the label","group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}}]""").jsonArray.map { it.jsonObject },
         )
         compose(form(ComposeStep.Details("Basics")).copy(fields = FieldsState.Ready(fields), attributes = fields.states(emptyMap())))
         assertTrue(shows("As on the label") && !shows("colour."), texts())
@@ -220,8 +220,10 @@ class SellerScreensTest {
 
     @Test
     fun aPriceIsShownInThousandsAndHeldAsTyped() = runComposeUiTest {
-        fun shown(text: String) = TextFieldState(text).toTextFieldBuffer().apply { with(GroupedAmount) { transformOutput() } }.asCharSequence().toString()
-        assertEquals(listOf("", "450", "45\u202F000", "1\u202F450\u202F000,5", "1.", "45 000", "a1000"), listOf("", "450", "45000", "1450000,5", "1.", "45 000", "a1000").map(::shown))
+        fun shown(text: String, look: NumberLook) = TextFieldState(text).toTextFieldBuffer().apply { with(look) { transformOutput() } }.asCharSequence().toString()
+        val typed = listOf("", "450", "45000", "1450000,5", "1500.50", "1.", "45 000", "a1000")
+        assertEquals(listOf("", "450", "45\u202F000", "1\u202F450\u202F000,5", "1\u202F500,50", "1,", "45 000", "a1000"), typed.map { shown(it, NumberLook(",", grouped = true)) })
+        assertEquals(listOf("", "450", "45000", "1450000.5", "1500.50", "1.", "45 000", "a1000"), typed.map { shown(it, NumberLook(".", grouped = false)) })
         compose(form(ComposeStep.Finish))
         type(SellerTestTags.PRICE, "45000")
         assertEquals<ComposeIntent>(ComposeIntent.SetPrice("45000"), intents.last())
@@ -669,6 +671,25 @@ class SellerScreensTest {
             tap(SellerTestTags.option(slug, "$slug-1"))
             assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.CloseTerms), intents, slug)
         }
+    }
+
+    @Test
+    fun aLiveListingIsTakenDownAndOnlyAfterThatArchived() {
+        assertEquals(listOf(ListingStatus.Paused, ListingStatus.Sold), offered(listOf(ListingStatus.Archived, ListingStatus.Paused, ListingStatus.Sold)))
+        assertEquals(listOf(ListingStatus.Published, ListingStatus.Archived), offered(listOf(ListingStatus.Archived, ListingStatus.Published)))
+        // A move that is none of the seller's is left out by its name, not lost here.
+        assertEquals(setOf(ListingStatus.Other, ListingStatus.Draft), offered(listOf(ListingStatus.Other, ListingStatus.Draft)).toSet())
+    }
+
+    @Test
+    fun theAssistantsFailureStaysWithThePhotosOnceTheSellerWentOn() = runComposeUiTest {
+        val failed = form(ComposeStep.Describe).copy(assist = AssistState.Failed(offline))
+        val show = compose(failed)
+        assertTrue(exists(SellerTestTags.ASSIST))
+        show(failed.copy(assistPassed = true))
+        assertFalse(exists(SellerTestTags.ASSIST))
+        show(failed.copy(assistPassed = true, step = ComposeStep.Photos))
+        assertTrue(exists(SellerTestTags.ASSIST))
     }
 
     @Test

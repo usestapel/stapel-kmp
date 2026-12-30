@@ -197,6 +197,7 @@ public enum class ComposeBlock {
  *   and not published until the seller chose: [ComposeIntent.TakeNewer] or [ComposeIntent.KeepMine].
  * @property contactsAnswered the app's contact step is settled.
  * @property assist where the assistant stands.
+ * @property assistPassed the seller went on after the assistant gave up: its failure is said on the step of the photos only.
  * @property assistedParts the parts that hold what the assistant wrote.
  * @property assistedAnswers the fields of the category that hold what the assistant wrote.
  * @property terms the vocabulary the seller is looking through for a field; null while none is open.
@@ -235,6 +236,7 @@ public data class ComposeState(
     val behind: Boolean = false,
     val contactsAnswered: Boolean = false,
     val assist: AssistState = AssistState.Off,
+    val assistPassed: Boolean = false,
     val assistedParts: Set<ComposeField> = emptySet(),
     val assistedAnswers: Set<String> = emptySet(),
     val terms: TermSearch? = null,

@@ -19,6 +19,7 @@ import stapel.listings.ui.internal.NoPhoto
 import stapel.listings.ui.internal.PHOTO_ASPECT
 import stapel.listings.ui.internal.day
 import stapel.listings.ui.internal.listingsImages
+import stapel.listings.ui.internal.decimalPoint
 import stapel.listings.ui.internal.money
 import stapel.ui.StapelAsyncImage
 import stapel.ui.StapelSurface
@@ -63,7 +64,7 @@ public fun ListingCardView(
                 }
                 Column(Modifier.fillMaxWidth().padding(StapelTheme.spacing.s2), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
                     val price = card.price
-                    if (price != null) StapelText(money(price), style = StapelTheme.type.title)
+                    if (price != null) StapelText(money(price, decimalPoint()), style = StapelTheme.type.title)
                     else StapelText(stapelString(ListingsStrings.NoPrice), style = StapelTheme.type.label, color = StapelTheme.colors.textMuted)
                     StapelText(card.title ?: stapelString(ListingsStrings.Untitled), style = StapelTheme.type.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     for (line in listOfNotNull(card.place, card.date?.let { day(it) })) {

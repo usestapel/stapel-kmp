@@ -646,7 +646,8 @@ private fun ListingDraft.toDraft(): SellerDraft {
             description = descriptionDraft.orEmpty(),
             categoryId = categoryId?.ifBlank { null },
             categoryLabel = notes?.text(CATEGORY_LABEL),
-            price = priceDraft?.text.orEmpty(),
+            // The server writes cents to every amount; a seller who typed none sees none.
+            price = priceDraft?.text.orEmpty().let { if (it.substringAfter('.', "").all { digit -> digit == '0' }) it.substringBefore('.') else it },
             noPrice = (notes?.get(NO_PRICE) as? JsonPrimitive)?.booleanOrNull == true && priceDraft == null,
             photos = imagesDraft.orEmpty().filter { it.isNotBlank() },
             place = if (label.isBlank() && latDraft == null) null else ListingPlace(label, locationIdDraft?.ifBlank { null }, latDraft?.text, lonDraft?.text),

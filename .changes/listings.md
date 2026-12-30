@@ -12,6 +12,8 @@ Fields answered from a vocabulary (`ref_select`, a whole number with `optionsRef
 
 In a list of one answer a press on what is picked only closes the list; the answer is taken back by a button of its own (`SellerStrings.ClearAnswer`), so what hangs on it is not lost by a second look.
 
+Amounts are written the way the reader's language writes them (`listings.decimal_point`: "1 500,50 ₽" in Russian), on cards, pages and in the fields while typing; a point, a comma and thousands set apart are all taken. `ListingsLook.price` is `@Composable` for that, and `ListingsLook.point()` gives the sign. A live listing is offered to be taken down, and archived only after that; the assistant's failure stays with the photos once the seller went on (`ComposeState.assistPassed`).
+
 A listing made here is created uncounted, as on the web: a counted one without a quantity is sold out from its first day. `ListingsLook.currency(code)`: the sign `ListingsLook.price` writes, for the app's own fields.
 
 - `ListingsBrick(listingMeasure)` (`LocalListingMeasure`, `ListingScreen(measure)`): a listing's page grew to

@@ -36,7 +36,7 @@ class WebParityTest {
         val web = Json.parseToJsonElement(fixture("i18n-keys.json")).jsonArray.map { it.jsonPrimitive.content }.toSet()
         val ours = ListingsUiBundle.locales.getValue("en")().keys
         // The web takes dates and yes/no from the browser and the parameter engine, and has no report button.
-        val own = setOf("listings.date.full", "listings.detail.yes", "listings.detail.no", "listings.detail.withheld", "listings.detail.out_of_stock", "listings.detail.report") +
+        val own = setOf("listings.date.full", "listings.decimal_point", "listings.detail.yes", "listings.detail.no", "listings.detail.withheld", "listings.detail.out_of_stock", "listings.detail.report") +
             ListingsStrings.Months.map { it.key }
         assertEquals(own, ours - web)
         assertEquals(emptyList(), ListingsUiBundle.audit())

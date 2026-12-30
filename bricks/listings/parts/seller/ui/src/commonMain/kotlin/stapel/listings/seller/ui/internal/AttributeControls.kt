@@ -116,10 +116,13 @@ private val THOUSANDS = Regex("-?\\d+[.,]\\d{3,}")
 private const val SPACES = " \u00A0\u202F"
 private val SPACED = Regex("-?\\d{1,3}([$SPACES]\\d{3})+([.,]\\d*)?")
 
-/** What helps to answer [field], called [name]; null when that says no more than the name does. */
+/** What helps to answer [field], called [name]: without a first line that is the name again; null when nothing is left. */
 @Composable
-private fun wholeHelp(field: AttributeField, name: String): String? =
-    field.help?.let { ListingsLook.words(ListingText(it, field.translatable)) }?.trim()?.takeIf { it.isNotEmpty() && !it.trimEnd('.').equals(name.trim(), ignoreCase = true) }
+private fun wholeHelp(field: AttributeField, name: String): String? {
+    val lines = field.help?.let { ListingsLook.words(ListingText(it, field.translatable)) }?.lines()?.map(String::trim)?.filter(String::isNotEmpty).orEmpty()
+    val repeats = lines.firstOrNull()?.trimEnd('.')?.equals(name.trim(), ignoreCase = true) == true
+    return (if (repeats) lines.drop(1) else lines).joinToString("\n").ifEmpty { null }
+}
 
 /** The help of [field] that stands under it; a longer one is behind [LongHelp]. */
 @Composable
@@ -268,6 +271,7 @@ private fun Amount(
     StapelTextField(
         text, label, Modifier.fillMaxWidth(), TextFieldKind.Number,
         placeholder = placeholder, supportingText = hint, error = if (unread != null) stapelString(SellerStrings.ProblemFormat) else error, suffix = suffix, testTag = tag,
+        outputTransformation = NumberLook(ListingsLook.point(), grouped = false),
     )
 }
 

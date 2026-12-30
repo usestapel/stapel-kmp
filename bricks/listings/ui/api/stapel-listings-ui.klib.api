@@ -150,7 +150,8 @@ final object stapel.listings.ui/ListingsErrorTextsRu : stapel.result.text/ErrorC
 final object stapel.listings.ui/ListingsLook { // stapel.listings.ui/ListingsLook|null[0]
     final fun currency(kotlin/String): kotlin/String // stapel.listings.ui/ListingsLook.currency|currency(kotlin.String){}[0]
     final fun images(androidx.compose.runtime/Composer?, kotlin/Int): stapel.listings.ui/ListingsImages // stapel.listings.ui/ListingsLook.images|images(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-    final fun price(stapel.listings.model/ListingPrice): kotlin/String // stapel.listings.ui/ListingsLook.price|price(stapel.listings.model.ListingPrice){}[0]
+    final fun point(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // stapel.listings.ui/ListingsLook.point|point(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun price(stapel.listings.model/ListingPrice, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // stapel.listings.ui/ListingsLook.price|price(stapel.listings.model.ListingPrice;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun words(stapel.listings.model/ListingText, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // stapel.listings.ui/ListingsLook.words|words(stapel.listings.model.ListingText;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
@@ -168,6 +169,8 @@ final object stapel.listings.ui/ListingsStrings { // stapel.listings.ui/Listings
         final fun <get-Counter>(): stapel.i18n/StringKey // stapel.listings.ui/ListingsStrings.Counter.<get-Counter>|<get-Counter>(){}[0]
     final val Date // stapel.listings.ui/ListingsStrings.Date|{}Date[0]
         final fun <get-Date>(): stapel.i18n/StringKey // stapel.listings.ui/ListingsStrings.Date.<get-Date>|<get-Date>(){}[0]
+    final val DecimalPoint // stapel.listings.ui/ListingsStrings.DecimalPoint|{}DecimalPoint[0]
+        final fun <get-DecimalPoint>(): stapel.i18n/StringKey // stapel.listings.ui/ListingsStrings.DecimalPoint.<get-DecimalPoint>|<get-DecimalPoint>(){}[0]
     final val Description // stapel.listings.ui/ListingsStrings.Description|{}Description[0]
         final fun <get-Description>(): stapel.i18n/StringKey // stapel.listings.ui/ListingsStrings.Description.<get-Description>|<get-Description>(){}[0]
     final val ExpiresAt // stapel.listings.ui/ListingsStrings.ExpiresAt|{}ExpiresAt[0]
