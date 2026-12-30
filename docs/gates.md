@@ -135,6 +135,7 @@ covers all modules.
 | `checkWasmReady` (pure families) | D2 | a `commonMain` external dependency is not in `gradle/wasm-ready.txt` | `gradle/wasm-ready.txt` |
 | `checkWasmTargets` (root) | web | a Kotlin multiplatform module has no `wasmJs` target and no line in the opt-out file; a line has no reason, names no module, or names a module that has the target; a module with the target depends on one without it | `gradle/wasm-opt-out.properties` |
 | `wasmJsBrowserTest` (every module with the target) | web | a test fails in headless Chrome (Karma + Mocha, 60 s per test; `gradle/karma.config.d`, which starts a Compose module's tests only after Skiko's wasm has loaded and also serves a second local origin with credentialed CORS and a local WebSocket server for the cookie-transport and socket tests), or `CHROME_BIN` is unset / not executable (the task fails with the fix, never skips) | `CHROME_BIN` |
+| `checkTestsReturnTheirRun` (every module with the target) | G-T2 | a function in the browser's test sources starts `runTest` / `runComposeUiTest` / `runSkikoComposeUiTest`, itself or through a helper of its class, file or package, and does not return it: the browser gets no promise to wait for, so the test is green whatever it asserts. Cannot see a helper called on another object, inherited or taken from another module, or work launched inside a run and never joined | the `wasmJs` test compilation's source sets |
 | `kotlinWasmStoreYarnLock` (root) | R1 | the npm dependencies resolve to anything other than `kotlin-js-store/wasm/yarn.lock` (`./gradlew kotlinWasmUpgradeYarnLock` after a deliberate change) | `kotlin-js-store/wasm/yarn.lock` |
 | `checkWebSize` (`:showcase:web`, in `check`) | web | the production build's `.wasm` or `.js` (raw or gzip -9) exceeds the base plus the caps of the bricks in the showcase; a brick with a demo has no `brick.<key>` line (the message names the line to add), a line names no such brick, or a cap above the default has no reason | `showcase/web/web-size-budget.properties` |
 | `webSmoke` (`:showcase:web`, in `check`; skipped when `CHROME_BIN` is unset) | web | in headless Chrome over the production build: the address does not follow a typed page, or back / forward / a reload on a deep address / back out of the app do not behave like a site; the browser check does not load the app on the real browser, or does load it (or shows no localised page) with WebAssembly, WasmGC, the exception encoding or WebGL 2 stubbed away; no story is announced; a console error on the home page or the glass story | `showcase/web/scripts/smoke.mjs`; report and screenshots in `showcase/web/build/reports/web-smoke` |
@@ -300,6 +301,10 @@ Multiplatform moves, re-read the `.module` files and move the catalog's
 - The browser beyond one headless Chromium: Firefox, Safari, mobile browsers
   and a real GPU are not run (WebGL runs on SwiftShader). The browser check
   probes features, so an untested browser that has them is admitted.
+- How long a browser test took: the times in `wasmJsBrowserTest`'s XML are no
+  evidence either way. Karma's Kotlin reporter writes a suite's results in one
+  burst and the Kotlin plugin stamps them on arrival, so a test that waited 4 s
+  reads `0.0`; whether a test is waited for is `checkTestsReturnTheirRun`'s question.
 - Android device behaviour: there is no emulator image; device tests are not
   enabled and report "not run".
 - The exposure lint (private names) runs in the pre-push hook on the pushing

@@ -228,25 +228,25 @@ class WorkspacesBrickTest {
     }
 
     @Test
-    fun theSwitcherOfASingleWorkspaceIsHiddenOnlyWhereTheAppAsks() {
-        for ((rows, hide, shown) in listOf(
-            Triple(listOf("a"), false, true),
-            Triple(listOf("a"), true, false),
-            Triple(listOf("a", "b"), true, true),
-        )) {
-            runComposeUiTest {
-                app(WorkspacesBrick(), rows = rows).use { app ->
-                    val workspaces = app.koin.get<StapelWorkspaces>()
-                    app.koin.get<SessionManager>().run {
-                        restore()
-                        adopt(TokenPair("access", "refresh"), SessionKind.Authenticated)
-                    }
-                    workspaces.active.first { it is ActiveWorkspaceState.Active }
-                    setContent { StapelTheme(skin = FoundationSkin, strings = app.strings) { WorkspaceSwitcher(workspaces, hideSingle = hide) } }
-                    waitForIdle()
-                    assertEquals(shown, exists(WorkspacesTestTags.SWITCHER), "$rows, hideSingle=$hide")
-                }
+    fun theSwitcherOfASingleWorkspaceIsShownByDefault() = switcherIsShown(rows = listOf("a"), hideSingle = false, shown = true)
+
+    @Test
+    fun theSwitcherOfASingleWorkspaceIsHiddenWhereTheAppAsks() = switcherIsShown(rows = listOf("a"), hideSingle = true, shown = false)
+
+    @Test
+    fun theSwitcherOfTwoWorkspacesIsShownWhereTheAppHidesASingleOne() = switcherIsShown(rows = listOf("a", "b"), hideSingle = true, shown = true)
+
+    private fun switcherIsShown(rows: List<String>, hideSingle: Boolean, shown: Boolean) = runComposeUiTest {
+        app(WorkspacesBrick(), rows = rows).use { app ->
+            val workspaces = app.koin.get<StapelWorkspaces>()
+            app.koin.get<SessionManager>().run {
+                restore()
+                adopt(TokenPair("access", "refresh"), SessionKind.Authenticated)
             }
+            workspaces.active.first { it is ActiveWorkspaceState.Active }
+            setContent { StapelTheme(skin = FoundationSkin, strings = app.strings) { WorkspaceSwitcher(workspaces, hideSingle = hideSingle) } }
+            waitForIdle()
+            assertEquals(shown, exists(WorkspacesTestTags.SWITCHER), "$rows, hideSingle=$hideSingle")
         }
     }
 

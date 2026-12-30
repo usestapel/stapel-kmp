@@ -35,8 +35,8 @@ class HeldEntriesTest {
     private fun TestScope.cache(factory: CacheStoreFactory) = newCache(backgroundScope, clock, factory)
 
     /** Both kinds of storage: one that keeps a closed partition and the default one that forgets it. */
-    private fun each(test: suspend TestScope.(CacheStoreFactory) -> Unit) {
-        for (factory in listOf(DurableMemoryFactory(), MemoryCacheStoreFactory())) runTest { test(factory) }
+    private fun each(test: suspend TestScope.(CacheStoreFactory) -> Unit) = runTest {
+        for (factory in listOf(DurableMemoryFactory(), MemoryCacheStoreFactory())) test(factory)
     }
 
     private suspend fun ManagedStapelCache.taken(from: String, by: String?) {
