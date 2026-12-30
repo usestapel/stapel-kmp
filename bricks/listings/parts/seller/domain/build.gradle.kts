@@ -11,6 +11,8 @@ stapel {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(projects.stapelImage)
+            api(projects.stapelRuntime)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
         }

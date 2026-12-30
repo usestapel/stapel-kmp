@@ -1,5 +1,5 @@
 // stapel-listings-seller-ui: the form a listing is written in and the seller's own listings, with the default skin.
-// Material-free: screens draw through the StapelSkin slots of stapel-ui only. SellerScreens is the override table;
+// Material-free: screens draw through the StapelSkin slots of stapel-ui only. ListingsSellerScreens is the override table;
 // listingsSellerNavContribution() registers the destinations with the web ids and paths.
 plugins {
     id("stapel.brick-ui")

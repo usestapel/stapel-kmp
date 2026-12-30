@@ -15,4 +15,4 @@ The theme an app names is the theme it gets, from the first build on; a brick ma
 - `kmp-registry.json`: a brick's entry carries the `axes` of its nav manifest (chat is the first); no other field changed.
 - A brick may ship an optional side as a part, separate artifacts `stapel-<brick>-<part>` and `stapel-<brick>-<part>-ui` with
   a descriptor of its own (`<Brick><Part>Brick`, key `<brick>-<part>`) installed next to the brick's. The registry lists it
-  under `bricks.<brick>.parts`. No brick has one yet.
+  under `bricks.<brick>.parts`. The first one is the seller's side of `listings`.

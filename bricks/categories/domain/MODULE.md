@@ -47,7 +47,7 @@
 - The whole tree (`GET /tree/`), search within categories, the cascade field, the mega menu and the staff
   editor: the operations are generated, nothing hand-written yet.
 - The fields of a category are read (`CategoryRepository.fields`) and handed on as the server describes them;
-  this library does not interpret them. A form does (`stapel-listings`, `stapel.listings.seller.attributes`).
+  this library does not interpret them. A form does (`stapel-listings-seller`, `stapel.listings.seller.attributes`).
 - The tree's nested `children` are untyped maps in the contract, so a typed tree needs a contract change.
 - A retired slug: the server answers 301 with no body and the transport follows no redirect, so the page shows
   a load error, not the category at its new address.
