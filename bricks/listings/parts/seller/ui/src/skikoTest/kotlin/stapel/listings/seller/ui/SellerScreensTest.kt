@@ -1,5 +1,7 @@
 package stapel.listings.seller.ui
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.toTextFieldBuffer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -65,7 +67,9 @@ import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.seller.presentation.SaveState
 import stapel.listings.seller.presentation.TermSearch
+import stapel.listings.seller.ui.internal.GroupedAmount
 import stapel.listings.seller.ui.internal.amountOf
+import stapel.listings.seller.ui.internal.exampleOf
 import stapel.mvi.paging.AppendStatus
 import stapel.mvi.paging.PagingState
 import stapel.result.TransportFailure
@@ -185,10 +189,42 @@ class SellerScreensTest {
     @Test
     fun helpThatOnlyRepeatsTheNameIsNotShown() = runComposeUiTest {
         val fields = AttributeSchema.parse(
-            Json.parseToJsonElement("""[{"slug":"a","name":"Colour","description":"colour ","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}},{"slug":"b","name":"Size","description":"As on the label","group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}}]""").jsonArray.map { it.jsonObject },
+            Json.parseToJsonElement("""[{"slug":"a","name":"Colour","description":"colour.","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}},{"slug":"b","name":"Size","description":"As on the label","group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}}]""").jsonArray.map { it.jsonObject },
         )
         compose(form(ComposeStep.Details("Basics")).copy(fields = FieldsState.Ready(fields), attributes = fields.states(emptyMap())))
-        assertTrue(shows("As on the label") && !shows("colour "), texts())
+        assertTrue(shows("As on the label") && !shows("colour."), texts())
+    }
+
+    @Test
+    fun longHelpIsBehindAButton() = runComposeUiTest {
+        val long = "Measured from floor to ceiling. ".repeat(5).trim()
+        val fields = AttributeSchema.parse(
+            Json.parseToJsonElement("""[{"slug":"a","name":"Height","description":"$long","example":"96","mandatory":true,"group":"Basics","config":{"type":"string"}}]""").jsonArray.map { it.jsonObject },
+        )
+        compose(form(ComposeStep.Details("Basics")).copy(fields = FieldsState.Ready(fields), attributes = fields.states(emptyMap())))
+        assertFalse(long in texts(), texts())
+        tap(SellerTestTags.help("a"))
+        assertTrue(long in texts(), texts())
+        tap(SellerTestTags.help("a"))
+        assertFalse(long in texts())
+    }
+
+    @Test
+    fun anExampleSaysThatItIsOne() = runComposeUiTest {
+        val fields = AttributeSchema.parse(Json.parseToJsonElement("""[{"slug":"a","name":"Charge","example":" 96 ","config":{"type":"int"}},{"slug":"b","name":"Note","example":" ","config":{"type":"string"}}]""").jsonArray.map { it.jsonObject })
+        var said = emptyList<String?>()
+        Stage(this).show { said = fields.fields.map { exampleOf(it) } }
+        waitForIdle()
+        assertEquals(listOf("For example, 96", null), said)
+    }
+
+    @Test
+    fun aPriceIsShownInThousandsAndHeldAsTyped() = runComposeUiTest {
+        fun shown(text: String) = TextFieldState(text).toTextFieldBuffer().apply { with(GroupedAmount) { transformOutput() } }.asCharSequence().toString()
+        assertEquals(listOf("", "450", "45\u202F000", "1\u202F450\u202F000,5", "1.", "45 000", "a1000"), listOf("", "450", "45000", "1450000,5", "1.", "45 000", "a1000").map(::shown))
+        compose(form(ComposeStep.Finish))
+        type(SellerTestTags.PRICE, "45000")
+        assertEquals<ComposeIntent>(ComposeIntent.SetPrice("45000"), intents.last())
     }
 
     @Test
@@ -434,7 +470,7 @@ class SellerScreensTest {
     fun theLastStepAsksThePriceAndThePlaceAndPublishes() = runComposeUiTest {
         val state = form(ComposeStep.Finish).copy(save = SaveState.Saved)
         val show = compose(state)
-        assertTrue(shows("Draft saved") && shows("Publish") && shows("EUR"))
+        assertTrue(shows("Draft saved") && shows("Publish") && shows("€"))
         type(SellerTestTags.PRICE, "45")
         type(SellerTestTags.PLACE, "Riverside")
         tap(SellerTestTags.NO_PRICE)
@@ -454,7 +490,7 @@ class SellerScreensTest {
         assertTrue(exists(SellerTestTags.PUBLISH_ERROR) && shows("Draft not saved"))
         // The price is named in the listing's own currency, not the app's.
         show(state.copy(content = state.content.copy(currency = "GBP")))
-        assertTrue(shows("GBP") && !shows("EUR"))
+        assertTrue(shows("£") && !shows("€"))
     }
 
     @Test

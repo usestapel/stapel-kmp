@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import stapel.listings.seller.ui.SellerTestTags
 import stapel.runtime.Untracked
 import stapel.ui.SectionHeader
 import stapel.ui.SectionHeaderSize
+import stapel.ui.StapelButton
 import stapel.ui.StapelChipGroup
 import stapel.ui.StapelDialog
 import stapel.ui.StapelListItem
@@ -41,6 +43,7 @@ import stapel.ui.StapelText
 import stapel.ui.StapelTextField
 import stapel.ui.StapelTheme
 import stapel.ui.skin.ButtonSpec
+import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.ChipKind
 import stapel.ui.skin.ChipSpec
 import stapel.ui.skin.ListItemAccessory
@@ -115,8 +118,31 @@ private val SPACED = Regex("-?\\d{1,3}([$SPACES]\\d{3})+([.,]\\d*)?")
 
 /** What helps to answer [field], called [name]; null when that says no more than the name does. */
 @Composable
-internal fun helpOf(field: AttributeField, name: String): String? =
-    field.help?.let { ListingsLook.words(ListingText(it, field.translatable)) }?.takeIf { !it.trim().equals(name.trim(), ignoreCase = true) }
+private fun wholeHelp(field: AttributeField, name: String): String? =
+    field.help?.let { ListingsLook.words(ListingText(it, field.translatable)) }?.trim()?.takeIf { it.isNotEmpty() && !it.trimEnd('.').equals(name.trim(), ignoreCase = true) }
+
+/** The help of [field] that stands under it; a longer one is behind [LongHelp]. */
+@Composable
+internal fun helpOf(field: AttributeField, name: String): String? = wholeHelp(field, name)?.takeIf { it.length <= HELP_AT_A_GLANCE }
+
+/** Help that would push the next question off the screen: behind a button under its field. */
+@Composable
+internal fun LongHelp(field: AttributeField) {
+    val help = wholeHelp(field, ListingsLook.words(ListingText(field.name, field.translatable)))?.takeIf { it.length > HELP_AT_A_GLANCE } ?: return
+    var open by rememberSaveable { mutableStateOf(false) }
+    StapelButton(
+        stapelString(if (open) SellerStrings.HelpLess else SellerStrings.HelpMore), { open = !open }, variant = ButtonVariant.Text,
+        testTag = SellerTestTags.help(field.slug), event = FormOnly,
+    )
+    if (open) StapelText(help, Modifier.fillMaxWidth(), style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted)
+}
+
+/** An answer to show while there is none, said to be an example. */
+@Composable
+internal fun exampleOf(field: AttributeField): String? = field.example?.trim()?.takeIf { it.isNotEmpty() }?.let { stapelString(SellerStrings.Example, "example" to it) }
+
+/** About two lines of a phone, as on the web. */
+private const val HELP_AT_A_GLANCE = 140
 
 /**
  * One field of a category's form.
@@ -153,7 +179,7 @@ internal fun AttributeControl(
                 val text = boundField((value as? AttributeValue.Text)?.text.orEmpty(), edition) { onAnswer(it.takeIf(String::isNotEmpty)?.let(AttributeValue::Text)) }
                 StapelTextField(
                     text, label, Modifier.fillMaxWidth(), if (kind.multiline) TextFieldKind.Multiline else TextFieldKind.Text,
-                    placeholder = field.example, supportingText = hint, error = error, minLines = if (kind.multiline) 3 else 1, maxLines = if (kind.multiline) 8 else 1, testTag = tag,
+                    placeholder = exampleOf(field), supportingText = hint, error = error, minLines = if (kind.multiline) 3 else 1, maxLines = if (kind.multiline) 8 else 1, testTag = tag,
                 )
             }
         }
@@ -165,7 +191,7 @@ internal fun AttributeControl(
                 field.slug, label, hint, error, kind.options.map { AttributeOption(plain(it), listOfNotNull(prefix, plain(it), postfix).joinToString(" ")) },
                 setOfNotNull((value as? AttributeValue.Number)?.let { plain(it.number) }), emptySet(), single = true,
             ) { picked -> onAnswer(picked.firstOrNull()?.toDoubleOrNull()?.let { AttributeValue.Number(it) }) }
-            else -> Amount(value, (value as? AttributeValue.Number)?.number, edition, label, field.example, hint, error, postfix, tag, kind.whole, AttributeValue::Number, onAnswer)
+            else -> Amount(value, (value as? AttributeValue.Number)?.number, edition, label, exampleOf(field), hint, error, postfix, tag, kind.whole, AttributeValue::Number, onAnswer)
             }
         }
         is AttributeKind.Flag -> {
@@ -186,7 +212,7 @@ internal fun AttributeControl(
             val unit = if (held != null) held.unit else picked
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
                 Amount(
-                    value, held?.amount, edition, label, field.example, hint, error, unit ?: MeasureUnits.families[kind.family]?.base, tag, whole = false,
+                    value, held?.amount, edition, label, exampleOf(field), hint, error, unit ?: MeasureUnits.families[kind.family]?.base, tag, whole = false,
                     answer = { AttributeValue.Measure(it, unit) },
                 ) {
                     picked = unit

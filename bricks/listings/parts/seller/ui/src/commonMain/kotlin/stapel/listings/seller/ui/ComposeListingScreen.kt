@@ -42,6 +42,8 @@ import stapel.listings.ui.ListingsStrings
 import stapel.listings.seller.ui.internal.AttributeControl
 import stapel.listings.seller.ui.internal.ComposePhotos
 import stapel.listings.seller.ui.internal.FormOnly
+import stapel.listings.seller.ui.internal.GroupedAmount
+import stapel.listings.seller.ui.internal.LongHelp
 import stapel.listings.seller.ui.internal.TermsControl
 import stapel.listings.seller.ui.internal.boundField
 import stapel.listings.seller.ui.internal.plain
@@ -355,6 +357,7 @@ private fun Fields(state: ComposeState, step: ComposeStep, onIntent: (ComposeInt
                     onAnswer = { onIntent(ComposeIntent.SetAnswer(field.slug, it)) },
                 )
             }
+            LongHelp(field)
         }
     }
 }
@@ -369,7 +372,8 @@ private fun Finish(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots
         val price = boundField(state.content.price, state.edition) { onIntent(ComposeIntent.SetPrice(it)) }
         StapelTextField(
             price, stapelString(SellerStrings.PriceLabel) + if (required) " *" else "", Modifier.fillMaxWidth(), TextFieldKind.Number,
-            error = errorOf(state, ComposeField.Price), enabled = !state.content.noPrice, suffix = state.content.currency ?: offer.currency, testTag = SellerTestTags.PRICE,
+            error = errorOf(state, ComposeField.Price), enabled = !state.content.noPrice, suffix = ListingsLook.currency(state.content.currency ?: offer.currency), testTag = SellerTestTags.PRICE,
+            outputTransformation = GroupedAmount,
         )
         StapelToggle(
             ToggleKind.Checkbox, state.content.noPrice, { onIntent(ComposeIntent.SetNoPrice(it)) }, stapelString(SellerStrings.NoPriceToggle),

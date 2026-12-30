@@ -254,6 +254,8 @@ public class SellerListings(
                 descriptionDraft = content.description,
                 priceDraft = content.decimalPrice(),
                 imagesDraft = attachable(content.photos, emptySet()),
+                // The form asks for no quantity, and the server takes a counted listing without one for sold out.
+                countable = false,
                 locationIdDraft = content.place?.id,
                 locationLabelDraft = content.place?.label?.takeIf { it.fits() },
                 latDraft = content.place?.latitude?.let(::decimal),

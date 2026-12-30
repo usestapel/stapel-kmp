@@ -46,6 +46,8 @@ class SellerListingsTest {
         assertEquals(ListingStatus.Draft, draft.status)
         val sent = f.bodies(SellerOps.CREATE).single() as ListingDraftRequest
         assertEquals("USD", sent.currency)
+        // Counted without a quantity it would be sold out from its first day.
+        assertEquals(false to null, sent.countable to sent.stockQuantity)
         assertEquals("""{"stapel_compose":{"token":"t-1","category_label":"Lamps"}}""", sent.draftMeta.toString())
         assertEquals(setOf("kind"), sent.featuresDraft?.keys)
         // What the server keeps comes back as the same form.

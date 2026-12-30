@@ -30,8 +30,11 @@ internal fun groupedAmount(amount: String): String {
 internal fun money(price: ListingPrice): String {
     val fraction = price.amount.substringAfter('.', "")
     val amount = if (fraction.all { it == '0' }) price.amount.substringBefore('.') else price.amount
-    return listOfNotNull(groupedAmount(amount), price.currency?.let { SYMBOLS[it.uppercase()] ?: it }).joinToString(SPACE)
+    return listOfNotNull(groupedAmount(amount), price.currency?.let(::currencySign)).joinToString(SPACE)
 }
+
+/** The sign of the currency [code], or the code where no sign names one currency. */
+internal fun currencySign(code: String): String = SYMBOLS[code.uppercase()] ?: code
 
 /** Signs that name one currency; `$` and the like stand for the most used one, the others keep their code. */
 private val SYMBOLS = mapOf("USD" to "$", "EUR" to "€", "GBP" to "£", "RUB" to "₽", "KZT" to "₸", "UAH" to "₴", "TRY" to "₺", "INR" to "₹", "ILS" to "₪", "GEL" to "₾")

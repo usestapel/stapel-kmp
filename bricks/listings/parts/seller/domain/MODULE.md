@@ -241,5 +241,6 @@ narrower:
 
 - Fields of the kinds `date`, `hex_color`, `hierarchical_select`, `ref_hierarchical_select`, `group`, and a decimal number
   checked against a vocabulary: kept, not asked (see above).
+- How many pieces are for sale: a listing made here is not counted; one that is keeps its quantity.
 - Why a moderator rejected a listing: the contract does not say.
 - How many photos, how many drafts a deployment allows: the contract does not say (`SellerCapabilitiesSource`).

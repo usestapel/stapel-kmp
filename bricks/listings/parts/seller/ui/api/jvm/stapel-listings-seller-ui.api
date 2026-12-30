@@ -149,6 +149,9 @@ public final class stapel/listings/seller/ui/SellerStrings {
 	public final fun getEmptyArchived-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEmptyDrafts-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEmptyRemoved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getExample-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getHelpLess-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getHelpMore-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLeaveAnyway-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLeaveNotSaved-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLeavePublishing-GpgQ0-4 ()Ljava/lang/String;
@@ -276,6 +279,7 @@ public final class stapel/listings/seller/ui/SellerTestTags {
 	public static final field TAKE_NEWER Ljava/lang/String;
 	public static final field TITLE Ljava/lang/String;
 	public final fun field (Ljava/lang/String;)Ljava/lang/String;
+	public final fun help (Ljava/lang/String;)Ljava/lang/String;
 	public final fun option (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public final fun photo (J)Ljava/lang/String;
 	public final fun photoMenu (J)Ljava/lang/String;

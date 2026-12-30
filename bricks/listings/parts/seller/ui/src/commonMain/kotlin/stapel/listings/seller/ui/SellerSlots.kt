@@ -194,6 +194,9 @@ public object SellerTestTags {
     /** The field [slug] of the category's form. */
     public fun field(slug: String): String = "listings.compose.field.$slug"
 
+    /** Shows and hides the long help of the field [slug]. */
+    public fun help(slug: String): String = "listings.compose.help.$slug"
+
     /** The option [code] of the field [slug]. */
     public fun option(slug: String, code: String): String = "listings.compose.field.$slug.$code"
 

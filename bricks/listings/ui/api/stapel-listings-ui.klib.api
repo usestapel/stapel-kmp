@@ -148,6 +148,7 @@ final object stapel.listings.ui/ListingsErrorTextsRu : stapel.result.text/ErrorC
 }
 
 final object stapel.listings.ui/ListingsLook { // stapel.listings.ui/ListingsLook|null[0]
+    final fun currency(kotlin/String): kotlin/String // stapel.listings.ui/ListingsLook.currency|currency(kotlin.String){}[0]
     final fun images(androidx.compose.runtime/Composer?, kotlin/Int): stapel.listings.ui/ListingsImages // stapel.listings.ui/ListingsLook.images|images(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun price(stapel.listings.model/ListingPrice): kotlin/String // stapel.listings.ui/ListingsLook.price|price(stapel.listings.model.ListingPrice){}[0]
     final fun words(stapel.listings.model/ListingText, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // stapel.listings.ui/ListingsLook.words|words(stapel.listings.model.ListingText;androidx.compose.runtime.Composer?;kotlin.Int){}[0]

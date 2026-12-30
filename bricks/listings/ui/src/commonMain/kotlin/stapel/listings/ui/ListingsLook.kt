@@ -3,6 +3,7 @@ package stapel.listings.ui
 import androidx.compose.runtime.Composable
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingText
+import stapel.listings.ui.internal.currencySign
 import stapel.listings.ui.internal.listingsImages
 import stapel.listings.ui.internal.money
 import stapel.listings.ui.internal.words as localised
@@ -19,4 +20,7 @@ public object ListingsLook {
 
     /** [price] with its thousands set apart and the sign of its currency; cents are written only when there are any. */
     public fun price(price: ListingPrice): String = money(price)
+
+    /** The sign of the currency [code] ("EUR"), as [price] writes it; the code where no sign names one currency. */
+    public fun currency(code: String): String = currencySign(code)
 }

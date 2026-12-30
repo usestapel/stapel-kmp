@@ -216,6 +216,9 @@ public object SellerStrings {
     public val ProblemRefused: StringKey = StringKey("listings.compose.problem.refused")
 
     /** Opens the options of a field. */
+    public val Example: StringKey = StringKey("listings.compose.example")
+    public val HelpMore: StringKey = StringKey("listings.compose.help_more")
+    public val HelpLess: StringKey = StringKey("listings.compose.help_less")
     public val Choose: StringKey = StringKey("listings.compose.choose")
 
     /** The field that looks for a term of a vocabulary. */
@@ -410,6 +413,9 @@ private val EN: Map<String, String> = mapOf(
     "listings.compose.problem.refused" to "This value was not accepted",
     "listings.compose.problem.place_unavailable" to "A listing needs a place on the map, and this app cannot pick one yet, so it cannot be published from here.",
     "listings.compose.problem.off_the_board" to "This listing is off the board. Changes are saved; put it back from your listings to show it again.",
+    "listings.compose.example" to "For example, {example}",
+    "listings.compose.help_more" to "More about this field",
+    "listings.compose.help_less" to "Show less",
     "listings.compose.choose" to "Choose",
     "listings.compose.terms.find" to "Search",
     "listings.compose.terms.popular" to "Popular",
@@ -524,6 +530,9 @@ private val RU: Map<String, String> = mapOf(
     "listings.compose.problem.refused" to "Значение не принято",
     "listings.compose.problem.place_unavailable" to "Объявлению нужно место на карте, а выбрать его в этом приложении пока нельзя, поэтому опубликовать отсюда не получится.",
     "listings.compose.problem.off_the_board" to "Объявление снято с доски. Изменения сохраняются; чтобы показать его снова, верните его из своих объявлений.",
+    "listings.compose.example" to "Например, {example}",
+    "listings.compose.help_more" to "Подробнее о поле",
+    "listings.compose.help_less" to "Свернуть",
     "listings.compose.choose" to "Выбрать",
     "listings.compose.terms.find" to "Поиск",
     "listings.compose.terms.popular" to "Популярные",
