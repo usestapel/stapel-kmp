@@ -54,6 +54,9 @@ class LateCookiesTest {
         /** The refresh cookie is out of the status call's reach, and the access cookie is gone. */
         var hidden = false
 
+        /** What a page answers that cannot end a session: it has no such call, or the server always refuses it. */
+        var denial = RevokeOutcome.Unsupported
+
         /** The server refuses every refresh. */
         var refuses = false
 
@@ -130,7 +133,7 @@ class LateCookiesTest {
                 }
 
                 override suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome {
-                    if (!revokes) return RevokeOutcome.Unsupported
+                    if (!revokes) return world.denial
                     if (!world.online) return RevokeOutcome.NoAnswer
                     named += accountId
                     world.meanwhile()
@@ -271,6 +274,65 @@ class LateCookiesTest {
         world.online = true
         assertNull(world.reload().account)
         world.assertGone("after the reload")
+    }
+
+    /** The next person signed in before the late answer: it overwrites their cookies, and the app must not become the former one's. */
+    @Test
+    fun aLateAnswerDoesNotBringBackWhoSignedOutUnderTheNextPerson() = runTest {
+        for (case in listOf("answered", "offline", "another tab's refresh")) {
+            val world = World(this)
+            val here = Page(world).open()
+            here.signIn("a", "s1")
+            val asks = if (case == "another tab's refresh") world.reload() else here
+            val wire = CompletableDeferred<Unit>()
+            world.wire = wire
+            launch { asks.manager.refresh() }
+            runCurrent()
+            world.wire = null
+            here.signOut()
+            runCurrent()
+            here.signIn("b", "s2")
+            runCurrent()
+            assertEquals("b", asks.account, case)
+            if (case == "offline") world.online = false
+            wire.complete(Unit)
+            runCurrent()
+            assertNull(asks.account, case)
+            // What had begun under a session is held back only while the cookies may be the former one's.
+            assertEquals(case == "offline", asks.manager.authenticator.isSucceeded(SessionCaller(1, "a")), case)
+            val state = assertIs<SessionState.Unauthenticated>(asks.state)
+            assertEquals(SessionEnd.AccountChanged to if (case == "offline") Erasure.Pending else Erasure.Done, state.cause to state.erasure, case)
+            if (case == "offline") {
+                world.online = true
+                assertNull(world.reload().account, case)
+            } else {
+                assertEquals("a", asks.named.last(), case)
+            }
+            assertNull(world.jar, case)
+            assertFalse("s1" in world.alive, case)
+            assertTrue(world.marks.isEmpty(), case)
+            asks.signIn("b", "s3")
+            assertEquals("b", asks.account, case)
+        }
+    }
+
+    /** The answer came to another page: this one sees the cookies of who signed out here, by a question or by its own refresh. */
+    @Test
+    fun whoSignedOutHereIsNotFollowedInTheCookies() = runTest {
+        for (sees in listOf("question", "refresh")) for (sid in listOf("s1", "s9")) {
+            val case = "$sees $sid"
+            val world = World(this)
+            val page = Page(world).open()
+            page.signIn("a", "s1")
+            page.signOut()
+            page.signIn("b", "s2")
+            world.signedIn("a", sid)
+            if (sees == "question") page.manager.recheck() else page.manager.refresh()
+            runCurrent()
+            // Another session of theirs is a sign-in made since.
+            assertEquals(if (sid == "s1") null else "a", page.account, case)
+            assertEquals(if (sid == "s1") null else "a", world.jar?.account, case)
+        }
     }
 
     /** Hooks are told of the next person before they are shown, and never of the one who signed out. */
@@ -619,13 +681,14 @@ class LateCookiesTest {
         assertNull(world.reload().account)
     }
 
-    /** Without [TokenRefresher.revoke]: the session signed out of stays out, another one of the account is let in. */
+    /** Without [TokenRefresher.revoke], or with a server that always refuses it: the session signed out of stays out, another one of the account is let in. */
     @Test
     fun whereNothingCanBeRevokedANewSessionOfTheAccountIsLetIn() = runTest {
-        for ((old, new) in listOf("s1" to "s2", null to null, null to "s2")) {
-            val case = "$old, then $new"
+        for (denial in listOf(RevokeOutcome.Unsupported, RevokeOutcome.Refused)) for ((old, new) in listOf("s1" to "s2", null to null, null to "s2")) {
+            val case = "$denial: $old, then $new"
             val named = old != null
             val world = World(this)
+            world.denial = denial
             val page = Page(world, revokes = false).open()
             page.signIn("a", old)
             world.online = false

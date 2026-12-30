@@ -27,3 +27,5 @@ A request belongs to the session it was begun under and ends with it.
 - What an app may notice, only for a request still under way when the person changed: it can end as `Unauthenticated`, which is not
   transient, so nothing repeats it by itself. An open search may show its error state with "Try again" at that very moment.
 - cache: an entry everybody shares (`CacheScope.App`) whose read ended that way is read once more for whoever watches it.
+- auth, cookie sessions: `me/` is asked over the transport under `NetworkQualifiers.Bare` to say whose the cookies are. A host that fakes that
+  transport in its tests must answer `me/` there.

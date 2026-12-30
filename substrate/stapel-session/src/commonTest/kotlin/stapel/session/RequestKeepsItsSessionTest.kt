@@ -220,6 +220,15 @@ class RequestKeepsItsSessionTest {
         assertEquals(if (cookies) "b" else "a", account)
     }
 
+    /**
+     * Who is shown once the answer to a refresh has set the first person's cookies again, over those of the next one. Null: another tab.
+     * Who was signed out of, or replaced from elsewhere, never comes back by it; the next one's cookies are gone.
+     */
+    private fun Change?.afterLateAnswer(): String? = when (this) {
+        Change.OutAndIn, null -> null
+        Change.Direct, Change.GuestToMember, Change.SamePersonAgain, Change.GuestKeepsItsId -> "a"
+    }
+
     private fun waitsForRefresh(cookies: Boolean, ending: Ending, auth: AuthRequirement = AuthRequirement.Required) = runTest {
         val wrong = mutableListOf<String>()
         // With and without the expected-account header: what keeps a write back must not depend on it.
@@ -243,8 +252,7 @@ class RequestKeepsItsSessionTest {
             if (world.notes != expected) wrong += "$case: sent as ${world.notes}"
             if (goesOn != (result is StapelResult.Ok)) wrong += "$case: ended with $result"
             if (!goesOn && (result as? StapelResult.Err)?.error !is TransportFailure.Unauthenticated) wrong += "$case: ended with $result"
-            // The answer to a refresh may set the cookies of the one before again: the app and its cookies are one person's.
-            val shown = if (cookies) world.jar else if (goesOn) "a" else change?.next ?: "b"
+            val shown = if (goesOn) "a" else if (cookies && ending == Ending.Answered) change.afterLateAnswer() else change?.next ?: "b"
             if (world.account != shown) wrong += "$case: ${world.account} is signed in"
         }
         assertEquals(emptyList(), wrong)
@@ -583,7 +591,7 @@ class RequestKeepsItsSessionTest {
             world.jar = "a"
             gate.complete(ok(world.pair("a").accessToken))
             advanceTimeBy(1.minutes)
-            assertEquals(world.jar, world.account, "$change: the session shown and the browser's cookies are two persons'")
+            assertEquals(change.afterLateAnswer(), world.account, "$change")
         }
     }
 

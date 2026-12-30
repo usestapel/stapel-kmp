@@ -149,7 +149,12 @@ sign-out is noted first, in a store of its own: `SessionDependencies.signOutMark
   sign-out sent with the one before, and the refresh's answer then sets live cookies. So `signingOut`, and `farewell` after its hooks (with bearer tokens too), wait up to
   5 s for a refresh on the wire, for the same one once. When one is answered after that, or after the server's answer, and nobody has signed in since, the person's sign-out is
   marked and sent once more. A tab ended by another's sign-out does the same when its cookies were renewed less than 30 s before.
-- **A refresher without `revoke`** (cookies) cannot end anything. The mark also names the session (the `sid` claim): that one stays out at every
+  When the next person has signed in by then, the answer took their cookies away: the former session is ended on the server in the same
+  way, the next person's ends here too (`AccountChanged`, nobody signed in, their unsent work kept), and they sign in once more. The page
+  never goes on as an account that was signed out of on it, unless its access token names another `sid`, or another tab has signed in
+  since. One case is open: a tab that heard of the sign-in in another tab and has not yet seen whose it is when its own late refresh is
+  answered finds the former account in the cookies, and shows it.
+- **A refresher without `revoke`, or a server that always refuses it** (cookies) cannot end anything. The mark also names the session (the `sid` claim): that one stays out at every
   load, another session of the account, begun by a redirect or a link in a mail, is let in. Where the claim is missing the mark holds
   until the next load or `recheck()`, also of the same page, and `erasure` is `Failed`.
 - **The server's sign-out is repeated** after `logout(generation, revokeLater = true)`: `TokenRefresher.revoke`, up to 5 times,

@@ -19,7 +19,8 @@ session: who signed out does not come back by a restart when the token vault cou
   Return `VaultRead.Unreadable(reason, lost = true)` for a record that can never be read again (key gone, damaged): it is then deleted
   and a guest can begin. Without `lost` it is kept until a sign-in or `logout()`.
 - **If you have a `TokenRefresher` of your own**, implement `revoke(ended, accountId)`: `Refused` for a definite 4xx only, `NoAnswer` for no
-  answer, 408, 429 and 5xx, `OtherAccount` when the server says that the cookies are not `accountId`'s. Without it a sign-out made offline is not repeated on the server. Under cookies the page then stays signed
+  answer, 408, 429 and 5xx, `OtherAccount` when the server says that the cookies are not `accountId`'s. Without it, or where it is always
+  `Refused`, a sign-out made offline is not repeated on the server. Under cookies the page then stays signed
   out of that session, cookies and all, and a new one of the same account is let in; where the access token has no `sid` claim the
   sign-out holds until the next load or `recheck()` only (`Erasure.Failed`).
 - **If your `SessionManager` wraps another by hand** (not with `by`), delegate `logout(generation, revokeLater)` and `signingIn(block)`.
@@ -50,7 +51,8 @@ session: who signed out does not come back by a restart when the token vault cou
   whose the cookies are, now also when the session before was a live one.
 - **Cookies: a refresh answered beside a sign-out no longer signs the person in again.** The sign-out waits for a refresh on the wire,
   5 s at most. When one is answered later still, the server's sign-out is sent once more, also in a tab that was signed out of
-  by another one; when that fails, the next load does it.
+  by another one; when that fails, the next load does it. If somebody else has
+  signed in by then, that late answer has replaced their cookies: nobody is signed in after it, and they sign in once more.
 - Cookies: a sign-in cancelled after its request was sent is followed by a look at whose the cookies are.
 - A vault that cannot be read at a start is no longer deleted (`StorageLost` with `Erasure.Unknown`), unless the record is lost for good
   (`Erasure.Done`; its account's unsent work is kept): a next start that can read it is signed
