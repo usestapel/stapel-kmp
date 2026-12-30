@@ -6,6 +6,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -120,8 +121,12 @@ class ComposeWalkTest {
         private val told = HashSet<Pair<Int, Int>>()
         private val verdicts = mutableListOf<Pair<Int, Int>>()
 
-        /** Listings an abandoned save reached after newer ones: nobody can say what they hold. */
-        private val muddled = HashSet<Int>()
+        /** What a check let pass because the very text it is about came by a save the client had given up on: the listing and its version. */
+        val excused = HashSet<Pair<Int, Int>>()
+
+        /** Whether the [version] of the listing [id] came by such a save; then [excused] has it. */
+        private fun late(id: Int, version: Int): Boolean =
+            f.writings.any { it.id == id && it.version == version && it.late }.also { if (it) excused += id to version }
 
         init {
             f.autoApprove = seed % 4 == 3
@@ -344,12 +349,11 @@ class ComposeWalkTest {
         }
 
         private fun check() {
-            for (it in f.writings.drop(checked)) if (it.late) muddled += it.id
             for (it in said) {
                 val on = it.form.name
                 when (val effect = it.effect) {
                     is ComposeEffect.Published -> {
-                        if (effect.id !in muddled && it.shown.isNotEmpty()) assertEquals(it.shown, it.title, "$on says it is published, but the board has another text; the draft has ${f.drafts.getValue(effect.id).titleDraft}")
+                        if (it.shown.isNotEmpty() && it.shown != it.title && !late(effect.id, it.board ?: 0)) assertEquals(it.shown, it.title, "$on says it is published, but the board has another text; the draft has ${f.drafts.getValue(effect.id).titleDraft}")
                         it.board?.let { version -> told += effect.id to version }
                     }
                     ComposeEffect.Closed -> if (!it.forced && it.shown.isNotEmpty()) {
@@ -362,7 +366,7 @@ class ComposeWalkTest {
             for (it in f.writings.drop(checked)) {
                 val writer = author[it.title] ?: continue
                 val other = author[it.over] ?: continue
-                if (it.id !in muddled && it.title != it.over && other !== writer) assertTrue(it.over in writer.knows, "${writer.name} wrote ${it.title} over ${it.over} of ${other.name} without having shown it")
+                if (it.title != it.over && other !== writer && it.over !in writer.knows && !it.late && !late(it.id, it.version - 1)) fail("${writer.name} wrote ${it.title} over ${it.over} of ${other.name} without having shown it")
             }
             checked = f.writings.size
             for ((id, all) in f.published.withIndex().groupBy { it.value.id }) for ((one, two) in all.zipWithNext()) {
@@ -385,7 +389,11 @@ class ComposeWalkTest {
                 writer.left?.takeIf { title == writer.leftWith && everyone.none { it !== writer && title in it.knows } }?.let { left -> assertTrue(at < left || writer.publishingAsLeft || writer.state.publishing, "$title was written after ${writer.name} was left") }
                 if (call.first == SellerOps.CREATE) assertEquals(title.orEmpty().substringBefore('-'), account.second, "$title was written as somebody else")
             }
-            for ((id, draft) in f.drafts) if (draft.categoryId == "13" && id !in muddled) assertTrue(draft.featuresDraft.orEmpty()["note"] == null, "the note of $id went to another category")
+            for ((id, draft) in f.drafts) if (draft.categoryId == "13" && draft.featuresDraft.orEmpty()["note"] != null) {
+                val all = f.writings.filter { it.id == id }
+                val sources = listOfNotNull(all.lastOrNull(), all.lastOrNull { it.answers })
+                if (sources.none { late(id, it.version) }) fail("the note of $id went to another category")
+            }
             look()
             // A screen that closed is gone, or is a tab that stays.
             for (form in closed) if (form in forms && random.nextBoolean()) drop(form)

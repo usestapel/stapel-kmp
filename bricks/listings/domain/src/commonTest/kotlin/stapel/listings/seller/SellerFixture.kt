@@ -102,8 +102,8 @@ internal enum class Fate {
 /** One publication the server carried out: the [version] of the draft it took, and the listing right [before] it. */
 internal data class Submission(val id: Int, val version: Int, val before: ListingDraft, val late: Boolean)
 
-/** One text the server took: the [title] in place of [over] as the [version] of the listing. */
-internal data class Writing(val id: Int, val version: Int, val title: String, val over: String, val late: Boolean)
+/** One text the server took: the [title] in place of [over] as the [version] of the listing, its [answers] too or not; [late], after the client had given up on it. */
+internal data class Writing(val id: Int, val version: Int, val title: String, val over: String, val answers: Boolean, val late: Boolean)
 
 /** An uploader that stores what it is given under `stored/<file name>`, when the test lets it. */
 internal class FakeUploader : MediaUploader {
@@ -212,8 +212,8 @@ internal class SellerFixture(
         late.clear()
     }
 
-    private fun wrote(id: Int, title: String?, over: String?) {
-        writings += Writing(id, versions.getValue(id), title.orEmpty(), over.orEmpty(), landing)
+    private fun wrote(id: Int, title: String?, over: String?, answers: Boolean) {
+        writings += Writing(id, versions.getValue(id), title.orEmpty(), over.orEmpty(), answers, landing)
     }
 
     /** What becomes of the next requests of an operation, in order; [Fate.Ok] when nothing is said. */
@@ -287,7 +287,7 @@ internal class SellerFixture(
             ).copy(latDraft = body.latDraft, lonDraft = body.lonDraft, updatedAt = now())
             drafts[id] = made
             versions[id] = 1
-            wrote(id, body.titleDraft, null)
+            wrote(id, body.titleDraft, null, answers = true)
             createHeard.removeFirstOrNull() ?: FakeAnswer.Value(made)
         }
         restorePatch()
@@ -364,7 +364,7 @@ internal class SellerFixture(
             )
             drafts[id] = next
             versions[id] = (versions[id] ?: 0) + 1
-            wrote(id, next.titleDraft, held.titleDraft)
+            wrote(id, next.titleDraft, held.titleDraft, answers = body.featuresDraft is stapel.wire.Maybe.Present)
             FakeAnswer.Value(next)
         }
     }
