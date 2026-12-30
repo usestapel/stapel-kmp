@@ -120,6 +120,9 @@ public sealed interface SendRefusal {
         /** REST code of a send (or of opening a direct conversation) refused without a reason. */
         public const val REST_SEND_REFUSED: String = "error.403.chat_send_refused"
 
+        /** REST code of a send refused because one of its attachments is not the sender's. */
+        public const val REST_ATTACHMENT_NOT_OWNED: String = "error.403.chat_attachment_not_owned"
+
         /** The case of [code]. */
         public fun of(code: String): SendRefusal = when (code) {
             REST_ROOM_CLOSED, ChatWire.Errors.ROOM_CLOSED -> RoomClosed(code)
@@ -140,7 +143,7 @@ public val OutboxEntry.refusal: SendRefusal? get() = failure?.let(SendRefusal::o
 public val SendRefusal.catalogCode: String get() = SOCKET_TO_REST[code] ?: code
 
 private val SOCKET_TO_REST: Map<String, String> = mapOf(
-    ChatWire.Errors.ATTACHMENT_NOT_OWNED to "error.403.chat_attachment_not_owned",
+    ChatWire.Errors.ATTACHMENT_NOT_OWNED to SendRefusal.REST_ATTACHMENT_NOT_OWNED,
     ChatWire.Errors.ATTACHMENTS_DISABLED to "error.400.chat_attachments_disabled",
     ChatWire.Errors.EMPTY to "error.400.chat_empty_message",
     ChatWire.Errors.INVALID_ATTACHMENT to "error.400.chat_invalid_attachment",

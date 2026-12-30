@@ -1,6 +1,9 @@
 package stapel.push.testing
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import stapel.push.DevicePlatform
 import stapel.push.PushMessage
 import stapel.push.PushProvider
@@ -28,6 +31,17 @@ class FakesContractTest {
     @Test
     fun theFakeProviderPassesTheContract() = runTest {
         assertEquals(PushProviderContract.caseNames.size, PushProviderContract.verify { FakeHarness() })
+    }
+
+    @Test
+    fun aSharedJournalKeepsEveryCallOfConcurrentCallers() = runTest {
+        val journal = mutableListOf<String>()
+        val provider = FakePushProvider(journal = journal)
+        val registry = FakeDeviceRegistry(account = { "alice" }, journal = journal)
+        withContext(Dispatchers.Default) {
+            repeat(8) { i -> launch { repeat(2_000) { if (i % 2 == 0) provider.permission() else registry.unregister("none") } } }
+        }
+        assertEquals(16_000, journal.size)
     }
 
     @Test

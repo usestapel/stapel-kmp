@@ -27,6 +27,10 @@ import stapel.cache.StapelCacheConfig
 import stapel.cache.StoredEntry
 import stapel.result.StapelResult
 import stapel.result.state.Resource
+import stapel.session.SessionConfig
+import stapel.session.SessionHint
+import stapel.session.TokenRefresher
+import stapel.network.SessionMode
 import stapel.session.RefreshOutcome
 import stapel.session.SessionDependencies
 import stapel.session.SessionEnd
@@ -677,6 +681,34 @@ class CacheSessionBindingTest {
             runCurrent()
             assertEquals(if (starts != null) "from 7" else null, cache.peek(unsent)?.data)
             binding.close()
+        }
+    }
+
+    /** The server will not renew this page's session: the start signs nobody out, so what was not sent waits. What was read goes. */
+    @Test
+    fun aStartThePageMayNotRenewKeepsWhatWasNotSent() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        for (unasked in listOf(true, false)) {
+            val factory = KeepingFactory()
+            cache(backgroundScope, factory).apply { setAccount("7") }.apply { write(unsent, "from 7") }.write(me, "me-7")
+            val cache = cache(backgroundScope, factory)
+            val session = SessionManager(
+                SessionDependencies(InMemoryTokenVault(), backgroundScope, clock, hint = SessionHint { true }),
+                object : TokenRefresher {
+                    override suspend fun refresh(current: TokenPair): RefreshOutcome = error("no pair")
+
+                    override suspend fun refreshCookies() = RefreshOutcome.Rejected(SessionEnd.Expired, unasked = unasked)
+                },
+                SessionConfig(mode = SessionMode.HttpOnlyCookies),
+            )
+            CacheSessionBinding(cache, session, backgroundScope)
+            session.restore()
+            runCurrent()
+            assertFalse(PartitionId.account("7") in factory.listPartitions())
+            session.adopt(tokens(7), SessionKind.Authenticated)
+            runCurrent()
+            assertEquals(if (unasked) "from 7" else null, cache.peek(unsent)?.data)
+            assertNull(cache.peek(me))
         }
     }
 

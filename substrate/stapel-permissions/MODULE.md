@@ -10,7 +10,8 @@
   `Provisional` / `WriteOnly`), `CanAsk`, `Denied` (only the settings help), `Restricted` (policy),
   `Unsupported(reason)` (`NotNeeded` / `NoSuchPermission` / `Undetectable`; `allowsUse` is true), and
   `Misconfigured(missing)` — the app lacks the declaration the system needs before it may ask (an iOS
-  usage string, an Android manifest entry): nothing is asked, the missing keys are named.
+  usage string, an Android manifest entry): nothing is asked, the missing keys are named; `Unknown`: the
+  system did not answer in time. Neither a refusal nor "not asked yet": nothing is shown, ask again later.
 - `PermissionScenario` (id, kind, `ScenarioPurpose`, `PromptTexts` string keys per `PromptStep`, icon
   id, `PromptCooldowns` — 24 h each by default —, `maxAsks`, `explain`).
 - The pure machine `decide(scenario, status, record, now, afterRefusal)` →
@@ -33,6 +34,7 @@
 | Granted (any limits), Unsupported | Proceed | Proceed |
 | Misconfigured | Suppressed(Misconfigured) | Suppressed(Misconfigured) |
 | Restricted | Suppressed(Restricted) | Suppressed(Restricted) |
+| Unknown | Suppressed(NoAnswer) | Suppressed(NoAnswer) |
 | CanAsk | Show(Ask) — or AskSystem without `explain` / for provisional notifications; never suppressed | Never → Suppressed(Never); `asks ≥ maxAsks` → Suppressed(MaxAsks); Ask shown < `cooldowns.ask` ago → Suppressed(Cooldown); else Show(Ask) / AskSystem. Never shown = at once |
 | Denied | Show(DeniedSoft), every time, no evolution | Never → Suppressed(Never); first refusal step → DeniedSoft, later → DeniedDestructive, each after its cooldown since the last refusal step (skipped right after a system refusal in the same request) |
 
@@ -56,6 +58,16 @@ step offers "don't show again" for this scenario only.
   last refusal per kind (`SystemAnswer.MayAskAgain` / `Final`) is kept in `PermissionPromptState` and
   passed to the platform as `previous`; a request that could not be shown records nothing; a status
   that allows use forgets it.
+- **A status query is bounded, a prompt is not** (`SilentSystemTest`). `SystemPermissions.status` waits at most
+  `statusTimeout` (default 5 s: a healthy system answers in milliseconds, a loaded one in 2–3 s, and a person
+  should not look at a spinner longer), then answers `Unknown`; `request` and `nudge` end as
+  `Suppressed(NoAnswer)`, with nothing shown and nothing recorded (no ask counted, no cooldown started). The
+  limit also holds for the status reads inside a request. The system's prompt, the layer's own prompt and the
+  way back from the settings have no limit: a person may take any time.
+- A late answer is not lost: `SystemPermissions.statuses` (a flow of the last answer per kind) takes it, unless
+  a newer question or the prompt was answered first. A second callback, a callback after the caller is
+  gone and a late failure do nothing. At most 4 questions per kind stay open without a caller.
+- Nothing here asks again on its own: the next `status` / `request` / `nudge` does.
 - Time comes from the injected `Clock`, storage from the injected store; nothing ambient.
 
 ## The browser (a wasm target is coming; nothing here precludes it)
@@ -72,3 +84,4 @@ copy should say where); notifications on iOS Safari exist only for a web app add
 - Do not ask the system from app start; call `request` from a deliberate act, `nudge` after an event.
 - Do not share a cooldown between scenarios; give each entry point its own id.
 - Do not treat `Unsupported` as a refusal; it allows use and says why.
+- Do not treat `Unknown` as a refusal or as "can ask": keep the screen usable, ask at the next act.

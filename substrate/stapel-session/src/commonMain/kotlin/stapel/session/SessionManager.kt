@@ -28,6 +28,12 @@ import kotlin.time.Duration.Companion.seconds
  *    or another sign-in) the answer is [RefreshVerdict.SessionEnded], never another account's token.
  * 4. Three outcomes: rotated → persist, then publish; rejected → teardown; transient → nothing
  *    changes (an unmeasured refresh never signs anybody out).
+ * 4a. A refresh left without any answer is sent once more at once, with the same credential and for the same waiters: the
+ *    server may have rotated it, and answers the old one only for a short while (10 s). Not when 8 s have passed since it
+ *    began (before connecting), when the session is no longer the current one, or after an answer that could not be read
+ *    ([RefreshOutcome.Transient.repeatable]); a second one without an answer is transient. Offline, the
+ *    callers wait up to those 8 s for the network. A start that does not know the session yet
+ *    has its own pauses (rule 11) and never does this.
  * 5. The rotated pair is in the vault before any waiter receives it; a rotation marker is written
  *    before the refresh call so a process killed mid-rotation is detected on the next start.
  * 6. Teardown: tokens dropped (new requests see no session at once) → vault cleared → every [LogoutHook],
@@ -53,10 +59,13 @@ import kotlin.time.Duration.Companion.seconds
  *    (a definite "nobody" settles signed out quietly, without [SessionEvent.Ended]); rules 2–7 hold as
  *    above (rule 5's marker is the browser's: the cookie is stored before the answer reaches the app).
  * 11. A cookie probe without a verdict settles [SessionState.Undetermined] and is repeated after 2, 5, 15, 30 and
- *    then every 60 seconds, at once when the network returns or the app comes to the foreground.
+ *    then every 60 seconds, at once when the network returns or the app comes to the foreground. After 5 answers in a
+ *    row that asking again cannot change ([RefreshOutcome.Transient.repeatable], [CookieStatus.Unknown.repeatable]) it is
+ *    repeated only by [recheck] and, once each time, when the person comes back or the network does (rule 15). The state stays [SessionState.Undetermined]: nobody is signed out and nothing is deleted.
  * 12. A refused cookie refresh ends the session only when [TokenRefresher.cookieStatus] does not say that the
  *    access cookie is still valid; while it is, the session goes on without refreshing and is re-checked when
- *    that cookie expires.
+ *    that cookie expires. A start that finds the page may never renew ([RefreshOutcome.Rejected.unasked]) settles
+ *    [SessionState.Unauthenticated] with the refusal's cause.
  * 13. A cookie answer that names another account ends this account's session ([SessionEnd.AccountChanged], the
  *    logout hooks included) and adopts the other one under a new generation. Every answer that names an account is
  *    compared (ids without regard to letter case): a refresh, the status call, [recheck], rule 15 and a write the
@@ -152,7 +161,8 @@ public interface SessionManager {
      * Asked in a [LogoutHook]: whether what the ending account has not sent yet stays on the device for the account to sign in
      * again. The cache, the chat's outbox and its recordings follow it; a hook of yours that deletes unsent work should ask too.
      *
-     * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]) and, with
+     * The library's manager says yes when another account took over ([SessionEnd.AccountChanged]), when the server refused the
+     * refresh for a reason that is no sign-out ([RefreshOutcome.Rejected.unasked]) and, with
      * [SessionMode.BearerTokens], when a member's session expired, or ended in a browser because the vault refused the pair of
      * a new sign-in as the same account ([SessionEnd.StorageLost], rule 17): nobody signed out in any of these. It says no for a
      * sign-out, for one under way ([signingOut]), for a guest's expiry (a guest cannot come back) and for every other end.

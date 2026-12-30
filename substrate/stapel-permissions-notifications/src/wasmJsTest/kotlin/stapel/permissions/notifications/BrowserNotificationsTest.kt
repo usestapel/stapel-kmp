@@ -1,6 +1,8 @@
 package stapel.permissions.notifications
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
@@ -34,13 +36,16 @@ private external fun calls(): String
 class BrowserNotificationsTest {
     private val platform = platformPermissions(PlatformContext())
 
+    // The browser answers on real time, so the status limit runs on it too.
+    private suspend fun status(kind: PermissionKind) = withContext(Dispatchers.Default) { platform.status(kind, null) }
+
     @AfterTest
     fun cleanUp() = restore()
 
     @Test
     fun theKindReadsAndAsksTheBrowser() = runTest {
         stub("""{"state":"prompt","notification":"default"}""")
-        assertEquals(PermissionStatus.CanAsk, platform.status(PermissionKind.Notifications, null))
+        assertEquals(PermissionStatus.CanAsk, status(PermissionKind.Notifications))
         assertEquals(PermissionRequestResult(PermissionStatus.Granted(), prompted = true), platform.request(PermissionKind.Notifications, null))
         assertEquals("notification", calls())
     }
@@ -48,6 +53,6 @@ class BrowserNotificationsTest {
     @Test
     fun provisionalIsTheSameAsNotificationsInABrowser() = runTest {
         stub("""{"state":"prompt","notification":"denied"}""")
-        assertEquals(PermissionStatus.Denied, platform.status(PermissionKind.NotificationsProvisional, null))
+        assertEquals(PermissionStatus.Denied, status(PermissionKind.NotificationsProvisional))
     }
 }

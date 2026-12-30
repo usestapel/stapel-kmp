@@ -1,10 +1,13 @@
 package stapel.chat
 
 import stapel.wire.MediaSourceUnreadable
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -74,6 +77,8 @@ import stapel.wire.sameAccount
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -93,6 +98,10 @@ import kotlin.time.Duration.Companion.seconds
  *   be attached, whatever is bound; received ones are shown as before.
  * @property sendVoice voice messages can be recorded and sent (where the uploader, the recorder and the server allow
  *   them). False: none, whatever is bound; received ones are shown and played as before.
+ * @property attachmentRetryLimit how long a send is retried while the server answers that it cannot check an
+ *   attachment (`error.503.chat_attachment_unavailable`: a passing fault and a wrong setup look the same). Then the
+ *   message is marked not sent, with a retry under the same `client_msg_id`, and the ones after it go out. Only time
+ *   waited online for this answer counts. `Duration.INFINITE` = retried without end.
  */
 public class ChatConfig(
     public val socketBaseUrl: () -> String,
@@ -103,7 +112,18 @@ public class ChatConfig(
     public val viewerChanges: Flow<*> = emptyFlow<Unit>(),
     public val sendPictures: Boolean = true,
     public val sendVoice: Boolean = true,
-)
+    public val attachmentRetryLimit: Duration = DefaultAttachmentRetryLimit,
+) {
+    init {
+        require(!attachmentRetryLimit.isNegative()) { "attachmentRetryLimit must not be negative, got $attachmentRetryLimit" }
+    }
+
+    /** Defaults. */
+    public companion object {
+        /** The default [attachmentRetryLimit]: 3 minutes. */
+        public val DefaultAttachmentRetryLimit: Duration = 3.minutes
+    }
+}
 
 /**
  * Collaborators of [StapelChat].
@@ -146,7 +166,7 @@ public class StapelChat(
     internal val deps: ChatDependencies,
     internal val config: ChatConfig,
 ) {
-    internal val outbox: Outbox = Outbox(deps)
+    internal val outbox: Outbox = Outbox(deps, config.attachmentRetryLimit)
 
     /** The conversation list and its inbox stream. */
     public val inbox: ChatInbox = ChatInbox(this)
@@ -329,6 +349,9 @@ internal class ThreadRegistry(private val chat: StapelChat) {
         return core
     }
 
+    /** The live thread of [conversationId] for [account], if a screen shows it. */
+    fun held(conversationId: String, account: Int): ThreadCore? = live.value[conversationId]?.core?.takeIf { it.account == account }
+
     fun release(core: ThreadCore) {
         var last = false
         live.update { all ->
@@ -363,6 +386,12 @@ internal class ThreadRegistry(private val chat: StapelChat) {
  * person asks. Only a conversation with a live thread is retried ([senders]); the entries are the account's,
  * so a sign-out or another account leaves nothing to time.
  *
+ * One transient answer has a limit: [ATTACHMENT_UNAVAILABLE], which the server also gives for a setup that no wait
+ * cures. Once an entry has waited [attachmentRetryLimit] for it, the entry is marked failed and the walk goes on.
+ * What counts is the pauses between two such answers, each no longer than it was planned and none in which the
+ * device was offline: time offline, suspended or with the app closed is not held against the message. The sum is
+ * stored with the entry ([OutboxEntry.unavailableMs]), so a restart goes on from it.
+ *
  * A voice entry ([OutboxEntry.voice]) is uploaded first, in its turn ([MediaPurpose.Audio]); the stored
  * reference is written back into the entry (so a retry never uploads twice) and joins its attachments,
  * then the message is sent like any other. An upload with no answer, a 5xx, a 408 or a 429 stops the
@@ -385,7 +414,7 @@ internal class ThreadRegistry(private val chat: StapelChat) {
  * A discarded entry is never sent: its running upload is stopped, an upload result that still comes is
  * dropped, and the walk goes on with the next entry. Only a post already on its way cannot be called back.
  */
-internal class Outbox(private val deps: ChatDependencies) {
+internal class Outbox(private val deps: ChatDependencies, private val attachmentRetryLimit: Duration) {
     val media: MediaUploader? get() = deps.media
 
     /** Where voice recordings live; a file storage reads any absolute-path handle. */
@@ -426,6 +455,22 @@ internal class Outbox(private val deps: ChatDependencies) {
         spoken.update { it - gone }
     }
 
+    /** What the taps of the screens wait to have stored, first come first served. */
+    private val stores = Channel<Job>(Channel.UNLIMITED)
+
+    /**
+     * Runs [store] on the app's scope after everything given here before it: two sends are kept in the order they were
+     * tapped, whichever thread runs them. The answer completes when [store] is over; waiting for it does not bring it forward,
+     * as joining the waiting coroutine itself would.
+     */
+    fun inOrder(store: suspend () -> Unit): Job {
+        val over = CompletableDeferred<Unit>()
+        val waiting = deps.scope.launch(start = CoroutineStart.LAZY) { store() }
+        waiting.invokeOnCompletion { over.complete(Unit) }
+        stores.trySend(waiting)
+        return over
+    }
+
     /** The running voice uploads by `client_msg_id`. */
     private val uploading = MutableStateFlow<Map<String, Job>>(emptyMap())
 
@@ -438,6 +483,15 @@ internal class Outbox(private val deps: ChatDependencies) {
 
     /** When the one timer goes off; null while nothing waits. */
     private val due = MutableStateFlow<Instant?>(null)
+
+    /** How often the device went offline: a pause in which it did is not counted. */
+    private val offlineTimes = MutableStateFlow(0)
+
+    /** An answer [ATTACHMENT_UNAVAILABLE] at [at], and the pause planned after it. */
+    private class Unavailable(val at: Instant, val pause: Duration, val offlineTimes: Int)
+
+    /** The last answer of each entry when it was [ATTACHMENT_UNAVAILABLE], by `client_msg_id`; touched under [flushing] only. */
+    private val unavailable = mutableMapOf<String, Unavailable>()
 
     fun attach(sender: OutboxSender) {
         senders.update { it + sender }
@@ -471,6 +525,7 @@ internal class Outbox(private val deps: ChatDependencies) {
      * the only source: nothing is fetched.
      */
     init {
+        deps.scope.launch { for (store in stores) store.join() }
         deps.scope.launch {
             due.collectLatest { at ->
                 if (at == null) return@collectLatest
@@ -480,6 +535,9 @@ internal class Outbox(private val deps: ChatDependencies) {
             }
         }
         deps.connectivity?.let { connectivity ->
+            deps.scope.launch {
+                connectivity.status.map { it == NetworkStatus.Offline }.distinctUntilChanged().filter { it }.collect { offlineTimes.update { it + 1 } }
+            }
             deps.scope.launch {
                 connectivity.status.map { it != NetworkStatus.Offline }.distinctUntilChanged().drop(1).filter { it }
                     .collect { wake(Attempt.Now) }
@@ -518,8 +576,38 @@ internal class Outbox(private val deps: ChatDependencies) {
     }
 
     private fun announce(entries: List<OutboxEntry>) {
-        listeners.toList().forEach { it(entries) }
+        val shown = shown(entries)
+        listeners.toList().forEach { it(shown) }
         reschedule()
+    }
+
+    /**
+     * The messages of this run whose pictures are still uploading, by `client_msg_id`: false while the composer shows
+     * them, true once their screen was left. They are stored as [OutboxEntry.UPLOAD_INTERRUPTED], what they are when the
+     * app is closed before the upload ends.
+     */
+    private val uploads = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    /** What a thread shows of [entries]: one the composer still holds is no row yet, one it has left waits like any other. */
+    fun shown(entries: List<OutboxEntry>): List<OutboxEntry> {
+        val now = uploads.value
+        return entries.mapNotNull { entry ->
+            val left = now[entry.clientMsgId].takeIf { entry.failure == OutboxEntry.UPLOAD_INTERRUPTED }
+            when (left) {
+                null -> entry
+                false -> null
+                true -> entry.copy(failure = null)
+            }
+        }
+    }
+
+    /** [clientMsgId]'s pictures are uploading; [left]: its screen is gone. */
+    fun uploading(clientMsgId: String, left: Boolean) = uploads.update { it + (clientMsgId to left) }
+
+    /** [clientMsgId]'s upload is over: its entry, if there is one, is shown as it is stored. */
+    suspend fun uploadOver(clientMsgId: String) {
+        uploads.update { it - clientMsgId }
+        announce(entries())
     }
 
     /** Whose outbox is open, once the session named the account; null for a session that names none. */
@@ -594,28 +682,64 @@ internal class Outbox(private val deps: ChatDependencies) {
         }
     }
 
-    /** A refused entry is queued again, with no past attempts; an entry that is not refused is left as it is. */
+    /**
+     * A refused entry is queued again, with no past attempts; an entry that is not refused, or that can only be refused
+     * again ([OutboxEntry.canRetry]), is left as it is. A recording refused as not the sender's is uploaded again: its
+     * reference is forgotten.
+     */
     suspend fun clearFailure(clientMsgId: String) = change { list ->
-        list.map {
-            if (it.clientMsgId != clientMsgId || it.failure == null) it else it.copy(failure = null, failureParams = emptyMap(), attempts = 0)
+        list.map { entry ->
+            if (entry.clientMsgId != clientMsgId || entry.failure == null || !entry.canRetry) return@map entry
+            val ready = entry.copy(failure = null, failureParams = emptyMap(), attempts = 0, unavailableMs = 0)
+            val voice = entry.voice?.takeIf { entry.attachmentRefused } ?: return@map ready
+            ready.copy(voice = voice.copy(key = null), attachments = entry.attachments.filterNot { (it as? JsonObject)?.get("key") == JsonPrimitive(voice.key) })
+        }
+    }
+
+    /** Puts [entry] in the place of the refused one with its id, or adds it when that one has left the outbox. */
+    suspend fun rewrite(entry: OutboxEntry) = changeOf { owner, list ->
+        when {
+            owner != entry.accountId -> list
+            list.any { it.clientMsgId == entry.clientMsgId } -> list.map { if (it.clientMsgId == entry.clientMsgId && it.failure != null) entry else it }
+            else -> list + entry
         }
     }
 
     /**
      * The send of [clientMsgId] failed for a reason that may pass: it and every queued entry of its
-     * conversation wait. [retryAfter] is the wait the server named.
+     * conversation wait. [retryAfter] is the wait the server named, [pause] replaces the usual one, [unavailableMs]
+     * is the entry's new [OutboxEntry.unavailableMs].
      */
-    suspend fun park(clientMsgId: String, retryAfter: Duration? = null) = change { list ->
+    suspend fun park(clientMsgId: String, retryAfter: Duration? = null, pause: Duration? = null, unavailableMs: Long? = null) = change { list ->
         val failed = list.firstOrNull { it.clientMsgId == clientMsgId && it.failure == null } ?: return@change list
         val attempts = failed.attempts + 1
-        val at = deps.clock.now() + (retryAfter?.coerceAtLeast(1.seconds) ?: backoff(clientMsgId, attempts))
+        val at = deps.clock.now() + (retryAfter?.coerceAtLeast(1.seconds) ?: pause ?: backoff(clientMsgId, attempts))
         list.map {
             when {
-                it.clientMsgId == clientMsgId -> it.copy(attempts = attempts, retryAt = at, rateLimited = retryAfter != null)
+                it.clientMsgId == clientMsgId ->
+                    it.copy(attempts = attempts, retryAt = at, rateLimited = retryAfter != null, unavailableMs = unavailableMs ?: it.unavailableMs)
                 it.conversationId == failed.conversationId && it.failure == null -> it.copy(retryAt = at, rateLimited = retryAfter != null)
                 else -> it
             }
         }
+    }
+
+    /**
+     * The server could not check an attachment of [entry]; [before] is that same answer to the send before this one,
+     * null when that ended otherwise or in an earlier run. The entry waits (true), or its time is up (false).
+     */
+    private suspend fun parkUnavailable(entry: OutboxEntry, before: Unavailable?): Boolean {
+        val now = deps.clock.now()
+        val offline = offlineTimes.value
+        val waited = if (before == null || before.offlineTimes != offline) Duration.ZERO else (now - before.at).coerceIn(Duration.ZERO, before.pause)
+        val total = entry.unavailableMs.milliseconds + waited
+        val left = attachmentRetryLimit - total
+        if (!left.isPositive()) return false
+        // The last pause ends with the limit.
+        val pause = minOf(backoff(entry.clientMsgId, entry.attempts + 1), left.coerceAtLeast(1.seconds))
+        unavailable[entry.clientMsgId] = Unavailable(now, pause, offline)
+        park(entry.clientMsgId, pause = pause, unavailableMs = total.inWholeMilliseconds)
+        return true
     }
 
     /** The queued entries of [conversationId] are being sent: none of them waits any more. */
@@ -686,6 +810,7 @@ internal class Outbox(private val deps: ChatDependencies) {
                     replyTo = entry.replyTo,
                     clientMsgId = entry.clientMsgId,
                 )
+                val before = unavailable.remove(entry.clientMsgId)
                 val sent = entry.deliver { deps.api.createConversationsMessages(conversationId, request) }
                 val result = when (sent) {
                     is Delivery.Held -> {
@@ -703,8 +828,11 @@ internal class Outbox(private val deps: ChatDependencies) {
                         if (!isAppError(result.error) && isTransient(result.error)) {
                             // Discarded while it was being sent: the walk goes on with the next one.
                             if (!holds(entry.clientMsgId)) continue
-                            park(entry.clientMsgId, retryAfter(result.error))
-                            return
+                            if (result.error.code.value != ATTACHMENT_UNAVAILABLE) {
+                                park(entry.clientMsgId, retryAfter(result.error))
+                                return
+                            }
+                            if (parkUnavailable(entry, before)) return
                         }
                         markFailed(entry.clientMsgId, result.error.code.value, result.error.params.asMap())
                         onRefused(result.error.code.value)
@@ -717,6 +845,9 @@ internal class Outbox(private val deps: ChatDependencies) {
     private companion object {
         val FIRST_PAUSE = 5.seconds
         val LONGEST_PAUSE = 60.seconds
+
+        /** The server could not ask the media service whose an attachment is. */
+        const val ATTACHMENT_UNAVAILABLE = "error.503.chat_attachment_unavailable"
 
         /** Thousandths of a pause the jitter may take off. */
         const val JITTER_STEPS = 101

@@ -18,6 +18,9 @@ import stapel.testing.FakeTransport
 import stapel.wire.AuthRequirement
 import stapel.wire.CallWorkspace
 import stapel.wire.DeferredWrite
+import stapel.network.internal.causeOf
+import stapel.network.internal.loggableText
+import stapel.runtime.LogLevel
 import stapel.wire.OperationCall
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -576,6 +579,137 @@ class PipelineTest {
         val error = (transport(connectivity = connectivity).execute(getMe, OperationCall()) as StapelResult.Err).error.failure()
         assertIs<TransportFailure.Offline>(error)
         assertTrue(wire.requests.isEmpty())
+    }
+
+    /** A platform without a network observer (desktop): a report is all it knows. */
+    private class ReportedConnectivity : Connectivity {
+        val reports = mutableListOf<String>()
+        override val status = MutableStateFlow<NetworkStatus>(NetworkStatus.Unknown)
+
+        override fun reportReachable() {
+            reports += "up"
+            status.value = NetworkStatus.Online()
+        }
+
+        override fun reportUnreachable() {
+            reports += "down"
+            status.value = NetworkStatus.Offline
+        }
+    }
+
+    private fun dropped(reused: Boolean?) =
+        WireOutcome.Failure(TransportFailure.ConnectionFailed("IOException"), true, FailureCause("IOException", "unexpected end of stream", reused))
+
+    @Test
+    fun aCallIsNotOfflineBecauseOfItsOwnFailedAttempt() = runTest {
+        val connectivity = ReportedConnectivity()
+        wire.enqueue { dropped(reused = true) }
+        wire.enqueue { dropped(reused = null) }
+        wire.enqueue(200, """{"id":"u1"}""")
+        assertIs<StapelResult.Ok<Me>>(transport(connectivity = connectivity).execute(getMe, OperationCall()))
+        assertEquals(3, wire.requests.size)
+        assertEquals(listOf("up"), connectivity.reports)
+    }
+
+    /** A server that restarts must not get every client back at the same moment: only a closed kept connection is no news. */
+    @Test
+    fun onlyTheRepetitionAfterAClosedKeptConnectionDoesNotWaitAndOnlyOnce() = runTest {
+        suspend fun waits(vararg reused: Boolean?): List<Boolean> {
+            val sentAt = mutableListOf<Long>()
+            wire.fallback = { dropped(reused[sentAt.size]).also { sentAt += testScheduler.currentTime } }
+            transport().execute(getMe, OperationCall())
+            return sentAt.zipWithNext { a, b -> b > a }
+        }
+        assertEquals(listOf(false, true), waits(true, true, true))
+        assertEquals(listOf(true, true), waits(false, false, false))
+        assertEquals(listOf(true, true), waits(null, null, null))
+        assertEquals(listOf(true, true), waits(false, true, true))
+    }
+
+    @Test
+    fun anUnreachedServerIsReportedOnceWhenTheCallGivesUp() = runTest {
+        val connectivity = ReportedConnectivity()
+        wire.fallback = { dropped(reused = false) }
+        val error = (transport(connectivity = connectivity).execute(getMe, OperationCall()) as StapelResult.Err).error.failure()
+        assertIs<TransportFailure.ConnectionFailed>(error)
+        assertEquals(3, wire.requests.size)
+        assertEquals(listOf("down"), connectivity.reports)
+    }
+
+    @OptIn(stapel.result.InternalStapelApi::class)
+    @Test
+    fun aCallerThatMayRepeatTheCallIsAskedBeforeTheDeviceIsCalledOffline() = runTest {
+        val connectivity = ReportedConnectivity()
+        wire.fallback = { dropped(reused = false) }
+        val report = UnreachedReport()
+        kotlinx.coroutines.withContext(report) { transport(connectivity = connectivity).execute(requestOtp, OperationCall(body = OtpRequest("+1"))) }
+        assertEquals(emptyList(), connectivity.reports)
+        repeat(2) { report.tell() }
+        assertEquals(listOf("down"), connectivity.reports)
+    }
+
+    @Test
+    fun aWriteLostOnAKeptConnectionIsNotRepeatedAndSaysNothingAboutTheNetwork() = runTest {
+        val connectivity = ReportedConnectivity()
+        val silent = WireOutcome.Failure(TransportFailure.Timeout(TimeoutPhase.Socket, "socket timeout"), true, FailureCause("SocketTimeoutException", "timeout", true))
+        for ((n, lost) in listOf(dropped(reused = true), silent).withIndex()) {
+            wire.fallback = { lost }
+            val error = (transport(connectivity = connectivity).execute(requestOtp, OperationCall(body = OtpRequest("+1"))) as StapelResult.Err).error.failure()
+            assertEquals(lost.error, error)
+            assertEquals(n + 1, wire.requests.size)
+            assertTrue(connectivity.reports.isEmpty(), "$lost: ${connectivity.reports}")
+        }
+    }
+
+    @Test
+    fun aFailedAttemptIsLoggedWithItsCauseByTheOperationsName() = runTest {
+        for (level in listOf(LogLevel.Info, LogLevel.Warn)) {
+            val lines = LinesOf(level)
+            wire.fallback = { dropped(reused = true) }
+            StapelTransport(deps(logger = lines), transport = wire, authenticator = FakeAuthenticator(token = "t0ken"))
+                .execute(getMe, OperationCall(query = listOf("phone" to "12025550100")))
+            val expected = "failed, the request may have arrived, ${if (level == LogLevel.Info) "trying again" else "giving up"}: " +
+                "IOException: unexpected end of stream (kept connection)"
+            val numbers = if (level == LogLevel.Info) listOf(1, 2) else listOf(3)
+            assertEquals(numbers.map { "auth_me: attempt $it $expected" }, lines.lines.toList())
+        }
+    }
+
+    @Test
+    fun anAttemptAPluginRecoversOrFailsIsLoggedToo() = runTest {
+        for (recovery in listOf(Recovery.Retry(), Recovery.Fail(TransportFailure.Unexpected("no")))) {
+            val lines = LinesOf(if (recovery is Recovery.Retry) LogLevel.Info else LogLevel.Warn)
+            val plugin = object : NetworkPlugin {
+                override val id = "test.recover"
+                override suspend fun recover(context: RequestContext, error: stapel.result.StapelError) = recovery
+            }
+            wire.enqueue { dropped(reused = false) }
+            wire.enqueue(200, """{"id":"u1"}""")
+            StapelTransport(deps(logger = lines), transport = wire, authenticator = FakeAuthenticator(token = "t0ken"), plugins = listOf(plugin))
+                .execute(getMe, OperationCall())
+            assertEquals(1, lines.lines.size, "$recovery: ${lines.lines}")
+        }
+    }
+
+    @Test
+    fun aDeviceKnownToHaveNoNetworkIsNotAskedAgain() = runTest {
+        val connectivity = ReportedConnectivity()
+        wire.fallback = { WireOutcome.Failure(TransportFailure.Offline("no network address"), false) }
+        val error = (transport(connectivity = connectivity).execute(getMe, OperationCall()) as StapelResult.Err).error.failure()
+        assertIs<TransportFailure.Offline>(error)
+        assertEquals(1, wire.requests.size)
+        assertEquals(listOf("down"), connectivity.reports)
+    }
+
+    @Test
+    fun aLoggedMessageHasNoUrlPastTheHost() {
+        assertEquals(
+            "timed out [url=https://api.example.com request_timeout=5 ms] at http://127.0.0.1:80",
+            loggableText("timed out [url=https://user:pw@api.example.com/me/?token=a,b;c, request_timeout=5 ms]\nat http://127.0.0.1:80/x#frag"),
+        )
+        assertEquals("unexpected end of stream on https://api.example.com", loggableText("unexpected end of stream on https://api.example.com/..."))
+        assertEquals(null, causeOf(IllegalArgumentException("header 'Bearer t0ken' contains an illegal character")).message, "only an I/O fault is quoted")
+        assertEquals("reset", causeOf(kotlinx.io.IOException("reset")).message)
     }
 
     // URL ------------------------------------------------------------------------------------

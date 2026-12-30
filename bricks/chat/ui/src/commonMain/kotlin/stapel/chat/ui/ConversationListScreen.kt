@@ -19,6 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import stapel.chat.api.model.ConversationResponse
 import stapel.chat.api.model.LastMessageResponsePreviewReason
 import stapel.chat.presentation.ConversationListIntent
@@ -26,6 +29,7 @@ import stapel.chat.presentation.ConversationListState
 import stapel.ui.EmptyState
 import stapel.ui.ErrorState
 import stapel.ui.skin.LocalStapelBottomChromeInset
+import stapel.ui.StapelAvatar
 import stapel.ui.StapelIconIds
 import stapel.ui.StapelListItem
 import stapel.ui.StapelPage
@@ -37,7 +41,6 @@ import stapel.ui.skin.AvatarSize
 import stapel.ui.skin.BadgeSpec
 import stapel.ui.skin.IconButtonSpec
 import stapel.ui.skin.ListItemAccessory
-import stapel.ui.skin.ListItemMedia
 import stapel.ui.skin.ListItemValue
 import stapel.ui.skin.PullToRefreshSpec
 import stapel.ui.stapelCollapsingBar
@@ -122,6 +125,9 @@ public fun ConversationListScreen(
     }
 }
 
+/** Between the parts of a row's spoken name. */
+private const val SPOKEN_SEPARATOR = ", "
+
 @Composable
 private fun ConversationRow(conversation: ConversationResponse, viewer: String?, selected: Boolean, onClick: () -> Unit) {
     val clock = LocalChatClock.current
@@ -141,13 +147,17 @@ private fun ConversationRow(conversation: ConversationResponse, viewer: String?,
     val today = clock.now?.let { dayOf(it, clock.zone) }
     val time = if (today != null && dayOf(at, clock.zone) == today) timeOfDay(at, clock.zone) else dayLabel(dayOf(at, clock.zone), clock)
     val unread = conversation.unreadCount
+    val spoken = listOfNotNull(title, preview, if (unread > 0) stapelString(ChatStrings.ListUnread, "count" to unread) else null, time)
+        .filter { it.isNotBlank() }.joinToString(SPOKEN_SEPARATOR)
     StapelListItem(
         headline = title,
+        // The row's whole name: a screen reader says it in place of the texts, and nothing in the row has one of its own.
+        modifier = Modifier.semantics { contentDescription = spoken },
         supporting = preview,
-        media = ListItemMedia.Avatar(conversationAvatar(conversation, viewer, AvatarSize.Large)),
+        leading = { Box(Modifier.clearAndSetSemantics {}) { StapelAvatar(conversationAvatar(conversation, viewer, AvatarSize.Large)) } },
         value = ListItemValue(time),
         accessory = if (unread > 0) {
-            ListItemAccessory.Badge(BadgeSpec(count = unread, contentDescription = stapelString(ChatStrings.ListUnread, "count" to unread), tone = StapelTone.Info))
+            ListItemAccessory.Badge(BadgeSpec(count = unread, tone = StapelTone.Info))
         } else {
             null
         },

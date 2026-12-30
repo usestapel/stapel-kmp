@@ -2,6 +2,9 @@ package stapel.chat.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
@@ -243,6 +246,67 @@ class PicturesTest {
         waitForIdle()
         assertTrue(exists(ChatTestTags.pendingPicture("p1", 0)), "the pending send shows its picture's place")
         assertFalse(exists(ChatTestTags.pendingPicture("p1", 0) + stapel.ui.ASYNC_IMAGE_ERROR_TAG), "not the failed-picture arm")
+    }
+
+    private fun unsent(key: String, failure: String? = null, retryAt: kotlin.time.Instant? = null, href: String? = null) = OutboxEntry(
+        "p1", "c1", "", createdAt = NOW, accountId = "me", failure = failure, retryAt = retryAt,
+        attachments = listOf(JsonObject(listOfNotNull("key" to JsonPrimitive(key), "type" to JsonPrimitive("image"), href?.let { "href" to JsonPrimitive(it) }).toMap())),
+    )
+
+    private fun ComposeUiTest.spins() = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun afterReopeningAnUnsentPictureIsATileWithItsStateNeverASpinner() = runComposeUiTest {
+        var state by mutableStateOf(thread(pending = listOf(unsent("image/x", failure = "error.403.chat_attachment_not_owned"))))
+        harness {
+            CompositionLocalProvider(LocalStapelImagePicker provides StapelImagePicker.None, LocalStapelImages provides Loaded) { ThreadScreen(state, {}, {}) }
+        }
+        fun tile() = onNode(hasTestTag(ChatTestTags.pendingPicture("p1", 0))).fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        waitForIdle()
+        assertEquals(listOf("Photo", "Not sent"), tile())
+        assertFalse(spins(), "refused")
+        for (waiting in listOf(unsent("image/x"), unsent("image/x", retryAt = NOW))) {
+            state = thread(pending = listOf(waiting))
+            waitForIdle()
+            assertEquals(listOf("Photo", "Waiting to send"), tile())
+            assertFalse(spins(), "waiting")
+        }
+        // The screen that sent it: no preview, and the send was refused.
+        state = thread(pending = listOf(unsent("image/x", failure = "error.403.chat_attachment_not_owned"))).copy(localPictures = mapOf("image/x" to LocalPicture(null, 4, 3)))
+        waitForIdle()
+        assertEquals(listOf("Photo", "Not sent"), tile())
+        state = thread(pending = listOf(unsent("image/x", href = "https://cdn.test/x.jpg")))
+        waitForIdle()
+        assertTrue(exists(ChatTestTags.pendingPicture("p1", 0)))
+        assertFalse(onAllNodes(androidx.compose.ui.test.hasText("Photo"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(), "its descriptor carries an address: the picture itself")
+    }
+
+    @Test
+    fun chooseAgainOpensThePickerUnlessTheFilesAreAtHand() = runComposeUiTest {
+        val intents = Events<ThreadIntent>()
+        val picker = OnePicker()
+        val refused = thread(pending = listOf(unsent("image/x", failure = "error.403.chat_attachment_not_owned"))).copy(canAttach = true)
+        val h = screen(refused, picker, intents)
+        fun choose() {
+            waitForIdle()
+            onNode(hasTestTag(ChatTestTags.pendingFailed("p1")), useUnmergedTree = true).performClick()
+            waitForIdle()
+            onNode(hasTestTag(ChatTestTags.PENDING_CHOOSE_AGAIN), useUnmergedTree = true).performClick()
+            waitForIdle()
+        }
+        choose()
+        assertEquals(ThreadIntent.ChooseAgain("p1"), intents.all.first { it is ThreadIntent.ChooseAgain })
+        assertEquals(1, picker.opened)
+        val held = refused.copy(sentPictures = mapOf("image/x" to stapel.chat.upload.PictureToSend(picked("x.png").source)))
+        h.content = { CompositionLocalProvider(LocalStapelImagePicker provides picker, LocalStapelImages provides Loaded) { ThreadScreen(held, intents.sink, {}) } }
+        choose()
+        assertEquals(2, intents.all.count { it is ThreadIntent.ChooseAgain })
+        assertEquals(1, picker.opened, "the file goes up again by itself")
+        // An edit in progress offers no pictures; choosing again ends it.
+        val editing = refused.copy(editing = "m2", canAttach = false, maxAttachments = 10)
+        h.content = { CompositionLocalProvider(LocalStapelImagePicker provides picker, LocalStapelImages provides Loaded) { ThreadScreen(editing, intents.sink, {}) } }
+        choose()
+        assertEquals(2, picker.opened)
     }
 
     @Test

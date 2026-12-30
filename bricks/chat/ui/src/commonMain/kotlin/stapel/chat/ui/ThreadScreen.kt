@@ -45,6 +45,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -68,6 +70,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import stapel.chat.model.ChatKickReason
+import stapel.chat.model.OutboxEntry
 import stapel.chat.model.ThreadAccess
 import stapel.chat.presentation.ThreadIntent
 import stapel.chat.presentation.ThreadItem
@@ -81,6 +84,7 @@ import stapel.ui.StapelBadge
 import stapel.ui.StapelBanner
 import stapel.ui.StapelIconIds
 import stapel.ui.LocalStapelImagePicker
+import stapel.ui.LocalStapelImages
 import stapel.ui.PickedImage
 import stapel.ui.StapelMediaViewer
 import stapel.ui.StapelPage
@@ -149,6 +153,10 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * empty ([ChatVoiceState] says how it behaves); a finished recording is sent as
  * [ThreadIntent.SendVoice], one that ended by itself is held as [ThreadIntent.StageVoice]. Voice bubbles
  * play through the app's players, one at a time, and keep their position while scrolled away.
+ *
+ * The screen is of one conversation at a time: [onIntent] is the one of [state]'s. Given the state of another one it
+ * starts anew: a recording under way is discarded, an open picture preview, the viewer and a menu are closed, the list opens
+ * as on a new screen. What was being written stays with the conversation it was written in (its presenter's).
  */
 @Composable
 public fun ThreadScreen(
@@ -157,9 +165,43 @@ public fun ThreadScreen(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     snackbars: StapelSnackbarHostState? = null,
-    listState: LazyListState = rememberLazyListState(),
-    voice: ChatVoiceState = rememberChatVoiceState(),
-    pictureConfirm: ChatPictureConfirmState = rememberChatPictureConfirmState(),
+    listState: LazyListState = key(state.thread.conversationId) { rememberLazyListState() },
+    voice: ChatVoiceState = key(state.thread.conversationId) { rememberChatVoiceState() },
+    pictureConfirm: ChatPictureConfirmState = key(state.thread.conversationId) { rememberChatPictureConfirmState() },
+) {
+    val conversationId = state.thread.conversationId
+    // One for the life of the screen: a picker opened in a conversation answers after another one took its place. A host
+    // may keep one preview for all of them: it never stays open over another one.
+    val confirmOf = remember { ShownIn(conversationId) }
+    SideEffect {
+        if (confirmOf.conversationId != conversationId) {
+            confirmOf.conversationId = conversationId
+            pictureConfirm.close()
+        }
+    }
+    key(conversationId) {
+        ConversationScreen(
+            state, onIntent, onBack, modifier, snackbars, listState, voice, pictureConfirm,
+            isCurrent = { confirmOf.conversationId == conversationId },
+        )
+    }
+}
+
+/** The conversation something hoisted was last shown in. */
+private class ShownIn(var conversationId: String)
+
+/** [ThreadScreen] of one conversation; [isCurrent] is false once another one took its place. */
+@Composable
+private fun ConversationScreen(
+    state: ThreadViewState,
+    onIntent: (ThreadIntent) -> Unit,
+    onBack: (() -> Unit)?,
+    modifier: Modifier,
+    snackbars: StapelSnackbarHostState?,
+    listState: LazyListState,
+    voice: ChatVoiceState,
+    pictureConfirm: ChatPictureConfirmState,
+    isCurrent: () -> Boolean,
 ) {
     val clock = LocalChatClock.current
     val thread = state.thread
@@ -169,14 +211,24 @@ public fun ThreadScreen(
         // Before the first load the row is the list's: it names the conversation, its presence may be old.
         ?: if (thread.shown) presenceLine(conversation, state.viewer, clock) else null
     var viewing by remember { mutableStateOf<String?>(null) }
-    val pictures = remember(state.items, state.localPictures) { threadPictures(state.items, state.localPictures) }
+    val images = LocalStapelImages.current
+    val reach = remember(images) { FileReach(images) }
+    // What the viewer shows and what did not load in it; the thread behind it may have loaded another size.
+    val viewerReach = remember(reach, viewing != null) { FileReach(images, known = reach) }
+    // Decided when the viewer opens: a picture found to be gone while it is open is not taken from under the finger.
+    val leftOut = remember(reach, viewing != null) {
+        Snapshot.withoutReadObservation {
+            threadPictures(state.items, state.localPictures).filter { it.id != viewing && reach.isGone(it.image) }.map { it.id }.toSet()
+        }
+    }
+    val pictures = remember(state.items, state.localPictures, leftOut) { threadPictures(state.items, state.localPictures).filter { it.id !in leftOut } }
     val title = conversationTitle(conversation, state.viewer)
     val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it, event = ChatUiEvents.ThreadClosed) }
     val avatar = LocalChatThreadSlots.current.headerAvatar?.invoke(conversation) ?: conversation?.let {
         conversationAvatar(it, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR, roomGlyph = it.kind != ConversationResponseKind.Direct && it.counterpart(state.viewer) == null)
     }
     val renderer = LocalChatImageEditRenderer.current
-    val confirmOpen = renderer != null && pictureConfirm.isOpen
+    val confirmOpen = renderer != null && pictureConfirm.isOpen && isCurrent()
     val viewerOpen = viewing != null || confirmOpen
     val reportViewer = LocalChatViewerShown.current
     val screenScope = rememberCoroutineScope()
@@ -184,6 +236,7 @@ public fun ThreadScreen(
         reportViewer(viewerOpen)
         onDispose { if (viewerOpen) reportViewer(false) }
     }
+    CompositionLocalProvider(LocalStapelImages provides reach, LocalFileReach provides reach) {
     Box(modifier) {
         StapelPage(
             modifier = Modifier.fillMaxSize(),
@@ -222,25 +275,34 @@ public fun ThreadScreen(
                         StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
                     }
                     else -> CompositionLocalProvider(LocalOpenPicture provides { id -> viewing = id }) {
-                        ThreadBody(state, onIntent, listState, voice, pictureConfirm.takeIf { renderer != null })
+                        ThreadBody(state, onIntent, listState, voice, pictureConfirm.takeIf { renderer != null }, isCurrent)
                     }
                 }
                 if (topRoom > 0.dp) Box(Modifier.fillMaxWidth().padding(top = topRoom)) { degradation() }
             }
         }
         val start = viewing?.let { id -> pictures.indexOfFirst { it.id == id } } ?: -1
-        if (start >= 0) {
+        if (start >= 0) CompositionLocalProvider(LocalStapelImages provides viewerReach) {
             StapelMediaViewer(
                 images = pictures.map { it.image },
                 initialIndex = start,
                 onDismiss = { viewing = null },
-                names = pictures.map { stapelString(ChatStrings.AttachmentImageAlt) },
+                names = pictures.map {
+                    stapelString(
+                        when {
+                            viewerReach.isGone(it.image) -> ChatUiStrings.AttachmentUnavailable
+                            viewerReach.hasFailed(it.image) -> ChatUiStrings.AttachmentFailed
+                            else -> ChatStrings.AttachmentImageAlt
+                        },
+                    )
+                },
                 closeLabel = stapelString(ChatUiStrings.ViewerClose),
                 position = viewerPosition(),
                 testTag = ChatTestTags.VIEWER,
             )
         }
-        if (renderer != null) PictureConfirm(pictureConfirm, renderer, screenScope, onIntent)
+        if (renderer != null && confirmOpen) PictureConfirm(pictureConfirm, renderer, screenScope, onIntent)
+    }
     }
 }
 
@@ -251,7 +313,14 @@ private fun viewerPosition(): (Int, Int) -> String {
 }
 
 @Composable
-private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit, listState: LazyListState, voice: ChatVoiceState, confirm: ChatPictureConfirmState?) {
+private fun ThreadBody(
+    state: ThreadViewState,
+    onIntent: (ThreadIntent) -> Unit,
+    listState: LazyListState,
+    voice: ChatVoiceState,
+    confirm: ChatPictureConfirmState?,
+    isCurrent: () -> Boolean,
+) {
     val audio = LocalChatAudio.current
     val playback = rememberVoicePlayback(audio.players)
     val latestIntent by rememberUpdatedState(onIntent)
@@ -270,7 +339,7 @@ private fun ThreadBody(state: ThreadViewState, onIntent: (ThreadIntent) -> Unit,
     } else {
         null
     }
-    CompositionLocalProvider(LocalVoicePlayback provides playback) { ThreadContent(state, onIntent, listState, composerVoice, confirm) }
+    CompositionLocalProvider(LocalVoicePlayback provides playback) { ThreadContent(state, onIntent, listState, composerVoice, confirm, isCurrent) }
 }
 
 @Composable
@@ -280,6 +349,7 @@ private fun ThreadContent(
     listState: LazyListState,
     composerVoice: ComposerVoice?,
     confirm: ChatPictureConfirmState?,
+    isCurrent: () -> Boolean,
 ) {
     val skin = chatSkin()
     val palette = skin.palette()
@@ -426,7 +496,8 @@ private fun ThreadContent(
     val picked: (List<PickedImage>) -> Unit = { all ->
         val pictures = all.take(room)
         when {
-            pictures.isEmpty() -> Unit
+            // Picked for a conversation that is no longer here: never staged in another one.
+            pictures.isEmpty() || !isCurrent() -> Unit
             pictures.size == 1 && confirm != null -> confirm.openPicked(pictures.single().toPictureToSend())
             else -> onIntent(ThreadIntent.Attach(pictures.map { it.toPictureToSend() }))
         }
@@ -436,6 +507,14 @@ private fun ThreadContent(
     val canPick = offersPictures && room > 0
     // Pictures dropped on the window or pasted into it (the browser picker) go where picked ones go.
     val latestPicked by rememberUpdatedState(picked)
+    // The picker opens within the tap (a browser allows it only there), unless this screen still has every file.
+    val chooseAgain: (OutboxEntry) -> Unit = { entry ->
+        onIntent(ThreadIntent.ChooseAgain(entry.clientMsgId))
+        val held = entry.attachments.isNotEmpty() && entry.attachments.all { attachmentKey(it) in state.sentPictures }
+        // An edit offers no pictures; it ends with this choice.
+        val afterEdit = state.editing != null && picker.available && room > 0 && (state.maxAttachments ?: 0) > 0
+        if ((canPick || afterEdit) && !held) attach()
+    }
     val latestRoom by rememberUpdatedState(room)
     LaunchedEffect(picker, canPick) {
         if (canPick) {
@@ -521,7 +600,7 @@ private fun ThreadContent(
                                     onClick = LocalChatThreadSlots.current.systemLineAction?.invoke(row.message.body),
                                     pillTag = ChatTestTags.systemLine(row.message.id),
                                 )
-                                is ThreadRow.Bubble -> BubbleRow(row, state, onIntent, group, maxBubble, if (highlighted != null && row.message?.id == highlighted) flash.value else 0f, ::jumpTo)
+                                is ThreadRow.Bubble -> BubbleRow(row, state, onIntent, group, maxBubble, if (highlighted != null && row.message?.id == highlighted) flash.value else 0f, ::jumpTo, chooseAgain)
                             }
                         }
                         if (thread.loadingOlder) {
@@ -605,6 +684,7 @@ private fun BubbleRow(
     maxBubble: androidx.compose.ui.unit.Dp,
     highlight: Float,
     jumpTo: (String) -> Unit,
+    onChooseAgain: (OutboxEntry) -> Unit,
 ) {
     val palette = chatSkin().palette()
     val copy = rememberCopy()
@@ -615,6 +695,8 @@ private fun BubbleRow(
                 { onIntent(ThreadIntent.Retry(item.entry.clientMsgId)) },
                 { onIntent(ThreadIntent.Discard(item.entry.clientMsgId)) },
                 state.localPictures,
+                item.entry.body.takeIf { it.isNotBlank() }?.let { body -> { copy(body) } },
+                { onChooseAgain(item.entry) },
             )
             is ThreadItem.Message -> {
                 val message = item.message

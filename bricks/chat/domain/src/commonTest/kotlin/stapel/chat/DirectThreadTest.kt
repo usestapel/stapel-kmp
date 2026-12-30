@@ -284,7 +284,7 @@ class DirectThreadTest {
     fun aRefusalKeepsTheParametersOfItsText() = runTest {
         val fx = Fixture(this).apply { signIn(); answers() }
         fx.api.on(Ops.SEND) {
-            FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.403.chat_attachment_not_owned"), 403, ErrorParams(mapOf("index" to "2")), serverText = "x"))
+            FakeAnswer.Refusal(ErrorEnvelope(ErrorCode("error.400.chat_invalid_attachment"), 400, ErrorParams(mapOf("index" to "2")), serverText = "x"))
         }
         val screen = screen(fx)
         runCurrent()

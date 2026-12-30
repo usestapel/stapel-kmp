@@ -29,7 +29,7 @@ final const val stapel.push.firebase/FIREBASE_PUSH_BRIDGE_ABI // stapel.push.fir
 final const val stapel.push.firebase/FIREBASE_PUSH_PROVIDER_ID // stapel.push.firebase/FIREBASE_PUSH_PROVIDER_ID|{}FIREBASE_PUSH_PROVIDER_ID[0]
     final fun <get-FIREBASE_PUSH_PROVIDER_ID>(): kotlin/String // stapel.push.firebase/FIREBASE_PUSH_PROVIDER_ID.<get-FIREBASE_PUSH_PROVIDER_ID>|<get-FIREBASE_PUSH_PROVIDER_ID>(){}[0]
 
-final fun stapel.push.firebase/firebasePushProvider(stapel.push.firebase/FirebasePushBridge?, stapel.push/DevicePlatform, stapel.runtime/StapelDispatchers, stapel.runtime/StapelLogger = ...): stapel.push/PushProvider // stapel.push.firebase/firebasePushProvider|firebasePushProvider(stapel.push.firebase.FirebasePushBridge?;stapel.push.DevicePlatform;stapel.runtime.StapelDispatchers;stapel.runtime.StapelLogger){}[0]
+final fun stapel.push.firebase/firebasePushProvider(stapel.push.firebase/FirebasePushBridge?, stapel.push/DevicePlatform, stapel.runtime/StapelDispatchers, stapel.runtime/StapelLogger = ..., kotlin.time/Duration = ...): stapel.push/PushProvider // stapel.push.firebase/firebasePushProvider|firebasePushProvider(stapel.push.firebase.FirebasePushBridge?;stapel.push.DevicePlatform;stapel.runtime.StapelDispatchers;stapel.runtime.StapelLogger;kotlin.time.Duration){}[0]
 
 // Targets: [ios]
 final fun stapel.push.firebase.di/firebasePushModule(stapel.push.firebase/FirebasePushBridge?): org.koin.core.module/Module // stapel.push.firebase.di/firebasePushModule|firebasePushModule(stapel.push.firebase.FirebasePushBridge?){}[0]

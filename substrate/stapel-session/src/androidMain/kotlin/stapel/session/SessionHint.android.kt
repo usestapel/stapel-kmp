@@ -4,3 +4,5 @@ package stapel.session
 public actual fun platformSessionHint(): SessionHint = SessionHint.Absent
 
 internal actual val inBrowser: Boolean = false
+
+internal actual fun pageOrigin(): String? = null

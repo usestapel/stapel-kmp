@@ -10,6 +10,7 @@ import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
 import stapel.permissions.SystemAnswer
 import stapel.permissions.UnsupportedReason
+import stapel.permissions.statusLimit
 import stapel.result.InternalStapelApi
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
@@ -32,6 +33,8 @@ import kotlin.js.Promise
 //  9. a media grant holds for the page: once the page got a stream, the status is granted until the
 //     Permissions API says denied (Chrome's "allow this time" and Firefox's unremembered grant keep
 //     answering `prompt`; Safari has no answer at all), so a recorder asks once, not on every start.
+// 10. a permissions query may never settle: the status is then `unknown` (the Kotlin side keeps the time),
+//     and inside a request a query is raced against the status limit, so only the prompt is waited on.
 // The JS below is that module's logic; answers cross the boundary as `<status>|<prompted>` strings.
 
 @JsFun(
@@ -53,25 +56,34 @@ import kotlin.js.Promise
             return r.state === 'granted' || r.state === 'denied' ? r.state : 'prompt';
         } catch (e) { return null; }
     };
+    const queryInTime = async (name, ms) => {
+        let timer;
+        const late = new Promise((resolve) => { timer = setTimeout(() => resolve('silent'), ms); });
+        const state = await Promise.race([query(name), late]);
+        clearTimeout(timer);
+        return state;
+    };
     const fromQuery = (state, previousFinal) => {
+        if (state === 'silent') return 'unknown';
         if (state === 'granted') return 'granted';
         if (state === 'denied') return 'denied';
         if (state === 'prompt') return 'can_ask';
         return previousFinal ? 'denied' : 'can_ask';
     };
-    const afterRefusal = async (name) => {
-        const state = await query(name);
-        if (state === 'prompt') return 'can_ask|1';
+    const afterRefusal = async (name, ms) => {
+        const state = await queryInTime(name, ms);
+        // Refused, and nothing says for good: the browser settles it at the next request.
+        if (state === 'prompt' || state === 'silent') return 'can_ask|1';
         if (state === 'granted') return 'granted|1';
         return 'denied|1';
     };
-    const bounded = async (name, attempt, timeoutMs) => {
+    const bounded = async (name, attempt, timeoutMs, ms) => {
         let timer;
         const deadline = new Promise((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); });
         const raced = await Promise.race([attempt, deadline]);
         clearTimeout(timer);
         if (raced !== null) return raced;
-        const state = await query(name);
+        const state = await queryInTime(name, ms);
         if (state === 'granted') return await attempt;
         if (state === 'denied') return 'denied|1';
         return 'can_ask|0';
@@ -106,7 +118,7 @@ import kotlin.js.Promise
         return 'no_such';
     };
 
-    const request = (kind, previousFinal, timeoutMs) => {
+    const request = (kind, previousFinal, timeoutMs, ms) => {
         if (insecure()) return Promise.resolve('insecure|0');
         if (kind === 'notifications') {
             const n = notificationApi();
@@ -134,13 +146,13 @@ import kotlin.js.Promise
                 (stream) => { stream.getTracks().forEach((t) => t.stop()); grantedInPage.add(kind); return 'granted|1'; },
                 async (reason) => {
                     const name = errorName(reason);
-                    if (name === 'NotAllowedError' || name === 'SecurityError') return afterRefusal(kind);
+                    if (name === 'NotAllowedError' || name === 'SecurityError') return afterRefusal(kind, ms);
                     // No such device: absent, not refused.
                     if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') return 'no_such|0';
                     // In use elsewhere, a driver error: the permission may well be granted.
-                    return fromQuery(await query(kind), previousFinal) + '|0';
+                    return fromQuery(await queryInTime(kind, ms), previousFinal) + '|0';
                 });
-            return bounded(kind, attempt, timeoutMs);
+            return bounded(kind, attempt, timeoutMs, ms);
         }
         if (kind === 'geolocation') {
             const geo = nav() && nav().geolocation;
@@ -150,20 +162,21 @@ import kotlin.js.Promise
                     () => resolve('granted|1'),
                     (error) => {
                         // Read as a number: the constants live on the instance.
-                        if (error && error.code === 1) { afterRefusal('geolocation').then(resolve); return; }
+                        if (error && error.code === 1) { afterRefusal('geolocation', ms).then(resolve); return; }
                         // No fix or a timeout says nothing about permission.
-                        query('geolocation').then((state) => resolve(fromQuery(state, previousFinal) + '|' + (state !== 'prompt' ? '1' : '0')));
+                        queryInTime('geolocation', ms).then((state) => resolve(
+                            fromQuery(state, previousFinal) + '|' + (state !== 'prompt' && state !== 'silent' ? '1' : '0')));
                     },
                     { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 });
             });
-            return bounded('geolocation', attempt, timeoutMs);
+            return bounded('geolocation', attempt, timeoutMs, ms);
         }
         return Promise.resolve('no_such|0');
     };
 
     globalThis.__stapelPermissions = {
         status: (kind, previousFinal) => status(kind, previousFinal).catch(() => 'no_such'),
-        request: (kind, previousFinal, timeoutMs) => request(kind, previousFinal, timeoutMs).catch(() => 'can_ask|0'),
+        request: (kind, previousFinal, timeoutMs, ms) => request(kind, previousFinal, timeoutMs, ms).catch(() => 'can_ask|0'),
         grantedInPage: grantedInPage,
     };
 }""",
@@ -173,19 +186,20 @@ private external fun installBrowserPermissions()
 @JsFun("(kind, previousFinal) => globalThis.__stapelPermissions.status(kind, previousFinal)")
 private external fun browserStatus(kind: String, previousFinal: Boolean): Promise<JsString>
 
-@JsFun("(kind, previousFinal, timeoutMs) => globalThis.__stapelPermissions.request(kind, previousFinal, timeoutMs)")
-private external fun browserRequest(kind: String, previousFinal: Boolean, timeoutMs: Int): Promise<JsString>
+@JsFun("(kind, previousFinal, timeoutMs, ms) => globalThis.__stapelPermissions.request(kind, previousFinal, timeoutMs, ms)")
+private external fun browserRequest(kind: String, previousFinal: Boolean, timeoutMs: Int, statusLimitMs: Int): Promise<JsString>
 
 /** How long an unanswered browser prompt is waited on (rule 5); the React platform's default. */
 internal const val DECISION_TIMEOUT_MS: Int = 20_000
 
-/** The answer of the JS side (`granted`, `denied`, `can_ask`, `no_such`, `insecure`, `restricted`). */
+/** The answer of the JS side (`granted`, `denied`, `can_ask`, `no_such`, `insecure`, `restricted`, `unknown`). */
 internal fun browserStatusOf(code: String): PermissionStatus = when (code) {
     "granted" -> PermissionStatus.Granted()
     "denied" -> PermissionStatus.Denied
     "can_ask" -> PermissionStatus.CanAsk
     "insecure" -> PermissionStatus.Misconfigured(listOf(SECURE_CONTEXT))
     "restricted" -> PermissionStatus.Restricted
+    "unknown" -> PermissionStatus.Unknown
     else -> PermissionStatus.Unsupported(UnsupportedReason.NoSuchPermission)
 }
 
@@ -206,7 +220,8 @@ private class BrowserPermissionHandler(
         browserStatusOf(browserStatus(capability, previous == SystemAnswer.Final).await<JsString>().toString())
 
     override suspend fun request(previous: SystemAnswer?): PermissionRequestResult {
-        val answer = browserRequest(capability, previous == SystemAnswer.Final, decisionTimeoutMs).await<JsString>().toString()
+        val statusLimitMs = statusLimit().inWholeMilliseconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val answer = browserRequest(capability, previous == SystemAnswer.Final, decisionTimeoutMs, statusLimitMs).await<JsString>().toString()
         return PermissionRequestResult(browserStatusOf(answer.substringBefore('|')), prompted = answer.substringAfter('|') == "1")
     }
 }

@@ -124,7 +124,8 @@ class FixtureBuild(private val name: String) {
             .withProjectDir(dir)
             .withTestKitDir(testKitHome)
             .withPluginClasspath()
-            .withArguments(*args, "--stacktrace", "--console=plain", *workers)
+            // A test rewrites an input right after a build: file watching may miss it and call the task up to date.
+            .withArguments(*args, "--stacktrace", "--console=plain", "--no-watch-fs", *workers)
             .forwardOutput()
     }
 

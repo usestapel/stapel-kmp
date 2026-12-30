@@ -260,6 +260,13 @@ public final class stapel/permissions/PermissionStatus$Restricted : stapel/permi
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/permissions/PermissionStatus$Unknown : stapel/permissions/PermissionStatus {
+	public static final field INSTANCE Lstapel/permissions/PermissionStatus$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/permissions/PermissionStatus$Unsupported : stapel/permissions/PermissionStatus {
 	public fun <init> (Lstapel/permissions/UnsupportedReason;)V
 	public final fun component1 ()Lstapel/permissions/UnsupportedReason;
@@ -276,7 +283,8 @@ public final class stapel/permissions/PermissionStatusKt {
 }
 
 public final class stapel/permissions/Permissions {
-	public fun <init> (Lstapel/permissions/PermissionPlatform;Lstapel/permissions/PermissionPromptStore;Lkotlin/time/Clock;)V
+	public synthetic fun <init> (Lstapel/permissions/PermissionPlatform;Lstapel/permissions/PermissionPromptStore;Lkotlin/time/Clock;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/permissions/PermissionPlatform;Lstapel/permissions/PermissionPromptStore;Lkotlin/time/Clock;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lstapel/permissions/SystemPermissions;Lkotlin/time/Clock;)V
 	public final fun attachHost ()Ljava/lang/AutoCloseable;
 	public final fun getPrompt ()Lkotlinx/coroutines/flow/StateFlow;
@@ -450,6 +458,13 @@ public final class stapel/permissions/SuppressReason$Never : stapel/permissions/
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/permissions/SuppressReason$NoAnswer : stapel/permissions/SuppressReason {
+	public static final field INSTANCE Lstapel/permissions/SuppressReason$NoAnswer;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/permissions/SuppressReason$NoHost : stapel/permissions/SuppressReason {
 	public static final field INSTANCE Lstapel/permissions/SuppressReason$NoHost;
 	public fun equals (Ljava/lang/Object;)Z
@@ -473,11 +488,19 @@ public final class stapel/permissions/SystemAnswer : java/lang/Enum {
 }
 
 public final class stapel/permissions/SystemPermissions {
-	public fun <init> (Lstapel/permissions/PermissionPlatform;Lstapel/permissions/PermissionPromptStore;)V
+	public static final field Companion Lstapel/permissions/SystemPermissions$Companion;
+	public synthetic fun <init> (Lstapel/permissions/PermissionPlatform;Lstapel/permissions/PermissionPromptStore;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/permissions/PermissionPlatform;Lstapel/permissions/PermissionPromptStore;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getPlatform ()Lstapel/permissions/PermissionPlatform;
+	public final fun getStatusTimeout-UwyO8pc ()J
+	public final fun getStatuses ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun openSettings (Lstapel/permissions/PermissionKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun request (Lstapel/permissions/PermissionKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun status (Lstapel/permissions/PermissionKind;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/permissions/SystemPermissions$Companion {
+	public final fun getDEFAULT_STATUS_TIMEOUT-UwyO8pc ()J
 }
 
 public final class stapel/permissions/UnsupportedReason : java/lang/Enum {

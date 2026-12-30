@@ -76,7 +76,8 @@
   always granted, never lost. Going to the background is `AppLifecycle`'s, handled by the coordinator.
 - **Permission (`MicrophoneAccess`):** answered by `stapel-permissions` — `PermissionsMicrophoneAccess(SystemPermissions)`
   maps the layer's status (granted or unsupported → `Granted`, can ask → `CanAsk`, denied or restricted →
-  `DeniedPermanently`, misconfigured → `Unsupported`). `PlatformAudio(…, permissions: SystemPermissions, …)` and
+  `DeniedPermanently`, misconfigured → `Unsupported`, unknown → `CanAsk`: the request on the
+  person's tap settles it). `PlatformAudio(…, permissions: SystemPermissions, …)` and
   `audioModule()` (when `permissionsModule()` binds one) share the app's layer; the constructor without it builds
   the platform's permissions over the same store. The kind is `stapel-permissions-microphone`'s (a dependency of
   this artifact), so on iOS the permissions layer links AVFAudio and no other kind's framework. One prompt mechanism for the whole app: Android's prompt is
@@ -112,7 +113,9 @@
   scheme, host and port), one
   refresh and retry on a 401; up to 3 redirects followed by hand, the token going along only while
   every hop stays on the first URL's origin (a CDN redirect gets none, and none after it;
-  `AudioCredentialOriginTest`); bodies over 25 MiB refused (`TooLarge`); stored atomically as
+  `AudioCredentialOriginTest`); in a browser `fetch` follows them (`WireRequest.browserFollowsRedirects`), a storage on
+  another origin must answer CORS (`*` when the API is not on the page's origin: the request then says `Origin: null`), and it
+  receives no cookie and, in current browsers, no bearer (`BrowserAudioTest`; older browsers: `stapel-network`'s MODULE.md); bodies over 25 MiB refused (`TooLarge`); stored atomically as
   `<fnv1a64(url)>.<ext>` (extension from the media type, else the URL) and served from the cache after.
   `clear()` deletes the cache — call it when the session ends (downloads may be private).
 - **Files:** recordings — Android `noBackupFilesDir/stapel-audio`, iOS `Library/Application Support/stapel-audio`,

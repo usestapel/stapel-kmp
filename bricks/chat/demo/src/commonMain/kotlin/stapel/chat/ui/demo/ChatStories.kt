@@ -4,6 +4,7 @@ import stapel.result.ErrorEnvelope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import stapel.chat.api.error.ChatApiError
+import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.api.model.ConversationResponseState
 import stapel.chat.model.Activity
 import stapel.chat.model.ChatKickReason
@@ -43,6 +44,14 @@ import stapel.showcase.StoryScope
 import stapel.showcase.StoryState
 import stapel.showcase.StoryTarget
 import stapel.ui.LocalStapelErrorText
+import androidx.compose.ui.graphics.painter.Painter
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import stapel.image.ImageError
+import stapel.image.ImageRequest
 import stapel.ui.LocalStapelImages
 import stapel.ui.StapelImages
 import stapel.ui.LocalStapelImagePicker
@@ -50,10 +59,8 @@ import stapel.ui.PickedImage
 import stapel.ui.StapelImagePicker
 import stapel.ui.StapelImageState
 import stapel.ui.StapelTheme
-import stapel.image.ImageRequest
 import stapel.chat.upload.StagePhase
 import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.graphics.painter.Painter
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -77,7 +84,67 @@ private val ru = listOf(StoryState.Default, StoryState("ru", "Russian", locale =
 
 private val S = ChatSamples
 
+/** Files by name, and attachments the server gives no link to. */
+private val linkless = run {
+    fun none(type: String, name: String?) = AttachmentResponse(key = "$type/none", type = type, name = name, metaReason = "not_authorized", variants = emptyList())
+    listOf(
+        S.message(1, S.ANA, "The signed copy", S.now - 40.minutes, attachments = listOf(AttachmentResponse(key = "file/a", type = "file", name = "contract.pdf", href = "https://cdn.example/a.pdf"))),
+        S.message(2, S.ANA, "", S.now - 35.minutes, attachments = listOf(none("image", "receipt.jpg"))),
+        S.message(3, S.ME, "Photos and a video", S.now - 30.minutes, attachments = listOf(none("image", null), none("video", "tour.mp4"))),
+        S.message(4, S.ANA, "", S.now - 20.minutes, attachments = listOf(none("audio", null).copy(durationMs = 14_000))),
+        S.message(5, S.ME, "", S.now - 10.minutes, attachments = listOf(none("file", "estimate-2026.xlsx"))),
+    )
+}
+
+/** A loader whose files are gone (`gone` in the address) or not to be had just now. */
+private val Failing: StapelImages = object : StapelImages {
+    @Composable
+    override fun painter(source: String): Painter? = null
+
+    @Composable
+    override fun load(request: ImageRequest): StapelImageState = StapelImageState.Failed(ImageError.Http(if ("gone" in request.url) 404 else 503))
+}
+
+private val notLoaded = listOf(
+    S.message(1, S.ANA, "Before and after", S.now - 40.minutes, attachments = listOf("gone", "later").map { name ->
+        AttachmentResponse(key = "image/$name", type = "image", name = "$name.jpg", href = "https://cdn.example/$name.jpg", width = 800, height = 600)
+    }),
+)
+
+/** What a thread opened again shows of sends that did not go. */
+private val unsent = listOf(
+    S.outbox("p-wait", "", attachments = listOf("image/a"), retryAt = S.now + 1.minutes),
+    S.outbox("p-gone", "The receipt", attachments = listOf("image/b"), failure = "error.403.chat_attachment_not_owned"),
+    S.outbox("p-cut", "The other side", failure = stapel.chat.model.OutboxEntry.UPLOAD_INTERRUPTED)
+        .copy(attachments = listOf(JsonObject(mapOf("type" to JsonPrimitive("image"), "name" to JsonPrimitive("IMG_2.jpg"))))),
+    S.outbox("p-odd", "See you at noon", failure = stapel.chat.model.OutboxEntry.UNREADABLE),
+)
+
 private val chatStories: List<Story> = listOf(
+    chat("thread.unsent_narrow", "Thread, sends that did not go, on a 320 dp phone", "Thread", "Thread", listOf(StoryState("default", "320 dp", width = 320.dp))) {
+        ThreadScreen(S.thread(pending = unsent), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.pictures_not_loaded_large_text", "Thread, a picture that is gone and one that did not load, text at 150 %", "Thread", "Thread") {
+        val base = LocalDensity.current
+        CompositionLocalProvider(LocalStapelImages provides Failing, LocalDensity provides Density(base.density, base.fontScale * 1.5f)) {
+            ThreadScreen(S.thread(messages = notLoaded), { event(it.toString()) }, { event("back") })
+        }
+    },
+    chat("thread.pictures_not_loaded", "Thread, a picture that is gone and one that did not load", "Thread", "Thread", ru) {
+        CompositionLocalProvider(LocalStapelImages provides Failing) {
+            ThreadScreen(S.thread(messages = notLoaded), { event(it.toString()) }, { event("back") })
+        }
+    },
+    chat("thread.attachments_unavailable", "Thread, files by name and attachments without a link", "Thread", "Thread", ru) {
+        ThreadScreen(S.thread(messages = linkless), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.refused_attachment", "Thread, a send refused because of its attachment", "Thread", "Thread", ru) {
+        val refused = S.outbox("p-file", "Here is the estimate", failure = "error.403.chat_attachment_not_owned").copy(failureParams = mapOf("index" to "0"))
+        ThreadScreen(S.thread(pending = listOf(refused)), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.unsent_reopened", "Thread, reopened: a picture waiting to be sent, a refused one, one not uploaded and a message an update could not read", "Thread", "Thread", ru) {
+        ThreadScreen(S.thread(pending = unsent), { event(it.toString()) }, { event("back") })
+    },
     chat("list.ready", "Conversations", "Conversations", "ConversationList", ru, GLASS) {
         ConversationListScreen(ConversationListState(S.conversations, loading = false, viewer = S.ME), { event(it.toString()) })
     },

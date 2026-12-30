@@ -6,6 +6,7 @@ import org.koin.core.module.Module
 import stapel.app.di.BrickAxis
 import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
+import stapel.chat.ChatConfig
 import stapel.chat.StapelChat
 import stapel.chat.di.chatModule
 import stapel.audio.AudioPlayers
@@ -73,6 +74,8 @@ import kotlin.time.Clock
  *   server's `attachments`). False: no voice button, the microphone is never asked for, and the presenter refuses
  *   a recording; received ones play through the bound `AudioPlayers`. MODULE.md: how to ship without the
  *   microphone permission.
+ * @param attachmentRetryLimit how long a send is retried while the server cannot check its attachment, before it is
+ *   marked not sent (`ChatConfig.attachmentRetryLimit`; `Duration.INFINITE` = without end).
  *
  * Voice messages need the app's `AudioRecorder` and `AudioPlayers` (stapel-audio-platform's
  * `audioModule()`) and a `MediaUploader` (stapel-cdn's `cdnModule()`) in the graph; without a recorder
@@ -92,7 +95,7 @@ import kotlin.time.Clock
  * one whose `ChatConfig.socketBaseUrl` names that host, passes `realtime = null`, and installs
  * `realtimeModule(origins = apiOrigins(environment, extraOrigins = setOf("https://rt.example.com")))`
  * (stapel-realtime). `realtimeModule(origins = …)` alone only admits an origin; it moves no socket.
- * A replaced [StapelChat] carries [sendPictures] and [sendVoice] in its own `ChatConfig`.
+ * A replaced [StapelChat] carries [sendPictures], [sendVoice] and [attachmentRetryLimit] in its own `ChatConfig`.
  */
 public class ChatBrick(
     private val people: ChatPeople = ChatPeople.None,
@@ -106,6 +109,7 @@ public class ChatBrick(
     private val directoryOf: ((BrickContext) -> ChatPeopleDirectory)? = null,
     private val sendPictures: Boolean = true,
     private val sendVoice: Boolean = true,
+    private val attachmentRetryLimit: Duration = ChatConfig.DefaultAttachmentRetryLimit,
 ) : StapelBrick {
     /** `chat`, the backend library key. */
     override val key: String = "chat"
@@ -122,9 +126,9 @@ public class ChatBrick(
         BrickAxis("sendVoice", default = true, value = sendVoice),
     )
 
-    /** `realtimeModule(realtime)` (unless null) and `chatModule(pageSize, sendPictures, sendVoice)`. */
+    /** `realtimeModule(realtime)` (unless null) and `chatModule(pageSize, sendPictures, sendVoice, attachmentRetryLimit)`. */
     override fun modules(): List<Module> =
-        listOfNotNull(realtime?.let { realtimeModule(it) }, chatModule(pageSize, sendPictures, sendVoice))
+        listOfNotNull(realtime?.let { realtimeModule(it) }, chatModule(pageSize, sendPictures, sendVoice, attachmentRetryLimit))
 
     /** `chat.conversations` over the app's [StapelChat], drawn through [screens]. */
     override fun navigation(context: BrickContext): NavContribution = chatNavContribution(StapelBuildInfo.VERSION) { route ->

@@ -1,6 +1,7 @@
 package stapel.push
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import stapel.result.StapelResult
 
 /**
@@ -23,8 +24,23 @@ public interface PushProvider {
     /** True when its tokens can be registered with the backend's device registry. */
     public val transactional: Boolean
 
-    /** The current OS permission, without asking. */
+    /**
+     * The current OS permission, without asking. An OS that does not answer reads
+     * [PushPermission.NotDetermined] here; [knownPermission] tells the two apart.
+     */
     public suspend fun permission(): PushPermission
+
+    /**
+     * The current OS permission, or null when the OS did not answer in time: nobody knows it then, so nothing
+     * is asked, refused or reported on it. By default [permission], for a provider whose OS always answers.
+     * The controller calls it beside its other calls, from any thread. It calls this one, not [permission]: a
+     * wrapper (`object : PushProvider by inner`) that overrides [permission] overrides this one too, or the
+     * controller gets the inner provider's answer.
+     */
+    public suspend fun knownPermission(): PushPermission? = permission()
+
+    /** The OS's answers to permission queries, those that came after [knownPermission] gave up included. */
+    public val permissionAnswers: Flow<PushPermission> get() = emptyFlow()
 
     /**
      * Shows the OS prompt when the permission is [PushPermission.NotDetermined]; otherwise answers
@@ -32,6 +48,13 @@ public interface PushProvider {
      * ignored elsewhere.
      */
     public suspend fun requestPermission(provisional: Boolean = false): PushPermission
+
+    /**
+     * [requestPermission], or null when the OS would not say where the permission stands and so asked nobody:
+     * no answer of the person's. By default [requestPermission], for a provider whose OS always answers. The
+     * controller calls this one: a wrapper that overrides [requestPermission] overrides this one too.
+     */
+    public suspend fun requestKnownPermission(provisional: Boolean = false): PushPermission? = requestPermission(provisional)
 
     /** The current token, minting one when needed. */
     public suspend fun token(): StapelResult<PushToken, PushError>

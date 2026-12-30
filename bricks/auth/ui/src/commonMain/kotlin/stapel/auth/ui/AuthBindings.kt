@@ -69,6 +69,7 @@ import stapel.ui.StapelPage
 import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 /**
  * Creates this library's presenters for `rememberPresenter` from one [StapelAuth]; other types go
@@ -127,12 +128,12 @@ internal fun ChallengeStep.toStep(): SignInStep = when (this) {
     is ChallengeStep.MfaEnrollRequired -> SignInStep.MfaEnrollRequired
 }
 
-internal fun OtpSignInState.toStep(method: SignInMethod, now: kotlin.time.Instant): SignInStep = when (this) {
+internal fun OtpSignInState.toStep(method: SignInMethod): SignInStep = when (this) {
     is OtpSignInState.Idle -> SignInStep.Form(identifier = identifier.takeIf { channel.method() == method }.orEmpty())
     is OtpSignInState.Requesting -> SignInStep.Form(busy = true, identifier = identifier)
     is OtpSignInState.RequestFailed -> SignInStep.Form(error = error, fieldErrors = fieldOf(error), identifier = identifier)
     is OtpSignInState.CodeSent -> SignInStep.Code(OtpCodeState(channel.method(), maskedTarget, codeLength, resendIn, isMock, verifying, error))
-    is OtpSignInState.Locked -> SignInStep.Locked(LockedState(error, until?.let { (it - now).coerceAtLeast(Duration.ZERO) } ?: error.retryAfter))
+    is OtpSignInState.Locked -> SignInStep.Locked(LockedState(error, retryIn))
     is OtpSignInState.Challenge -> step.toStep()
     is OtpSignInState.AlreadySignedIn -> SignInStep.AlreadySignedIn(user?.let { it.email ?: it.phone ?: it.username }, busy)
     is OtpSignInState.Done -> SignInStep.Done
@@ -161,6 +162,7 @@ private fun fieldOf(error: AuthError): Map<String, stapel.result.StapelError> = 
  * [onSignedIn] runs once a session (or a guest session) exists; when there is something the person must be told
  * (the password was removed, a contact was taken off another account), only after they have read it.
  *
+ * @param clock not read: every wait is counted by the presenter, with [StapelAuth.clock].
  * @param disabledAccount what another library shows about a disabled account (a closure that can be cancelled); it
  *   is drawn at every step and told which sign-in is refused. Null: only this library's own notice.
  */
@@ -172,7 +174,7 @@ public fun AuthSignIn(
     clock: Clock = auth.clock,
     disabledAccount: DisabledAccountPanel? = null,
 ) {
-    ProvideAuthPresenters(auth) { BoundSignIn(auth, onSignedIn, slots, clock, disabledAccount) }
+    ProvideAuthPresenters(auth) { BoundSignIn(auth, onSignedIn, slots, disabledAccount) }
 }
 
 /** What was typed into a sign-in the server refused because the account is disabled, at the method in use. */
@@ -196,7 +198,7 @@ private fun OtpChannel.named(typed: String): SignInIdentifier = SignInIdentifier
 )
 
 @Composable
-private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlots, clock: Clock, disabledAccount: DisabledAccountPanel?) {
+private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlots, disabledAccount: DisabledAccountPanel?) {
     val chooser = rememberPresenter<MethodChooserPresenter>()
     val otp = rememberPresenter<OtpSignInPresenter>()
     val password = rememberPresenter<PasswordSignInPresenter>()
@@ -213,6 +215,11 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
     val scope = rememberCoroutineScope()
     val setPassword = rememberPresenter<SetPasswordPresenter>()
     var noticeDismissed by rememberSaveable { mutableStateOf(false) }
+    // The next end has a reason of its own to tell, on a screen that stayed.
+    LaunchedEffect(authState is AuthState.SignedOut) { if (authState !is AuthState.SignedOut) noticeDismissed = false }
+    var signInAnyway by rememberSaveable { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    val unopened = UnopenedSession(asking).takeIf { authState == AuthState.Undetermined && !signInAnyway }
 
     val removed by auth.removedCredentials.pending.collectAsState()
     val passwordRemoved = RemovedCredential.Password in removed
@@ -266,7 +273,7 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
                 is OtpSignInState.AlreadySignedIn -> s.channel.method()
                 else -> active
             }
-            if (otpMethod == active) otpState.toStep(active, clock.now()) else SignInStep.Form()
+            if (otpMethod == active) otpState.toStep(active) else SignInStep.Form()
         }
     }
     val notice = (authState as? AuthState.SignedOut)?.reason?.toNotice()?.takeUnless { noticeDismissed }
@@ -276,10 +283,11 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             .takeIf { ready?.zones?.guestAvailable == true && authState !is AuthState.Guest },
         notice = notice,
         loading = chooserState == MethodChooserState.Loading,
-        // No verdict on the session yet: "try again", never the form of a visitor.
+        // No verdict on the session yet: "try again", never the form of a visitor unless the person asks for it.
         loadError = (chooserState as? MethodChooserState.Failed)?.error
-            ?: AuthError.of(TransportFailure.ConnectionFailed()).takeIf { authState == AuthState.Undetermined },
+            ?: AuthError.of(TransportFailure.ConnectionFailed()).takeIf { unopened != null },
         step = step,
+        unopened = unopened,
     )
     val onEvent: (SignInEvent) -> Unit = { event ->
         when (event) {
@@ -312,8 +320,18 @@ private fun BoundSignIn(auth: StapelAuth, onSignedIn: () -> Unit, slots: AuthSlo
             SignInEvent.DismissNotice -> noticeDismissed = true
             SignInEvent.Retry -> {
                 chooser.dispatch(MethodChooserIntent.Refresh)
-                if (authState == AuthState.Undetermined) scope.launch { auth.session.recheck() }
+                if (unopened != null && !asking) {
+                    asking = true
+                    scope.launch {
+                        try {
+                            auth.session.recheck()
+                        } finally {
+                            asking = false
+                        }
+                    }
+                }
             }
+            SignInEvent.SignInAnyway -> signInAnyway = true
         }
     }
     val screens = LocalAuthScreens.current
@@ -488,7 +506,7 @@ private fun PendingAccountNotice(auth: StapelAuth) {
     LocalAuthScreens.current.AccountNotice(AccountNoticeState(notice), { auth.acknowledge(notice) }, null)
 }
 
-private fun StapelAuth.hasNotice(): Boolean = RemovedCredential.Password in removedCredentials.pending.value || releasedContact.pending.value
+internal fun StapelAuth.hasNotice(): Boolean = RemovedCredential.Password in removedCredentials.pending.value || releasedContact.pending.value
 
 private fun StapelAuth.acknowledge(notice: AccountNotice) {
     when (notice) {

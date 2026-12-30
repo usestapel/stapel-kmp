@@ -1,15 +1,20 @@
 package stapel.chat.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.AnnotatedString
 import stapel.chat.api.error.ChatErrorCatalog
 import stapel.chat.api.model.ConversationResponseState
 import stapel.chat.api.model.LastMessageResponsePreviewReason
@@ -120,17 +125,61 @@ class ModerationScreensTest {
             pending = listOf(refused("p", code))
             waitForIdle()
             assertTrue(exists(ChatTestTags.pendingReason("p")), code)
-            if (!code.endsWith("attachment_not_owned")) assertFalse(hasTextAnywhere(neutral), code)
+            assertFalse(hasTextAnywhere(neutral), code)
         }
-        for (code in listOf("error.400.from_a_newer_server", "from_a_newer_server", "unknown", "voice_file_missing", "error.403.chat_attachment_not_owned")) {
+        for (code in listOf("error.400.from_a_newer_server", "from_a_newer_server", "unknown")) {
             pending = listOf(refused("p", code))
             waitForIdle()
             assertTrue(hasTextAnywhere(neutral), "$code has no text, or lacks what its text names")
             assertFalse(hasTextAnywhere(code), "a code is not a sentence")
         }
-        pending = listOf(refused("p", "error.403.chat_attachment_not_owned", mapOf("index" to "2")))
+    }
+
+    @Test
+    fun aRefusedAttachmentIsNumberedFromOneAndAsksForAnotherUpload() = runComposeUiTest {
+        fun refused(code: String, params: Map<String, String>) =
+            OutboxEntry("p", "c1", "b", createdAt = NOW, accountId = "me", failure = code, failureParams = params)
+        var pending by mutableStateOf(listOf(refused("error.403.chat_attachment_not_owned", mapOf("index" to "0"))))
+        val h = harness { ThreadScreen(thread(pending = pending), {}, {}) }
         waitForIdle()
-        assertTrue(onAllNodes(hasText("Attachment 2 of this message", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(hasTextAnywhere("Not sent: attachment 1 can't be used any more. Upload the file again."))
+        h.locale = "ru"
+        waitForIdle()
+        assertTrue(hasTextAnywhere("Не отправлено: вложение 1 больше нельзя использовать. Загрузите файл ещё раз."))
+        h.locale = "en"
+        // The socket names no attachment.
+        pending = listOf(refused("attachment_not_owned", emptyMap()))
+        waitForIdle()
+        assertTrue(hasTextAnywhere("Not sent: an attachment can't be used any more. Upload the file again."))
+    }
+
+    @Suppress("DEPRECATION") // the thread writes through the common clipboard API
+    @Test
+    fun theTextOfAMessageNotSentCanBeCopiedBeforeItIsDeleted() = runComposeUiTest {
+        val copied = mutableListOf<String>()
+        val clipboard = object : ClipboardManager {
+            override fun setText(annotatedString: AnnotatedString) { copied += annotatedString.text }
+            override fun getText(): AnnotatedString? = null
+        }
+        fun refused(body: String) = OutboxEntry("p", "c1", body, createdAt = NOW, accountId = "me", failure = "error.403.chat_attachment_not_owned")
+        var pending by mutableStateOf(listOf(refused("a long story")))
+        harness {
+            CompositionLocalProvider(LocalClipboardManager provides clipboard) { ThreadScreen(thread(pending = pending), {}, {}) }
+        }
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.pendingFailed("p")), useUnmergedTree = true).performClick()
+        waitForIdle()
+        assertTrue(exists(ChatTestTags.PENDING_CHOOSE_AGAIN) && exists(ChatTestTags.PENDING_DISCARD))
+        assertFalse(exists(ChatTestTags.PENDING_RETRY), "sent as it is it can only be refused again")
+        onNode(hasTestTag(ChatTestTags.PENDING_COPY), useUnmergedTree = true).performClick()
+        waitForIdle()
+        assertEquals(listOf("a long story"), copied)
+        pending = listOf(refused(""))
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.pendingFailed("p")), useUnmergedTree = true).performClick()
+        waitForIdle()
+        assertTrue(exists(ChatTestTags.PENDING_CHOOSE_AGAIN))
+        assertFalse(exists(ChatTestTags.PENDING_COPY), "no text, nothing to copy")
     }
 
     @Test

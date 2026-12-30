@@ -248,6 +248,25 @@ class PushOfferHostTest {
     }
 
     @Test
+    fun theTurnOnSheetClosesOnItsTapNotAtTheEndOfTheRegistration() = runComposeUiTest {
+        val f = Fixture(PwaInstall.Installed, PushPermission.Granted).start()
+        host(f, PushOffer.TurnOn)
+        onNodeWithTag(PushOfferTags.PRIMARY).performClick()
+        awaitUntil { f.controller.started == 1 }
+        awaitUntil { !shown(PushOfferTags.TURN_ON) }
+        repeat(10) {
+            f.offers.meaningfulAction()
+            awaitIdle()
+        }
+        assertTrue(!shown(PushOfferTags.TURN_ON), "asked again while the registration runs")
+        f.controller.gate.complete(Unit)
+        awaitUntil { f.controller.state.value.enabled }
+        repeat(10) { awaitIdle() }
+        assertTrue(!shown(PushOfferTags.TURN_ON))
+        assertEquals(1, f.controller.started)
+    }
+
+    @Test
     fun russianCopyAtDoubleTextSizeKeepsEveryButtonOnScreen() = runComposeUiTest {
         val f = Fixture(PwaInstall.Prompt).start()
         val strings = StapelStrings { initialLocale = "ru" }

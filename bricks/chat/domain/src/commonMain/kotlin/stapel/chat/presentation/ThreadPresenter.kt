@@ -1,8 +1,15 @@
 package stapel.chat.presentation
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import stapel.audio.RecordedAudio
 import stapel.chat.ChatDraft
 import stapel.chat.StapelChat
@@ -22,6 +29,7 @@ import stapel.chat.upload.PictureToSend
 import stapel.chat.upload.StagePhase
 import stapel.chat.upload.StagedPicture
 import stapel.chat.upload.isSettled
+import stapel.chat.upload.pictureAttachmentType
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.realtime.RealtimeState
@@ -91,6 +99,10 @@ public sealed interface ThreadItem {
  *   while that is not known.
  * @property maxBodyLength how many characters one message's text takes (capability `max_body_length`), or
  *   null while that is not known (nothing is limited).
+ * @property resending the refused message whose text and pictures are in the composer ([ThreadIntent.ChooseAgain]), by
+ *   `client_msg_id`: the next send takes its place. Null when the composer writes a new message.
+ * @property sentPictures the files behind the pictures this screen sent, by stored reference, until the message is in
+ *   the thread: what [ThreadIntent.ChooseAgain] uploads anew.
  */
 public data class ThreadViewState(
     val thread: ThreadState,
@@ -112,6 +124,8 @@ public data class ThreadViewState(
     val focus: String? = null,
     val maxAttachments: Int? = null,
     val maxBodyLength: Int? = null,
+    val resending: String? = null,
+    val sentPictures: Map<String, PictureToSend> = emptyMap(),
 ) {
     /** How many more pictures can be staged for this message; null when no limit is known. */
     val attachmentRoom: Int? get() = maxAttachments?.let { (it - staged.size).coerceAtLeast(0) }
@@ -248,6 +262,18 @@ public sealed interface ThreadIntent {
         val clientMsgId: String,
     ) : ThreadIntent
 
+    /**
+     * Take a message refused because of its attachment ([OutboxEntry.needsNewAttachment]) back into the composer: its
+     * text (before what is being written, unless it is there already), its reply target, and those of its pictures this screen still has the files
+     * of, which are uploaded anew. The refused message stays where it is until [Send] replaces it, under the same
+     * `client_msg_id`, or the person discards it. An edit in progress ends. When another refused message is in the
+     * composer already, that one is put back first: its text and pictures leave the composer, what was written besides stays.
+     */
+    public data class ChooseAgain(
+        /** Its `client_msg_id`. */
+        val clientMsgId: String,
+    ) : ThreadIntent
+
     /** Drop a pending or refused send. */
     public data class Discard(
         /** Its `client_msg_id`. */
@@ -324,7 +350,14 @@ public sealed interface ThreadEffect {
  * When that account takes over ([StapelChat.accountChanges]) it closes its thread and empties its state; the
  * new account's screen needs a presenter of its own.
  *
- * @param uploads builds the composer's upload queue in the presenter's scope; null = pictures cannot
+ * What is sent goes to this conversation, whatever is on screen by then. A message sent while its pictures are still
+ * uploading ([ThreadIntent.AttachAndSend]) is kept in the outbox from that moment. When the presenter goes first, the
+ * upload goes on without it and the message is a waiting row of the thread; if the upload fails then, or the app is
+ * closed during it, the row says it was not sent ([OutboxEntry.UPLOAD_INTERRUPTED]).
+ * Pictures staged and not sent go with the presenter; the text stays as the conversation's draft.
+ *
+ * @param uploads builds the composer's upload queue, in a scope that ends with the presenter or with the upload of a
+ *   message sent before that; null = pictures cannot
  *   be attached ([ThreadViewState.canAttach] stays false). Not used when the app sends no pictures.
  */
 public class ThreadPresenter(
@@ -337,19 +370,39 @@ public class ThreadPresenter(
         ThreadState(conversationId),
         composer = chat.drafts[chat.viewer, conversationId]?.text.orEmpty(),
         replyTo = chat.drafts[chat.viewer, conversationId]?.replyTo,
+        resending = chat.drafts[chat.viewer, conversationId]?.resending,
     ),
     context,
 ) {
     private val thread: ChatThread = chat.thread(conversationId)
-    private val queue: ChatUploads? = uploads?.takeIf { chat.config.sendPictures }?.create(context.scope)
-    private var draftBeforeEdit: String = ""
+
+    /** On the presenter's dispatcher, but not a part of its scope: see [leave]. */
+    private val uploadScope = CoroutineScope(context.scope.coroutineContext + SupervisorJob(chat.deps.scope.coroutineContext[Job]))
+    private val queue: ChatUploads? = uploads?.takeIf { chat.config.sendPictures }?.create(uploadScope)
+
+    /**
+     * The message that goes once its pictures are stored ([ThreadViewState.sendQueued]): the id it is kept under in the
+     * outbox, and the write that keeps it; null [kept] for a refused message sent anew, which is in the outbox already.
+     */
+    private class QueuedSend(val id: String, val kept: Job?)
+
+    private var queuedSend: QueuedSend? = null
+    private var draftBeforeEdit = ChatDraft("")
+
+    /**
+     * What the composer held before the refused message [id] was taken back into it, but for the text: the reply target
+     * and the staged pictures.
+     */
+    private class TakenBack(val id: String, val replyTo: String?, val staged: Set<Long>)
+
+    private var takenBack: TakenBack? = null
     private var readAtOpen: Long? = null
 
     /** Whose presenter this is. */
     private var owner: String? = chat.viewer
 
     /** The draft as this presenter last read or wrote it: only one it has changed since is written. */
-    private var keptDraft = ChatDraft(state.value.composer, state.value.replyTo)
+    private var keptDraft = ChatDraft(state.value.composer, state.value.replyTo, state.value.resending)
     private var search: Job? = null
 
     /** Another account took over: the thread is closed for good. */
@@ -386,7 +439,7 @@ public class ThreadPresenter(
                 val viewer = chat.viewer
                 if (readAtOpen == null && held.shown) readAtOpen = readMarkerOf(held, viewer)
                 val firstUnread = readAtOpen?.let { firstUnreadSeq(held, viewer, it) }
-                reduce { copy(thread = held, items = itemsOf(held, viewer), viewer = viewer, firstUnreadSeq = firstUnread) }
+                reduce { copy(thread = held, items = itemsOf(held, viewer), viewer = viewer, firstUnreadSeq = firstUnread).settled() }
                 dropUnreachableTargets(held)
             }
         }
@@ -398,7 +451,16 @@ public class ThreadPresenter(
             search?.cancel()
             queue?.clear()
             state.value.voiceDraft?.delete()
+            // Kept in the outbox of its account, as not sent.
+            queuedSend?.also { queuedSend = null }?.let { chat.outbox.uploadOver(it.id) }
             reduce { ThreadViewState(ThreadState(thread.conversationId)) }
+        }
+        launch {
+            try {
+                awaitCancellation()
+            } finally {
+                leave()
+            }
         }
         launch {
             chat.knownCapabilities.collect { known ->
@@ -414,7 +476,10 @@ public class ThreadPresenter(
             launch {
                 q.items.collect { staged ->
                     reduce { copy(staged = staged) }
-                    if (state.value.sendQueued) settleQueuedSend()
+                    if (state.value.sendQueued) {
+                        settleQueuedSend()
+                        dropQueuedSend()
+                    }
                 }
             }
         }
@@ -423,6 +488,7 @@ public class ThreadPresenter(
     override suspend fun handle(intent: ThreadIntent) {
         if (foreign) return refuse(intent)
         act(intent)
+        dropQueuedSend()
         keepDraft()
     }
 
@@ -443,7 +509,9 @@ public class ThreadPresenter(
     private fun keepDraft() {
         val current = state.value
         if (owner == null || chat.viewer != owner || current.thread.access is ThreadAccess.Ended) return
-        val draft = if (current.editing != null) ChatDraft(draftBeforeEdit) else ChatDraft(current.composer, current.replyTo)
+        val writing = if (current.editing != null) draftBeforeEdit else ChatDraft(current.composer, current.replyTo, current.resending)
+        // An empty composer opened again shows nothing of a message taken back: what is written then is a message of its own.
+        val draft = if (writing.text.isBlank()) writing.copy(resending = null) else writing
         if (draft == keptDraft) return
         keptDraft = draft
         chat.drafts[owner, thread.conversationId] = draft
@@ -452,7 +520,8 @@ public class ThreadPresenter(
     private suspend fun act(intent: ThreadIntent) {
         when (intent) {
             is ThreadIntent.ComposerChanged -> {
-                reduce { copy(composer = intent.text) }
+                // Emptied: what is written next is a message of its own.
+                reduce { copy(composer = intent.text, resending = resending.takeUnless { intent.text.isBlank() && staged.isEmpty() }) }
                 if (intent.text.isNotBlank()) launch("activity") { thread.setActivity("typing") }
             }
             ThreadIntent.Send -> send()
@@ -496,6 +565,7 @@ public class ThreadPresenter(
                 if (fitting.isEmpty()) return
                 // The queue's next list (with these pictures) decides: see settleQueuedSend.
                 reduce { copy(sendQueued = true) }
+                keepQueuedSend(q.items.value.mapNotNull { it.picked } + fitting)
                 q.add(fitting)
             }
             is ThreadIntent.ReplaceUpload -> {
@@ -521,11 +591,12 @@ public class ThreadPresenter(
                 }
                 if (!current.thread.access.canWrite) return
                 val message = current.thread.messages.firstOrNull { it.id == id && it.senderId == chat.viewer && it.replyable } ?: return
-                if (current.editing == null) draftBeforeEdit = current.composer
-                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false, canRecord = false, sendQueued = false, savingEdit = false) }
+                if (current.editing == null) draftBeforeEdit = ChatDraft(current.composer, resending = current.resending)
+                reduce { copy(composer = message.body, editing = id, replyTo = null, canAttach = false, canRecord = false, sendQueued = false, savingEdit = false, resending = null) }
             }
             ThreadIntent.LoadOlder -> launch("older") { thread.loadOlder().report() }
             is ThreadIntent.Retry -> launch { thread.retry(intent.clientMsgId) }
+            is ThreadIntent.ChooseAgain -> chooseAgain(intent.clientMsgId)
             is ThreadIntent.Discard -> launch { thread.discard(intent.clientMsgId) }
             is ThreadIntent.Edit -> launch { thread.edit(intent.messageId, intent.body).report() }
             is ThreadIntent.Delete -> launch { thread.delete(intent.messageId).report() }
@@ -552,6 +623,56 @@ public class ThreadPresenter(
                 thread.markRead(intent.uptoSeq)
             }
         }
+    }
+
+    private fun chooseAgain(clientMsgId: String) {
+        val entry = state.value.thread.pending.firstOrNull { it.clientMsgId == clientMsgId && it.needsNewAttachment } ?: return
+        if (!state.value.thread.access.canWrite) return
+        if (state.value.editing != null) endEdit()
+        if (state.value.resending == clientMsgId) return
+        state.value.resending?.let(::putBack)
+        val replyTo = entry.replyTo?.takeIf { isReachable(state.value.thread, it) }
+        takenBack = TakenBack(clientMsgId, state.value.replyTo, queue?.items?.value.orEmpty().map { it.id }.toSet())
+        reduce {
+            val there = "\n${entry.body}\n" in "\n$composer\n"
+            copy(
+                composer = if (there) composer else listOf(entry.body, composer).filter { it.isNotBlank() }.joinToString("\n"),
+                replyTo = replyTo ?: this.replyTo, resending = clientMsgId, sendQueued = false,
+            )
+        }
+        if (!state.value.canAttach) return
+        val held = entry.attachments.mapNotNull { a -> ((a as? JsonObject)?.get("key") as? JsonPrimitive)?.content?.let(state.value.sentPictures::get) }
+        fitting(held).takeIf { it.isNotEmpty() }?.let { queue?.add(it) }
+    }
+
+    /**
+     * The refused message [id], in the composer to be sent anew, is put back as it was: its text, its reply target and the
+     * pictures staged for it leave the composer; what was written besides stays. A text the person changed is theirs.
+     */
+    private fun putBack(id: String) {
+        val before = takenBack?.takeIf { it.id == id }
+        takenBack = null
+        val entry = state.value.thread.pending.firstOrNull { it.clientMsgId == id }
+        val body = entry?.body.orEmpty()
+        reduce {
+            val rest = when {
+                body.isBlank() -> composer
+                composer.trim() == body -> ""
+                composer.startsWith("$body\n") -> composer.removePrefix("$body\n")
+                else -> composer
+            }
+            copy(composer = rest, replyTo = if (entry?.replyTo != null && replyTo == entry.replyTo) before?.replyTo else replyTo, resending = null, sendQueued = false)
+        }
+        queue?.let { q -> q.items.value.filter { it.id !in before?.staged.orEmpty() }.forEach { q.remove(it.id) } }
+    }
+
+    /** What the thread's new state ends: the files of messages that are in it, a refused message that is gone. */
+    private fun ThreadViewState.settled(): ThreadViewState {
+        // Before the thread is shown its outbox may not have been read yet. One that another screen sent anew is not refused any more.
+        val refused = resending?.takeIf { id -> !thread.shown || thread.pending.any { it.clientMsgId == id && it.needsNewAttachment } }
+        if (sentPictures.isEmpty()) return if (refused == resending) this else copy(resending = refused)
+        val confirmed = thread.messages.flatMapTo(mutableSetOf()) { m -> if (m.clientMsgId == null) emptyList() else m.attachments.mapNotNull { it.key } }
+        return copy(resending = refused, sentPictures = sentPictures - confirmed)
     }
 
     /** The first of [pictures] that still fit in the message. */
@@ -589,12 +710,100 @@ public class ThreadPresenter(
         val pictures = current.staged
         val attachments = pictures.mapNotNull { it.attachment }
         val local = pictures.mapNotNull { p -> (p.phase as? StagePhase.Done)?.let { it.key to p.picture } }
+        val files = pictures.mapNotNull { p -> (p.phase as? StagePhase.Done)?.let { done -> p.picked?.let { done.key to it } } }
+        val resending = current.resending
         // Writing moves on from a message still being sought: the view follows what was sent.
         search?.cancel()
-        reduce { copy(composer = "", replyTo = null, localPictures = localPictures + local, sendQueued = false, focus = null) }
+        reduce {
+            copy(
+                composer = "", replyTo = null, localPictures = localPictures + local, sentPictures = sentPictures + files,
+                sendQueued = false, focus = null, resending = null,
+            )
+        }
         queue?.clear()
-        launch { thread.send(text, replyTo = replyTo, attachments = attachments) }
+        val queued = queuedSend.also { queuedSend = null }
+        val under = resending ?: queued?.takeIf { it.kept != null }?.id
+        // Not this screen's: leaving right after the send does not lose the message.
+        sendInOrder {
+            thread.store(under, text, replyTo, attachments)
+            if (queued != null) chat.outbox.uploadOver(queued.id)
+        }
     }
+
+    /** Keeps a message in the outbox with [store], after those sent before it, and sends what is waiting. */
+    private fun sendInOrder(store: suspend () -> Unit) {
+        val stored = chat.outbox.inOrder(store)
+        chat.deps.scope.launch {
+            stored.join()
+            thread.flush()
+        }
+    }
+
+    /** The send is asked for while [pictures] are uploading: it is kept from now on, whatever becomes of this screen. */
+    private fun keepQueuedSend(pictures: List<PictureToSend>) {
+        if (queuedSend != null) return
+        val current = state.value
+        if (current.resending != null) {
+            queuedSend = QueuedSend(current.resending, null)
+            return
+        }
+        val id = chat.deps.ids.uuid()
+        chat.outbox.uploading(id, left = false)
+        queuedSend = QueuedSend(id, chat.outbox.inOrder { thread.keepUploading(id, current.composer.trim(), current.replyTo, pictures.map(::named)) })
+    }
+
+    /** The queued send was called off: its message is the composer's again. */
+    private fun dropQueuedSend() {
+        if (state.value.sendQueued) return
+        val queued = queuedSend ?: return
+        queuedSend = null
+        if (queued.kept == null) return
+        chat.outbox.inOrder {
+            thread.discard(queued.id)
+            chat.outbox.uploadOver(queued.id)
+        }
+    }
+
+    /**
+     * The presenter's scope ended. A message waiting for its pictures goes on without it, under the id it is kept by:
+     * the uploads run to their end, then it is sent. Anything else staged ends here.
+     */
+    private fun leave() {
+        val current = state.value
+        val pictures = queue
+        val queued = queuedSend.also { queuedSend = null }
+        if (pictures == null || queued == null || foreign || !current.sendQueued || current.bodyTooLong) {
+            uploadScope.cancel()
+            if (queued != null) {
+                chat.deps.scope.launch {
+                    queued.kept?.join()
+                    if (current.bodyTooLong && queued.kept != null) thread.discard(queued.id)
+                    chat.outbox.uploadOver(queued.id)
+                }
+            }
+            return
+        }
+        val id = current.resending ?: queued.id
+        val text = current.composer.trim()
+        val names = pictures.items.value.map { staged -> staged.picked?.let(::named) ?: named("image", staged.fileName) }
+        chat.outbox.uploading(id, left = true)
+        if (owner != null && chat.viewer == owner) chat.drafts[owner, thread.conversationId] = ChatDraft("")
+        chat.deps.scope.launch {
+            try {
+                queued.kept?.join()
+                thread.keepUploading(id, text, current.replyTo, names)
+                val stored = pictures.items.first { all -> all.isSettled || all.any { it.phase is StagePhase.Failed } }
+                if (stored.isSettled && chat.outbox.holds(id)) thread.resend(id, text, current.replyTo, stored.mapNotNull { it.attachment })
+            } finally {
+                uploadScope.cancel()
+                chat.outbox.uploadOver(id)
+            }
+        }
+    }
+
+    private fun named(picture: PictureToSend): JsonElement = named(pictureAttachmentType(picture.source.contentType), picture.source.fileName)
+
+    private fun named(type: String, fileName: String): JsonElement = JsonObject(mapOf("type" to JsonPrimitive(type), "name" to JsonPrimitive(fileName)))
 
     /**
      * Saves [text] as [messageId]'s: the composer keeps the edit until the server has it. Text typed
@@ -612,8 +821,8 @@ public class ThreadPresenter(
     /** Leaves the edit: the composer gives back the draft it covered. */
     private fun endEdit() {
         val draft = draftBeforeEdit
-        draftBeforeEdit = ""
-        reduce { copy(composer = draft, editing = null, savingEdit = false, canAttach = attachable, canRecord = recordable) }
+        draftBeforeEdit = ChatDraft("")
+        reduce { copy(composer = draft.text, resending = draft.resending, editing = null, savingEdit = false, canAttach = attachable, canRecord = recordable).settled() }
     }
 
     /** A queued send goes once everything staged is stored; a failure or an empty composer drops it. */
@@ -638,7 +847,7 @@ public class ThreadPresenter(
         val id = chat.deps.ids.uuid()
         search?.cancel()
         reduce { copy(replyTo = null, localVoices = localVoices + (id to voice), focus = null) }
-        launch { thread.sendVoice(id, voice, replyTo) }
+        sendInOrder { thread.storeVoice(id, voice, replyTo) }
     }
 
     private fun StapelResult<Unit, ChatApiError>.report() {
