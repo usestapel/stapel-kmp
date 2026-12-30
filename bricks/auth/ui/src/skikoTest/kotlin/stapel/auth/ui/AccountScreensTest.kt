@@ -140,6 +140,21 @@ class AccountScreensTest {
         onNodeWithText("signed in as a guest", substring = true).assertExists()
     }
 
+    /** The sign-out takes a while: the dialog stays, its button shows it, and another tap or a "Cancel" changes nothing. */
+    @Test
+    fun aSignOutThatGoesOnShowsItAndTakesNoSecondTap() = runComposeUiTest {
+        var signedOut = 0
+        val h = harness { AccountMenu("ann@example.com", isGuest = false, onSignOut = { signedOut++ }, signingOut = true) }
+        eachSkin(h) {
+            val dialog = hasAnyAncestor(hasTestTag(AuthTestTags.SIGN_OUT_CONFIRM))
+            onNode(hasText("Sign out") and dialog, useUnmergedTree = true).performClick()
+            onNode(hasText("Cancel") and dialog, useUnmergedTree = true).performClick()
+            waitForIdle()
+            assertEquals(0, signedOut)
+            onNodeWithTag(AuthTestTags.SIGN_OUT_CONFIRM).assertExists()
+        }
+    }
+
     @Test
     fun accountMenuIsNamedAndSignsOutOnlyAfterConfirmation() = runComposeUiTest {
         var signedOut = 0

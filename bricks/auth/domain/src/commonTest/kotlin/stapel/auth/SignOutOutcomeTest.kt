@@ -16,7 +16,11 @@ import stapel.auth.session.LogoutResult
 import stapel.auth.session.SignOutReason
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
+import stapel.network.ExpectedAccount
+import stapel.network.NetworkConfig
+import stapel.network.NetworkDependencies
 import stapel.network.SessionMode
+import stapel.network.StapelTransport
 import stapel.result.ErrorCode
 import stapel.result.ErrorEnvelope
 import stapel.result.ErrorParams
@@ -34,6 +38,9 @@ import stapel.session.vault.TokenVault
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.testing.FakeConnectivity
+import stapel.testing.FakeTransport
+import stapel.testing.SequentialIdGenerator
+import stapel.testing.testEnvironment
 import stapel.testing.virtualTimeClock
 import stapel.wire.WireJson
 import kotlin.test.Test
@@ -138,15 +145,33 @@ class SignOutOutcomeTest {
         val transport = FakeApiTransport()
         val refresher = AuthTokenRefresher(AuthApiClient(transport))
         transport.on(Ops.LOGOUT) { FakeAnswer.Value(LogoutResponse("ok")) }
-        assertEquals(RevokeOutcome.Revoked, refresher.revoke(null))
+        assertEquals(RevokeOutcome.Revoked, refresher.revoke(null, null))
         for ((status, outcome) in listOf(400 to RevokeOutcome.Refused, 403 to RevokeOutcome.Refused) + listOf(408, 429, 500, 503).map { it to RevokeOutcome.NoAnswer }) {
             transport.on(Ops.LOGOUT) { refusal("error.$status.x", status) }
-            for (ended in listOf(null, TokenPair("a", "r"))) assertEquals(outcome, refresher.revoke(ended), "$status")
+            for (ended in listOf(null, TokenPair("a", "r"))) assertEquals(outcome, refresher.revoke(ended, null), "$status")
             val envelope = ErrorEnvelope(ErrorCode("error.$status.x"), status, ErrorParams.Empty)
             transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.HttpStatus(envelope)) }
-            assertEquals(outcome, refresher.revoke(null), "$status from the transport")
+            assertEquals(outcome, refresher.revoke(null, null), "$status from the transport")
         }
+        val other = ErrorEnvelope(ErrorCode("error.409.account_mismatch"), 409, ErrorParams.Empty)
+        transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.Unauthenticated(other)) }
+        assertEquals(RevokeOutcome.OtherAccount, refresher.revoke(null, "a"))
+        transport.on(Ops.LOGOUT) { refusal("error.409.busy", 409) }
+        assertEquals(RevokeOutcome.Refused, refresher.revoke(null, "a"))
         transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.Offline("down")) }
-        assertEquals(RevokeOutcome.NoAnswer, refresher.revoke(null))
+        assertEquals(RevokeOutcome.NoAnswer, refresher.revoke(null, null))
+    }
+
+    /** The cookies' sign-out says whose they are; one with a refresh token in the body is nobody's by its cookies and must not. */
+    @Test
+    fun aRepeatedSignOutNamesTheAccountOfTheCookiesOnly() = runTest {
+        val wire = FakeTransport()
+        val config = NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("auth" to true)))
+        val refresher = AuthTokenRefresher(AuthApiClient(StapelTransport(NetworkDependencies(testEnvironment(), virtualTimeClock(), SequentialIdGenerator()), config, transport = wire)))
+        repeat(3) { wire.enqueue(200, """{"message":"ok"}""") }
+        refresher.revoke(null, "a")
+        refresher.revoke(null, null)
+        refresher.revoke(TokenPair("a", "r"), "a")
+        assertEquals(listOf("a", null, null), wire.requests.map { it.header(ExpectedAccount.DEFAULT_HEADER) })
     }
 }

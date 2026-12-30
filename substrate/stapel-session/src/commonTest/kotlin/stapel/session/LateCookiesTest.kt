@@ -42,6 +42,18 @@ class LateCookiesTest {
 
         /** What the answer to a refresh waits for, on the wire. */
         var wire: CompletableDeferred<Unit>? = null
+
+        /** What the answer to a status call waits for. */
+        var asking: CompletableDeferred<Unit>? = null
+
+        /** The access cookie ran out: the server knows nobody until a refresh. */
+        var lapsed = false
+
+        /** The refresh cookie is out of the status call's reach, and the access cookie is gone. */
+        var hidden = false
+
+        /** What happens right before a sign-out arrives. */
+        var meanwhile: () -> Unit = {}
         val marks = mutableMapOf<String, String>()
         var journal: String? = null
         val writes = MutableSharedFlow<Page>(extraBufferCapacity = 64)
@@ -66,8 +78,12 @@ class LateCookiesTest {
 
     private class Page(private val world: World, private val revokes: Boolean = true, marked: Boolean = true) {
         var revoked = 0
+
+        /** Whose the cookies were said to be, by sign-out sent. */
+        val named = mutableListOf<String?>()
+        var asleep = false
         private val tabs = object : OtherTabs {
-            override val changes: Flow<Unit> = world.writes.filter { it !== this@Page }.map { }
+            override val changes: Flow<Unit> = world.writes.filter { it !== this@Page && !asleep }.map { }
 
             override fun read(): String? = world.journal
 
@@ -96,18 +112,24 @@ class LateCookiesTest {
                     world.alive[sent.sid] = next.n
                     world.wire?.await()
                     world.jar = next
+                    world.lapsed = false
                     return RefreshOutcome.Rotated(world.pair(next))
                 }
 
                 override suspend fun cookieStatus(): CookieStatus {
                     if (!world.online) return CookieStatus.Unknown("offline")
                     val sent = world.jar?.takeIf { world.alive[it.sid] == it.n } ?: return CookieStatus.SignedOut
-                    return CookieStatus.Live(sent.account, SessionKind.Authenticated, accessValid = true, accessExpiresAt = world.clock.now() + 15.minutes)
+                    world.asking?.await()
+                    if (world.hidden) return CookieStatus.SignedOut
+                    return CookieStatus.Live(sent.account, SessionKind.Authenticated, accessValid = !world.lapsed, accessExpiresAt = world.clock.now() + 15.minutes)
                 }
 
-                override suspend fun revoke(ended: TokenPair?): RevokeOutcome {
+                override suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome {
                     if (!revokes) return RevokeOutcome.Unsupported
                     if (!world.online) return RevokeOutcome.NoAnswer
+                    named += accountId
+                    world.meanwhile()
+                    if (accountId != null && (world.lapsed || world.jar?.account != accountId)) return RevokeOutcome.OtherAccount
                     revoked++
                     world.signOut()
                     return RevokeOutcome.Revoked
@@ -246,6 +268,117 @@ class LateCookiesTest {
         world.assertGone("after the reload")
     }
 
+    /** A second tap stops the sign-out that is being made once more: what is left for the next load is said. */
+    @Test
+    fun aSecondTapDoesNotHideWhatIsLeft() = runTest {
+        val world = World(this)
+        val page = Page(world).open()
+        page.signIn("a", "s1")
+        val wire = CompletableDeferred<Unit>()
+        world.wire = wire
+        launch { page.manager.refresh() }
+        runCurrent()
+        page.signOut()
+        val asking = CompletableDeferred<Unit>()
+        world.asking = asking
+        wire.complete(Unit)
+        runCurrent()
+        world.online = false
+        page.manager.logout(null, revokeLater = true)
+        asking.complete(Unit)
+        runCurrent()
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout, Erasure.Pending), page.state)
+        world.online = true
+        assertNull(world.reload().account)
+        world.assertGone("after the reload")
+    }
+
+    /** Nothing could be marked: the second tap says so too. */
+    @Test
+    fun aSecondTapSaysThatThePersonMayComeBack() = runTest {
+        val world = World(this)
+        val page = Page(world, marked = false).open()
+        page.signIn("a", "s1")
+        world.online = false
+        page.signOut()
+        page.manager.logout(null, revokeLater = true)
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout, Erasure.Failed), page.state)
+    }
+
+    /** The next person signed in elsewhere between the question whose the cookies are and the repeated sign-out. */
+    @Test
+    fun aRepeatedSignOutDoesNotEndTheNextPersonsSession() = runTest {
+        for (at in listOf("the next load", "a late refresh")) {
+            val world = World(this)
+            var page = Page(world).open()
+            page.signIn("a", "s1")
+            val wire = CompletableDeferred<Unit>()
+            val next = {
+                world.meanwhile = {}
+                world.signOut()
+                world.signedIn("b", "s2")
+                Unit
+            }
+            if (at == "the next load") {
+                world.online = false
+                page.signOut()
+                world.online = true
+                world.meanwhile = next
+                page = world.reload()
+            } else {
+                world.wire = wire
+                launch { page.manager.refresh() }
+                runCurrent()
+                page.signOut()
+                world.meanwhile = next
+                wire.complete(Unit)
+                runCurrent()
+            }
+            assertEquals(listOf<String?>("a"), page.named, at)
+            assertEquals(0, page.revoked, at)
+            assertEquals("b", world.jar?.account, at)
+            assertTrue("s2" in world.alive, at)
+            assertTrue(world.marks.isEmpty(), "$at: ${world.marks}")
+            assertEquals("b", world.reload().account, at)
+        }
+    }
+
+    /** An access cookie that ran out is nobody's: that is no sign that somebody else signed in. */
+    @Test
+    fun aRepeatedSignOutIsMadeAlsoWhenTheAccessCookieRanOut() = runTest {
+        val world = World(this)
+        val page = Page(world).open()
+        page.signIn("a", "s1")
+        world.online = false
+        page.signOut()
+        world.online = true
+        world.lapsed = true
+        val next = world.reload()
+        assertNull(next.account)
+        assertEquals(listOf<String?>("a", "a"), next.named)
+        assertEquals(1, next.revoked)
+        world.assertGone("run out")
+        assertTrue(world.marks.isEmpty())
+    }
+
+    /** The page that saw the sign-out knows whose session it is without the status. */
+    @Test
+    fun aRepeatedSignOutNamesTheAccountThatLeft() = runTest {
+        val world = World(this)
+        val page = Page(world).open()
+        page.signIn("a", "s1")
+        val wire = CompletableDeferred<Unit>()
+        world.wire = wire
+        launch { page.manager.refresh() }
+        runCurrent()
+        page.signOut()
+        world.hidden = true
+        wire.complete(Unit)
+        runCurrent()
+        assertEquals(listOf<String?>("a"), page.named)
+        world.assertGone("named")
+    }
+
     /** No store for marks and no way to revoke: the outcome says that the person may come back. */
     @Test
     fun whereNothingCanBeDoneItIsSaid() = runTest {
@@ -337,6 +470,30 @@ class LateCookiesTest {
         assertTrue(world.marks.isEmpty())
         world.online = true
         assertEquals(0, other.revoked + here.revoked)
+    }
+
+    /** Signed in there between the question and the sign-out: without a mark only the tabs' journal tells. */
+    @Test
+    fun aSignInOfAnotherTabDuringTheQuestionIsNotEnded() = runTest {
+        val world = World(this)
+        val here = Page(world, marked = false).open()
+        here.signIn("a", "s1")
+        val other = Page(world, marked = false).open()
+        val wire = CompletableDeferred<Unit>()
+        world.wire = wire
+        launch { other.manager.refresh() }
+        runCurrent()
+        here.signOut()
+        // Asleep: it is not told, but may read.
+        other.asleep = true
+        world.asking = CompletableDeferred()
+        wire.complete(Unit)
+        runCurrent()
+        here.signIn("a", "s2")
+        world.asking?.complete(Unit)
+        runCurrent()
+        assertEquals(0, other.revoked)
+        assertEquals("s2", world.jar?.sid)
     }
 
     /** Nobody was known yet when the person signed out. */

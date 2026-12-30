@@ -106,7 +106,7 @@ internal class KeychainTokenVault(
         // A store the app cannot have (no entitlement) was never written: no session, not a lost one.
         when (val bytes = withoutStore(null) { keychain.copy() }) {
             null -> VaultRead.Empty
-            else -> decodeRecord(bytes)?.let { VaultRead.Present(it) } ?: VaultRead.Unreadable("unrecognised record")
+            else -> decodeRecord(bytes)?.let { VaultRead.Present(it) } ?: VaultRead.Unreadable("unrecognised record", lost = true)
         }
     }
 

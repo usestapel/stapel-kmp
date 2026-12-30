@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import stapel.auth.StapelAuth
 import stapel.app.di.DisabledAccountPanel
@@ -610,9 +611,15 @@ public fun AuthGuestWall(onSignIn: () -> Unit, onRegister: () -> Unit, onNotNow:
     }
 }
 
-/** Signs out from code (a "sign out" button of the app's own), as [StapelAuth.signOut]. */
+/**
+ * Signs out from code (a "sign out" button of the app's own), as [StapelAuth.signOut]. Ignored while one is under way. A sign-out
+ * can take some seconds without a connection: [AuthAccountMenu] shows that it goes on, a button of the app's own should too.
+ */
 @Composable
 public fun rememberSignOut(auth: StapelAuth): () -> Unit {
     val scope = rememberCoroutineScope()
-    return remember(auth, scope) { { scope.launch { auth.signOut() } } }
+    return remember(auth, scope) {
+        var running: Job? = null
+        { if (running?.isActive != true) running = scope.launch { auth.signOut() } }
+    }
 }

@@ -760,6 +760,31 @@ class CacheSessionBindingTest {
         }
     }
 
+    /** The stored sign-in is lost for good, and nobody signed out: what was not sent waits for its account, what was read goes. */
+    @Test
+    fun aLostSignInKeepsWhatWasNotSent() = runTest {
+        val unsent = QuerySpec(CacheKey.of("chat", "outbox"), String.serializer(), "o-v1", local = true)
+        val vault = object : TokenVault {
+            override suspend fun read(): VaultRead = VaultRead.Unreadable("damaged", lost = true)
+
+            override suspend fun write(session: StoredSession) = Unit
+
+            override suspend fun clear() = Unit
+        }
+        val factory = KeepingFactory()
+        cache(backgroundScope, factory).apply { setAccount("7") }.apply { write(unsent, "from 7") }.write(me, "me v1")
+        val cache = cache(backgroundScope, factory)
+        val session = session(vault = vault)
+        val binding = CacheSessionBinding(cache, session, backgroundScope)
+        session.restore()
+        runCurrent()
+        session.adopt(tokens(7), SessionKind.Authenticated)
+        runCurrent()
+        assertEquals("from 7", cache.peek(unsent)?.data)
+        assertNull(cache.peek(me)?.data)
+        binding.close()
+    }
+
     /** The server will not renew this page's session: the start signs nobody out, so what was not sent waits. What was read goes. */
     @Test
     fun aStartThePageMayNotRenewKeepsWhatWasNotSent() = runTest {

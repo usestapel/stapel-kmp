@@ -60,7 +60,8 @@ public enum class Erasure {
 
     /**
      * A start could not read the stored sign-in, or whether it was signed out of. Nobody is signed in with it, and it is kept, as
-     * must be whatever the app holds for its account. [SessionManager.recheck] and the next start look again.
+     * must be whatever the app holds for its account. [SessionManager.recheck] and the next start look again. A sign-in replaces it, and
+     * [SessionManager.logout] deletes it.
      */
     Unknown,
 }
@@ -195,16 +196,22 @@ public fun interface TokenRefresher {
     /**
      * Repeats the server's sign-out of a session that has ended here ([SessionManager.logout] with `revokeLater`, rule 19).
      * [ended] is its pair, to be sent as data and not as the caller's credential; null for the session of the browser's cookies,
-     * which the answer clears. Must end that session only. A thrown exception counts as [RevokeOutcome.NoAnswer]. The
+     * which the answer clears. Must end that session only. A thrown exception counts as [RevokeOutcome.NoAnswer].
+     *
+     * [accountId], only for the browser's cookies and only when it is known: whose session is meant. Somebody else may have signed
+     * in since; a server that is told (`ExpectedAccount`) then ends nothing, and the answer is [RevokeOutcome.OtherAccount]. The
      * default has no such call: a sign-out without a connection is then not repeated.
      */
-    public suspend fun revoke(ended: TokenPair?): RevokeOutcome = RevokeOutcome.Unsupported
+    public suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome = RevokeOutcome.Unsupported
 }
 
 /** What [TokenRefresher.revoke] achieved. */
 public enum class RevokeOutcome {
     /** The server ended the session. */
     Revoked,
+
+    /** Nothing was ended: the server took the cookies for another account's than the named one, or for nobody's. */
+    OtherAccount,
 
     /** The server answered that it will not; asking again changes nothing. Not for a 408, 429 or 5xx: that is [NoAnswer]. */
     Refused,

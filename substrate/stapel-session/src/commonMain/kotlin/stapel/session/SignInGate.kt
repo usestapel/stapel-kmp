@@ -40,9 +40,10 @@ internal class SignInGate {
 
     /**
      * Runs [call], held back while a sign-in is under way. Null when it was not made: it no longer [stands] by then, or it is one
-     * that must not go beside a sign-in that takes too long ([late] false: it would end the new session).
+     * that must not go beside a sign-in, its own caller's included ([late] false: it would end the new session).
      */
     suspend fun <T : Any> pass(stands: suspend () -> Boolean = { true }, late: Boolean = true, call: suspend () -> T): T? {
+        if (!late && inside()) return null
         // Not the result of the timeout: it may run out right after the call was counted.
         var counted = false
         try {

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import stapel.auth.api.model.PasswordOtpMethod
@@ -32,6 +33,7 @@ import stapel.app.di.DisabledAccountPanel
 import stapel.app.di.StapelBrick
 import stapel.app.di.StapelAppContent
 import stapel.app.di.stapelApp
+import stapel.auth.AuthConfig
 import stapel.auth.StapelAuth
 import stapel.auth.api.model.AuthCapabilities
 import stapel.auth.api.model.JWTStatus
@@ -234,6 +236,41 @@ class AuthBrickTest {
             awaitUntil(10_000) { auth.session.state.value is AuthState.SignedIn }
             app.koin.get<CoroutineScope>(StapelQualifiers.AppScope).launch { auth.signOut() }
             awaitUntil(10_000) { onAllNodes(hasText(app.strings.t(notice.key))).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            app.close()
+        }
+    }
+
+    /** A button of the app's own, tapped twice: the person is asked once. */
+    @Test
+    fun aSecondTapDoesNotSignOutTwice() = runComposeUiTest {
+        var asked = 0
+        val answer = CompletableDeferred<Boolean>()
+        val vault = InMemoryTokenVault(StoredSession(TokenPair("access", "refresh"), SessionKind.Authenticated))
+        val config = AuthConfig(confirmSignOut = {
+            asked++
+            answer.await()
+        })
+        val app = stapelApp(PlatformContext()) {
+            environment(testEnvironment())
+            session(SessionConfig(mode = SessionMode.BearerTokens))
+            bricks(AuthBrick(config = config))
+            overrides(offline { vault })
+            global(false)
+        }
+        try {
+            val auth = app.koin.get<StapelAuth>()
+            var signOut = {}
+            setContent {
+                StapelAppContent(app)
+                signOut = rememberSignOut(auth)
+            }
+            awaitUntil(10_000) { auth.session.state.value is AuthState.SignedIn }
+            repeat(2) { runOnIdle { signOut() } }
+            waitForIdle()
+            assertEquals(1, asked)
+            answer.complete(true)
+            awaitUntil(10_000) { auth.session.state.value is AuthState.SignedOut }
         } finally {
             app.close()
         }

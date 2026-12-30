@@ -63,7 +63,7 @@ class SigningInTest {
                         ?: CookieStatus.SignedOut
                 }
 
-                override suspend fun revoke(ended: TokenPair?): RevokeOutcome {
+                override suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome {
                     revoked++
                     jar = null
                     return RevokeOutcome.Revoked
@@ -251,6 +251,25 @@ class SigningInTest {
         advanceTimeBy(1.minutes)
         assertEquals(0, b.revoked)
         assertEquals("a" to "a", b.jar to b.account)
+    }
+
+    /** Nor by the sign-in itself: a host that looks between the answer and [SessionManager.adopt] keeps its new session. */
+    @Test
+    fun anOwedSignOutIsNotMadeByALookInsideASignIn() = runTest {
+        for (fails in listOf(false, true)) {
+            val b = Browser(this).live("a")
+            b.manager.logout(assertIs<SessionState.Authenticated>(b.manager.state.value).generation, revokeLater = true)
+            b.manager.signingIn {
+                b.jar = "a"
+                b.manager.recheck()
+                assertEquals(0, b.revoked)
+                if (!fails) b.signIn("a")
+            }
+            runCurrent()
+            // Nobody signed in after all: now it is made.
+            assertEquals(if (fails) 1 else 0, b.revoked, "fails=$fails")
+            assertEquals("a".takeUnless { fails }, b.account)
+        }
     }
 
     /** What the sign-in itself waits for opens the way for a refresh, not for a sign-out: that one is given up at once. */

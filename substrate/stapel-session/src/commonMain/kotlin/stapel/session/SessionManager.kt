@@ -45,8 +45,10 @@ import kotlin.time.Duration.Companion.seconds
  *    [SessionConfig.proactiveRefreshWindow], clamped to a quarter of the token's own lifetime
  *    (`exp − iat`) so a short-lived token is not refreshed before every request; skipped while
  *    offline. No timers.
- * 8. An unreadable vault settles [SessionEnd.StorageLost] with [Erasure.Unknown] and is kept: nobody is known to have signed
- *    out, and the next start or [recheck] may read it. A sign-in replaces the record. Never a crash, never plaintext.
+ * 8. A vault that cannot be read now settles [SessionEnd.StorageLost] with [Erasure.Unknown] and is kept: nobody is known to have
+ *    signed out, and the next start or [recheck] may read it. A sign-in replaces the record, [logout] deletes it. A record that can
+ *    never be read ([stapel.session.vault.VaultRead.Unreadable.lost]) is deleted at once: [SessionEnd.StorageLost] with
+ *    [Erasure.Done], and what its account had not sent is kept. Never a crash, never plaintext.
  * 9. One process owns the session: the vault is not safe for concurrent writers in several processes.
  * 10. [SessionConfig.mode] decides where the credential lives. [SessionMode.BearerTokens]: the pair is in
  *    the vault and [accessToken] answers the bearer. [SessionMode.HttpOnlyCookies] (the web): the backend's
@@ -103,7 +105,8 @@ import kotlin.time.Duration.Companion.seconds
  * 19. A sign-out the server did not hear of ([logout] with `revokeLater`) is repeated by [TokenRefresher.revoke] when the
  *    network is back: a few times, from the memory of this run, or once a start finds the pair under its mark. The pair is no
  *    session meanwhile. The account's next sign-in cancels it. With cookies only a start or [recheck] repeats it: a page
- *    that offers a sign-in must not have the new cookies cleared by the late answer of the old sign-out.
+ *    that offers a sign-in must not have the new cookies cleared by the late answer of the old sign-out. It names the account it is
+ *    of where that is known, so that a server that checks it ends nobody else's session.
  * 20. In a browser a sign-out reaches every tab ([SessionDependencies.otherTabs]) without the server: a tab whose session is of
  *    that account ends it as [SessionEnd.OtherTab], hooks included; one that slept does when it is shown again, also offline. A
  *    session that began after the sign-out is never ended by it. With [SessionMode.BearerTokens] the vault decides: where it still

@@ -1,6 +1,7 @@
 package stapel.session.vault
 
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import kotlinx.coroutines.withContext
 import stapel.runtime.PlatformContext
@@ -10,6 +11,7 @@ import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -56,7 +58,7 @@ internal class GcmEnvelope(private val key: () -> SecretKey) {
     }
 
     fun open(sealed: ByteArray): ByteArray {
-        if (sealed.size <= 1 + IV_BYTES || sealed[0] != VERSION) throw GeneralSecurityException("unknown envelope")
+        if (sealed.size <= 1 + IV_BYTES || sealed[0] != VERSION) throw UnknownEnvelopeException()
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, sealed, 1, IV_BYTES))
         return cipher.doFinal(sealed, 1 + IV_BYTES, sealed.size - 1 - IV_BYTES)
@@ -70,6 +72,16 @@ internal class GcmEnvelope(private val key: () -> SecretKey) {
     }
 }
 
+/** The file is not one [GcmEnvelope] wrote. */
+internal class UnknownEnvelopeException : GeneralSecurityException("unknown envelope")
+
+/**
+ * Whether the record is lost: sealed with a key that is gone (a new one was made in its place, or it was invalidated), or damaged.
+ * Every other failure is the Keystore's own (busy, locked) and may pass.
+ */
+private fun GeneralSecurityException.isFinal(): Boolean =
+    this is AEADBadTagException || this is KeyPermanentlyInvalidatedException || this is UnknownEnvelopeException
+
 /** One encrypted file, replaced through a temp file and a rename. */
 internal class EncryptedFileTokenVault(
     private val file: File,
@@ -81,11 +93,11 @@ internal class EncryptedFileTokenVault(
         val plain = try {
             envelope.open(file.readBytes())
         } catch (e: GeneralSecurityException) {
-            return@withContext VaultRead.Unreadable("decrypt failed: ${e::class.simpleName}")
+            return@withContext VaultRead.Unreadable("decrypt failed: ${e::class.simpleName}", lost = e.isFinal())
         } catch (e: IOException) {
             return@withContext VaultRead.Unreadable("read failed: ${e::class.simpleName}")
         }
-        decodeRecord(plain)?.let { VaultRead.Present(it) } ?: VaultRead.Unreadable("unrecognised record")
+        decodeRecord(plain)?.let { VaultRead.Present(it) } ?: VaultRead.Unreadable("unrecognised record", lost = true)
     }
 
     override suspend fun write(session: StoredSession) {

@@ -43,7 +43,7 @@ internal class FileTokenVault(private val file: Path, private val dispatchers: S
         } catch (e: IOException) {
             return@withContext VaultRead.Unreadable("read failed: ${e::class.simpleName}")
         }
-        decodeRecord(bytes)?.let { VaultRead.Present(it) } ?: VaultRead.Unreadable("unrecognised record")
+        decodeRecord(bytes)?.let { VaultRead.Present(it) } ?: VaultRead.Unreadable("unrecognised record", lost = true)
     }
 
     override suspend fun write(session: StoredSession) {

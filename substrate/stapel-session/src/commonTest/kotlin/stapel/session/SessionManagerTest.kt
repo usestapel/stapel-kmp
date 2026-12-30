@@ -102,6 +102,48 @@ class SessionManagerTest {
         assertIs<SessionState.Authenticated>(h.manager.recheck())
     }
 
+    /** Nobody can come back through it: it is deleted, also when that fails, and said once. */
+    @Test
+    fun aRecordThatIsLostForGoodIsDeletedAndSaid() = runTest {
+        val h = Harness(this)
+        h.vault.unreadable = "key gone"
+        h.vault.lost = true
+        val events = mutableListOf<SessionEvent>()
+        backgroundScope.launch { h.manager.events.collect { events += it } }
+        runCurrent()
+        h.manager.restore()
+        runCurrent()
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.StorageLost, Erasure.Done), h.manager.state.value)
+        assertTrue("clear" in h.vault.log)
+        assertEquals(listOf<SessionEvent>(SessionEvent.Ended(SessionEnd.StorageLost)), events)
+    }
+
+    /** Locked at the start and lost when it is looked at again: the state moves on, and nothing is said twice. */
+    @Test
+    fun whatTurnsOutToBeLostIsDeletedThen() = runTest {
+        val h = Harness(this)
+        h.vault.unreadable = "locked"
+        val events = mutableListOf<SessionEvent>()
+        backgroundScope.launch { h.manager.events.collect { events += it } }
+        runCurrent()
+        h.manager.restore()
+        h.vault.lost = true
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.StorageLost, Erasure.Done), h.manager.recheck())
+        runCurrent()
+        assertEquals(1, events.size, "$events")
+    }
+
+    /** The way out of a vault that stays unreadable. */
+    @Test
+    fun aSignOutDeletesWhatCannotBeRead() = runTest {
+        val h = Harness(this)
+        h.vault.unreadable = "locked"
+        h.manager.restore()
+        h.manager.logout()
+        assertEquals<SessionState>(SessionState.Unauthenticated(SessionEnd.Logout, Erasure.Done), h.manager.state.value)
+        assertTrue("clear" in h.vault.log)
+    }
+
     // Rule 2 ---------------------------------------------------------------------------------
 
     @Test

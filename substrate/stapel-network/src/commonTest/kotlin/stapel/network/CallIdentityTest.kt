@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, stapel.result.InternalStapelApi::class)
 
 package stapel.network
 
@@ -242,6 +242,38 @@ class CallIdentityTest {
             withContext(CallAccount("a")) { t.execute(write(AuthRequirement.Optional), OperationCall()) }
             assertEquals("a", lastExpected(), "a deferred write always names its account")
         }
+    }
+
+    /** The sign-out of a session that has ended here goes over the bare transport, and still says whose cookies it means. */
+    @Test
+    fun aBareCallAboutTheCookiesOfAnAccountNamesIt() = runTest {
+        val here = deps().environment.endpoint("auth").origin
+        val rule = ExpectedAccount()
+        val cases = listOf(
+            Triple("the page's own origin", services(rule, page = here, support = { _, _ -> true }), "a"),
+            Triple("another origin", services(rule, page = "https://app.elsewhere.test"), null),
+            Triple("off", services(null, page = here), null),
+        )
+        for ((case, services, expected) in cases) {
+            val bare = StapelTransport(deps(), NetworkConfig(expectedAccount = rule.takeIf { case != "off" }), transport = wire, expectedAccount = services)
+            repeat(3) { ok() }
+            val signOut = write(AuthRequirement.Optional)
+            assertIs<StapelResult.Ok<Me>>(withContext(CookieOwner("a")) { bare.execute(signOut, OperationCall()) }, case)
+            assertEquals(expected, lastExpected(), case)
+            bare.execute(signOut, OperationCall())
+            assertNull(lastExpected(), "$case: nobody was named")
+            withContext(CookieOwner(" ")) { bare.execute(signOut, OperationCall()) }
+            assertNull(lastExpected(), "$case: blank")
+        }
+    }
+
+    @Test
+    fun aMismatchOfABareCallIsSaidAndNotRepeated() = runTest {
+        val bare = StapelTransport(deps(), NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("auth" to true))), transport = wire)
+        wire.enqueueEnvelope(409, ExpectedAccount.DEFAULT_MISMATCH_CODE, error = "no", language = "en")
+        val failure = withContext(CookieOwner("a")) { bare.execute(write(AuthRequirement.Optional), OperationCall()) }.failure()
+        assertEquals(409, assertIs<TransportFailure.Unauthenticated>(failure).status)
+        assertEquals(1, wire.requests.size)
     }
 
     @Test

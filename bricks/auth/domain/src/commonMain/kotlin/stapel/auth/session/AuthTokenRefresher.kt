@@ -1,11 +1,14 @@
 package stapel.auth.session
 
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import stapel.auth.api.AuthApi
 import stapel.auth.api.model.LogoutRequest
 import stapel.auth.api.model.TokenRefreshRequest
+import stapel.network.CookieOwner
+import stapel.result.InternalStapelApi
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportCarrier
@@ -19,6 +22,7 @@ import stapel.session.SessionEnd
 import stapel.session.SessionKind
 import stapel.session.TokenPair
 import stapel.session.TokenRefresher
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Instant
 
 /**
@@ -63,17 +67,23 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
     /**
      * `POST /logout/` over the bare transport. With [ended] its refresh token is in the body and nothing else names a session:
      * the server ends the session of that token (the access token issued with it included) and no other of the account. With
-     * null it ends the session of the request's cookies and clears them. A 408, 429 or 5xx is no verdict.
+     * null it ends the session of the request's cookies and clears them, and [accountId] goes along as the expected account: where the
+     * server says that they are not that account's, nothing was ended ([RevokeOutcome.OtherAccount]). A 408, 429 or 5xx is no verdict.
      */
-    override suspend fun revoke(ended: TokenPair?): RevokeOutcome =
-        when (val answer = refreshApi.logout(ended?.let { LogoutRequest(refreshToken = it.refreshToken) })) {
+    @OptIn(InternalStapelApi::class)
+    override suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome {
+        val owner = accountId?.takeIf { ended == null }?.let(::CookieOwner) ?: EmptyCoroutineContext
+        val body = ended?.let { LogoutRequest(refreshToken = it.refreshToken) }
+        return when (val answer = withContext(owner) { refreshApi.logout(body) }) {
             is StapelResult.Ok -> RevokeOutcome.Revoked
             is StapelResult.Err -> when (answered(answer.error)?.status) {
                 408, 429 -> RevokeOutcome.NoAnswer
+                409 -> if ((answer.error as? TransportCarrier)?.failure is TransportFailure.Unauthenticated) RevokeOutcome.OtherAccount else RevokeOutcome.Refused
                 in 400..499 -> RevokeOutcome.Refused
                 else -> RevokeOutcome.NoAnswer
             }
         }
+    }
 
     /**
      * Whose session the request's cookies carry: `GET /jwt/status/`, the only place that knows which endpoint

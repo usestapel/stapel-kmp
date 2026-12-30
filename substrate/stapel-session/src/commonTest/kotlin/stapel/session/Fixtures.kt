@@ -39,6 +39,7 @@ internal class RecordingVault(initial: StoredSession? = null) : TokenVault {
     var record: StoredSession? = initial
     val log = mutableListOf<String>()
     var unreadable: String? = null
+    var lost = false
     var holdWriteOf: String? = null
     val writeGate = CompletableDeferred<Unit>()
     var readGate: CompletableDeferred<Unit>? = null
@@ -47,7 +48,7 @@ internal class RecordingVault(initial: StoredSession? = null) : TokenVault {
     override suspend fun read(): VaultRead {
         log += "read"
         readGate?.await()
-        unreadable?.let { return VaultRead.Unreadable(it) }
+        unreadable?.let { return VaultRead.Unreadable(it, lost) }
         return record?.let { VaultRead.Present(it) } ?: VaultRead.Empty
     }
 

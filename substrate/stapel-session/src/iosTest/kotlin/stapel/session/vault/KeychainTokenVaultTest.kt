@@ -96,7 +96,7 @@ class KeychainTokenVaultTest {
     fun garbageItemIsUnreadable() = runTest {
         NSUserDefaults.standardUserDefaults.setBool(true, "$service.installed")
         keychain.item = "x".encodeToByteArray()
-        assertIs<VaultRead.Unreadable>(vault().read())
+        assertTrue(assertIs<VaultRead.Unreadable>(vault().read()).lost)
     }
 
     /**

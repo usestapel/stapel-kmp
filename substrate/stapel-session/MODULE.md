@@ -75,7 +75,8 @@ including `adopt`, runs inside `sessions.signingIn { }`; `StapelAuth`'s sign-ins
   goes once for all who wait. A failed or cancelled sign-in leaves the session as it was. With bearer tokens nothing waits.
 - When a wait runs out, a status call after the late answer says whose the cookies are, and the app follows them.
 - A sign-in cancelled after its block began is followed by a look at the cookies: its answer may have set them, untold.
-- A server's sign-out that is still owed is not made beside a sign-in, however long that takes; it is asked for again later.
+- A server's sign-out that is still owed is not made beside a sign-in, however long that takes, nor by a `recheck()` inside it; it is
+  asked for again when the sign-in ends with nobody signed in.
 - **Limit: one tab.** A refresh sent by another tab is not waited for. When it is answered last, its account's cookies stay, and this
   tab finds that out when the person or the network comes back (rule 15) or by `recheck()`.
 
@@ -97,20 +98,25 @@ sign-out is noted first, in a store of its own: `SessionDependencies.signOutMark
 |---|---|
 | `Logout`: the person, `signingOut`, an account closure | before anything else |
 | `Expired`, `Revoked`, `AccountDisabled`, `Unknown`, `AccountChanged` by a sign-in here, `sessionLost(…)`, a browser sign-in the vault refused | when the vault fails to clear. Killed before that, the pair is refused by the server again, or the replaced account is still the one signed in: nobody asked it to leave |
-| `StorageLost` at a start (unreadable vault) | no, and nothing is deleted (`Erasure.Unknown`): nobody asked for it, and the pair may be readable next time |
+| `StorageLost` at a start, the vault cannot be read now (locked, not available) | no, and nothing is deleted (`Erasure.Unknown`): nobody asked for it, and the pair may be readable next time |
+| `StorageLost` at a start, the record can never be read (`VaultRead.Unreadable.lost`: its key is gone, or it is damaged) | no: the record is deleted (`Erasure.Done`), what its account had not sent waits for it |
 | any end with cookies but `Logout` | no: there is no pair, and the server decided |
 | the pair of `legacyVault` that cannot be deleted | under a mark of its own |
 
 - **Under cookies** only the server can clear the credential. An offline sign-out leaves the cookies, so the mark (a fingerprint
   of the account id) stays, `erasure` is `Pending`, and a load asks for the server's sign-out before anything else: `Undetermined`
   until a server answers, then signed out. Cookies that are another account's by then remove the mark. A 408, 429 or 5xx is no answer.
+- **The repeated sign-out names its account** (`TokenRefresher.revoke(null, accountId)`) when the status, or the page that saw the sign-out,
+  says whose the cookies are. Refused as `OtherAccount`, a refresh tells why: somebody else has signed in (the mark goes, nothing is ended), or the
+  access cookie had run out (it is sent once more). Where nobody knows the account it names none, and a sign-in made elsewhere
+  between the status and the sign-out is ended with it.
 - **A refresh beside a sign-out** (cookies, `LateCookiesTest`). A server that knows a session by its newest token only answers "ok" to a
   sign-out sent with the one before, and the refresh's answer then sets live cookies. So `signingOut`, and `farewell` after its hooks (with bearer tokens too), wait up to
   5 s for a refresh on the wire, for the same one once. When one is answered after that, or after the server's answer, and nobody has signed in since, the person's sign-out is
   marked and sent once more. A tab ended by another's sign-out does the same when its cookies were renewed less than 30 s before.
 - **A refresher without `revoke`** (cookies) cannot end anything. The mark also names the session (the `sid` claim): that one stays out at every
   load, another session of the account, begun by a redirect or a link in a mail, is let in. Where the claim is missing the mark holds
-  for one load, and `erasure` is `Failed`.
+  until the next load or `recheck()`, also of the same page, and `erasure` is `Failed`.
 - **The server's sign-out is repeated** after `logout(generation, revokeLater = true)`: `TokenRefresher.revoke`, up to 5 times,
   not while offline, one at a time, until the account signs in again. The pair is in memory for it, or was found under its mark;
   it is never kept on the device for this, and no reader gets it.
@@ -119,7 +125,7 @@ Limits:
 - Vault and mark store both fail: the next start signs the person in (`Erasure.Failed`).
 - The mark exists and cannot be read: nobody is signed in (`StorageLost`, `Erasure.Unknown`), and nothing is deleted: not the pair,
   not the cache, not what was not sent. `recheck()`, the app's return to the front and the next start read again. A mark that is damaged for good
-  stays so until somebody signs in, which replaces the pair and removes the mark.
+  stays so until somebody signs in, which replaces the pair and removes the mark; `logout()` in that state deletes both.
 - The app is killed while offline after a clean sign-out: the server's session lives until it expires. Its token is nowhere.
 - Cookies, the same account signed in again meanwhile by another front end that knows no marks: signed out once more. The same
   when the page dies between the answer of a sign-in and its adoption.
@@ -227,8 +233,8 @@ refresh. `Unauthenticated(AccountChanged)` is what an app shows a notice from; t
 ## Platform vaults — what is measured
 | Platform | Mechanism | Proven by | Not proven |
 |---|---|---|---|
-| Desktop | owner-only file (`0600`, dir `0700`), atomic replace | jvm test (permissions, corrupt file → `Unreadable`) | Windows ACL path |
-| Android | AES-256-GCM key in `AndroidKeyStore`, ciphertext under `noBackupFilesDir` | host test of the envelope and file with a JVM key (no plaintext on disk, wrong key / tampered → `Unreadable`) | **the Keystore itself** (needs a device; no emulator image) |
+| Desktop | owner-only file (`0600`, dir `0700`), atomic replace | jvm test (permissions, corrupt file → lost, unreadable file → not lost) | Windows ACL path |
+| Android | AES-256-GCM key in `AndroidKeyStore`, ciphertext under `noBackupFilesDir` | host test of the envelope and file with a JVM key (no plaintext on disk, wrong key / tampered → lost, a Keystore failure → not lost) | **the Keystore itself** (needs a device; no emulator image) |
 | Web | none: the vault refuses writes, so a bearer sign-in over it fails; `HttpOnlyCookies` never uses it | browser test (nothing reaches web storage, nothing stays in memory) | |
 | iOS | Keychain item `AfterFirstUnlockThisDeviceOnly`; `NSUserDefaults` marker wipes it after a reinstall | simulator test of the vault logic over the Keychain seam and the reinstall wipe with real `NSUserDefaults`; **the real Keychain in a host app on the simulator**: the reference app's XCUITest (`samples/shop-mobile`, `ios-smoke.sh --uitest`) signs in, relaunches into the stored session, signs out and relaunches signed out | the Keychain on a device (accessibility class, Secure Enclave-backed storage, restore from backup); a bare simulator test process has no keychain (`errSecNotAvailable`) |
 

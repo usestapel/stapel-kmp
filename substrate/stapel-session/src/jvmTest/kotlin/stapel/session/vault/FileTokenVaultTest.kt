@@ -34,7 +34,14 @@ class FileTokenVaultTest {
     fun corruptFileIsUnreadableNotACrash() = runTest {
         vault.write(sample)
         Files.write(file, "not json".toByteArray())
-        assertIs<VaultRead.Unreadable>(vault.read())
+        assertTrue(assertIs<VaultRead.Unreadable>(vault.read()).lost)
+    }
+
+    /** The store does not give it out: it may be a whole record. */
+    @Test
+    fun aFileThatCannotBeOpenedIsNotLost() = runTest {
+        Files.createDirectories(file)
+        assertFalse(assertIs<VaultRead.Unreadable>(vault.read()).lost)
     }
 
     @Test

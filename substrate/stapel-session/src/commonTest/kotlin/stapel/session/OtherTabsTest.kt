@@ -119,7 +119,7 @@ class OtherTabsTest {
                     }
                 }
 
-                override suspend fun revoke(ended: TokenPair?) = RevokeOutcome.NoAnswer
+                override suspend fun revoke(ended: TokenPair?, accountId: String?) = RevokeOutcome.NoAnswer
             },
             SessionConfig(mode = browser.mode, cookieProbe = CookieProbe.Always),
         )

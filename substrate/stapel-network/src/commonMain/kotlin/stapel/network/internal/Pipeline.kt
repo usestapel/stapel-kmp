@@ -24,6 +24,7 @@ import stapel.config.urlForMessage
 import stapel.network.CallEvent
 import stapel.network.CredentialOrigins
 import stapel.network.CredentialTarget
+import stapel.network.CookieOwner
 import stapel.network.ExpectedAccountServices
 import stapel.network.HttpTransport
 import stapel.network.IdentityVerdict
@@ -163,6 +164,7 @@ internal class Pipeline(
     private suspend fun run(spec: OperationSpec<*, *, *>, call: OperationCall<*>): Final {
         // Whose call this is, settled before anything is waited for.
         val made = currentCoroutineContext()[CallAccount]
+        val owner = currentCoroutineContext()[CookieOwner]?.id?.takeIf { made == null && it.isNotBlank() }
         val caller = if (spec.auth == AuthRequirement.None) null else authenticator.caller()
         val callId = env.ids.uuid()
         val started = env.clock.now()
@@ -178,7 +180,7 @@ internal class Pipeline(
         if (made != null && spec.auth != AuthRequirement.None) authenticator.settleIdentity()
 
         // Not on an operation open to a visitor: those are what signs in and refreshes.
-        val names = config.expectedAccount?.takeIf { spec.kind == OperationKind.Mutation && (made != null || spec.auth == AuthRequirement.Required) }
+        val names = config.expectedAccount?.takeIf { owner != null || spec.kind == OperationKind.Mutation && (made != null || spec.auth == AuthRequirement.Required) }
         var checked: Boolean? = null
 
         attempts@ while (true) {
@@ -219,8 +221,9 @@ internal class Pipeline(
                 final = Final.Failed(TransportFailure.Unauthenticated(null), null)
                 break
             }
-            if (names != null && checked == null && !sent?.accountId.isNullOrBlank()) {
-                val wait = if (sent is SessionCredential.Cookies) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
+            val named = if (sent != null) sent.accountId else owner
+            if (names != null && checked == null && !named.isNullOrBlank()) {
+                val wait = if (sent == null || sent is SessionCredential.Cookies) ExpectedAccountServices.COOKIE_WAIT else Duration.ZERO
                 checked = expectedAccounts?.tells(spec.module, spec.path, wait) == true
                 // That may have taken a while: the credential is asked for again, and must still be this session's.
                 context.attempt--
@@ -230,7 +233,7 @@ internal class Pipeline(
             transportAttempts++
             val attemptStarted = env.clock.now()
             val expected = names?.takeIf { checked == true }?.let {
-                sent?.accountId?.takeIf { id -> id.isNotBlank() }?.let { id -> target?.expectedAccount(it.header, id) }
+                named?.takeIf { id -> id.isNotBlank() }?.let { id -> target?.expectedAccount(it.header, id) }
             }
             val outcome = transport.send(context.wireRequest(target, (sent as? SessionCredential.Bearer)?.token, expected, config, env.defaultHeaders()))
             val failed = classify(outcome, callId, spec.errors)
@@ -255,8 +258,8 @@ internal class Pipeline(
 
             // Authenticated as someone else: the session asks whose it is. Refused, the write was not carried out, so
             // it may go again, once, when the answer is still this account.
-            if (sent != null && failed.envelope != null && failed.envelope.code.value == config.expectedAccount?.mismatchCode) {
-                if (ACCOUNT_RECOVERY !in used && authenticator.recheckIdentity(sent) == IdentityVerdict.Same) {
+            if ((sent != null || owner != null) && failed.envelope != null && failed.envelope.code.value == config.expectedAccount?.mismatchCode) {
+                if (sent != null && ACCOUNT_RECOVERY !in used && authenticator.recheckIdentity(sent) == IdentityVerdict.Same) {
                     used += ACCOUNT_RECOVERY
                     transportAttempts--
                     continue@attempts

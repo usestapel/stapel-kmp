@@ -23,6 +23,7 @@ import stapel.result.ErrorParams
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
 import stapel.session.RefreshOutcome
+import stapel.session.Erasure
 import stapel.session.SessionEnd
 import stapel.session.SignInIdentifier
 import stapel.session.SessionKind
@@ -146,6 +147,30 @@ class SessionTest {
         locked = false
         assertEquals("u1", (f.auth.session.ensureGuest() as StapelResult.Ok).value.id)
         assertEquals(0, f.calls(Ops.ANONYMOUS))
+    }
+
+    /** An app that knows guests only is never locked out: a lost record does not stop one, and a sign-out clears the rest away. */
+    @Test
+    fun aGuestBeginsOverALostRecordAndAfterASignOut() = runTest {
+        for (lost in listOf(true, false)) {
+            var held = true
+            val vault = object : TokenVault by InMemoryTokenVault() {
+                override suspend fun read(): VaultRead = if (held) VaultRead.Unreadable("damaged", lost) else VaultRead.Empty
+
+                override suspend fun clear() {
+                    held = false
+                }
+            }
+            val f = Fixture(this, vault = vault).start()
+            f.transport.on(Ops.ANONYMOUS) { FakeAnswer.Value(session("guest-1", AuthResponseStatus.Registered, guest = true)) }
+            val left = if (lost) Erasure.Done else Erasure.Unknown
+            assertEquals<AuthState>(AuthState.SignedOut(SignOutReason.StorageLost, left), f.auth.session.state.value)
+            if (!lost) {
+                assertIs<StapelResult.Err<*>>(f.auth.session.ensureGuest())
+                assertEquals(LogoutResult.LocalOnly, f.auth.session.logout())
+            }
+            assertEquals("guest-1", (f.auth.session.ensureGuest() as StapelResult.Ok).value.id)
+        }
     }
 
     @Test

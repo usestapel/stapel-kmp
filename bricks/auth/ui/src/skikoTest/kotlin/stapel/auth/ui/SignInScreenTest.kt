@@ -1,6 +1,9 @@
 package stapel.auth.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -216,6 +219,18 @@ class SignInScreenTest {
         h.locale = "ru"
         waitForIdle()
         onNodeWithText("Вы вошли как a@example.com").assertExists()
+        // The one that was pressed says that it goes on, and a second tap on it is none.
+        h.locale = "en"
+        onNodeWithTag(AuthTestTags.ALREADY_SIGN_OUT).performClick()
+        state = SignInState(ThreeMethods, step = SignInStep.AlreadySignedIn("a@example.com", busy = true))
+        waitForIdle()
+        events.clear()
+        onNodeWithTag(AuthTestTags.ALREADY_SIGN_OUT).assertIsNotEnabled()
+        val goesOn = SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
+        onNodeWithTag(AuthTestTags.ALREADY_SIGN_OUT).assert(goesOn)
+        onNodeWithTag(AuthTestTags.CONTINUE_SIGNED_IN).assert(!goesOn)
+        onNodeWithTag(AuthTestTags.ALREADY_SIGN_OUT).performClick()
+        assertEquals(emptyList(), events.all)
         // Nobody to name, and an action running: the sentence stands alone and neither button can be pressed twice.
         h.locale = "en"
         state = SignInState(ThreeMethods, step = SignInStep.AlreadySignedIn(identity = null, busy = true))

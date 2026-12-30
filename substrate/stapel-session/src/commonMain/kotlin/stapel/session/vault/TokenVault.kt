@@ -52,10 +52,16 @@ public sealed interface VaultRead {
         public val session: StoredSession,
     ) : VaultRead
 
-    /** Something is stored but cannot be decrypted or parsed. */
+    /** Something is stored and cannot be read. */
     public class Unreadable(
         /** Diagnostic text (never contains token material). */
         public val reason: String,
+        /**
+         * True only when it can never be read again: its key is gone, or it is not a record, while the store itself answers. The
+         * session then deletes it. False, also when that cannot be told: a later read may succeed (a device that is locked, a
+         * store that is not available), and the record is kept. A [TokenVault.read] that throws counts as false.
+         */
+        public val lost: Boolean = false,
     ) : VaultRead
 }
 

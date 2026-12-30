@@ -175,6 +175,8 @@ private fun PasswordRemovedStep(onEvent: (SignInEvent) -> Unit) {
 
 @Composable
 private fun AlreadySignedInStep(step: SignInStep.AlreadySignedIn, onEvent: (SignInEvent) -> Unit) {
+    // Which of the two was pressed: that one shows that it goes on.
+    var leaving by remember { mutableStateOf<Boolean?>(null) }
     Column(
         Modifier.testTag(AuthTestTags.ALREADY_SIGNED_IN),
         verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
@@ -186,17 +188,25 @@ private fun AlreadySignedInStep(step: SignInStep.AlreadySignedIn, onEvent: (Sign
         )
         StapelButton(
             stapelString(AuthUiStrings.AlreadySignedInContinue),
-            onClick = { onEvent(SignInEvent.ContinueSignedIn) },
+            onClick = {
+                leaving = false
+                onEvent(SignInEvent.ContinueSignedIn)
+            },
             enabled = !step.busy,
+            loading = step.busy && leaving == false,
             fillWidth = true,
             testTag = AuthTestTags.CONTINUE_SIGNED_IN,
             event = AuthUiEvents.AlreadySignedInAnswered.with("choice" to "continue"),
         )
         StapelButton(
             stapelString(AuthUiStrings.AccountMenuSignOut),
-            onClick = { onEvent(SignInEvent.SignOut) },
+            onClick = {
+                leaving = true
+                onEvent(SignInEvent.SignOut)
+            },
             variant = ButtonVariant.Text,
             enabled = !step.busy,
+            loading = step.busy && leaving == true,
             fillWidth = true,
             testTag = AuthTestTags.ALREADY_SIGN_OUT,
             event = AuthUiEvents.AlreadySignedInAnswered.with("choice" to "sign_out"),

@@ -104,7 +104,8 @@
   `expectedAccount = null` the header is the app's own and stays on calls to the API's origins. `error.409.account_mismatch` goes to
   `RequestAuthenticator.recheckIdentity` (the session asks whose it is, without the header): still this account, the write
   is repeated once; anything else, no answer included, ends it as `Unauthenticated` with the envelope.
-  `error.400.expected_account_invalid` is the operation's own refusal.
+  `error.400.expected_account_invalid` is the operation's own refusal. The sign-out of a cookie session that has ended here goes over the bare
+  transport and names that account by the same rules; a mismatch there ends it as `Unauthenticated`, and nobody is asked.
   A 401 is refreshed and repeated with the same header.
 - **Which services get it** (`ExpectedAccountServicesTest`). By itself, a service whose `GET <prefix>api/version/` says
   `capabilities.expected_account: true` **and** whose requests CORS cannot break: any service outside a browser, in a browser

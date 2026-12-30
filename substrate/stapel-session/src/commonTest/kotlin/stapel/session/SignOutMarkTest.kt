@@ -43,6 +43,7 @@ class SignOutMarkTest {
     /** What outlives a process: the vault's record and the marks. [dieAt] stops the process for good before that step. */
     private class Device(var record: StoredSession? = null, val marks: MutableMap<String, String> = mutableMapOf()) {
         var failClear = false
+        var lost = false
         var slowClear = false
         var failWrite = false
         var failMarks = false
@@ -56,7 +57,8 @@ class SignOutMarkTest {
         }
 
         val vault = object : TokenVault {
-            override suspend fun read(): VaultRead = record?.let { VaultRead.Present(it) } ?: VaultRead.Empty
+            override suspend fun read(): VaultRead =
+                record?.let { if (lost) VaultRead.Unreadable("damaged", lost = true) else VaultRead.Present(it) } ?: VaultRead.Empty
 
             override suspend fun write(session: StoredSession) {
                 step("store")
@@ -120,7 +122,7 @@ class SignOutMarkTest {
                     else -> cookies.account?.let { CookieStatus.Live(it, SessionKind.Authenticated, accessValid = true, accessExpiresAt = null) } ?: CookieStatus.SignedOut
                 }
 
-                override suspend fun revoke(ended: TokenPair?): RevokeOutcome {
+                override suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome {
                     revoked += ended?.refreshToken
                     if (cookies != null) return cookies.signOut()
                     return this@Run.revoke()
@@ -212,6 +214,33 @@ class SignOutMarkTest {
             assertEquals<SessionState>(unknown, run.manager.recheck())
             assertEquals("refresh-a-1", device.record?.tokens?.refreshToken)
             assertTrue(device.steps.isEmpty(), "${device.steps}")
+        }
+    }
+
+    /** A mark that is damaged for good keeps nobody for ever: the person signs out, and the server is told of the pair. */
+    @Test
+    fun aSignOutUnderAnUnreadableMarkDeletesThePair() = runTest {
+        val device = Device(StoredSession(tokens("a"), SessionKind.Authenticated))
+        device.marks["signed-out"] = "?"
+        val run = started(device)
+        run.manager.logout(null, revokeLater = true)
+        run.assertNobody(signedOut(Erasure.Done))
+        assertNull(device.record)
+        assertTrue(device.marks.isEmpty())
+        advanceTimeBy(1.minutes)
+        assertEquals(listOf<String?>("refresh-a-1"), run.revoked)
+    }
+
+    /** Signed out of, and the record damaged since: that is no loss to tell of. */
+    @Test
+    fun aLostRecordUnderAMarkIsAFinishedSignOut() = runTest {
+        for (signedOut in listOf(true, false)) {
+            val device = Device(StoredSession(tokens("a"), SessionKind.Authenticated)).apply { failClear = true }
+            if (signedOut) started(device).manager.logout()
+            val next = started(device.afterRestart().apply { lost = true })
+            next.assertNobody(SessionState.Unauthenticated(SessionEnd.StorageLost.takeUnless { signedOut }))
+            assertNull(next.device.record)
+            assertTrue(next.device.marks.isEmpty())
         }
     }
 
@@ -533,6 +562,17 @@ class SignOutMarkTest {
         page.manager.recheck()
         page.assertNobody(signedOut(Erasure.Pending))
         assertNull(browser.account)
+    }
+
+    /** A second tap says what the first did, not that everything is gone. */
+    @Test
+    fun aSecondSignOutKeepsWhatTheFirstLeft() = runTest {
+        val browser = Browser("a")
+        val page = page(browser, Device())
+        val session = page.generation
+        browser.online = false
+        repeat(2) { page.manager.logout(session, revokeLater = true) }
+        page.assertNobody(signedOut(Erasure.Pending))
     }
 
     @Test
