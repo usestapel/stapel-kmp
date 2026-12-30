@@ -124,6 +124,9 @@ class ComposeWalkTest {
         /** What a check let pass because the very text it is about came by a save the client had given up on: the listing and its version. */
         val excused = HashSet<Pair<Int, Int>>()
 
+        /** Versions sent to the moderators once more because no read could tell that they had been. */
+        val again = HashSet<Pair<Int, Int>>()
+
         /** Whether the [version] of the listing [id] came by such a save; then [excused] has it. */
         private fun late(id: Int, version: Int): Boolean =
             f.writings.any { it.id == id && it.version == version && it.late }.also { if (it) excused += id to version }
@@ -374,8 +377,11 @@ class ComposeWalkTest {
                 if (presses.any { it.id == id && it.at <= two.index && it.learned > one.index }) continue
                 // The status a listing goes to from off the board tells of its publication whatever the verdict.
                 val telling = one.value.before.status in setOf(ListingStatusEnum.Draft, ListingStatusEnum.Expired, ListingStatusEnum.Archived)
-                val hidden = !telling && verdicts.any { (listing, at) -> listing == id && at in one.index + 1..two.index }
-                assertTrue(hidden, "version ${one.value.version} of $id was published twice")
+                val hidden = !telling && (one.value.approved || verdicts.any { (listing, at) -> listing == id && at in one.index + 1..two.index })
+                // Only the time of the last change could tell of it, and after a save nobody heard of that time proves nothing.
+                val timeless = one.value.silent && f.unheard.any { (listing, at) -> listing == id && at <= two.index }
+                if (timeless && !hidden) again += id to one.value.version
+                assertTrue(hidden || timeless, "version ${one.value.version} of $id was published twice")
             }
             for ((at, made) in f.fake.calls.zip(f.transport.madeFor).withIndex()) {
                 val (call, account) = made

@@ -10,7 +10,8 @@ import stapel.listings.model.ListingStatus
  *
  * @property status its status.
  * @property moderation where it stood with the moderators.
- * @property changed when it last changed; every write moves it, a verdict and a publication too.
+ * @property changed when it last changed; every write moves it, a verdict and a publication too. Null when that time can
+ *   prove nothing: a write of this app got no answer and may still come.
  */
 internal data class Standing(val status: ListingStatus, val moderation: ModerationState, val changed: Instant?)
 

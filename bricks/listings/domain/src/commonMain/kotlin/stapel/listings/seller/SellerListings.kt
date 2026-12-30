@@ -95,6 +95,12 @@ public class SellerListings(
 
     /** The listing as the last save of it was answered; nothing was done to it since. */
     private val fresh = HashMap<Int, SellerDraft>()
+
+    /** Listings a write of which got no answer from the server: it may carry it out at any time from then on. */
+    private val adrift = HashSet<Int>()
+
+    /** What each listing says, as the server answered last; not known after a write without an answer. */
+    private val told = HashMap<Int, DraftContent>()
     private var attempts = 0
 
     /** The pictures this client stored, by the account each was stored as. */
@@ -153,7 +159,17 @@ public class SellerListings(
     private suspend fun <T> inTurn(id: Int, block: suspend () -> T): T = turns.getOrPut(id) { Mutex() }.withLock { block() }
 
     private suspend fun read(id: Int): StapelResult<SellerDraft, ListingsError> =
-        api.getListingsDraft(id).map { taken(it) }.mapError { ListingsError.of(it) }
+        api.getListingsDraft(id).map { answer ->
+            val before = told[id]
+            // Somebody else wrote it, or a write this app had given up on came through after a newer one: every form is behind.
+            taken(answer).also { if (before != null && before.plain() != it.content.plain()) overtaken(id) }
+        }.mapError { ListingsError.of(it) }
+
+    private fun overtaken(id: Int) {
+        publications.on(id, PublicationEvent.Written)
+        fresh -= id
+        revisions[id] = revision(id) + 1
+    }
 
     /** Notes that this client stored the picture [ref] as [account]. */
     internal fun uploaded(account: CallAccount, ref: String) {
@@ -164,6 +180,7 @@ public class SellerListings(
     private fun taken(answer: ListingDraft): SellerDraft {
         val draft = answer.toDraft()
         held[draft.id] = draft.content.photos.toSet()
+        told[draft.id] = draft.content
         // Whoever writes a draft next, the form that made it finds it by its token.
         compose(answer.draftMeta)?.text(TOKEN)?.let { token ->
             found[token] = draft.id
@@ -304,11 +321,19 @@ public class SellerListings(
      */
     private suspend fun <T, E : StapelError> writing(id: Int, copy: ListingCopy? = null, text: Boolean = false, write: suspend () -> StapelResult<T, E>): StapelResult<T, E> {
         var refused = false
+        var answered = false
+        var coming = true
         fresh -= id
         try {
-            return write().also { refused = it is StapelResult.Err && !ListingsError.of(it.error).unanswered }
+            return write().also {
+                answered = it is StapelResult.Ok
+                refused = it is StapelResult.Err && !ListingsError.of(it.error).unanswered
+                coming = it is StapelResult.Err && ListingsError.of(it.error).unheard
+            }
         } finally {
+            if (coming) adrift += id
             if (!refused) {
+                if (!answered) told -= id
                 publications.on(id, PublicationEvent.Written)
                 if (text) {
                     val current = !copy.behind(id)
@@ -335,7 +360,12 @@ public class SellerListings(
         val press = Press(attempts, publications[id] is Publication.Sent, copy)
         val gate = setup.gate ?: return inTurn(id) { look(id, press) ?: attempt(id, press, saved) }
         // The app's gate may take its time and may use this library: the listing is not held meanwhile.
-        inTurn(id) { look(id, press) }?.let { return it }
+        inTurn(id) {
+            look(id, press) ?: overtakenBefore(id, press, saved).also {
+                // The gate may write the listing by a client of its own. While a write of this app may still come, the text is compared all the same.
+                if (it == null && id !in adrift) told -= id
+            }
+        }?.let { return it }
         press.gated = true
         (withContext(copy?.let { GatedListing(id, it) } ?: EmptyCoroutineContext) { gate.beforePublish(id) } as? StapelResult.Err)?.let { return PublishResult.Failed(ListingsError.of(it.error)) }
         // Whatever the gate wrote to the listing is not the publication's doing: how it stands is read after it.
@@ -365,6 +395,7 @@ public class SellerListings(
                     is StapelResult.Ok -> read.value.standing()
                     is StapelResult.Err -> return PublishResult.Failed(read.error)
                 }
+                if (press.copy.behind(id)) return PublishResult.Behind
                 (publications.on(id, PublicationEvent.Read(now)) as? Publication.Published)?.let { return done(id, it) }
                 press.standing = now
             }
@@ -373,15 +404,27 @@ public class SellerListings(
         return null
     }
 
+    /** Whether [saved] is how the listing stands: nothing was done to it since, and nothing is on its way. */
+    private fun current(id: Int, saved: SellerDraft?): Boolean = saved != null && fresh[id] === saved && id !in adrift
+
+    /** The listing is read before the gate is asked, unless it stands as it was just [saved]; null when it says what the form does. */
+    private suspend fun overtakenBefore(id: Int, press: Press, saved: SellerDraft?): PublishResult? {
+        if (press.standing != null || current(id, saved)) return null
+        (read(id) as? StapelResult.Err)?.let { return PublishResult.Failed(it.error) }
+        return PublishResult.Behind.takeIf { press.copy.behind(id) }
+    }
+
     private suspend fun attempt(id: Int, press: Press, saved: SellerDraft?): PublishResult {
         val was = publications[id]
         val earlier = was as? Publication.Sent
-        val standing = press.standing ?: saved?.takeIf { fresh[id] === it }?.standing() ?: when (val read = read(id)) {
-            is StapelResult.Ok -> read.value.standing()
+        val standing = press.standing ?: saved?.takeIf { current(id, it) }?.standing() ?: when (val read = read(id)) {
+            is StapelResult.Ok -> if (press.copy.behind(id)) return PublishResult.Behind else read.value.standing()
             is StapelResult.Err -> return PublishResult.Failed(read.error)
         }
         fresh -= id
-        val attempt = Attempt(++attempts, if (earlier != null) earlier.attempt.key else newToken(), standing, again = earlier != null)
+        // A write still on its way moves the time of the last change when it comes: that time then tells of no publication.
+        val before = if (id in adrift) standing.copy(changed = null) else standing
+        val attempt = Attempt(++attempts, if (earlier != null) earlier.attempt.key else newToken(), before, again = earlier != null)
         // Open before it is sent: a caller that is gone before the answer leaves it open.
         publications.on(id, PublicationEvent.Send(attempt))
         return when (val answer = send(id, attempt)) {
@@ -397,7 +440,7 @@ public class SellerListings(
                     },
                 )
                 when {
-                    error.unanswered -> readBack(id) ?: PublishResult.Failed(error)
+                    error.unanswered -> readBack(id, press.copy) ?: PublishResult.Failed(error)
                     error.status == BAD_REQUEST -> PublishResult.Refused(verdicts(id), error)
                     else -> PublishResult.Failed(error)
                 }
@@ -410,8 +453,9 @@ public class SellerListings(
     private suspend fun send(id: Int, attempt: Attempt): StapelResult<PublishResponse, StapelError> = api.listingsPublish(id)
 
     /** Looks at the listing once, right after an attempt got no answer: often the server had taken it. */
-    private suspend fun readBack(id: Int): PublishResult? {
+    private suspend fun readBack(id: Int, copy: ListingCopy?): PublishResult? {
         val now = (read(id) as? StapelResult.Ok)?.value?.standing() ?: return null
+        if (copy.behind(id)) return PublishResult.Behind
         return (publications.on(id, PublicationEvent.Read(now)) as? Publication.Published)?.let { done(id, it) }
     }
 
@@ -516,6 +560,15 @@ private const val NO_PRICE = "no_price"
 private const val CATEGORY_LABEL = "category_label"
 private val AMOUNT = Regex("\\d{1,10}(\\.\\d{1,2})?")
 private val COORDINATE = Regex("-?\\d{1,3}(\\.\\d{1,6})?")
+
+/** A decimal without the zeros one answer has and another has not. */
+private fun String.even(): String = if ('.' in this) trimEnd('0').trimEnd('.') else this
+
+/** What a seller would tell two versions of a listing apart by, however the server spells it. */
+private fun DraftContent.plain(): DraftContent = copy(
+    title = title.trim(), description = description.trim(), price = price.even(), categoryLabel = null, currency = null,
+    place = place?.let { it.copy(latitude = it.latitude?.even(), longitude = it.longitude?.even()) },
+)
 
 private fun decimal(text: String): Decimal? = text.takeIf(COORDINATE::matches)?.let(::Decimal)
 
@@ -631,7 +684,11 @@ internal val ListingStatus.submitted: Boolean get() = this == ListingStatus.Publ
 internal val ListingsError.unanswered: Boolean
     get() = reason != ListingsErrorReason.SignInRequired && status.let { it == null || it !in REFUSALS || it == REQUEST_TIMEOUT }
 
+/** The server itself never said it was done with the request: it may still carry it out. */
+private val ListingsError.unheard: Boolean get() = status.let { it == null || it == REQUEST_TIMEOUT || it in GATEWAY }
+
 private val REFUSALS = 400..499
+private val GATEWAY = 502..504
 private const val REQUEST_TIMEOUT = 408
 
 private fun FeatureValidationResult.toIssue(): DraftIssue? {

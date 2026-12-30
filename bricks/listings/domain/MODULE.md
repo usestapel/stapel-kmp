@@ -194,7 +194,12 @@ its way waits for it: when that one is `Published` and nothing was written since
 
 A read **proves** a publication when the listing went to the queue or its review started over; when it was a draft, expired
 or archived and now has any status a publication leads to, a quick verdict included; or when status and review stand as they
-did, no moderator is at work on it, and the time of its last change moved.
+did, no moderator is at work on it, and the time of its last change moved. The time stops counting for a listing once a
+save or a move of it got no answer: the server may still carry that out, and it moves the time as well.
+
+Such a write may also bring an older text back over a newer one, and another device may have written the listing. A read
+that finds another text than the server answered last puts every form of the listing behind, as another form's save does:
+nothing is published until the seller says whose text stays.
 
 **Guaranteed**
 - "Published" is said only when the server confirmed the version of the listing that was saved last, and the form holds
@@ -212,13 +217,18 @@ did, no moderator is at work on it, and the time of its last change moved.
   read: the word hides it, so the attempt is sent again (one more review).
 - A listing on the board or waiting for a verdict that something else changed after a publication that never arrived (another
   device of the seller, a tool of the staff): the change is taken for the publication, and the seller's text waits in the draft.
-- A save the server still carries out when the client had given up on it: it may land on a newer text.
-- Two devices editing one draft: the last write wins, and either's publication takes what the draft holds then.
+- A save the server still carries out when the client had given up on it: it may land on a newer text. The next read for a
+  publication finds that; one that lands between that read and the publication is not seen, and its text goes out. Once the
+  form is closed nobody reads.
+- After a save or a move without an answer, a lost publication of a listing on the board, waiting or refused shows by its
+  status and review only: where they stand as before, the attempt is sent again (one more review).
+- Two devices editing one draft: the last write wins. A form that saved just now publishes without reading, and then takes what the
+  draft holds; one that saved earlier reads first, and says that the listing was changed elsewhere.
 - A lost creation after which five or more other drafts were made elsewhere: the token is looked for among the five newest.
 - What is remembered lives in memory. After the app was closed a lost publication is not known of, and a lost draft is found
   among the seller's own listings.
 - A listing that holds a whole number over 32 bits, stored by another client, cannot be opened here: the contract's client
-  cannot read it.
+  cannot read it. The form says so and offers no retry.
 - Text the app had no time to save when its process ended.
 - An app that wires no `IdGenerator` has no tokens: a creation that got no answer may be repeated.
 

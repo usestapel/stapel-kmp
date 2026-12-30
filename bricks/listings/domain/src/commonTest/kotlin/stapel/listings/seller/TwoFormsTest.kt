@@ -332,6 +332,83 @@ class TwoFormsTest {
         assertEquals(1, f.count(SellerOps.CREATE))
     }
 
+    /** An abandoned save moves the listing's time when it comes: with status and review as before, that is no publication. */
+    @Test
+    fun aSaveThatCameLateProvesNoPublication() = runTest {
+        for (status in listOf(ListingStatusEnum.Published, ListingStatusEnum.Pending, ListingStatusEnum.Rejected, ListingStatusEnum.Blocked)) {
+            val f = SellerFixture(this, form = NOTE).apply { listing(status) }
+            val review = when (status) {
+                ListingStatusEnum.Published -> ModerationStatus.Approved
+                ListingStatusEnum.Pending -> ModerationStatus.Pending
+                else -> ModerationStatus.Rejected
+            }
+            f.drafts[7] = f.drafts.getValue(7).copy(moderationStatus = review)
+            val form = screen(f)
+            f.next(SellerOps.PATCH, Fate.Late)
+            send(form, ComposeIntent.SetTitle("v1"))
+            pass(1401)
+            f.next(SellerOps.PUBLISH, Fate.Missed)
+            send(form, ComposeIntent.Publish)
+            // The same text again, only later.
+            f.land()
+            assertEquals(0 to emptyList(), f.published.size to form.effects.toList(), "$status")
+            send(form, ComposeIntent.Publish)
+            assertEquals(1, f.published.size, "$status")
+            assertIs<ComposeEffect.Published>(form.effects.single(), "$status")
+        }
+    }
+
+    @Test
+    fun aSaveThatCameLateOverANewerTextIsSaidBeforePublishing() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing(ListingStatusEnum.Published) }
+        val form = screen(f)
+        f.next(SellerOps.PATCH, Fate.Late)
+        send(form, ComposeIntent.SetTitle("v1"))
+        pass(1401)
+        send(form, ComposeIntent.SetTitle("v2"))
+        pass(1401)
+        f.land()
+        assertEquals("v1", f.title())
+        send(form, ComposeIntent.Publish)
+        assertEquals(0 to emptyList(), f.published.size to form.effects.toList())
+        assertEquals(true to "v2", form.presenter.state.value.let { it.behind to it.content.title })
+        send(form, ComposeIntent.KeepMine, ComposeIntent.Publish)
+        assertEquals("v2", f.title())
+        assertEquals(f.versions[7], f.board[7])
+        assertIs<ComposeEffect.Published>(form.effects.single())
+    }
+
+    @Test
+    fun aSaveThatCameLateWhileTheListingWasBeingPublishedIsSaid() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing(ListingStatusEnum.Published) }
+        val form = screen(f)
+        f.next(SellerOps.PATCH, Fate.Late)
+        send(form, ComposeIntent.SetTitle("v1"))
+        pass(1401)
+        send(form, ComposeIntent.SetTitle("v2"))
+        pass(1401)
+        val slow = f.transport.delayNext(SellerOps.PUBLISH)
+        f.next(SellerOps.PUBLISH, Fate.Missed)
+        send(form, ComposeIntent.Publish)
+        f.land()
+        slow.complete(Unit)
+        runCurrent()
+        assertEquals(true to emptyList(), form.presenter.state.value.behind to form.effects.toList())
+        send(form, ComposeIntent.TakeNewer)
+        assertEquals(false to "v1", form.presenter.state.value.let { it.behind to it.content.title })
+    }
+
+    @Test
+    fun anEditFromAnotherDeviceIsSaidBeforePublishing() = runTest {
+        for (gate in listOf(null, PublishGate { StapelResult.Ok(Unit) })) {
+            val f = SellerFixture(this, form = NOTE, gate = gate).apply { listing(ListingStatusEnum.Published) }
+            val form = screen(f)
+            f.drafts[7] = f.drafts.getValue(7).copy(titleDraft = "elsewhere")
+            send(form, ComposeIntent.Publish)
+            assertEquals(Triple(true, 0, emptyList()), Triple(form.presenter.state.value.behind, f.published.size, form.effects.toList()))
+        }
+    }
+
     @Test
     fun aListingAModeratorRefusedWaitsAgainWhereOthersGoOutAtOnce() = runTest {
         val f = SellerFixture(this, form = NOTE).apply { autoApprove = true; listing(ListingStatusEnum.Rejected) }

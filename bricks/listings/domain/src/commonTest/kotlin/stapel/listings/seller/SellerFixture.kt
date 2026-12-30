@@ -99,8 +99,8 @@ internal enum class Fate {
     Refused,
 }
 
-/** One publication the server carried out: the [version] of the draft it took, and the listing right [before] it. */
-internal data class Submission(val id: Int, val version: Int, val before: ListingDraft, val late: Boolean)
+/** One publication the server carried out: the [version] of the draft it took, and the listing right [before] it; [silent] when it left status and review as they were, [approved] when the server gave its verdict with it. */
+internal data class Submission(val id: Int, val version: Int, val before: ListingDraft, val late: Boolean, val silent: Boolean, val approved: Boolean)
 
 /** One text the server took: the [title] in place of [over] as the [version] of the listing, its [answers] too or not; [late], after the client had given up on it. */
 internal data class Writing(val id: Int, val version: Int, val title: String, val over: String, val answers: Boolean, val late: Boolean)
@@ -239,8 +239,13 @@ internal class SellerFixture(
     /** A moment later than every one before: each write moves the listing's time of change, as the server's does. */
     private fun now() = DAY + (++writes).seconds
 
+    /** The listings a save of which the client heard nothing about, by how many publications there had been. */
+    val unheard = mutableListOf<Pair<Int, Int>>()
+
     private fun answers(operationId: String, carryOut: (OperationCall<*>) -> FakeAnswer) = fake.on(operationId) { call ->
-        when (fates[operationId]?.removeFirstOrNull() ?: Fate.Ok) {
+        val fate = fates[operationId]?.removeFirstOrNull() ?: Fate.Ok
+        if (operationId == SellerOps.PATCH && fate in setOf(Fate.Lost, Fate.Missed, Fate.Late)) unheard += Fixture.id(call) to published.size
+        when (fate) {
             Fate.Ok -> carryOut(call)
             Fate.Lost -> silence.also { carryOut(call) }
             Fate.Garbled -> garbled(operationId).also { carryOut(call) }
@@ -335,7 +340,7 @@ internal class SellerFixture(
             val approved = autoApprove && held.moderationStatus != ModerationStatus.Rejected
             val status = if (held.status == ListingStatusEnum.Published) held.status else if (approved) ListingStatusEnum.Published else ListingStatusEnum.Pending
             drafts[id] = held.copy(status = status, moderationStatus = if (approved) ModerationStatus.Approved else ModerationStatus.Pending, updatedAt = now())
-            published += Submission(id, versions[id] ?: 0, held, landing)
+            published += Submission(id, versions[id] ?: 0, held, landing, silent = drafts.getValue(id).let { it.status == held.status && it.moderationStatus == held.moderationStatus }, approved = approved)
             board[id] = versions[id] ?: 0
             publishHeard.removeFirstOrNull() ?: FakeAnswer.Value(PublishResponse(true, id, status.wire))
         }
