@@ -82,7 +82,8 @@ private fun SearchResponse.toFacets(): SearchFacets {
 private fun SearchResponse.currencyOf(axis: String): String? =
     if (axis != PRICE) null else items.mapNotNull { it.toDomain().currency }.distinct().singleOrNull()
 
-private const val PRICE = "price"
+/** The range every document has, whatever its category. */
+internal const val PRICE: String = "price"
 
 private fun group(slug: String, counts: Map<String, Int>, labels: FacetLabels?) = FacetGroup(
     slug = slug,

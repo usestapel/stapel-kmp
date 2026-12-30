@@ -71,6 +71,20 @@ class RepositoryTest {
     }
 
     @Test
+    fun theCategoriesAccountForTheResultsOnlyWhenTheirNumbersAddUp() = runTest {
+        val f = Fixture(this)
+        suspend fun complete(total: Int): Boolean {
+            f.onQuery { answer(count = total, meta = meta().copy(categories = listOf(row("1/12", 7), row("2/5", 2)))) }
+            val facets = assertIs<StapelResult.Ok<stapel.search.model.SearchAnswer>>(f.search.results.page(SearchQuery())).value.facets
+            assertEquals(listOf("1/12" to 7, "2/5" to 2), facets.sections.map { it.category to it.count })
+            return facets.sectionsComplete
+        }
+        assertEquals(listOf(true, false), listOf(complete(9), complete(10)))
+    }
+
+    private fun row(category: String, count: Int) = JsonObject(mapOf("category" to JsonPrimitive(category), "count" to JsonPrimitive(count)))
+
+    @Test
     fun aCardIsReadLeniently() {
         val hit = SearchHit("1", JsonObject(mapOf("title" to JsonPrimitive(" "), "price" to JsonPrimitive(12.5), "image" to JsonPrimitive("one"), "location" to JsonObject(emptyMap()))))
         assertNull(hit.title)

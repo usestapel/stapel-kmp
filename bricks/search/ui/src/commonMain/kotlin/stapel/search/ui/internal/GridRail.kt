@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 
 /**
  * How far a lazy grid is scrolled, in pixels. The grid itself does not know: it is added up from how far the items that
@@ -70,6 +71,8 @@ internal const val RAIL_END = "stapel.search.rail.end"
 internal fun GridRail(grid: LazyGridState, travel: GridTravel, start: Dp, width: Dp, top: Dp, content: @Composable () -> Unit) {
     Box(
         Modifier
+            // The grid is as wide as the page and would take the presses.
+            .zIndex(1f)
             .scrollable(grid, Orientation.Vertical, reverseDirection = true)
             .layout { measurable, constraints ->
                 val rail = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity))

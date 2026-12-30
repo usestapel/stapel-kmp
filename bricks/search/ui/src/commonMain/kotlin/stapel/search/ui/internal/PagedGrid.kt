@@ -98,6 +98,8 @@ internal interface PagedGrid {
             val gap = StapelTheme.spacing.s2
             val travel = rememberGridTravel()
             Box(modifier) {
+                // Placed first, so the keyboard and a screen reader come to it before the results and leave it for them.
+                if (rail != null) GridRail(grid, travel, rail.start, rail.width, rail.top, rail.content)
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minCell),
                     modifier = Modifier.fillMaxSize().testTag(SearchTestTags.GRID),
@@ -113,7 +115,6 @@ internal interface PagedGrid {
                         Spacer(Modifier.height(with(LocalDensity.current) { railFiller(grid, travel).toDp() }))
                     }
                 }
-                if (rail != null) GridRail(grid, travel, rail.start, rail.width, rail.top, rail.content)
             }
         }
     }

@@ -47,14 +47,33 @@ public data class SearchRange(val from: String? = null, val to: String? = null) 
     /** Builders. */
     public companion object {
         private val number = Regex("-?\\d+(\\.\\d+)?")
+        private val grouped = Regex("-?[1-9]\\d{0,2}((,\\d{3})+|(\\.\\d{3})+)")
 
         /**
-         * The range a person typed: spaces dropped, a decimal comma read as a point, a point with nothing after it
-         * yet ignored, an end that is no number left out.
+         * The range a person typed: spaces dropped, a mark with nothing after it yet ignored, an end that is no number
+         * left out. A comma or a point is the decimal mark wherever only that makes sense: `12,5`, `1,500.25`. Marks
+         * that repeat set the thousands apart: `1.500.000`. A single comma before three digits is what the language says.
+         *
+         * @param decimalComma the language writes decimals with a comma: `12,500` is twelve and a half, else twelve
+         *   thousand five hundred.
          */
-        public fun typed(from: String, to: String): SearchRange {
-            fun end(text: String) = text.filterNot { it.isWhitespace() }.replace(',', '.').removeSuffix(".").takeIf(number::matches)
-            return SearchRange(end(from), end(to)).ordered()
+        public fun typed(from: String, to: String, decimalComma: Boolean = false): SearchRange =
+            SearchRange(numberIn(from, decimalComma), numberIn(to, decimalComma)).ordered()
+
+        private fun numberIn(text: String, decimalComma: Boolean): String? {
+            val written = text.filterNot { it.isWhitespace() }.trimEnd('.', ',')
+            val marks = written.filter { it in ".," }
+            val decimal = when {
+                marks.isEmpty() -> null
+                marks.toSet().size > 1 -> marks.last()
+                marks.length > 1 || marks == "," && !decimalComma && grouped.matches(written) -> null
+                else -> marks.last()
+            }
+            val whole = if (decimal == null) written else written.substringBeforeLast(decimal)
+            if (whole.any { it in ".," } && !grouped.matches(whole)) return null
+            // `12,500` that is twelve and a half is said back as `12.5`: with its zeros it would look like thousands.
+            val fraction = if (decimal == null) "" else written.substringAfterLast(decimal).let { if (it.length > 2) it.trimEnd('0') else it }
+            return (whole.filterNot { it in ".," } + if (fraction.isEmpty()) "" else ".$fraction").takeIf(number::matches)
         }
     }
 }

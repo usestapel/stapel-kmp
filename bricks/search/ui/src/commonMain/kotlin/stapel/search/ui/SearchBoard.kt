@@ -44,6 +44,7 @@ import stapel.search.facet.narrow
 import stapel.search.facet.panel
 import stapel.search.model.HitCount
 import stapel.search.model.SearchArea
+import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
 import stapel.search.model.SearchQuery
 import stapel.search.model.SearchSorts
@@ -55,6 +56,7 @@ import stapel.search.ui.internal.BackThroughSearches
 import stapel.search.ui.internal.BarLine
 import stapel.search.ui.internal.PagedGrid
 import stapel.search.ui.internal.RailGap
+import stapel.search.ui.internal.RailTyping
 import stapel.search.ui.internal.RailWidth
 import stapel.search.ui.internal.barLineTop
 import stapel.search.ui.internal.caption
@@ -143,9 +145,14 @@ private fun BoardOf(
     barStart: Dp?,
     beside: Boolean,
 ) {
-    BackThroughSearches(state.query, joined = beside, onIntent)
+    val typing = remember { RailTyping() }
+    BackThroughSearches(state.query, joined = beside) {
+        typing.drop()
+        onIntent(it)
+    }
     var only by rememberSaveable { mutableStateOf<String?>(null) }
-    val sheet = FilterSheets(state, onDraft) { only = it }
+    val steps = BoardSteps(state, typing, onIntent)
+    val sheet = FilterSheets(steps, onDraft) { only = it }
     val ready = state.results.content as? Resource.Ready
     val spacing = StapelTheme.spacing
     StapelPage(measure = measure, scrollable = false, edgeToEdge = true) {
@@ -172,39 +179,67 @@ private fun BoardOf(
                 head = {
                     wide("field") {
                         BarLine(if (beside) 0.dp else barStart ?: 0.dp) {
-                            SearchFieldButton({ onField(state.query ?: SearchQuery()) }, text = state.query?.text.orEmpty())
+                            SearchFieldButton({ onField(steps.query() ?: SearchQuery()) }, text = state.query?.text.orEmpty())
                         }
                     }
-                    wide("quick") { QuickFilters(state, onIntent, sheet, beside) }
-                    wide("heading") { Heading(state, onIntent) }
+                    wide("quick") { QuickFilters(state, steps, sheet, beside) }
+                    wide("heading") { Heading(state, steps) }
                     if (!beside && named) {
                         val found = foundIn(state)
-                        if (found.isNotEmpty()) wide("found") { Found(found, state, onIntent) }
+                        if (found.isNotEmpty()) wide("found") { Found(found, state, steps) }
                     }
                     // Beside the filters the row over the results has them already: a first one picked there pushes nothing down.
                     val rest = if (beside) emptyList() else rest(state, beside)
-                    if (rest.isNotEmpty()) wide("applied") { AppliedRest(rest, state, onIntent) }
-                    body(state, onIntent)
+                    if (rest.isNotEmpty()) wide("applied") { AppliedRest(rest, state, steps) }
+                    body(state, onIntent, steps, beside)
                 },
                 contentPadding = PaddingValues(
                     start = gutter + if (beside) RailWidth + RailGap else 0.dp, end = StapelTheme.layout.pageGutter,
                     top = barLineTop(shared = barStart != null), bottom = LocalStapelBottomChromeInset.current + spacing.s4,
                 ),
-                rail = if (!beside) null else PagedGrid.Rail(gutter, RailWidth, top = maxOf(LocalStapelTopChromeInset.current, spacing.s2)) { FilterRail(state, onIntent) },
+                rail = if (!beside) null else PagedGrid.Rail(gutter, RailWidth, top = maxOf(LocalStapelTopChromeInset.current, spacing.s2)) { FilterRail(state, typing, onIntent) },
             ) { hit -> card.Card(hit, onOpen?.let { open -> { open(hit) } }) }
         }
     }
     if (draft.isOpen) FiltersSheet(draft, onDraft, only, sections = true)
 }
 
+/** The changes made to the search from the page itself. What is typed beside the results and not searched for yet goes first. */
+private class BoardSteps(private val state: SearchState, private val typing: RailTyping, private val onIntent: (SearchIntent) -> Unit) {
+    /** The search as it stands, with what was waiting in it. */
+    fun query(): SearchQuery? {
+        val next = typing.over(state)
+        typing.settle(state, onIntent)
+        return next
+    }
+
+    /** Goes on to what [change] makes of the search. */
+    fun search(change: SearchFacets.(SearchQuery) -> SearchQuery) {
+        typing.take(state)?.let { onIntent(SearchIntent.Open(state.facets.change(it))) }
+    }
+
+    /** Sends an [intent] that is about the search the presenter has. */
+    fun send(intent: SearchIntent) {
+        typing.settle(state, onIntent)
+        onIntent(intent)
+    }
+
+    /** Whether the filters and the count on screen are about [query]. */
+    fun describes(query: SearchQuery): Boolean = query == state.answered
+
+    val facets: SearchFacets get() = state.facets
+
+    val count: HitCount get() = state.count
+}
+
 /** Opens the sheet of all the filters, or of one. */
-private class FilterSheets(private val state: SearchState, private val onDraft: (FilterDraftIntent) -> Unit, private val choose: (String?) -> Unit) {
+private class FilterSheets(private val steps: BoardSteps, private val onDraft: (FilterDraftIntent) -> Unit, private val choose: (String?) -> Unit) {
     fun open(slug: String?) {
-        val query = state.query ?: return
+        val query = steps.query() ?: return
         // The filters and the count of another search say nothing about this one: the draft reads its own.
-        val described = query == state.answered
+        val described = steps.describes(query)
         choose(slug)
-        onDraft(FilterDraftIntent.Open(query, state.facets.takeIf { described }, if (described) state.count else HitCount.Unknown))
+        onDraft(FilterDraftIntent.Open(query, steps.facets.takeIf { described }, if (described) steps.count else HitCount.Unknown))
     }
 }
 
@@ -214,7 +249,7 @@ private fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) {
 }
 
 /** What stands where the results do while there are none, and what a failed refresh says over them. */
-private fun LazyGridScope.body(state: SearchState, onIntent: (SearchIntent) -> Unit) {
+private fun LazyGridScope.body(state: SearchState, onIntent: (SearchIntent) -> Unit, steps: BoardSteps, beside: Boolean) {
     when (val content = state.results.content) {
         Resource.Loading -> waiting()
         is Resource.Failed -> wide("error") {
@@ -226,7 +261,7 @@ private fun LazyGridScope.body(state: SearchState, onIntent: (SearchIntent) -> U
             )
         }
         is Resource.Ready -> when {
-            content.data.isEmpty() -> if (state.outdated || content.freshness.refreshing) waiting() else wide("nothing") { NothingFound(state, onIntent) }
+            content.data.isEmpty() -> if (state.outdated || content.freshness.refreshing) waiting() else wide("nothing") { NothingFound(state, steps, beside) }
             content.freshness.refreshError != null && !content.freshness.refreshing -> wide("stale") {
                 StapelListStatus(
                     ListStatusKind.Stale,
@@ -260,18 +295,19 @@ internal fun quickItems(state: SearchState): List<FilterItem> {
 
 /** What the search is narrowed by and the row over the results does not show. */
 private fun rest(state: SearchState, beside: Boolean): List<ActiveFilter> {
-    val shown = if (beside) emptySet() else quickItems(state).map { it.slug }.toSet()
+    // A counted number with a range has two controls of one name, and the row may have room for the first only.
+    val shown = if (beside) emptySet() else quickItems(state).map { (it is FilterItem.Between) to it.slug }.toSet()
     return state.active.filter {
         when (it) {
             is ActiveFilter.Category, is ActiveFilter.Place -> false
-            is ActiveFilter.Value -> state.facets.slugOf(it.slug) !in shown
-            is ActiveFilter.Between -> state.facets.slugOf(it.slug) !in shown
+            is ActiveFilter.Value -> (false to state.facets.slugOf(it.slug)) !in shown
+            is ActiveFilter.Between -> (true to state.facets.slugOf(it.slug)) !in shown
         }
     }
 }
 
 @Composable
-private fun QuickFilters(state: SearchState, onIntent: (SearchIntent) -> Unit, sheet: FilterSheets, beside: Boolean) {
+private fun QuickFilters(state: SearchState, steps: BoardSteps, sheet: FilterSheets, beside: Boolean) {
     var sorting by remember { mutableStateOf(false) }
     val query = state.query
     val filters = query?.filterCount ?: 0
@@ -287,31 +323,42 @@ private fun QuickFilters(state: SearchState, onIntent: (SearchIntent) -> Unit, s
             testTag = SearchTestTags.FILTERS,
             event = SearchUiEvents.FiltersOpened,
         )
-        if (query != null) PlaceChip(query.area) { onIntent(SearchIntent.Open(query.around(it))) }
-        if (query != null && !(beside && query.category == null)) SectionChip(state, query, onIntent) { sheet.open(SECTION) }
+        if (query != null) PlaceChip(query.area) { area -> steps.search { it.around(area) } }
+        if (query != null && !(beside && query.category == null)) SectionChip(state, query, steps) { sheet.open(SECTION) }
         // What is picked stands before what may be: on a phone the end of the row is out of sight.
         val (picked, free) = if (beside) emptyList<FilterItem>() to emptyList() else quickItems(state).partition { it.isPicked }
-        for (item in picked) QuickFilter(item, state, onIntent) { sheet.open(item.slug) }
+        for (item in picked) QuickFilter(item, state, steps) { sheet.open(item.slug) }
         SortChip(state) { sorting = true }
-        for (item in free) QuickFilter(item, state, onIntent) { sheet.open(item.slug) }
-        if (beside) for (filter in rest(state, beside)) AppliedChip(filter, state.facets, onIntent)
+        for (item in free) QuickFilter(item, state, steps) { sheet.open(item.slug) }
+        if (beside) for (filter in rest(state, beside)) AppliedChip(filter, state.facets, steps::send)
     }
-    if (sorting) SortSheet(state, onIntent) { sorting = false }
+    if (sorting) SortSheet(state, steps::send) { sorting = false }
+}
+
+/**
+ * What the category searched in is called, null while its name is being read. A host that names none gets what the
+ * server or the address says.
+ */
+@Composable
+private fun SearchState.categoryName(asked: String): String? {
+    val names = LocalSearchCategoryNames.current
+    val resolved = category?.takeIf { answered?.category == asked }
+    return names.name(resolved?.path ?: asked) ?: if (names === SearchCategoryNames.None) resolved?.slugs?.lastOrNull() ?: asked else null
 }
 
 /** The category searched in, with the button that leaves it; before that the way to choose one. */
 @Composable
-private fun SectionChip(state: SearchState, query: SearchQuery, onIntent: (SearchIntent) -> Unit, onOpen: () -> Unit) {
-    val names = LocalSearchCategoryNames.current
+private fun SectionChip(state: SearchState, query: SearchQuery, steps: BoardSteps, onOpen: () -> Unit) {
+    // Without names there is nothing to choose from.
+    val named = LocalSearchCategoryNames.current !== SearchCategoryNames.None
     val category = query.category
-    if (category == null && (names === SearchCategoryNames.None || state.facets.sections.isEmpty())) return
-    val name = category?.let { asked -> names.name(state.category?.path?.takeIf { state.answered?.category == asked } ?: asked) }
-    val text = name ?: stapelString(SearchStrings.Section)
+    if (category == null && (!named || state.facets.sections.isEmpty())) return
+    val text = category?.let { state.categoryName(it) } ?: stapelString(SearchStrings.Section)
     StapelChip(
         text,
         selected = category != null,
-        onClick = onOpen,
-        onRemove = if (category == null) null else tracked(SearchUiEvents.FilterRemoved.with("filter" to "category")) { onIntent(SearchIntent.Open(state.facets.enter(query, null))) },
+        onClick = onOpen.takeIf { named },
+        onRemove = if (category == null) null else tracked(SearchUiEvents.FilterRemoved.with("filter" to "category")) { steps.search { enter(it, null) } },
         removeLabel = stapelString(SearchStrings.FilterRemove, "filter" to text),
         testTag = SearchTestTags.SECTION,
         event = SearchUiEvents.FiltersOpened,
@@ -327,8 +374,7 @@ private fun foundIn(state: SearchState): List<FoundSection> {
 
 /** Where the results lie, one press to stay there. */
 @Composable
-private fun Found(found: List<FoundSection>, state: SearchState, onIntent: (SearchIntent) -> Unit) {
-    val query = state.query ?: return
+private fun Found(found: List<FoundSection>, state: SearchState, steps: BoardSteps) {
     val names = LocalSearchCategoryNames.current
     val label = stapelString(SearchStrings.SectionsFound)
     Row(
@@ -339,7 +385,7 @@ private fun Found(found: List<FoundSection>, state: SearchState, onIntent: (Sear
             val name = names.name(section.category) ?: NOT_YET
             StapelChip(
                 stapelString(SearchStrings.SectionFound, "name" to name, "count" to (section.count ?: 0)),
-                onClick = { onIntent(SearchIntent.Open(state.facets.enter(query, section.category))) },
+                onClick = { steps.search { enter(it, section.category) } },
                 testTag = SearchTestTags.found(section.category),
                 event = SearchUiEvents.SectionEntered,
             )
@@ -355,27 +401,28 @@ private val FilterItem.isPicked: Boolean
 
 /** One filter: its name while nothing is picked, what is picked with the button that takes it off afterwards. */
 @Composable
-private fun QuickFilter(item: FilterItem, state: SearchState, onIntent: (SearchIntent) -> Unit, onOpen: () -> Unit) {
-    val query = state.query ?: return
+private fun QuickFilter(item: FilterItem, state: SearchState, steps: BoardSteps, onOpen: () -> Unit) {
     val name = words(item.label)
-    val (text, without) = when (item) {
+    val (text, applied) = when (item) {
         is FilterItem.Choice -> {
             val picked = item.options.filter { it.selected }
             val value = if (picked.size == 1) words(picked.first().label) else picked.size.toString()
-            if (picked.isEmpty()) name to null
-            else stapelString(SearchStrings.FilterPair, "name" to name, "value" to value) to state.facets.choose(query, item.slug, emptyList())
+            if (picked.isEmpty()) name to false
+            else stapelString(SearchStrings.FilterPair, "name" to name, "value" to value) to true
         }
         is FilterItem.Between -> {
             val range = item.range
-            if (range == null) name to null
-            else caption(ActiveFilter.Between(item.slug, item.label, range, item.axis.unit, item.axis.currency), state.facets) to state.facets.narrow(query, item.slug, null)
+            if (range == null) name to false
+            else caption(ActiveFilter.Between(item.slug, item.label, range, item.axis.unit, item.axis.currency), state.facets) to true
         }
     }
     StapelChip(
         text,
-        selected = without != null,
+        selected = applied,
         onClick = onOpen,
-        onRemove = without?.let { tracked(SearchUiEvents.FilterRemoved.with("filter" to item.slug)) { onIntent(SearchIntent.Open(it)) } },
+        onRemove = if (!applied) null else tracked(SearchUiEvents.FilterRemoved.with("filter" to item.slug)) {
+            steps.search { if (item is FilterItem.Between) narrow(it, item.slug, null) else choose(it, item.slug, emptyList()) }
+        },
         removeLabel = stapelString(SearchStrings.FilterRemove, "filter" to text),
         testTag = SearchTestTags.quick(item.slug),
         event = SearchUiEvents.FiltersOpened,
@@ -387,13 +434,12 @@ private fun QuickFilter(item: FilterItem, state: SearchState, onIntent: (SearchI
  * the results says it in the person's own words. As tall while they are read as afterwards.
  */
 @Composable
-private fun Heading(state: SearchState, onIntent: (SearchIntent) -> Unit) {
+private fun Heading(state: SearchState, steps: BoardSteps) {
     val query = state.query
-    val names = LocalSearchCategoryNames.current
     val places = LocalSearchPlaces.current
     val title = when {
         query == null || query.text.isNotEmpty() -> null
-        query.category != null -> names.name(state.category?.path?.takeIf { state.answered?.category == query.category } ?: query.category!!).orEmpty()
+        query.category != null -> state.categoryName(query.category!!).orEmpty()
         else -> stapelString(SearchStrings.Everything)
     }
     Column(Modifier.fillMaxWidth()) {
@@ -414,7 +460,7 @@ private fun Heading(state: SearchState, onIntent: (SearchIntent) -> Unit) {
                     StapelButton(
                         stapelString(SearchStrings.ResetAll), {
                             places?.remember(null)
-                            onIntent(SearchIntent.Open(query.unnarrowed()))
+                            steps.search { it.unnarrowed() }
                         },
                         variant = ButtonVariant.Text, testTag = SearchTestTags.RESET_ALL, event = SearchUiEvents.FiltersCleared.with("from" to "results"),
                     )
@@ -437,19 +483,19 @@ private fun SearchQuery.around(area: SearchArea?): SearchQuery =
 /** What the search is narrowed by beyond the row of quick filters, each with the button that takes it off. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AppliedRest(rest: List<ActiveFilter>, state: SearchState, onIntent: (SearchIntent) -> Unit) {
+private fun AppliedRest(rest: List<ActiveFilter>, state: SearchState, steps: BoardSteps) {
     val name = stapelString(SearchStrings.FiltersApplied)
     FlowRow(
         Modifier.fillMaxWidth().semantics { contentDescription = name },
         horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
-    ) { rest.forEach { AppliedChip(it, state.facets, onIntent) } }
+    ) { rest.forEach { AppliedChip(it, state.facets, steps::send) } }
 }
 
 /** Nothing matches: the place is named first with the way to search everywhere, then whatever else narrows the search, each with
- * the button that takes it off; else what to do with the text. */
+ * the button that takes it off; else what to do with the text. [beside] the filters the row over this has them all, so they are not named twice. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NothingFound(state: SearchState, onIntent: (SearchIntent) -> Unit) {
+private fun NothingFound(state: SearchState, steps: BoardSteps, beside: Boolean) {
     val query = state.query ?: return
     // The place has the button; the rest are chips under it.
     val active = state.active
@@ -457,7 +503,7 @@ private fun NothingFound(state: SearchState, onIntent: (SearchIntent) -> Unit) {
     val places = LocalSearchPlaces.current
     fun anywhere() {
         places?.remember(null)
-        onIntent(SearchIntent.Open(query.around(null)))
+        steps.search { it.around(null) }
     }
     val spacing = StapelTheme.spacing
     Column(
@@ -470,7 +516,7 @@ private fun NothingFound(state: SearchState, onIntent: (SearchIntent) -> Unit) {
             description = when {
                 area != null -> stapelString(SearchStrings.NothingAround, "place" to placeCaption(area))
                 active.isEmpty() -> stapelString(SearchStrings.Typo)
-                else -> stapelString(SearchStrings.Loosen)
+                else -> stapelString(if (beside) SearchStrings.Widen else SearchStrings.Loosen)
             },
             icon = StapelIconIds.Search,
             action = when {
@@ -479,18 +525,23 @@ private fun NothingFound(state: SearchState, onIntent: (SearchIntent) -> Unit) {
                     event = SearchUiEvents.FilterRemoved.with("filter" to "place"),
                 )
                 active.isEmpty() && query.text.isNotEmpty() -> ButtonSpec(
-                    stapelString(SearchStrings.ClearText), { onIntent(SearchIntent.Open(query.withText(""))) },
+                    stapelString(SearchStrings.ClearText), { steps.search { it.withText("") } },
                     variant = ButtonVariant.Secondary, event = Untracked("empties the search; the next one records"),
                 )
                 else -> null
             },
         )
-        val others = active.filter { it !is ActiveFilter.Place }
+        val others = if (beside) emptyList() else active.filter { it !is ActiveFilter.Place }
         if (others.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(spacing.s2, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(spacing.s2),
-            ) { others.forEach { AppliedChip(it, state.facets, onIntent, tags = false) } }
+            ) {
+                for (filter in others) {
+                    // The same step as the button of the category in the row over the results.
+                    AppliedChip(filter, state.facets, { if (filter is ActiveFilter.Category) steps.search { enter(it, null) } else steps.send(it) }, tags = false)
+                }
+            }
         }
     }
 }

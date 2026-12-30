@@ -93,6 +93,18 @@ class SearchQueryTest {
     }
 
     @Test
+    fun aCommaMeansWhatTheLanguageOfTheFieldSays() {
+        fun read(decimalComma: Boolean, vararg texts: String) = texts.map { SearchRange.typed(it, "", decimalComma).from }
+        assertEquals(listOf("12500", "12.50", "0.5", "1.5"), read(false, "12,500", "12,50", "0,500", "1,5"))
+        assertEquals(listOf("12.5", "12.50", "12", "12.345"), read(true, "12,500", "12,50", "12,000", "12,345"))
+        for (comma in listOf(false, true)) {
+            assertEquals(listOf("1500000", "1500000", "1500.25", "1500.25"), read(comma, "1,500,000", "1.500.000", "1,500.25", "1.500,25"))
+            assertEquals(listOf("12.5", "12500", "-7"), read(comma, "12.5", "12 500", "-7"))
+            assertEquals(listOf(null, null, null), read(comma, "1,50,000", "1,500.000.000", "0,500,000"), "no number at all")
+        }
+    }
+
+    @Test
     fun anEmptyValueIsNotWritten() {
         val empty = SearchQuery(
             type = "", category = "", owner = "", sort = "", language = "", filters = mapOf("a" to listOf("")), ranges = mapOf("price" to SearchRange("", "")),

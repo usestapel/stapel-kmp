@@ -38,8 +38,14 @@ internal fun BackThroughSearches(query: SearchQuery?, joined: Boolean, onIntent:
         val before = shown
         if (before != null && before != address && returning != address) {
             val running = joined && steps.isNotEmpty() && changed.value?.let { it.elapsedNow() < OneGo } == true
-            if (!running) steps = (steps + before).takeLast(MOST)
-            changed.value = TimeSource.Monotonic.markNow()
+            if (running && steps.last() == address) {
+                // Put on and taken off in one go: nothing was done.
+                steps = steps.dropLast(1)
+                changed.value = null
+            } else {
+                if (!running) steps = (steps + before).takeLast(MOST)
+                changed.value = TimeSource.Monotonic.markNow()
+            }
         }
         returning = null
         shown = address

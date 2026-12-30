@@ -3119,7 +3119,7 @@ final class stapel.search.model/SearchRange { // stapel.search.model/SearchRange
     final fun toString(): kotlin/String // stapel.search.model/SearchRange.toString|toString(){}[0]
 
     final object Companion { // stapel.search.model/SearchRange.Companion|null[0]
-        final fun typed(kotlin/String, kotlin/String): stapel.search.model/SearchRange // stapel.search.model/SearchRange.Companion.typed|typed(kotlin.String;kotlin.String){}[0]
+        final fun typed(kotlin/String, kotlin/String, kotlin/Boolean = ...): stapel.search.model/SearchRange // stapel.search.model/SearchRange.Companion.typed|typed(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
     }
 }
 

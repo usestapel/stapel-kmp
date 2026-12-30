@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -15,19 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.drop
 import stapel.i18n.CoreUiStrings
 import stapel.runtime.Untracked
 import stapel.search.facet.FilterItem
@@ -247,36 +248,55 @@ private fun Choice(item: FilterItem.Choice, onDraft: (FilterDraftIntent) -> Unit
     }
 }
 
+/** A keyboard with the decimal mark on it: the one of [TextFieldKind.Number] has digits only on some devices. */
+private object DecimalPad : InputTransformation {
+    override val keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+
+    override fun TextFieldBuffer.transformInput() = Unit
+}
+
 /** The two ends as typed: the draft holds them the right way round, the fields keep what the person wrote. */
 @Composable
 private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraftIntent) -> Unit) {
     val axis = item.axis
     val point = stapelString(SearchStrings.DecimalPoint)
-    // Both a comma and a point are taken for the decimal one, whatever the language writes. A number not finished stays as typed.
-    fun written(number: String?): String {
-        val plain = number.orEmpty().filterNot { it.isWhitespace() }
-        val read = SearchRange.typed(plain, "").from ?: return plain
-        return if (plain.last() in ".,") plain else groupedNumber(read, amount = axis.core || axis.currency != null || axis.unit != null, point)
+    val decimalComma = point == ","
+    fun said(number: String) = groupedNumber(number, amount = axis.core || axis.currency != null || axis.unit != null, point)
+    // A number not finished stays as typed.
+    fun written(text: String): String {
+        val plain = text.filterNot { it.isWhitespace() }
+        val read = SearchRange.typed(plain, "", decimalComma).from ?: return plain
+        return if (plain.last() in ".,") plain else said(read)
     }
-    val from = rememberTextFieldState(written(item.range?.from))
-    val to = rememberTextFieldState(written(item.range?.to))
+    val from = rememberTextFieldState(item.range?.from?.let(::said).orEmpty())
+    val to = rememberTextFieldState(item.range?.to?.let(::said).orEmpty())
+    fun typed() = SearchRange.typed(from.text.toString(), to.text.toString(), decimalComma)
     val emit by rememberUpdatedState(onDraft)
+    // What the fields say and the draft knows: only the person's own changes are news to it.
+    var known by remember { mutableStateOf(typed()) }
     LaunchedEffect(item.slug) {
-        snapshotFlow { SearchRange.typed(from.text.toString(), to.text.toString()) }.drop(1).collect { emit(FilterDraftIntent.Narrow(item.slug, it)) }
+        snapshotFlow { typed() }.collect {
+            if (it == known) return@collect
+            known = it
+            emit(FilterDraftIntent.Narrow(item.slug, it))
+        }
     }
     // A range that cannot be read yet ("1.", "-") is no range, and no reason to touch the text.
-    var followed by rememberSaveable { mutableIntStateOf(edition) }
+    var followed by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(edition) {
-        if (followed != edition) {
-            followed = edition
-            from.setTextAndPlaceCursorAtEnd(written(item.range?.from))
-            to.setTextAndPlaceCursorAtEnd(written(item.range?.to))
+        // Fields that come back with their text may find another range than they left.
+        val stale = if (followed == null) typed() != (item.range ?: SearchRange()) else followed != edition
+        followed = edition
+        if (stale) {
+            from.setTextAndPlaceCursorAtEnd(item.range?.from?.let(::said).orEmpty())
+            to.setTextAndPlaceCursorAtEnd(item.range?.to?.let(::said).orEmpty())
+            known = typed()
         }
     }
     val min = axis.min
     val max = axis.max
     val unit = unitOf(axis.unit, axis.currency)
-    fun bound(value: Double) = written(plainNumber(value))
+    fun bound(value: Double) = said(plainNumber(value))
     // The thousands are set apart once the person leaves a field: while they type nothing moves under the caret.
     fun Modifier.groupedAfter(field: TextFieldState) = onFocusChanged {
         if (it.hasFocus) return@onFocusChanged
@@ -295,11 +315,11 @@ private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraf
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
             StapelTextField(
                 from, stapelString(SearchStrings.From), Modifier.weight(1f).groupedAfter(from), TextFieldKind.Number,
-                suffix = unit, imeAction = ImeAction.Next, testTag = SearchTestTags.from(item.slug),
+                suffix = unit, imeAction = ImeAction.Next, testTag = SearchTestTags.from(item.slug), inputTransformation = DecimalPad,
             )
             StapelTextField(
                 to, stapelString(SearchStrings.To), Modifier.weight(1f).groupedAfter(to), TextFieldKind.Number,
-                suffix = unit, imeAction = ImeAction.Done, testTag = SearchTestTags.to(item.slug),
+                suffix = unit, imeAction = ImeAction.Done, testTag = SearchTestTags.to(item.slug), inputTransformation = DecimalPad,
             )
         }
     }

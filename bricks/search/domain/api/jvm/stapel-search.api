@@ -2512,7 +2512,8 @@ public final class stapel/search/model/SearchRange {
 }
 
 public final class stapel/search/model/SearchRange$Companion {
-	public final fun typed (Ljava/lang/String;Ljava/lang/String;)Lstapel/search/model/SearchRange;
+	public final fun typed (Ljava/lang/String;Ljava/lang/String;Z)Lstapel/search/model/SearchRange;
+	public static synthetic fun typed$default (Lstapel/search/model/SearchRange$Companion;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/search/model/SearchRange;
 }
 
 public final class stapel/search/model/SearchSorts {

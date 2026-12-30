@@ -156,12 +156,34 @@ class FiltersTest {
         val many = sections("1/12/67" to 7, "2/5" to 8, "1/11" to 4, "1" to 1)
         assertEquals(listOf(FoundSection("1", 12), FoundSection("2", 8)), many.steps(SearchQuery()).below)
         assertEquals(SectionSteps(listOf("1"), listOf(FoundSection("1/12", 7), FoundSection("1/11", 4))), many.steps(SearchQuery(category = "1")))
-        assertEquals(listOf("2/5", "1/12/67", "1/11", "1"), many.found(SearchQuery()).map { it.category })
+        assertEquals(listOf("1" to 12, "2/5" to 8, "1/12/67" to 7, "1/11" to 4), many.found(SearchQuery()).map { it.category to it.count }, "a press shows what lies under it too")
     }
 
     @Test
     fun numbersThatLeaveResultsOutAreNotGiven() {
         assertEquals(listOf(FoundSection("1", null), FoundSection("2", null)), sections("1/12" to 7, "2/5" to 8, complete = false).steps(SearchQuery()).below)
+    }
+
+    @Test
+    fun noLevelIsPassedOverWhenSomeCategoriesAreNotNamed() {
+        val cut = sections("1/12/67" to 30, complete = false)
+        assertEquals(listOf(FoundSection("1", null)), cut.steps(SearchQuery()).below)
+        assertEquals(listOf(FoundSection("1/12", null)), cut.steps(SearchQuery(category = "1")).below)
+    }
+
+    @Test
+    fun aCategoryAskedForByItsOwnIdIsKnownByTheAnswer() {
+        val answered = sections("8/48/306" to 50, "8/48/305" to 12, within = "8/48")
+        val steps = answered.steps(SearchQuery(category = "48"))
+        assertEquals(listOf("8", "8/48"), steps.path)
+        assertEquals(listOf("8/48/306", "8/48/305"), steps.below.map { it.category })
+        assertEquals(listOf("9"), answered.steps(SearchQuery(category = "9")).path, "an answer about another one says nothing")
+    }
+
+    @Test
+    fun thePriceStaysWhenNoAnswerSaysWhatEveryDocumentHas() {
+        val query = SearchQuery(category = "8/48", ranges = mapOf("price" to SearchRange("1", "5"), "year" to SearchRange("2015")))
+        assertEquals(SearchQuery(ranges = mapOf("price" to SearchRange("1", "5"))), SearchFacets().enter(query, null))
     }
 
     @Test
