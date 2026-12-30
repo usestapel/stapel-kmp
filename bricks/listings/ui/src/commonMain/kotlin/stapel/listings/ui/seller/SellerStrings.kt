@@ -158,7 +158,13 @@ public object SellerStrings {
     /** The form was asked to close while its listing is being published. */
     public val LeavePublishing: StringKey = StringKey("listings.compose.leave.publishing")
 
-    /** Another form of the app wrote the listing since this one read it. */
+    /** The listing holds something this version of the app cannot read. */
+    public val ComposeUnreadable: StringKey = StringKey("listings.compose.unreadable")
+
+    /** What that means for it. */
+    public val ComposeUnreadableText: StringKey = StringKey("listings.compose.unreadable.text")
+
+    /** The listing was written since this form read it, by another form, another device, or a save that came late. */
     public val BehindText: StringKey = StringKey("listings.compose.behind.text")
 
     /** Takes the newer version in place of what this form holds. */
@@ -357,7 +363,9 @@ private val EN: Map<String, String> = mapOf(
     "listings.compose.leave.not_saved" to "Not everything here is saved. If you leave now, it may be lost.",
     "listings.compose.leave.publishing" to "The listing is still being published. You can leave: publishing goes on.",
     "listings.compose.leave.anyway" to "Leave",
-    "listings.compose.behind.text" to "This listing was changed in another form. Nothing from here is saved or published until you choose which text to keep.",
+    "listings.compose.behind.text" to "This listing was changed elsewhere. Nothing from here is saved or published until you choose a version. Keeping what is written here replaces every field of the newer version.",
+    "listings.compose.unreadable" to "This listing cannot be opened in the app yet",
+    "listings.compose.unreadable.text" to "It holds something this version of the app cannot read. Nothing in it was changed.",
     "listings.compose.behind.newer" to "Take the newer version",
     "listings.compose.behind.mine" to "Keep what is written here",
     "listings.compose.live_note" to "This listing is published. Your changes appear after you publish them.",
@@ -460,7 +468,9 @@ private val RU: Map<String, String> = mapOf(
     "listings.compose.leave.not_saved" to "Здесь сохранено не всё. Если выйти сейчас, несохранённое может пропасть.",
     "listings.compose.leave.publishing" to "Объявление ещё публикуется. Можно выйти: публикация продолжится.",
     "listings.compose.leave.anyway" to "Выйти",
-    "listings.compose.behind.text" to "Это объявление изменили в другой форме. Пока вы не выберете, чей текст оставить, отсюда ничего не сохранится и не опубликуется.",
+    "listings.compose.behind.text" to "Это объявление изменилось в другом месте. Пока вы не выберете версию, отсюда ничего не сохранится и не опубликуется. Если оставить написанное здесь, оно заменит все поля новой версии.",
+    "listings.compose.unreadable" to "Это объявление пока нельзя открыть в приложении",
+    "listings.compose.unreadable.text" to "В нём есть данные, которые эта версия приложения не умеет читать. В объявлении ничего не изменилось.",
     "listings.compose.behind.newer" to "Взять новую версию",
     "listings.compose.behind.mine" to "Оставить написанное здесь",
     "listings.compose.live_note" to "Объявление опубликовано. Изменения появятся после публикации.",

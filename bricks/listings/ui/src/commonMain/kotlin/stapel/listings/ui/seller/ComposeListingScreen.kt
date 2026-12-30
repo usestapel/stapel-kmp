@@ -38,6 +38,7 @@ import stapel.listings.ui.seller.internal.FormOnly
 import stapel.listings.ui.seller.internal.boundField
 import stapel.listings.ui.seller.internal.plain
 import stapel.ui.EmptyState
+import stapel.result.CoreErrorCodes
 import stapel.ui.ErrorState
 import stapel.ui.PaneMeasure
 import stapel.ui.SectionHeader
@@ -100,6 +101,13 @@ public fun ComposeListingScreen(
                 icon = StapelIconIds.LogIn,
                 action = onSignIn?.let { ButtonSpec(stapelString(ListingsStrings.SignIn), it, event = SellerUiEvents.SignInOpened.with("screen" to "compose")) },
                 testTag = SellerTestTags.COMPOSE_SIGN_IN,
+            )
+            // Asking again brings the same answer: there is nothing to retry.
+            loadError?.code == CoreErrorCodes.ContractDecode && state.address != null -> EmptyState(
+                stapelString(SellerStrings.ComposeUnreadable),
+                Modifier.fillMaxWidth(),
+                description = stapelString(SellerStrings.ComposeUnreadableText),
+                testTag = SellerTestTags.COMPOSE_ERROR,
             )
             loadError != null -> ErrorState(
                 loadError,

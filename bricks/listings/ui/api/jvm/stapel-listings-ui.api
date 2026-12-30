@@ -435,6 +435,8 @@ public final class stapel/listings/ui/seller/SellerStrings {
 	public final fun getCategoryRequired-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getChoose-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getComposeSignIn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getComposeUnreadable-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getComposeUnreadableText-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getContactsLabel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCountersFailed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getDeleteBody-GpgQ0-4 ()Ljava/lang/String;

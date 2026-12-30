@@ -37,7 +37,7 @@ class SellerWebParityTest {
         // The web writes a listing in one form and leaves the steps, the photo tiles and the assistant's notices to its host.
         val own = ours.filterTo(HashSet()) {
             it.startsWith("listings.compose.step") || it.startsWith("listings.compose.photo.") || it.startsWith("listings.compose.photos_") || it.startsWith("listings.compose.assist.") ||
-                it.startsWith("listings.compose.problem.") || it.startsWith("listings.compose.leave.") || it.startsWith("listings.compose.behind.") || it in setOf(
+                it.startsWith("listings.compose.problem.") || it.startsWith("listings.compose.leave.") || it.startsWith("listings.compose.behind.") || it.startsWith("listings.compose.unreadable") || it in setOf(
                     "listings.compose.next", "listings.compose.no_price", "listings.compose.choose", "listings.compose.contacts", "listings.compose.live_note",
                     "listings.compose.save_failed", "listings.compose.sign_in_hint", "listings.compose.blocked.photos_failed", "listings.mine.actions", "listings.mine.sign_in_hint",
                 )

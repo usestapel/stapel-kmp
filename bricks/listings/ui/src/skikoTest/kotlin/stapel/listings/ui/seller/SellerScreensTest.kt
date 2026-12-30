@@ -155,6 +155,16 @@ class SellerScreensTest {
     }
 
     @Test
+    fun aListingThisAppCannotReadIsSaidToBeSoWithoutARetry() = runComposeUiTest {
+        val unreadable = ListingsError.of(TransportFailure.ContractViolation("draft", "not an int", 200))
+        val show = compose(ComposeState(address = "7", loading = false, loadError = unreadable))
+        assertTrue(exists(SellerTestTags.COMPOSE_ERROR) && shows("This listing cannot be opened in the app yet"))
+        assertFalse(shows("Try again"))
+        show(ComposeState(address = "7", loading = false, loadError = offline))
+        assertTrue(shows("Try again"))
+    }
+
+    @Test
     fun theTitleAndTheTextAreTheSellersAndFollowTheFormOnlyWhenSomethingElseWroteThem() = runComposeUiTest {
         val stage = Stage(this, bundle = SellerUiBundle)
         val state = form(ComposeStep.Describe)
