@@ -116,6 +116,13 @@ private val offers = listOf(
     ListingCard(6, "Tent for four", ListingPrice("95.00", "EUR"), "/media/tent.webp", "Lakeside", null, favourite = true),
 )
 
+private val told = listOf(
+    offers[0].copy(facts = listOf("Used", "Brass"), photoCount = 4),
+    offers[1],
+    offers[2].copy(facts = listOf("Like new", "28 inch", "Eight gears, rear and front brakes"), photoCount = 2),
+    offers[4].copy(facts = listOf("New")),
+)
+
 private fun saved(rows: List<ListingCard> = offers, append: AppendStatus = AppendStatus.EndReached) =
     FavouritesState(PagingState(Resource.Ready(rows, Freshness.network(0)), append))
 
@@ -145,9 +152,9 @@ private fun StoryScope.Detail(state: ListingState, slots: ListingSlots = appSlot
 }
 
 @Composable
-private fun StoryScope.Cards(cards: List<ListingCard>) {
+private fun StoryScope.Cards(cards: List<ListingCard>, even: Boolean = false) {
     AdaptiveGrid(cards, if (StapelTheme.layout.sizeClass == StapelSizeClass.Phone) 150.dp else 208.dp, Modifier.fillMaxWidth(), StapelTheme.spacing.s2) { card ->
-        ListingCardView(card, card.favourite == true, { event("heart ${card.id}") }, { event("open ${card.id}") })
+        ListingCardView(card, card.favourite == true, { event("heart ${card.id}") }, { event("open ${card.id}") }, even = even, factsLine = cards.any { it.facts.isNotEmpty() })
     }
 }
 
@@ -194,6 +201,9 @@ private fun SamplePictures(content: @Composable () -> Unit) {
 private val stories: List<Story> = listOf(
     story("card.grid", "Cards", ru, wide, screen = "Favourites") {
         StapelPage(measure = PaneMeasure.Wide) { Cards(offers) }
+    },
+    story("cards.facts", "Even cards, some with their facts and the number of photos", ru, wide) {
+        StapelPage(measure = PaneMeasure.Wide) { Cards(told, even = true) }
     },
     story("detail.ready", "A listing", ru, wide) { Detail(ready()) },
     story("detail.whole", "A listing, the whole page", ru, wide, height = 1900.dp) { Detail(ready()) },

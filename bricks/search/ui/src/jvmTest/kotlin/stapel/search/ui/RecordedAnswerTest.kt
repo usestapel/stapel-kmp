@@ -52,8 +52,8 @@ class RecordedAnswerTest {
         assertEquals("Riverton, Old Town", hit.location)
         assertEquals(Instant.parse("2026-05-14T09:30:00.123456Z"), hit.publishedAt)
         assertEquals("Works, sold with its box.", hit.description)
-        assertEquals(listOf(SearchBadge("condition", "Used", "select")), hit.badges)
-        assertEquals(listOf(SearchBadge("size", "28 inch", "select")), hit.titleFeatures)
+        assertEquals(listOf(SearchBadge("condition", "Condition", "select", "Used")), hit.badges)
+        assertEquals(listOf(SearchBadge("size", "Size", "select", "28 inch")), hit.titleFeatures)
         assertEquals(Triple("seller-1", true, 2.4), Triple(hit.ownerId, hit.promoted, hit.distanceKm))
         assertEquals(2, hit.images.size)
     }

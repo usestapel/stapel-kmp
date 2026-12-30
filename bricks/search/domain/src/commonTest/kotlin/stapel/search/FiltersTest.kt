@@ -3,10 +3,15 @@ package stapel.search
 import stapel.search.facet.ActiveFilter
 import stapel.search.facet.FilterItem
 import stapel.search.facet.active
+import stapel.search.facet.FoundSection
+import stapel.search.facet.SectionSteps
 import stapel.search.facet.choose
+import stapel.search.facet.enter
+import stapel.search.facet.found
 import stapel.search.facet.narrow
 import stapel.search.facet.panel
 import stapel.search.facet.remove
+import stapel.search.facet.steps
 import stapel.search.facet.toggle
 import stapel.search.model.FacetGroup
 import stapel.search.model.RangeAxis
@@ -15,6 +20,7 @@ import stapel.search.model.SearchFacets
 import stapel.search.model.SearchQuery
 import stapel.search.model.SearchRange
 import stapel.search.model.SearchText
+import stapel.search.model.SectionCount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -130,5 +136,49 @@ class FiltersTest {
         assertEquals(listOf("c"), facets.remove(query, active[2]).filters["make_ref_select"])
         assertEquals(SearchQuery(text = "t"), active.fold(query) { left, filter -> facets.remove(left, filter) })
         assertEquals(mapOf("price" to SearchRange("2", "7")), facets.narrow(query, "price", SearchRange("7", "2")).ranges)
+    }
+
+    private fun sections(vararg rows: Pair<String, Int>, complete: Boolean = true, within: String? = null) =
+        facets.copy(sections = rows.map { SectionCount(it.first, it.second) }, sectionsComplete = complete, within = within)
+
+    @Test
+    fun aLevelWithOneWayOnIsPassedOver() {
+        val one = sections("1/12/67" to 7)
+        assertEquals(SectionSteps(emptyList(), listOf(FoundSection("1/12/67", 7))), one.steps(SearchQuery()))
+        assertEquals(SectionSteps(listOf("1", "1/12", "1/12/67"), emptyList()), one.steps(SearchQuery(category = "1/12/67")))
+        // The two part ways under 1/12, which is therefore the first choice.
+        assertEquals(listOf(FoundSection("1/12", 9)), sections("1/12/67" to 7, "1/12/66" to 2).steps(SearchQuery()).below)
+        assertTrue(facets.steps(SearchQuery()).isEmpty)
+    }
+
+    @Test
+    fun aStepCountsWhatLiesUnderItTheFullestFirst() {
+        val many = sections("1/12/67" to 7, "2/5" to 8, "1/11" to 4, "1" to 1)
+        assertEquals(listOf(FoundSection("1", 12), FoundSection("2", 8)), many.steps(SearchQuery()).below)
+        assertEquals(SectionSteps(listOf("1"), listOf(FoundSection("1/12", 7), FoundSection("1/11", 4))), many.steps(SearchQuery(category = "1")))
+        assertEquals(listOf("2/5", "1/12/67", "1/11", "1"), many.found(SearchQuery()).map { it.category })
+    }
+
+    @Test
+    fun numbersThatLeaveResultsOutAreNotGiven() {
+        assertEquals(listOf(FoundSection("1", null), FoundSection("2", null)), sections("1/12" to 7, "2/5" to 8, complete = false).steps(SearchQuery()).below)
+    }
+
+    @Test
+    fun aCategoryAskedForInWordsIsKnownByTheAnswer() {
+        val answered = sections("1/12/67" to 7, "1/12/66" to 2, within = "1/12")
+        assertEquals(SectionSteps(listOf("1", "1/12"), listOf(FoundSection("1/12/67", 7), FoundSection("1/12/66", 2))), answered.steps(SearchQuery(category = "home-lamps")))
+    }
+
+    @Test
+    fun aStepDownKeepsTheFiltersAnyOtherLeavesTheOldCategorysBehind() {
+        val query = SearchQuery(
+            text = "lamp", category = "1/12", area = SearchArea.Around(1.0, 2.0), filters = mapOf("make" to listOf("a")),
+            ranges = mapOf("price" to SearchRange("1", "5"), "weight" to SearchRange("2", null)),
+        )
+        assertEquals(query.copy(category = "1/12/67"), facets.enter(query, "1/12/67"))
+        val plain = query.copy(filters = emptyMap(), ranges = mapOf("price" to SearchRange("1", "5")))
+        for (other in listOf(null, "1", "2/5", "1/120")) assertEquals(plain.copy(category = other), facets.enter(query, other))
+        assertEquals(query.copy(category = "2"), facets.enter(query.copy(category = null), "2"))
     }
 }

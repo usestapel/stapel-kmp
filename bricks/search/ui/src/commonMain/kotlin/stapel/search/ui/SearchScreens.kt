@@ -181,6 +181,15 @@ public object SearchTestTags {
     /** All the filters beside the results of a wide window. */
     public const val RAIL: String = "search.rail"
 
+    /** The category searched in, over the results. */
+    public const val SECTION: String = "search.section"
+
+    /** The step to a category among the filters; null is all of them. */
+    public fun section(category: String?): String = "search.section.${category ?: "all"}"
+
+    /** A category with results, offered over them. */
+    public fun found(category: String): String = "search.found.$category"
+
     /** The choice of a place. */
     public const val PLACE_SHEET: String = "search.place"
 

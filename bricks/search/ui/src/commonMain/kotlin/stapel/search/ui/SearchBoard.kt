@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,7 +36,10 @@ import stapel.result.state.Resource
 import stapel.runtime.Untracked
 import stapel.search.facet.ActiveFilter
 import stapel.search.facet.FilterItem
+import stapel.search.facet.FoundSection
 import stapel.search.facet.choose
+import stapel.search.facet.enter
+import stapel.search.facet.found
 import stapel.search.facet.narrow
 import stapel.search.facet.panel
 import stapel.search.model.HitCount
@@ -84,6 +88,9 @@ import stapel.ui.tracked
 
 /** Features of the category offered in the row over the results, after the price; the rest are among all the filters. */
 private const val QUICK = 3
+
+/** Categories offered over the results. */
+private const val MOST_FOUND = 8
 
 /** Cards drawn in the place of the results while they are read for the first time. */
 private const val WAITING = 8
@@ -151,6 +158,7 @@ private fun BoardOf(
             event = SearchUiEvents.Refreshed,
         ) {
             val hits = ready?.data.orEmpty()
+            val named = LocalSearchCategoryNames.current !== SearchCategoryNames.None
             val gutter = StapelTheme.layout.pageGutter
             PagedGrid.Foundation.Grid(
                 items = hits,
@@ -169,6 +177,10 @@ private fun BoardOf(
                     }
                     wide("quick") { QuickFilters(state, onIntent, sheet, beside) }
                     wide("heading") { Heading(state, onIntent) }
+                    if (!beside && named) {
+                        val found = foundIn(state)
+                        if (found.isNotEmpty()) wide("found") { Found(found, state, onIntent) }
+                    }
                     // Beside the filters the row over the results has them already: a first one picked there pushes nothing down.
                     val rest = if (beside) emptyList() else rest(state, beside)
                     if (rest.isNotEmpty()) wide("applied") { AppliedRest(rest, state, onIntent) }
@@ -182,7 +194,7 @@ private fun BoardOf(
             ) { hit -> card.Card(hit, onOpen?.let { open -> { open(hit) } }) }
         }
     }
-    if (draft.isOpen) FiltersSheet(draft, onDraft, only)
+    if (draft.isOpen) FiltersSheet(draft, onDraft, only, sections = true)
 }
 
 /** Opens the sheet of all the filters, or of one. */
@@ -251,8 +263,7 @@ private fun rest(state: SearchState, beside: Boolean): List<ActiveFilter> {
     val shown = if (beside) emptySet() else quickItems(state).map { it.slug }.toSet()
     return state.active.filter {
         when (it) {
-            is ActiveFilter.Category -> true
-            is ActiveFilter.Place -> false
+            is ActiveFilter.Category, is ActiveFilter.Place -> false
             is ActiveFilter.Value -> state.facets.slugOf(it.slug) !in shown
             is ActiveFilter.Between -> state.facets.slugOf(it.slug) !in shown
         }
@@ -277,6 +288,7 @@ private fun QuickFilters(state: SearchState, onIntent: (SearchIntent) -> Unit, s
             event = SearchUiEvents.FiltersOpened,
         )
         if (query != null) PlaceChip(query.area) { onIntent(SearchIntent.Open(query.around(it))) }
+        if (query != null && !(beside && query.category == null)) SectionChip(state, query, onIntent) { sheet.open(SECTION) }
         // What is picked stands before what may be: on a phone the end of the row is out of sight.
         val (picked, free) = if (beside) emptyList<FilterItem>() to emptyList() else quickItems(state).partition { it.isPicked }
         for (item in picked) QuickFilter(item, state, onIntent) { sheet.open(item.slug) }
@@ -285,6 +297,54 @@ private fun QuickFilters(state: SearchState, onIntent: (SearchIntent) -> Unit, s
         if (beside) for (filter in rest(state, beside)) AppliedChip(filter, state.facets, onIntent)
     }
     if (sorting) SortSheet(state, onIntent) { sorting = false }
+}
+
+/** The category searched in, with the button that leaves it; before that the way to choose one. */
+@Composable
+private fun SectionChip(state: SearchState, query: SearchQuery, onIntent: (SearchIntent) -> Unit, onOpen: () -> Unit) {
+    val names = LocalSearchCategoryNames.current
+    val category = query.category
+    if (category == null && (names === SearchCategoryNames.None || state.facets.sections.isEmpty())) return
+    val name = category?.let { asked -> names.name(state.category?.path?.takeIf { state.answered?.category == asked } ?: asked) }
+    val text = name ?: stapelString(SearchStrings.Section)
+    StapelChip(
+        text,
+        selected = category != null,
+        onClick = onOpen,
+        onRemove = if (category == null) null else tracked(SearchUiEvents.FilterRemoved.with("filter" to "category")) { onIntent(SearchIntent.Open(state.facets.enter(query, null))) },
+        removeLabel = stapelString(SearchStrings.FilterRemove, "filter" to text),
+        testTag = SearchTestTags.SECTION,
+        event = SearchUiEvents.FiltersOpened,
+    )
+}
+
+/** The categories offered over the results of a text searched for everywhere. */
+private fun foundIn(state: SearchState): List<FoundSection> {
+    val query = state.query ?: return emptyList()
+    if (query.text.isEmpty() || query.category != null) return emptyList()
+    return state.facets.found(query).take(MOST_FOUND)
+}
+
+/** Where the results lie, one press to stay there. */
+@Composable
+private fun Found(found: List<FoundSection>, state: SearchState, onIntent: (SearchIntent) -> Unit) {
+    val query = state.query ?: return
+    val names = LocalSearchCategoryNames.current
+    val label = stapelString(SearchStrings.SectionsFound)
+    Row(
+        Modifier.fillMaxWidth().scrollsSideways().semantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (section in found) key(section.category) {
+            val name = names.name(section.category) ?: NOT_YET
+            StapelChip(
+                stapelString(SearchStrings.SectionFound, "name" to name, "count" to (section.count ?: 0)),
+                onClick = { onIntent(SearchIntent.Open(state.facets.enter(query, section.category))) },
+                testTag = SearchTestTags.found(section.category),
+                event = SearchUiEvents.SectionEntered,
+            )
+        }
+    }
 }
 
 private val FilterItem.isPicked: Boolean

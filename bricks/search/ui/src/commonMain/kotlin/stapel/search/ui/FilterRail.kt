@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.delay
 import stapel.result.state.Resource
 import stapel.search.facet.choose
+import stapel.search.facet.enter
 import stapel.search.facet.narrow
 import stapel.search.facet.toggle
 import stapel.search.model.SearchQuery
@@ -70,10 +71,14 @@ internal fun FilterRail(state: SearchState, onIntent: (SearchIntent) -> Unit) {
                 when (intent) {
                     is FilterDraftIntent.Toggle -> search(state.facets.toggle(query, intent.slug, intent.value))
                     is FilterDraftIntent.Choose -> search(state.facets.choose(query, intent.slug, intent.values))
+                    is FilterDraftIntent.Enter -> search(state.facets.enter(query, intent.category))
                     is FilterDraftIntent.Narrow -> typed = typed + (intent.slug to intent.range)
                     else -> Unit
                 }
             },
+            only = null,
+            sections = true,
+            modifier = Modifier,
         )
     }
 }

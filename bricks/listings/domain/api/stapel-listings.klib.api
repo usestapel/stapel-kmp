@@ -4585,16 +4585,20 @@ final class stapel.listings.model/Listing { // stapel.listings.model/Listing|nul
 }
 
 final class stapel.listings.model/ListingCard { // stapel.listings.model/ListingCard|null[0]
-    constructor <init>(kotlin/Int, kotlin/String? = ..., stapel.listings.model/ListingPrice? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.time/Instant? = ..., stapel.listings.model/ListingStatus = ..., kotlin/Boolean? = ...) // stapel.listings.model/ListingCard.<init>|<init>(kotlin.Int;kotlin.String?;stapel.listings.model.ListingPrice?;kotlin.String?;kotlin.String?;kotlin.time.Instant?;stapel.listings.model.ListingStatus;kotlin.Boolean?){}[0]
+    constructor <init>(kotlin/Int, kotlin/String? = ..., stapel.listings.model/ListingPrice? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.time/Instant? = ..., stapel.listings.model/ListingStatus = ..., kotlin/Boolean? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Int = ...) // stapel.listings.model/ListingCard.<init>|<init>(kotlin.Int;kotlin.String?;stapel.listings.model.ListingPrice?;kotlin.String?;kotlin.String?;kotlin.time.Instant?;stapel.listings.model.ListingStatus;kotlin.Boolean?;kotlin.collections.List<kotlin.String>;kotlin.Int){}[0]
 
     final val date // stapel.listings.model/ListingCard.date|{}date[0]
         final fun <get-date>(): kotlin.time/Instant? // stapel.listings.model/ListingCard.date.<get-date>|<get-date>(){}[0]
+    final val facts // stapel.listings.model/ListingCard.facts|{}facts[0]
+        final fun <get-facts>(): kotlin.collections/List<kotlin/String> // stapel.listings.model/ListingCard.facts.<get-facts>|<get-facts>(){}[0]
     final val favourite // stapel.listings.model/ListingCard.favourite|{}favourite[0]
         final fun <get-favourite>(): kotlin/Boolean? // stapel.listings.model/ListingCard.favourite.<get-favourite>|<get-favourite>(){}[0]
     final val id // stapel.listings.model/ListingCard.id|{}id[0]
         final fun <get-id>(): kotlin/Int // stapel.listings.model/ListingCard.id.<get-id>|<get-id>(){}[0]
     final val photo // stapel.listings.model/ListingCard.photo|{}photo[0]
         final fun <get-photo>(): kotlin/String? // stapel.listings.model/ListingCard.photo.<get-photo>|<get-photo>(){}[0]
+    final val photoCount // stapel.listings.model/ListingCard.photoCount|{}photoCount[0]
+        final fun <get-photoCount>(): kotlin/Int // stapel.listings.model/ListingCard.photoCount.<get-photoCount>|<get-photoCount>(){}[0]
     final val place // stapel.listings.model/ListingCard.place|{}place[0]
         final fun <get-place>(): kotlin/String? // stapel.listings.model/ListingCard.place.<get-place>|<get-place>(){}[0]
     final val price // stapel.listings.model/ListingCard.price|{}price[0]
@@ -4605,6 +4609,7 @@ final class stapel.listings.model/ListingCard { // stapel.listings.model/Listing
         final fun <get-title>(): kotlin/String? // stapel.listings.model/ListingCard.title.<get-title>|<get-title>(){}[0]
 
     final fun component1(): kotlin/Int // stapel.listings.model/ListingCard.component1|component1(){}[0]
+    final fun component10(): kotlin/Int // stapel.listings.model/ListingCard.component10|component10(){}[0]
     final fun component2(): kotlin/String? // stapel.listings.model/ListingCard.component2|component2(){}[0]
     final fun component3(): stapel.listings.model/ListingPrice? // stapel.listings.model/ListingCard.component3|component3(){}[0]
     final fun component4(): kotlin/String? // stapel.listings.model/ListingCard.component4|component4(){}[0]
@@ -4612,13 +4617,14 @@ final class stapel.listings.model/ListingCard { // stapel.listings.model/Listing
     final fun component6(): kotlin.time/Instant? // stapel.listings.model/ListingCard.component6|component6(){}[0]
     final fun component7(): stapel.listings.model/ListingStatus // stapel.listings.model/ListingCard.component7|component7(){}[0]
     final fun component8(): kotlin/Boolean? // stapel.listings.model/ListingCard.component8|component8(){}[0]
-    final fun copy(kotlin/Int = ..., kotlin/String? = ..., stapel.listings.model/ListingPrice? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.time/Instant? = ..., stapel.listings.model/ListingStatus = ..., kotlin/Boolean? = ...): stapel.listings.model/ListingCard // stapel.listings.model/ListingCard.copy|copy(kotlin.Int;kotlin.String?;stapel.listings.model.ListingPrice?;kotlin.String?;kotlin.String?;kotlin.time.Instant?;stapel.listings.model.ListingStatus;kotlin.Boolean?){}[0]
+    final fun component9(): kotlin.collections/List<kotlin/String> // stapel.listings.model/ListingCard.component9|component9(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/String? = ..., stapel.listings.model/ListingPrice? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.time/Instant? = ..., stapel.listings.model/ListingStatus = ..., kotlin/Boolean? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Int = ...): stapel.listings.model/ListingCard // stapel.listings.model/ListingCard.copy|copy(kotlin.Int;kotlin.String?;stapel.listings.model.ListingPrice?;kotlin.String?;kotlin.String?;kotlin.time.Instant?;stapel.listings.model.ListingStatus;kotlin.Boolean?;kotlin.collections.List<kotlin.String>;kotlin.Int){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.listings.model/ListingCard.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.listings.model/ListingCard.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.listings.model/ListingCard.toString|toString(){}[0]
 
     final object Companion { // stapel.listings.model/ListingCard.Companion|null[0]
-        final fun of(kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.time/Instant? = ..., kotlin/Boolean? = ...): stapel.listings.model/ListingCard? // stapel.listings.model/ListingCard.Companion.of|of(kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.time.Instant?;kotlin.Boolean?){}[0]
+        final fun of(kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.time/Instant? = ..., kotlin/Boolean? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Int = ...): stapel.listings.model/ListingCard? // stapel.listings.model/ListingCard.Companion.of|of(kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.time.Instant?;kotlin.Boolean?;kotlin.collections.List<kotlin.String>;kotlin.Int){}[0]
     }
 }
 

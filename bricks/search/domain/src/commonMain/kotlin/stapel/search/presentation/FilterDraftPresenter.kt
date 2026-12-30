@@ -10,6 +10,7 @@ import stapel.search.StapelSearch
 import stapel.search.error.SearchError
 import stapel.search.facet.FilterItem
 import stapel.search.facet.choose
+import stapel.search.facet.enter
 import stapel.search.facet.narrow
 import stapel.search.facet.panel
 import stapel.search.facet.parents
@@ -86,6 +87,12 @@ public sealed interface FilterDraftIntent {
         val range: SearchRange,
     ) : FilterDraftIntent
 
+    /** Searches inside [category], the ids from the root to it joined with `/`; null for all of them. */
+    public data class Enter(
+        /** The category. */
+        val category: String?,
+    ) : FilterDraftIntent
+
     /** Takes every value and range off the draft. */
     public data object Clear : FilterDraftIntent
 
@@ -130,6 +137,11 @@ public class FilterDraftPresenter(
             is FilterDraftIntent.Toggle -> change { facets.toggle(draft, intent.slug, intent.value) }
             is FilterDraftIntent.Choose -> change { facets.choose(draft, intent.slug, intent.values) }
             is FilterDraftIntent.Narrow -> change { facets.narrow(draft, intent.slug, intent.range) }
+            is FilterDraftIntent.Enter -> {
+                // Ranges of the old category may go with it.
+                reduce { copy(edition = edition + 1) }
+                change { facets.enter(draft, intent.category) }
+            }
             FilterDraftIntent.Clear -> {
                 reduce { copy(edition = edition + 1) }
                 change { draft.withoutFilters() }
@@ -199,12 +211,12 @@ public class FilterDraftPresenter(
         }
     }
 
-    /** Whether the facets on screen still fit [draft]: they change only with a filter another one's values depend on. */
+    /** Whether the facets on screen still fit [draft]: they change only with the category and with a filter another one's values depend on. */
     private fun describes(draft: SearchQuery): Boolean {
         val before = described ?: return false
         val facets = state.value.facets
         fun SearchQuery.values(slug: String) = filters.filterKeys { facets.slugOf(it) == slug }.values.flatten().toSet()
-        return facets.parents().all { draft.values(it) == before.values(it) }
+        return draft.category == before.category && facets.parents().all { draft.values(it) == before.values(it) }
     }
 
     /** The same narrowing in whatever order it was picked, wherever either starts. */

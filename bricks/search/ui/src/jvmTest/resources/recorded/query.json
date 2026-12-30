@@ -20,20 +20,20 @@
         "description_snippet": "Works, sold with its box.",
         "features_badges": [
           {
-            "name": "Used",
+            "name": "Condition",
             "slug": "condition",
             "type": "select",
             "badge": true,
-            "label": "Condition"
+            "label": "Used"
           }
         ],
         "features_title": [
           {
-            "name": "28 inch",
+            "name": "Size",
             "slug": "size",
             "type": "select",
             "badge": false,
-            "label": "Size"
+            "label": "28 inch"
           }
         ]
       }
@@ -58,20 +58,20 @@
         "description_snippet": "Works, sold with its box.",
         "features_badges": [
           {
-            "name": "Used",
+            "name": "Condition",
             "slug": "condition",
             "type": "select",
             "badge": true,
-            "label": "Condition"
+            "label": "Used"
           }
         ],
         "features_title": [
           {
-            "name": "28 inch",
+            "name": "Size",
             "slug": "size",
             "type": "select",
             "badge": false,
-            "label": "Size"
+            "label": "28 inch"
           }
         ]
       }

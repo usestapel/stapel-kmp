@@ -265,6 +265,28 @@ class ShowcaseTest {
     }
 
     @Test
+    fun factsTakeOneLineThatACardWithoutThemCanKeep() = runComposeUiTest {
+        val stage = Stage(this)
+        val plain = ListingCard(1, "Lamp", photo = "/media/1.webp", photoCount = 1)
+        val told = ListingCard(2, "Lamp", photo = "/media/2.webp", facts = listOf("Used", "Oval", "A very long fact ".repeat(5)), photoCount = 4)
+        stage.show {
+            Row {
+                Box(Modifier.width(80.dp).testTag("told")) { ListingCardView(told, false, null, null, even = true) }
+                Box(Modifier.width(80.dp).testTag("beside")) { ListingCardView(plain, false, null, null, even = true, factsLine = true) }
+                Box(Modifier.width(80.dp).testTag("alone")) { ListingCardView(plain, false, null, null, even = true) }
+                Box(Modifier.width(80.dp).testTag("place")) { ListingCardPlaceholder(factsLine = true) }
+            }
+        }
+        waitForIdle()
+        fun height(tag: String) = onNodeWithTag(tag).getUnclippedBoundsInRoot().let { (it.bottom - it.top).value }
+        assertEquals(height("told"), height("beside"), 0.5f)
+        assertEquals(height("told"), height("place"), 1f)
+        assertTrue(height("alone") < height("told") - 8, "no room is kept where nothing was told")
+        assertTrue(stage.shows("1 of 4"))
+        assertFalse(stage.shows("1 of 1"))
+    }
+
+    @Test
     fun aPlaceholderIsAsTallAsTheCard() = runComposeUiTest {
         val stage = Stage(this)
         stage.show {

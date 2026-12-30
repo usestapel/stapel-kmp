@@ -55,7 +55,7 @@ public fun SearchCard(hit: SearchHit, onOpen: (() -> Unit)?, modifier: Modifier 
                     StapelText(money(price, hit.currency), style = StapelTheme.type.title)
                 }
                 StapelText(hit.title ?: stapelString(SearchStrings.Untitled), style = StapelTheme.type.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val distance = hit.distanceKm?.let { stapelString(SearchStrings.Distance, "km" to plainNumber(it)) }
+                val distance = hit.distanceKm?.let { stapelString(SearchStrings.Distance, "km" to plainNumber(it).replace(".", stapelString(SearchStrings.DecimalPoint))) }
                 for (line in listOfNotNull(hit.location, distance)) {
                     StapelText(line, style = StapelTheme.type.caption, color = StapelTheme.colors.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }

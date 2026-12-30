@@ -2164,6 +2164,39 @@ public final class stapel/search/facet/FiltersKt {
 	public static final fun toggle (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;Ljava/lang/String;Ljava/lang/String;)Lstapel/search/model/SearchQuery;
 }
 
+public final class stapel/search/facet/FoundSection {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;)Lstapel/search/facet/FoundSection;
+	public static synthetic fun copy$default (Lstapel/search/facet/FoundSection;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lstapel/search/facet/FoundSection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getCount ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/SectionSteps {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lstapel/search/facet/SectionSteps;
+	public static synthetic fun copy$default (Lstapel/search/facet/SectionSteps;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstapel/search/facet/SectionSteps;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBelow ()Ljava/util/List;
+	public final fun getPath ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/facet/SectionsKt {
+	public static final fun enter (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;Ljava/lang/String;)Lstapel/search/model/SearchQuery;
+	public static final fun found (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;)Ljava/util/List;
+	public static final fun steps (Lstapel/search/model/SearchFacets;Lstapel/search/model/SearchQuery;)Lstapel/search/facet/SectionSteps;
+}
+
 public final class stapel/search/model/FacetGroup {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/String;Z)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstapel/search/model/SearchText;Ljava/util/Map;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2307,17 +2340,19 @@ public final class stapel/search/model/SearchArea$Box : stapel/search/model/Sear
 }
 
 public final class stapel/search/model/SearchBadge {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/search/model/SearchBadge;
-	public static synthetic fun copy$default (Lstapel/search/model/SearchBadge;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/model/SearchBadge;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstapel/search/model/SearchBadge;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchBadge;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/model/SearchBadge;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getName ()Ljava/lang/String;
 	public final fun getSlug ()Ljava/lang/String;
 	public final fun getType ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2352,19 +2387,25 @@ public final class stapel/search/model/SearchCursor {
 
 public final class stapel/search/model/SearchFacets {
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;Ljava/util/List;ZI)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Ljava/util/List;ZILjava/util/List;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ZILjava/util/List;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Z
 	public final fun component4 ()I
-	public final fun copy (Ljava/util/List;Ljava/util/List;ZI)Lstapel/search/model/SearchFacets;
-	public static synthetic fun copy$default (Lstapel/search/model/SearchFacets;Ljava/util/List;Ljava/util/List;ZIILjava/lang/Object;)Lstapel/search/model/SearchFacets;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/util/List;ZILjava/util/List;ZLjava/lang/String;)Lstapel/search/model/SearchFacets;
+	public static synthetic fun copy$default (Lstapel/search/model/SearchFacets;Ljava/util/List;Ljava/util/List;ZILjava/util/List;ZLjava/lang/String;ILjava/lang/Object;)Lstapel/search/model/SearchFacets;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getApproximate ()Z
 	public final fun getAxes ()Ljava/util/List;
 	public final fun getGroups ()Ljava/util/List;
+	public final fun getSections ()Ljava/util/List;
+	public final fun getSectionsComplete ()Z
 	public final fun getWithheld ()I
+	public final fun getWithin ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun slugOf (Ljava/lang/String;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
@@ -2510,6 +2551,19 @@ public final class stapel/search/model/SearchText {
 	public final fun getText ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isKey ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/model/SectionCount {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Lstapel/search/model/SectionCount;
+	public static synthetic fun copy$default (Lstapel/search/model/SectionCount;Ljava/lang/String;IILjava/lang/Object;)Lstapel/search/model/SectionCount;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getCount ()I
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -2671,6 +2725,17 @@ public final class stapel/search/presentation/FilterDraftIntent$Clear : stapel/s
 public final class stapel/search/presentation/FilterDraftIntent$Confirm : stapel/search/presentation/FilterDraftIntent {
 	public static final field INSTANCE Lstapel/search/presentation/FilterDraftIntent$Confirm;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/FilterDraftIntent$Enter : stapel/search/presentation/FilterDraftIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/presentation/FilterDraftIntent$Enter;
+	public static synthetic fun copy$default (Lstapel/search/presentation/FilterDraftIntent$Enter;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/FilterDraftIntent$Enter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

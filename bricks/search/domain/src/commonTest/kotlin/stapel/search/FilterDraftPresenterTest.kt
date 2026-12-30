@@ -7,7 +7,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import stapel.search.error.SearchErrorReason
+import stapel.search.facet.FoundSection
+import stapel.search.facet.steps
 import stapel.search.model.FacetGroup
 import stapel.search.model.HitCount
 import stapel.search.model.SearchFacets
@@ -134,6 +138,25 @@ class FilterDraftPresenterTest {
         assertEquals(null, f.queries.single().param("facets"))
         assertEquals(mapOf("m1" to 4), d.presenter.state.value.facets.groups.single { it.slug == "model" }.counts)
         assertEquals(HitCount.Exact(4), d.presenter.state.value.count)
+    }
+
+    @Test
+    fun enteringACategoryReadsWhatItCanBeNarrowedBy() = runTest {
+        val f = Fixture(this)
+        val rows = listOf("1/12/67" to 3, "1/11" to 1).map { (path, count) -> JsonObject(mapOf("category" to JsonPrimitive(path), "count" to JsonPrimitive(count))) }
+        f.onQuery { answer(count = 4, meta = meta().copy(categories = rows)) }
+        val d = open(f)
+        d.presenter.dispatch(FilterDraftIntent.Toggle("size", "s"))
+        d.presenter.dispatch(FilterDraftIntent.Enter("1"))
+        advanceTimeBy(pause)
+        assertEquals("1" to null, f.queries.single().let { it.param("category") to it.param("facets") })
+        val state = d.presenter.state.value
+        assertEquals(mapOf("size" to listOf("s")), state.draft.filters)
+        assertEquals(listOf(FoundSection("1/12", 3), FoundSection("1/11", 1)), state.facets.steps(state.draft).below)
+        d.presenter.dispatch(FilterDraftIntent.Enter(null))
+        d.presenter.dispatch(FilterDraftIntent.Confirm)
+        runCurrent()
+        assertEquals(emptyList(), d.applied, "all of them without the filter is the search it was opened over")
     }
 
     @Test

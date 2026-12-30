@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.drop
 import stapel.i18n.CoreUiStrings
 import stapel.runtime.Untracked
 import stapel.search.facet.FilterItem
+import stapel.search.facet.steps
 import stapel.search.model.HitCount
 import stapel.search.model.SearchRange
 import stapel.search.presentation.FilterDraftIntent
@@ -49,6 +50,9 @@ import stapel.ui.StapelListItem
 import stapel.ui.StapelProgress
 import stapel.ui.StapelText
 import stapel.ui.StapelTextField
+import stapel.ui.StapelIcon
+import stapel.ui.StapelIconIds
+import stapel.ui.StapelIconView
 import stapel.ui.StapelTheme
 import stapel.ui.TrackedAction
 import stapel.ui.skin.ButtonVariant
@@ -70,16 +74,17 @@ private val DraftOnly = Untracked("a draft change; applying records")
 /**
  * The filters over a draft: a sheet on a phone, a dialog elsewhere. Closing it leaves the search as it was.
  *
- * @param only the one filter to show; null for all of them, and while the search has no such filter.
+ * @param only the one filter to show, or [SECTION]; null for all of them, and while the search has no such filter.
+ * @param sections whether the category is one of the filters; a page that belongs to a category keeps it.
  */
 @Composable
-internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, only: String? = null) {
+internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, only: String? = null, sections: Boolean = false) {
     val alone = only?.let { slug -> draft.items.firstOrNull { it.slug == slug } }
     val picked = draft.draft.filterCount
     StapelDialog(
         onDismiss = { onDraft(FilterDraftIntent.Cancel) },
         dismissLabel = stapelString(SearchStrings.FiltersClose),
-        title = alone?.let { words(it.label) } ?: stapelString(SearchStrings.Filters),
+        title = if (only == SECTION) stapelString(SearchStrings.Section) else alone?.let { words(it.label) } ?: stapelString(SearchStrings.Filters),
         testTag = SearchTestTags.SHEET,
         footer = {
             Row(
@@ -87,7 +92,7 @@ internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) 
                 horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (picked > 0 && alone == null) {
+                if (picked > 0 && alone == null && only != SECTION) {
                     StapelButton(
                         stapelString(SearchStrings.Clear), { onDraft(FilterDraftIntent.Clear) },
                         variant = ButtonVariant.Text,
@@ -106,7 +111,7 @@ internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) 
             }
         },
     ) {
-        FilterPanel(draft, onDraft, only = alone?.slug, modifier = Modifier.heightIn(max = PanelMaxHeight).verticalScroll(rememberScrollState()))
+        FilterPanel(draft, onDraft, only = alone?.slug ?: only.takeIf { it == SECTION }, sections = sections, modifier = Modifier.heightIn(max = PanelMaxHeight).verticalScroll(rememberScrollState()))
     }
 }
 
@@ -122,12 +127,12 @@ private fun applyLabel(draft: FilterDraftState): String = when (val count = draf
 /** The controls of a filter draft, for a host that shows them in a place of its own. It does not scroll itself. */
 @Composable
 public fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, modifier: Modifier = Modifier) {
-    FilterPanel(draft, onDraft, only = null, modifier = modifier)
+    FilterPanel(draft, onDraft, only = null, sections = false, modifier = modifier)
 }
 
 /** [FilterPanel] of the one filter [only], or of all of them; one alone is named by what is around it. */
 @Composable
-internal fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, only: String?, modifier: Modifier) {
+internal fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, only: String?, sections: Boolean, modifier: Modifier) {
     if (draft.describing) {
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { StapelProgress(label = stapelString(CoreUiStrings.Loading)) }
         return
@@ -142,9 +147,10 @@ internal fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -
                 retry = TrackedAction({ onDraft(FilterDraftIntent.Retry) }, SearchUiEvents.LoadRetried.with("part" to "filters")),
                 testTag = SearchTestTags.FILTERS_ERROR,
             )
-        } else if (items.isEmpty()) {
+        } else if (items.isEmpty() && only != SECTION) {
             EmptyState(stapelString(SearchStrings.NoFilters))
         }
+        if (sections && (only == null || only == SECTION)) Sections(draft, onDraft, named = only == null)
         for (item in items) {
             key(item is FilterItem.Between, item.slug) {
                 when (item) {
@@ -158,6 +164,54 @@ internal fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -
         }
     }
 }
+
+/** The one filter of a sheet that is no feature: the category. */
+internal const val SECTION: String = "stapel.search.section"
+
+/** The way to the category searched in, every step of it a way back, and the categories with results under it. */
+@Composable
+private fun Sections(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, named: Boolean) {
+    val names = LocalSearchCategoryNames.current
+    val steps = draft.facets.steps(draft.draft)
+    // Without names there would be ids to choose from.
+    if (names === SearchCategoryNames.None || steps.isEmpty) return
+    var unfolded by remember(steps.path) { mutableStateOf(false) }
+    @Composable
+    fun Step(category: String?, text: String, icon: StapelIcon?, count: Int? = null) {
+        val here = category == steps.path.lastOrNull()
+        StapelListItem(
+            text,
+            leading = icon?.let { { StapelIconView(it, null, size = 20.dp, tint = StapelTheme.colors.textMuted) } },
+            onClick = if (here) null else ({ onDraft(FilterDraftIntent.Enter(category)) }),
+            selected = here,
+            value = count?.let { ListItemValue(it.toString()) },
+            testTag = SearchTestTags.section(category),
+            event = DraftOnly,
+        )
+    }
+    Column(Modifier.fillMaxWidth()) {
+        if (named) SectionHeader(stapelString(SearchStrings.Section), size = SectionHeaderSize.Small)
+        if (steps.path.isNotEmpty()) Step(null, stapelString(SearchStrings.AllSections), StapelIconIds.ArrowBack)
+        for (category in steps.path) key(category) {
+            Step(category, names.name(category) ?: NOT_YET, StapelIconIds.ArrowBack.takeIf { category != steps.path.last() })
+        }
+        for (section in if (unfolded) steps.below else steps.below.take(FOLDED)) key(section.category) {
+            Step(section.category, names.name(section.category) ?: NOT_YET, null, section.count)
+        }
+        if (steps.below.size > FOLDED) {
+            StapelButton(
+                if (unfolded) stapelString(SearchStrings.ShowLess) else stapelString(SearchStrings.ShowAll, "count" to steps.below.size),
+                { unfolded = !unfolded },
+                variant = ButtonVariant.Text,
+                testTag = SearchTestTags.fold(SECTION),
+                event = Untracked("folds a list of values"),
+            )
+        }
+    }
+}
+
+/** A name that is being read keeps its line. */
+internal const val NOT_YET: String = "\u00A0"
 
 @Composable
 private fun Choice(item: FilterItem.Choice, onDraft: (FilterDraftIntent) -> Unit) {
@@ -197,7 +251,13 @@ private fun Choice(item: FilterItem.Choice, onDraft: (FilterDraftIntent) -> Unit
 @Composable
 private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraftIntent) -> Unit) {
     val axis = item.axis
-    fun written(number: String?) = number.orEmpty().filterNot { it.isWhitespace() }.let { groupedNumber(it, amount = axis.core || axis.currency != null || axis.unit != null) }
+    val point = stapelString(SearchStrings.DecimalPoint)
+    // Both a comma and a point are taken for the decimal one, whatever the language writes. A number not finished stays as typed.
+    fun written(number: String?): String {
+        val plain = number.orEmpty().filterNot { it.isWhitespace() }
+        val read = SearchRange.typed(plain, "").from ?: return plain
+        return if (plain.last() in ".,") plain else groupedNumber(read, amount = axis.core || axis.currency != null || axis.unit != null, point)
+    }
     val from = rememberTextFieldState(written(item.range?.from))
     val to = rememberTextFieldState(written(item.range?.to))
     val emit by rememberUpdatedState(onDraft)

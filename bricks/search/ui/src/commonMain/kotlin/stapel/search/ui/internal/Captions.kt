@@ -51,7 +51,7 @@ internal fun caption(filter: ActiveFilter, facets: SearchFacets): String = when 
 @Composable
 internal fun placeCaption(area: SearchArea): String {
     val around = area as? SearchArea.Around ?: return stapelString(SearchStrings.Place)
-    val km = around.radiusKm?.let(::plainNumber)
+    val km = around.radiusKm?.let { plainNumber(it).replace(".", stapelString(SearchStrings.DecimalPoint)) }
     val name = placeName(around)
     return when {
         name == null -> if (km == null) stapelString(SearchStrings.Place) else stapelString(SearchStrings.Radius, "km" to km)
@@ -65,8 +65,9 @@ private fun pair(name: String, value: String) = stapelString(SearchStrings.Filte
 
 @Composable
 private fun range(range: SearchRange, amount: Boolean): String {
-    val from = range.from?.let { groupedNumber(it, amount) }
-    val to = range.to?.let { groupedNumber(it, amount) }
+    val point = stapelString(SearchStrings.DecimalPoint)
+    val from = range.from?.let { groupedNumber(it, amount, point) }
+    val to = range.to?.let { groupedNumber(it, amount, point) }
     return when {
         from != null && to != null -> stapelString(SearchStrings.RangeBetween, "from" to from, "to" to to)
         from != null -> stapelString(SearchStrings.RangeFrom, "from" to from)
@@ -80,23 +81,24 @@ internal fun plainNumber(value: Double): String {
     return if (tenths % 1.0 == 0.0 && abs(tenths) < 1e15) tenths.toLong().toString() else tenths.toString()
 }
 
-/** An amount as stored with its thousands set apart: `12500.50` is `12 500.50`; anything else stays as it is. */
-internal fun groupedAmount(amount: String): String {
+/** An amount as stored with its thousands set apart: `12500.50` is `12 500.50`, with the [point] of the language; anything else stays as it is. */
+internal fun groupedAmount(amount: String, point: String): String {
     if (!AMOUNT.matches(amount)) return amount
     val whole = amount.substringBefore('.')
     val cents = amount.substringAfter('.', "").takeIf { it.any { digit -> digit != '0' } }
     val grouped = whole.reversed().chunked(3).joinToString(THIN_SPACE).reversed()
-    return if (cents == null) grouped else "$grouped.$cents"
+    return if (cents == null) grouped else "$grouped$point$cents"
 }
 
 /** A number of a range as people write it. Four digits stay together unless they are an [amount], of money or of a unit: they may be a year. */
-internal fun groupedNumber(number: String, amount: Boolean): String =
-    if (amount || number.substringBefore('.').length > YEAR_DIGITS) groupedAmount(number) else number
+internal fun groupedNumber(number: String, amount: Boolean, point: String): String =
+    if (amount || number.substringBefore('.').length > YEAR_DIGITS) groupedAmount(number, point) else number.replace(".", point)
 
 private const val YEAR_DIGITS = 4
 
 /** An amount with the sign of its currency. */
-internal fun money(amount: String, currency: String?): String = listOfNotNull(groupedAmount(amount), currency?.let(::currencySign)).joinToString("\u00A0")
+@Composable
+internal fun money(amount: String, currency: String?): String = listOfNotNull(groupedAmount(amount, stapelString(SearchStrings.DecimalPoint)), currency?.let(::currencySign)).joinToString("\u00A0")
 
 /** What stands after a number: its unit, else the sign of its currency. */
 internal fun unitOf(unit: String?, currency: String?): String? = unit ?: currency?.let(::currencySign)

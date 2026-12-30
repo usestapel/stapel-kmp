@@ -37,13 +37,14 @@ import stapel.ui.stapelString
 
 /**
  * The card of a listing, as wide as it is given: the first photo with the heart over it, the price, the title,
- * the place and the date. One that is not on the board says so.
+ * its facts on one line, the place and the date. Over the photo of several stands how many there are. One that is not on the board says so.
  *
  * @param saved whether the heart is full; `HeartsState.saved` or [ListingHearts.saved] know.
  * @param onFavourite the heart was pressed; null draws none.
  * @param onOpen opens the listing; null draws a card that is not a button.
  * @param even the card is as tall as every other even card of its width: the title keeps the room of two lines, the
  *   place and a short date ("today", "4 March") take one line each. For rows of cards; [ListingCardPlaceholder] is as tall.
+ * @param factsLine keep the line of the facts for a card without any: for an even card beside others that have them.
  */
 @Composable
 public fun ListingCardView(
@@ -53,6 +54,7 @@ public fun ListingCardView(
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
     even: Boolean = false,
+    factsLine: Boolean = card.facts.isNotEmpty(),
 ) {
     val photo = card.photo?.let(listingsImages()::image)
     // The heart lies over the card, not in it: a button inside a button cannot be reached apart.
@@ -71,6 +73,9 @@ public fun ListingCardView(
                     else NoPhoto(Modifier.fillMaxWidth().aspectRatio(PHOTO_ASPECT))
                     val status = ListingsStrings.status(card.status)
                     if (!card.status.onBoard && status != null) Status(stapelString(status), Modifier.align(Alignment.BottomStart))
+                    if (photo != null && card.photoCount > 1) {
+                        Status(stapelString(ListingsStrings.Counter, "index" to 1, "total" to card.photoCount), Modifier.align(Alignment.BottomEnd))
+                    }
                 }
                 Column(Modifier.fillMaxWidth().padding(StapelTheme.spacing.s2), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
                     val type = StapelTheme.type
@@ -86,6 +91,12 @@ public fun ListingCardView(
                         card.title ?: stapelString(ListingsStrings.Untitled), if (even) Modifier.lines(2, type.body) else Modifier,
                         style = type.body, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
+                    if (factsLine || card.facts.isNotEmpty()) {
+                        StapelText(
+                            card.facts.joinToString(" · "), Modifier.lines(1, type.caption),
+                            style = type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     if (even) {
                         for (line in listOf(card.place, card.date?.let { shortDay(it) })) {
                             StapelText(
@@ -105,9 +116,13 @@ public fun ListingCardView(
     }
 }
 
-/** The place of an even [ListingCardView] that is being read, exactly as tall as the card will be. */
+/**
+ * The place of an even [ListingCardView] that is being read, exactly as tall as the card will be.
+ *
+ * @param factsLine the cards are expected to have their facts.
+ */
 @Composable
-public fun ListingCardPlaceholder(modifier: Modifier = Modifier) {
+public fun ListingCardPlaceholder(modifier: Modifier = Modifier, factsLine: Boolean = false) {
     val type = StapelTheme.type
     StapelSurface(modifier.fillMaxWidth(), tone = SurfaceTone.Raised, bordered = true) {
         Column(Modifier.fillMaxWidth()) {
@@ -115,6 +130,7 @@ public fun ListingCardPlaceholder(modifier: Modifier = Modifier) {
             Column(Modifier.fillMaxWidth().padding(StapelTheme.spacing.s2), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s1)) {
                 Bone(type.title, 1, 0.5f)
                 Bone(type.body, 2, 0.9f)
+                if (factsLine) Bone(type.caption, 1, 0.8f)
                 Bone(type.caption, 1, 0.6f)
                 Bone(type.caption, 1, 0.4f)
             }

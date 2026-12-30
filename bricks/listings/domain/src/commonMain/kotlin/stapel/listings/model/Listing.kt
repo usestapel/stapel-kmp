@@ -82,6 +82,8 @@ public data class ListingText(val text: String, val isKey: Boolean, val fallback
  * @property date the date to show, null to show none.
  * @property status where the listing stands.
  * @property favourite whether the reader saved it; null when the source of this card did not say.
+ * @property facts what the listing is in a few words ("Used", "Oval"), the telling ones first; empty for none.
+ * @property photoCount how many photos it has; 0 when the source of this card does not say.
  */
 public data class ListingCard(
     val id: Int,
@@ -92,6 +94,8 @@ public data class ListingCard(
     val date: Instant? = null,
     val status: ListingStatus = ListingStatus.Published,
     val favourite: Boolean? = null,
+    val facts: List<String> = emptyList(),
+    val photoCount: Int = 0,
 ) {
     /** Builds cards from a host's rows. */
     public companion object {
@@ -111,6 +115,8 @@ public data class ListingCard(
             place: String? = null,
             date: Instant? = null,
             favourite: Boolean? = null,
+            facts: List<String> = emptyList(),
+            photoCount: Int = 0,
         ): ListingCard? = listingId(id)?.let {
             ListingCard(
                 id = it,
@@ -120,6 +126,8 @@ public data class ListingCard(
                 place = place?.trim()?.ifEmpty { null },
                 date = date,
                 favourite = favourite,
+                facts = facts.map { fact -> fact.trim() }.filter { fact -> fact.isNotEmpty() }.distinct(),
+                photoCount = photoCount,
             )
         }
     }

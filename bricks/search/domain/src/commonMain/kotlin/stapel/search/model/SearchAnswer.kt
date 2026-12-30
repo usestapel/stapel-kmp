@@ -39,10 +39,12 @@ public sealed interface HitCount {
  * A feature a row carries for its card, as the catalogue wrote it.
  *
  * @property slug the feature.
- * @property name what to show.
+ * @property name what the feature is called.
  * @property type the kind of feature, null when the server named none.
+ * @property value what this row has there, written to stand alone: with its unit, or after the name when the bare words say
+ *   nothing ("Floor: 3"); null when the server sent [name] only.
  */
-public data class SearchBadge(val slug: String, val name: String, val type: String? = null)
+public data class SearchBadge(val slug: String, val name: String, val type: String? = null, val value: String? = null)
 
 /**
  * One result.
@@ -95,7 +97,13 @@ public data class SearchHit(
     private fun features(name: String) = (card[name] as? JsonArray).orEmpty().mapNotNull { row ->
         val feature = row as? JsonObject ?: return@mapNotNull null
         val words = feature["name"]?.words() ?: return@mapNotNull null
-        SearchBadge(feature["slug"]?.words().orEmpty(), words, feature["type"]?.words())
+        val label = feature["label"]?.words()
+        val value = when (feature["presentation"]?.words()) {
+            "value_unit" -> label?.let { listOfNotNull(it, feature["unit"]?.words()).joinToString("\u00A0") }
+            "name_value" -> label?.let { "$words $it" }
+            else -> label
+        }
+        SearchBadge(feature["slug"]?.words().orEmpty(), words, feature["type"]?.words(), value)
     }
 
     private fun JsonElement.words(): String? = (this as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -62,6 +63,7 @@ import stapel.search.model.SearchQuery
 import stapel.search.model.SearchRange
 import stapel.search.model.SearchSuggestions
 import stapel.search.model.SearchText
+import stapel.search.model.SectionCount
 import stapel.search.model.SuggestedCategory
 import stapel.search.place.HereAnswer
 import stapel.search.place.PlaceChoice
@@ -336,6 +338,12 @@ class BoardTest {
         assertEquals("20\u202F000", written(from))
         assertEquals(FilterDraftIntent.Narrow("price", SearchRange("20000", null)), sent.last())
         assertEquals(1, sent.size, "the spaces are no change of the search")
+        val to = onNode(hasSetTextAction() and (hasTestTag(SearchTestTags.to("price")) or hasAnyAncestor(hasTestTag(SearchTestTags.to("price")))))
+        to.performTextInput("25000,5")
+        onNode(hasSetTextAction() and (hasTestTag(from) or hasAnyAncestor(hasTestTag(from)))).performClick()
+        waitForIdle()
+        assertEquals("25\u202F000.5", written(SearchTestTags.to("price")), "a comma is as good as a point")
+        assertEquals(FilterDraftIntent.Narrow("price", SearchRange("20000", "25000.5")), sent.last())
         draft = draft.copy(count = HitCount.Exact(0))
         waitForIdle()
         assertTrue(shows("Nothing found"))
@@ -390,6 +398,67 @@ class BoardTest {
         repeat(6) { onNodeWithTag(SearchTestTags.GRID).performTouchInput { swipeUp() } }
         waitForIdle()
         assertTrue(onNodeWithTag(SearchTestTags.RAIL).getUnclippedBoundsInRoot().bottom <= 720.dp)
+    }
+
+    private val names = SearchCategoryNames { mapOf("1" to "Home", "1/12" to "Furniture", "1/12/67" to "Sofas", "2/5" to "Shops")[it] }
+    private val sectioned = facets.copy(sections = listOf(SectionCount("1/12/67", 7), SectionCount("2/5", 2)), sectionsComplete = true)
+
+    private fun ComposeUiTest.sections(initial: SearchState, draft: FilterDraftState = FilterDraftState()): (SearchState) -> Unit {
+        var state by mutableStateOf(initial)
+        show {
+            CompositionLocalProvider(LocalSearchCategoryNames provides names) {
+                SearchBoard(state, draft, { intents += it }, { drafts += it }, {}, SearchCardSlot.Default, {})
+            }
+        }
+        return { state = it; waitForIdle() }
+    }
+
+    @Test
+    fun whereTheResultsLieIsOfferedOverThemUntilACategoryIsChosen() = runComposeUiTest {
+        val text = SearchQuery(text = "sofa")
+        val set = sections(state(text).copy(facets = sectioned))
+        assertTrue(shows("Sofas 7") && shows("Shops 2") && shows("Section"))
+        tap(SearchTestTags.found("1/12/67"))
+        val sofas = text.copy(category = "1/12/67")
+        assertEquals(SearchIntent.Open(sofas), intents.single())
+        val inside = SearchQuery(text = "sofa", category = "1/12/67", filters = mapOf("size" to listOf("s")))
+        set(state(inside).copy(facets = sectioned))
+        assertFalse(exists(SearchTestTags.found("2/5")))
+        assertTrue(shows("Sofas"))
+        onNodeWithContentDescription("Remove filter Sofas").performClick()
+        waitForIdle()
+        assertEquals(SearchIntent.Open(text), intents.last(), "its own filters go with it")
+        set(state(SearchQuery()).copy(facets = sectioned))
+        assertFalse(exists(SearchTestTags.found("1/12/67")), "nothing was searched for: the sections wait among the filters")
+    }
+
+    @Test
+    fun theFiltersBeginWithTheWayThroughTheCategories() = runComposeUiTest {
+        width = 1024.dp
+        val set = sections(state().copy(facets = sectioned))
+        assertFalse(exists(SearchTestTags.section(null)))
+        assertTrue(exists(SearchTestTags.section("1")) && exists(SearchTestTags.section("2")) && shows("7"))
+        tap(SearchTestTags.section("1"))
+        assertEquals(SearchIntent.Open(SearchQuery(category = "1")), intents.last())
+        val part = facets.copy(sections = listOf(SectionCount("1/12/67", 70)), within = "1/12")
+        set(state(SearchQuery(category = "1/12")).copy(facets = part))
+        assertFalse(shows("70"), "a number that leaves results out is not shown")
+        tap(SearchTestTags.section("1"))
+        assertEquals(SearchIntent.Open(SearchQuery(category = "1")), intents.last(), "a step up")
+        tap(SearchTestTags.section("1/12/67"))
+        assertEquals(SearchIntent.Open(SearchQuery(category = "1/12/67")), intents.last())
+        tap(SearchTestTags.section(null))
+        assertEquals(SearchIntent.Open(SearchQuery()), intents.last())
+        assertTrue(exists(SearchTestTags.SECTION), "and it can be taken off over the results")
+    }
+
+    @Test
+    fun theSheetHasTheCategoriesOverTheOtherFilters() = runComposeUiTest {
+        val draft = FilterDraftState(SearchQuery(), SearchQuery(), sectioned, HitCount.Exact(9))
+        sections(state().copy(facets = sectioned), draft)
+        assertTrue(exists(SearchTestTags.section("1")) && exists(SearchTestTags.from("price")))
+        tap(SearchTestTags.section("2"))
+        assertEquals(FilterDraftIntent.Enter("2"), drafts.last())
     }
 
     private fun ComposeUiTest.start(

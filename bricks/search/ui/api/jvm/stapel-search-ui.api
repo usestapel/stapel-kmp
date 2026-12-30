@@ -137,6 +137,7 @@ public final class stapel/search/ui/SearchStartKt {
 public final class stapel/search/ui/SearchStrings {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/search/ui/SearchStrings;
+	public final fun getAllSections-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAnywhere-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getApproximate-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBounds-GpgQ0-4 ()Ljava/lang/String;
@@ -146,6 +147,7 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getClearText-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCountAtLeast-J4f0JxU ()Ljava/lang/String;
 	public final fun getCountExact-J4f0JxU ()Ljava/lang/String;
+	public final fun getDecimalPoint-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getDistance-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEmpty-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEverything-GpgQ0-4 ()Ljava/lang/String;
@@ -190,8 +192,11 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getRecent-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getRecentClear-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getResetAll-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSection-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSectionCount-J4f0JxU ()Ljava/lang/String;
+	public final fun getSectionFound-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSections-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSectionsFound-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getShow-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getShowAll-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getShowAtLeast-J4f0JxU ()Ljava/lang/String;
@@ -247,6 +252,7 @@ public final class stapel/search/ui/SearchTestTags {
 	public static final field PLACE_TROUBLE Ljava/lang/String;
 	public static final field RAIL Ljava/lang/String;
 	public static final field RESET_ALL Ljava/lang/String;
+	public static final field SECTION Ljava/lang/String;
 	public static final field SHEET Ljava/lang/String;
 	public static final field SORT Ljava/lang/String;
 	public static final field SORT_SHEET Ljava/lang/String;
@@ -260,6 +266,7 @@ public final class stapel/search/ui/SearchTestTags {
 	public final fun appliedRange (Ljava/lang/String;)Ljava/lang/String;
 	public final fun category (I)Ljava/lang/String;
 	public final fun fold (Ljava/lang/String;)Ljava/lang/String;
+	public final fun found (Ljava/lang/String;)Ljava/lang/String;
 	public final fun from (Ljava/lang/String;)Ljava/lang/String;
 	public final fun hit (Ljava/lang/String;)Ljava/lang/String;
 	public final fun option (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -267,6 +274,7 @@ public final class stapel/search/ui/SearchTestTags {
 	public final fun quick (Ljava/lang/String;)Ljava/lang/String;
 	public final fun radius (Ljava/lang/String;)Ljava/lang/String;
 	public final fun recent (I)Ljava/lang/String;
+	public final fun section (Ljava/lang/String;)Ljava/lang/String;
 	public final fun term (I)Ljava/lang/String;
 	public final fun to (Ljava/lang/String;)Ljava/lang/String;
 }
@@ -287,6 +295,7 @@ public final class stapel/search/ui/SearchUiEvents : stapel/runtime/EventCatalog
 	public final fun getRecentTaken ()Lstapel/runtime/StapelEvent;
 	public final fun getRefreshed ()Lstapel/runtime/StapelEvent;
 	public final fun getResultOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getSectionEntered ()Lstapel/runtime/StapelEvent;
 	public final fun getSortChosen ()Lstapel/runtime/StapelEvent;
 	public final fun getSuggestionTaken ()Lstapel/runtime/StapelEvent;
 }

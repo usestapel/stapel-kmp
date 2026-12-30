@@ -29,6 +29,9 @@ public object SearchUiEvents : EventCatalog("search") {
     /** The filters were applied. */
     public val FiltersApplied: StapelEvent = event("search.filters.applied", "The chosen filters were applied", "count" to "How many are set")
 
+    /** A category holding results was entered. */
+    public val SectionEntered: StapelEvent = event("search.section.entered", "A category offered over the results was entered")
+
     /** The place to search around was chosen. */
     public val PlaceChosen: StapelEvent = event("search.place.chosen", "The place to search around was chosen", "place" to "everywhere or around", "km" to "How far around it")
 

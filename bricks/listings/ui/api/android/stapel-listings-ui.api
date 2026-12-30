@@ -19,8 +19,8 @@ public final class stapel/listings/ui/FavouritesScreenKt {
 }
 
 public final class stapel/listings/ui/ListingCardViewKt {
-	public static final fun ListingCardPlaceholder (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
-	public static final fun ListingCardView (Lstapel/listings/model/ListingCard;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun ListingCardPlaceholder (Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun ListingCardView (Lstapel/listings/model/ListingCard;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class stapel/listings/ui/ListingContactSlot {

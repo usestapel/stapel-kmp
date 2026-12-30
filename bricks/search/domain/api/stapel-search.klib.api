@@ -1574,6 +1574,19 @@ sealed interface stapel.search.presentation/FilterDraftIntent { // stapel.search
         final fun toString(): kotlin/String // stapel.search.presentation/FilterDraftIntent.Choose.toString|toString(){}[0]
     }
 
+    final class Enter : stapel.search.presentation/FilterDraftIntent { // stapel.search.presentation/FilterDraftIntent.Enter|null[0]
+        constructor <init>(kotlin/String?) // stapel.search.presentation/FilterDraftIntent.Enter.<init>|<init>(kotlin.String?){}[0]
+
+        final val category // stapel.search.presentation/FilterDraftIntent.Enter.category|{}category[0]
+            final fun <get-category>(): kotlin/String? // stapel.search.presentation/FilterDraftIntent.Enter.category.<get-category>|<get-category>(){}[0]
+
+        final fun component1(): kotlin/String? // stapel.search.presentation/FilterDraftIntent.Enter.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): stapel.search.presentation/FilterDraftIntent.Enter // stapel.search.presentation/FilterDraftIntent.Enter.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/FilterDraftIntent.Enter.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/FilterDraftIntent.Enter.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/FilterDraftIntent.Enter.toString|toString(){}[0]
+    }
+
     final class Narrow : stapel.search.presentation/FilterDraftIntent { // stapel.search.presentation/FilterDraftIntent.Narrow|null[0]
         constructor <init>(kotlin/String, stapel.search.model/SearchRange) // stapel.search.presentation/FilterDraftIntent.Narrow.<init>|<init>(kotlin.String;stapel.search.model.SearchRange){}[0]
 
@@ -2762,6 +2775,40 @@ final class stapel.search.facet/FilterOption { // stapel.search.facet/FilterOpti
     final fun toString(): kotlin/String // stapel.search.facet/FilterOption.toString|toString(){}[0]
 }
 
+final class stapel.search.facet/FoundSection { // stapel.search.facet/FoundSection|null[0]
+    constructor <init>(kotlin/String, kotlin/Int?) // stapel.search.facet/FoundSection.<init>|<init>(kotlin.String;kotlin.Int?){}[0]
+
+    final val category // stapel.search.facet/FoundSection.category|{}category[0]
+        final fun <get-category>(): kotlin/String // stapel.search.facet/FoundSection.category.<get-category>|<get-category>(){}[0]
+    final val count // stapel.search.facet/FoundSection.count|{}count[0]
+        final fun <get-count>(): kotlin/Int? // stapel.search.facet/FoundSection.count.<get-count>|<get-count>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.search.facet/FoundSection.component1|component1(){}[0]
+    final fun component2(): kotlin/Int? // stapel.search.facet/FoundSection.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int? = ...): stapel.search.facet/FoundSection // stapel.search.facet/FoundSection.copy|copy(kotlin.String;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.facet/FoundSection.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.search.facet/FoundSection.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.search.facet/FoundSection.toString|toString(){}[0]
+}
+
+final class stapel.search.facet/SectionSteps { // stapel.search.facet/SectionSteps|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/String>, kotlin.collections/List<stapel.search.facet/FoundSection>) // stapel.search.facet/SectionSteps.<init>|<init>(kotlin.collections.List<kotlin.String>;kotlin.collections.List<stapel.search.facet.FoundSection>){}[0]
+
+    final val below // stapel.search.facet/SectionSteps.below|{}below[0]
+        final fun <get-below>(): kotlin.collections/List<stapel.search.facet/FoundSection> // stapel.search.facet/SectionSteps.below.<get-below>|<get-below>(){}[0]
+    final val isEmpty // stapel.search.facet/SectionSteps.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // stapel.search.facet/SectionSteps.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+    final val path // stapel.search.facet/SectionSteps.path|{}path[0]
+        final fun <get-path>(): kotlin.collections/List<kotlin/String> // stapel.search.facet/SectionSteps.path.<get-path>|<get-path>(){}[0]
+
+    final fun component1(): kotlin.collections/List<kotlin/String> // stapel.search.facet/SectionSteps.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<stapel.search.facet/FoundSection> // stapel.search.facet/SectionSteps.component2|component2(){}[0]
+    final fun copy(kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<stapel.search.facet/FoundSection> = ...): stapel.search.facet/SectionSteps // stapel.search.facet/SectionSteps.copy|copy(kotlin.collections.List<kotlin.String>;kotlin.collections.List<stapel.search.facet.FoundSection>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.facet/SectionSteps.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.search.facet/SectionSteps.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.search.facet/SectionSteps.toString|toString(){}[0]
+}
+
 final class stapel.search.model/FacetGroup { // stapel.search.model/FacetGroup|null[0]
     constructor <init>(kotlin/String, kotlin/String = ..., stapel.search.model/SearchText? = ..., kotlin.collections/Map<kotlin/String, kotlin/Int> = ..., kotlin.collections/Map<kotlin/String, stapel.search.model/SearchText> = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlin/Boolean = ...) // stapel.search.model/FacetGroup.<init>|<init>(kotlin.String;kotlin.String;stapel.search.model.SearchText?;kotlin.collections.Map<kotlin.String,kotlin.Int>;kotlin.collections.Map<kotlin.String,stapel.search.model.SearchText>;kotlin.Int?;kotlin.String?;kotlin.Boolean){}[0]
 
@@ -2859,7 +2906,7 @@ final class stapel.search.model/SearchAnswer { // stapel.search.model/SearchAnsw
 }
 
 final class stapel.search.model/SearchBadge { // stapel.search.model/SearchBadge|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ...) // stapel.search.model/SearchBadge.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String? = ...) // stapel.search.model/SearchBadge.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?){}[0]
 
     final val name // stapel.search.model/SearchBadge.name|{}name[0]
         final fun <get-name>(): kotlin/String // stapel.search.model/SearchBadge.name.<get-name>|<get-name>(){}[0]
@@ -2867,11 +2914,14 @@ final class stapel.search.model/SearchBadge { // stapel.search.model/SearchBadge
         final fun <get-slug>(): kotlin/String // stapel.search.model/SearchBadge.slug.<get-slug>|<get-slug>(){}[0]
     final val type // stapel.search.model/SearchBadge.type|{}type[0]
         final fun <get-type>(): kotlin/String? // stapel.search.model/SearchBadge.type.<get-type>|<get-type>(){}[0]
+    final val value // stapel.search.model/SearchBadge.value|{}value[0]
+        final fun <get-value>(): kotlin/String? // stapel.search.model/SearchBadge.value.<get-value>|<get-value>(){}[0]
 
     final fun component1(): kotlin/String // stapel.search.model/SearchBadge.component1|component1(){}[0]
     final fun component2(): kotlin/String // stapel.search.model/SearchBadge.component2|component2(){}[0]
     final fun component3(): kotlin/String? // stapel.search.model/SearchBadge.component3|component3(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ...): stapel.search.model/SearchBadge // stapel.search.model/SearchBadge.copy|copy(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    final fun component4(): kotlin/String? // stapel.search.model/SearchBadge.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ...): stapel.search.model/SearchBadge // stapel.search.model/SearchBadge.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.model/SearchBadge.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.search.model/SearchBadge.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.search.model/SearchBadge.toString|toString(){}[0]
@@ -2910,7 +2960,7 @@ final class stapel.search.model/SearchCursor { // stapel.search.model/SearchCurs
 }
 
 final class stapel.search.model/SearchFacets { // stapel.search.model/SearchFacets|null[0]
-    constructor <init>(kotlin.collections/List<stapel.search.model/FacetGroup> = ..., kotlin.collections/List<stapel.search.model/RangeAxis> = ..., kotlin/Boolean = ..., kotlin/Int = ...) // stapel.search.model/SearchFacets.<init>|<init>(kotlin.collections.List<stapel.search.model.FacetGroup>;kotlin.collections.List<stapel.search.model.RangeAxis>;kotlin.Boolean;kotlin.Int){}[0]
+    constructor <init>(kotlin.collections/List<stapel.search.model/FacetGroup> = ..., kotlin.collections/List<stapel.search.model/RangeAxis> = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin.collections/List<stapel.search.model/SectionCount> = ..., kotlin/Boolean = ..., kotlin/String? = ...) // stapel.search.model/SearchFacets.<init>|<init>(kotlin.collections.List<stapel.search.model.FacetGroup>;kotlin.collections.List<stapel.search.model.RangeAxis>;kotlin.Boolean;kotlin.Int;kotlin.collections.List<stapel.search.model.SectionCount>;kotlin.Boolean;kotlin.String?){}[0]
 
     final val approximate // stapel.search.model/SearchFacets.approximate|{}approximate[0]
         final fun <get-approximate>(): kotlin/Boolean // stapel.search.model/SearchFacets.approximate.<get-approximate>|<get-approximate>(){}[0]
@@ -2918,14 +2968,23 @@ final class stapel.search.model/SearchFacets { // stapel.search.model/SearchFace
         final fun <get-axes>(): kotlin.collections/List<stapel.search.model/RangeAxis> // stapel.search.model/SearchFacets.axes.<get-axes>|<get-axes>(){}[0]
     final val groups // stapel.search.model/SearchFacets.groups|{}groups[0]
         final fun <get-groups>(): kotlin.collections/List<stapel.search.model/FacetGroup> // stapel.search.model/SearchFacets.groups.<get-groups>|<get-groups>(){}[0]
+    final val sections // stapel.search.model/SearchFacets.sections|{}sections[0]
+        final fun <get-sections>(): kotlin.collections/List<stapel.search.model/SectionCount> // stapel.search.model/SearchFacets.sections.<get-sections>|<get-sections>(){}[0]
+    final val sectionsComplete // stapel.search.model/SearchFacets.sectionsComplete|{}sectionsComplete[0]
+        final fun <get-sectionsComplete>(): kotlin/Boolean // stapel.search.model/SearchFacets.sectionsComplete.<get-sectionsComplete>|<get-sectionsComplete>(){}[0]
     final val withheld // stapel.search.model/SearchFacets.withheld|{}withheld[0]
         final fun <get-withheld>(): kotlin/Int // stapel.search.model/SearchFacets.withheld.<get-withheld>|<get-withheld>(){}[0]
+    final val within // stapel.search.model/SearchFacets.within|{}within[0]
+        final fun <get-within>(): kotlin/String? // stapel.search.model/SearchFacets.within.<get-within>|<get-within>(){}[0]
 
     final fun component1(): kotlin.collections/List<stapel.search.model/FacetGroup> // stapel.search.model/SearchFacets.component1|component1(){}[0]
     final fun component2(): kotlin.collections/List<stapel.search.model/RangeAxis> // stapel.search.model/SearchFacets.component2|component2(){}[0]
     final fun component3(): kotlin/Boolean // stapel.search.model/SearchFacets.component3|component3(){}[0]
     final fun component4(): kotlin/Int // stapel.search.model/SearchFacets.component4|component4(){}[0]
-    final fun copy(kotlin.collections/List<stapel.search.model/FacetGroup> = ..., kotlin.collections/List<stapel.search.model/RangeAxis> = ..., kotlin/Boolean = ..., kotlin/Int = ...): stapel.search.model/SearchFacets // stapel.search.model/SearchFacets.copy|copy(kotlin.collections.List<stapel.search.model.FacetGroup>;kotlin.collections.List<stapel.search.model.RangeAxis>;kotlin.Boolean;kotlin.Int){}[0]
+    final fun component5(): kotlin.collections/List<stapel.search.model/SectionCount> // stapel.search.model/SearchFacets.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean // stapel.search.model/SearchFacets.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // stapel.search.model/SearchFacets.component7|component7(){}[0]
+    final fun copy(kotlin.collections/List<stapel.search.model/FacetGroup> = ..., kotlin.collections/List<stapel.search.model/RangeAxis> = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin.collections/List<stapel.search.model/SectionCount> = ..., kotlin/Boolean = ..., kotlin/String? = ...): stapel.search.model/SearchFacets // stapel.search.model/SearchFacets.copy|copy(kotlin.collections.List<stapel.search.model.FacetGroup>;kotlin.collections.List<stapel.search.model.RangeAxis>;kotlin.Boolean;kotlin.Int;kotlin.collections.List<stapel.search.model.SectionCount>;kotlin.Boolean;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.model/SearchFacets.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.search.model/SearchFacets.hashCode|hashCode(){}[0]
     final fun slugOf(kotlin/String): kotlin/String // stapel.search.model/SearchFacets.slugOf|slugOf(kotlin.String){}[0]
@@ -3096,6 +3155,22 @@ final class stapel.search.model/SearchText { // stapel.search.model/SearchText|n
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.model/SearchText.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.search.model/SearchText.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.search.model/SearchText.toString|toString(){}[0]
+}
+
+final class stapel.search.model/SectionCount { // stapel.search.model/SectionCount|null[0]
+    constructor <init>(kotlin/String, kotlin/Int) // stapel.search.model/SectionCount.<init>|<init>(kotlin.String;kotlin.Int){}[0]
+
+    final val category // stapel.search.model/SectionCount.category|{}category[0]
+        final fun <get-category>(): kotlin/String // stapel.search.model/SectionCount.category.<get-category>|<get-category>(){}[0]
+    final val count // stapel.search.model/SectionCount.count|{}count[0]
+        final fun <get-count>(): kotlin/Int // stapel.search.model/SectionCount.count.<get-count>|<get-count>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.search.model/SectionCount.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // stapel.search.model/SectionCount.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ...): stapel.search.model/SectionCount // stapel.search.model/SectionCount.copy|copy(kotlin.String;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.model/SectionCount.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.search.model/SectionCount.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.search.model/SectionCount.toString|toString(){}[0]
 }
 
 final class stapel.search.model/SuggestedCategory { // stapel.search.model/SuggestedCategory|null[0]
@@ -3424,8 +3499,11 @@ final object stapel.search.model/SearchSorts { // stapel.search.model/SearchSort
 final fun (stapel.search.api/SearchApi).stapel.search.api/getQueryPager(kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Double? = ..., kotlin/Int? = ..., kotlin/Double? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> = ..., kotlin/Double? = ..., kotlin/String? = ..., kotlin/String): stapel.wire/Pager<stapel.search.api.model/SearchItem, stapel.search.api.error/GetQueryError> // stapel.search.api/getQueryPager|getQueryPager@stapel.search.api.SearchApi(kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.String>>;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Double?;kotlin.Int?;kotlin.Double?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.String>>;kotlin.Double?;kotlin.String?;kotlin.String){}[0]
 final fun (stapel.search.model/SearchFacets).stapel.search.facet/active(stapel.search.model/SearchQuery): kotlin.collections/List<stapel.search.facet/ActiveFilter> // stapel.search.facet/active|active@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery){}[0]
 final fun (stapel.search.model/SearchFacets).stapel.search.facet/choose(stapel.search.model/SearchQuery, kotlin/String, kotlin.collections/List<kotlin/String>): stapel.search.model/SearchQuery // stapel.search.facet/choose|choose@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+final fun (stapel.search.model/SearchFacets).stapel.search.facet/enter(stapel.search.model/SearchQuery, kotlin/String?): stapel.search.model/SearchQuery // stapel.search.facet/enter|enter@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery;kotlin.String?){}[0]
+final fun (stapel.search.model/SearchFacets).stapel.search.facet/found(stapel.search.model/SearchQuery): kotlin.collections/List<stapel.search.facet/FoundSection> // stapel.search.facet/found|found@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery){}[0]
 final fun (stapel.search.model/SearchFacets).stapel.search.facet/narrow(stapel.search.model/SearchQuery, kotlin/String, stapel.search.model/SearchRange?): stapel.search.model/SearchQuery // stapel.search.facet/narrow|narrow@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery;kotlin.String;stapel.search.model.SearchRange?){}[0]
 final fun (stapel.search.model/SearchFacets).stapel.search.facet/panel(stapel.search.model/SearchQuery): kotlin.collections/List<stapel.search.facet/FilterItem> // stapel.search.facet/panel|panel@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery){}[0]
 final fun (stapel.search.model/SearchFacets).stapel.search.facet/remove(stapel.search.model/SearchQuery, stapel.search.facet/ActiveFilter): stapel.search.model/SearchQuery // stapel.search.facet/remove|remove@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery;stapel.search.facet.ActiveFilter){}[0]
+final fun (stapel.search.model/SearchFacets).stapel.search.facet/steps(stapel.search.model/SearchQuery): stapel.search.facet/SectionSteps // stapel.search.facet/steps|steps@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery){}[0]
 final fun (stapel.search.model/SearchFacets).stapel.search.facet/toggle(stapel.search.model/SearchQuery, kotlin/String, kotlin/String): stapel.search.model/SearchQuery // stapel.search.facet/toggle|toggle@stapel.search.model.SearchFacets(stapel.search.model.SearchQuery;kotlin.String;kotlin.String){}[0]
 final fun stapel.search.di/searchModule(): org.koin.core.module/Module // stapel.search.di/searchModule|searchModule(){}[0]

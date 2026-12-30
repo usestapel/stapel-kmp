@@ -48,18 +48,32 @@ public data class RangeAxis(
 )
 
 /**
+ * How many results one category holds, its descendants' apart.
+ *
+ * @property category the ids from the root to it joined with `/`.
+ * @property count the number.
+ */
+public data class SectionCount(val category: String, val count: Int)
+
+/**
  * What an answer can be narrowed by.
  *
  * @property groups the features with counted values.
  * @property axes the numeric features.
  * @property approximate whether the counts come from a sample.
  * @property withheld how many filters the server planned and left out: they describe too few of the results.
+ * @property sections the categories the results lie in.
+ * @property sectionsComplete whether [sections] account for every result; the server names the fullest ones only.
+ * @property within the category all this is about, the ids from the root to it joined with `/`; null for all of them.
  */
 public data class SearchFacets(
     val groups: List<FacetGroup> = emptyList(),
     val axes: List<RangeAxis> = emptyList(),
     val approximate: Boolean = false,
     val withheld: Int = 0,
+    val sections: List<SectionCount> = emptyList(),
+    val sectionsComplete: Boolean = false,
+    val within: String? = null,
 ) {
     /**
      * The feature an address name stands for: a short name, or the slug itself. A short name that is also a slug

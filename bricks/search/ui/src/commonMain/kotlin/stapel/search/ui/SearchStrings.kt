@@ -173,6 +173,21 @@ public object SearchStrings {
     /** What to do when what narrows the search leaves nothing. */
     public val Loosen: StringKey = StringKey("search.empty.loosen")
 
+    /** What stands between the whole and the parts of a number. */
+    public val DecimalPoint: StringKey = StringKey("search.decimal_point")
+
+    /** The filter that is the category. */
+    public val Section: StringKey = StringKey("search.section")
+
+    /** The step out of every category. */
+    public val AllSections: StringKey = StringKey("search.section.all")
+
+    /** A category with how many of the results it holds; takes `name` and `count`. */
+    public val SectionFound: StringKey = StringKey("search.section.found")
+
+    /** What a row of categories with results is, for a screen reader. */
+    public val SectionsFound: StringKey = StringKey("search.section.where")
+
     /** The button of filters that leave nothing. */
     public val ShowNone: StringKey = StringKey("search.filters.show_none")
 
@@ -296,6 +311,11 @@ private val EN: Map<String, String> = mapOf(
     "search.start.text_in" to "Search for “{text}” in {category}",
     "search.start.text_everywhere" to "Search for “{text}” everywhere",
     "search.empty.loosen" to "Take off one of these:",
+    "search.decimal_point" to ".",
+    "search.section" to "Section",
+    "search.section.all" to "All sections",
+    "search.section.found" to "{name} {count}",
+    "search.section.where" to "Found in",
     "search.filters.show_none" to "Nothing found",
     "search.empty.around" to "Nothing around here: {place}",
     "search.empty.typo" to "Check the spelling or use fewer words",
@@ -390,6 +410,11 @@ private val RU: Map<String, String> = mapOf(
     "search.start.text_in" to "Искать «{text}» в разделе «{category}»",
     "search.start.text_everywhere" to "Искать «{text}» везде",
     "search.empty.loosen" to "Уберите одно из условий:",
+    "search.decimal_point" to ",",
+    "search.section" to "Раздел",
+    "search.section.all" to "Все разделы",
+    "search.section.found" to "{name} {count}",
+    "search.section.where" to "Найдено в разделах",
     "search.filters.show_none" to "Ничего не найдено",
     "search.empty.around" to "Рядом ничего нет: {place}",
     "search.empty.typo" to "Проверьте, нет ли опечатки, или сократите запрос",

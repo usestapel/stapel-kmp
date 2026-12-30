@@ -1,5 +1,8 @@
 package stapel.search.internal
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import stapel.search.api.model.Axis
 import stapel.search.api.model.CategorySuggestion
 import stapel.search.api.model.FacetLabels
@@ -16,6 +19,7 @@ import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
 import stapel.search.model.SearchSuggestions
 import stapel.search.model.SearchText
+import stapel.search.model.SectionCount
 import stapel.search.model.SuggestedCategory
 
 internal fun SearchResponse.toDomain(): SearchAnswer = SearchAnswer(
@@ -47,6 +51,10 @@ private fun SearchResponse.toFacets(): SearchFacets {
     val slugs = facets.keys + facetLabels.filterValues { it.gated == true }.keys
     val core = facetMeta.coreRanges.filter { it !in facetMeta.ranges }
         .map { RangeAxis(it, SearchText("search.range.$it", isKey = true), core = true, currency = currencyOf(it)) }
+    val sections = facetMeta.categories.mapNotNull { row ->
+        val path = (row["category"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        (row["count"] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 }?.let { SectionCount(path, it) }
+    }
     return SearchFacets(
         groups = slugs.map { group(it, facets[it].orEmpty(), facetLabels[it]) },
         axes = core + facetMeta.ranges.map { (slug, axis) ->
@@ -64,6 +72,9 @@ private fun SearchResponse.toFacets(): SearchFacets {
         approximate = facetMeta.approximate || "exact_facet_counts" in degraded,
         // One feature may be withheld both as values and as a range.
         withheld = facetMeta.withheld.filter { it.axis !is Axis.Unknown }.map { it.slug }.distinct().size,
+        sections = sections,
+        sectionsComplete = (hitCount() as? HitCount.Exact)?.value == sections.sumOf { it.count },
+        within = categoryResolved?.path,
     )
 }
 

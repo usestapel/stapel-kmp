@@ -29,15 +29,18 @@ import stapel.search.model.SearchQuery
 import stapel.search.model.SearchRange
 import stapel.search.model.SearchSuggestions
 import stapel.search.model.SearchText
+import stapel.search.model.SectionCount
 import stapel.search.model.SuggestedCategory
 import stapel.search.presentation.FilterDraftState
 import stapel.search.presentation.SearchBoxState
 import stapel.search.presentation.SearchState
 import stapel.search.ui.FilterPanel
+import stapel.search.ui.LocalSearchCategoryNames
 import stapel.search.ui.SearchBoard
 import stapel.search.ui.SearchBoxContent
 import stapel.search.ui.SearchCard
 import stapel.search.ui.SearchCardSlot
+import stapel.search.ui.SearchCategoryNames
 import stapel.search.ui.SearchResults
 import stapel.search.ui.SearchScreen
 import stapel.search.ui.SearchStartContent
@@ -107,6 +110,11 @@ private val facets = SearchFacets(
     axes = listOf(RangeAxis("price", SearchText("search.range.price", true), 5.0, 1250.0, core = true, order = 1, currency = "EUR")),
 )
 
+private val sections = mapOf("1" to "Home", "1/3" to "Lighting", "1/3/7" to "Lamps", "1/3/8" to "Shades", "2" to "Garden", "2/9" to "Garden lamps")
+private val sectioned = facets.copy(
+    sections = listOf(SectionCount("1/3/7", 21), SectionCount("1/3/8", 14), SectionCount("2/9", 7)), sectionsComplete = true,
+)
+
 private val narrowed = SearchQuery(
     text = "lamp",
     filters = mapOf("brand" to listOf("Northwind", "Lumen")),
@@ -134,6 +142,12 @@ private fun StoryScope.Screen(state: SearchState, draft: FilterDraftState = clos
 @Composable
 private fun StoryScope.Board(state: SearchState) {
     SearchBoard(state, closed, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default, { event("type") })
+}
+
+/** With the names of the categories an app with a catalogue knows. */
+@Composable
+private fun StoryScope.Sectioned(state: SearchState) {
+    CompositionLocalProvider(LocalSearchCategoryNames provides SearchCategoryNames { sections[it] }) { Board(state.copy(facets = sectioned)) }
 }
 
 private val offers = SearchSuggestions(
@@ -192,6 +206,8 @@ private val stories: List<Story> = listOf(
     story("board.empty", "The same, nothing found around a place", ru) {
         Board(state(narrowed.withArea(SearchArea.Around(55.0, 37.0, 25.0)), hits = emptyList(), count = HitCount.Exact(0)))
     },
+    story("board.sections", "Where the results lie", ru, desktop) { Sectioned(state(SearchQuery(text = "lamp"), count = HitCount.Exact(42))) },
+    story("board.section", "Inside a category", ru, desktop) { Sectioned(state(SearchQuery(text = "lamp", category = "1/3"), count = HitCount.Exact(35))) },
     story("start.recent", "The page to type on, with recent searches", ru, wide, screen = null) {
         SearchStartContent(
             SearchBoxState(), SearchQuery(), { event(it.toString()) }, { event(it.toQueryString()) }, {},
