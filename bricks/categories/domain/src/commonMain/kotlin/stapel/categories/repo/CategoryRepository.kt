@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transform
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import stapel.cache.QuerySpec
 import stapel.cache.StapelCache
@@ -41,7 +42,7 @@ import stapel.categories.api.model.Category as CategoryDto
  * @param cache the app's cache.
  */
 public class CategoryRepository(private val api: CategoriesApi, private val cache: StapelCache) {
-    private val rows = ListSerializer(CategoryDto.serializer())
+    private val rows: KSerializer<List<CategoryDto>> = ListSerializer(CategoryDto.serializer())
     private val rootsSpec: QuerySpec<List<CategoryDto>> =
         planned(CategoriesOperations.listCategoriesRoots.id, CategoriesKeys.listCategoriesRoots(), rows)
     private val featuredSpec: QuerySpec<List<CategoryDto>> =

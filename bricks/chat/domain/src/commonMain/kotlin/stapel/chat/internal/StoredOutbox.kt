@@ -23,7 +23,7 @@ import kotlin.time.Instant
  * a message not sent ([OutboxEntry.UNREADABLE]) for the person to copy or delete.
  */
 internal object StoredOutbox : KSerializer<List<OutboxEntry>> {
-    private val list = ListSerializer(OutboxEntry.serializer())
+    private val list: KSerializer<List<OutboxEntry>> = ListSerializer(OutboxEntry.serializer())
     override val descriptor: SerialDescriptor = list.descriptor
 
     override fun serialize(encoder: Encoder, value: List<OutboxEntry>): Unit = encoder.encodeSerializableValue(list, value)

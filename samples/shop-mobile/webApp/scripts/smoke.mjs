@@ -15,8 +15,8 @@ const require = createRequire(join(process.env.NODE_PATH || '.', 'noop.js'));
 const { chromium } = require('playwright-core');
 
 const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.svg': 'image/svg+xml', '.xml': 'application/xml' };
-// Console errors that come from upstream code; anything else fails. The app has no backend here, so its
-// failed requests to the dev base URL are expected too.
+// Console errors that come from upstream code; anything else fails. The app's only backend here is the session
+// status (answerSignedOut), so its other requests to the dev base URL fail, as expected.
 const KNOWN = [
   /^Accessing `memory` via `wasmExports` is deprecated/,
   /^Failed to load resource/,
@@ -43,9 +43,18 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const failures = [];
 const expect = (ok, what) => { if (!ok) failures.push(what); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); };
 const results = {};
+// The app names its first screen only once a server has said whose session the browser's cookies carry: no answer
+// is not "signed out". This is the answer to a browser without a session.
+const answerSignedOut = (page) => page.route('**/auth/api/v1/jwt/status/', (route) => route.fulfill({
+  status: 200,
+  headers: { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' },
+  contentType: 'application/json',
+  body: JSON.stringify({ authenticated: false, message: 'No tokens found' }),
+}));
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+  await answerSignedOut(page);
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));

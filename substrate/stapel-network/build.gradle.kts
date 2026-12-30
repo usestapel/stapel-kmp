@@ -62,3 +62,11 @@ kotlin {
         }
     }
 }
+
+// No target compiles `okhttpMain` on its own, so Dokka gets no classpath for it and reads every OkHttp, Ktor and
+// kotlin type in it as unresolved. The desktop target compiles the same files: its classpath is the right one.
+dokka {
+    dokkaSourceSets.matching { it.name == "okhttpMain" }.configureEach {
+        classpath.from(configurations.named("jvmCompileClasspath"))
+    }
+}

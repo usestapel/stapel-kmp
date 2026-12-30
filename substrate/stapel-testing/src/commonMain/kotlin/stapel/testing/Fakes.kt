@@ -207,6 +207,7 @@ public class FakeAppLifecycle(initial: AppPhase = AppPhase.Foreground) : AppLife
 
     private val back = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
+    /** One event per [set] that comes to the foreground and per [focus]; a slow collector gets the latest only. */
     override val returns: Flow<Unit> = back.asSharedFlow()
 
     /** Moves to [phase]; into the foreground is a return ([returns]). */
