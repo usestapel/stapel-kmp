@@ -335,6 +335,39 @@ class LateCookiesTest {
         }
     }
 
+    /** The tab hears of the sign-out and of the next sign-in at once, when its own late answer has taken the cookies back. */
+    @Test
+    fun aTabThatOnlyHeardOfTheNextSignInDoesNotShowWhoSignedOut() = runTest {
+        for (sid in listOf("s1", "s9")) {
+            val world = World(this)
+            val here = Page(world).open()
+            here.signIn("a", "s1")
+            val other = world.reload()
+            val wire = CompletableDeferred<Unit>()
+            world.wire = wire
+            launch { other.manager.refresh() }
+            runCurrent()
+            world.wire = null
+            other.asleep = true
+            here.signOut()
+            here.signIn("b", "s2")
+            wire.complete(Unit)
+            runCurrent()
+            assertEquals("s1", world.jar?.sid)
+            // Another session of theirs is a sign-in made since.
+            if (sid != "s1") world.signedIn("a", sid)
+            other.asleep = false
+            world.writes.emit(here)
+            runCurrent()
+            assertEquals(if (sid == "s1") null else "a", other.account, sid)
+            assertEquals(if (sid == "s1") null else sid, world.jar?.sid, sid)
+            if (sid == "s1") {
+                assertFalse("s1" in world.alive, "ended on the server")
+                assertTrue(world.marks.isEmpty())
+            }
+        }
+    }
+
     /** Hooks are told of the next person before they are shown, and never of the one who signed out. */
     @Test
     fun afterASignOutOnlyTheNextPersonIsAnnounced() = runTest {

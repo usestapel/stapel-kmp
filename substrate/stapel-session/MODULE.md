@@ -151,9 +151,9 @@ sign-out is noted first, in a store of its own: `SessionDependencies.signOutMark
   marked and sent once more. A tab ended by another's sign-out does the same when its cookies were renewed less than 30 s before.
   When the next person has signed in by then, the answer took their cookies away: the former session is ended on the server in the same
   way, the next person's ends here too (`AccountChanged`, nobody signed in, their unsent work kept), and they sign in once more. The page
-  never goes on as an account that was signed out of on it, unless its access token names another `sid`, or another tab has signed in
-  since. One case is open: a tab that heard of the sign-in in another tab and has not yet seen whose it is when its own late refresh is
-  answered finds the former account in the cookies, and shows it.
+  never goes on as a session that was signed out of on it: the same `sid` in the access token is the old one, unless another tab says that this
+  account has signed in again (then it is the same person); another `sid` is a sign-in made since. Limit: where the token has no `sid`, or no refresh tells it, a tab with nobody signed in takes the account it finds for a new
+  sign-in. When another tab signs in and this tab's own late refresh is answered before it has asked whose that is, it shows the former one.
 - **A refresher without `revoke`, or a server that always refuses it** (cookies) cannot end anything. The mark also names the session (the `sid` claim): that one stays out at every
   load, another session of the account, begun by a redirect or a link in a mail, is let in. Where the claim is missing the mark holds
   until the next load or `recheck()`, also of the same page, and `erasure` is `Failed`.
@@ -180,7 +180,7 @@ Limits:
 
 ## The tabs of one browser (rule 20, `OtherTabsTest`, `BrowserTabsTest`)
 `SessionDependencies.otherTabs` (`platformOtherTabs`, null outside a browser) is one `localStorage` entry with the last 16 things
-the tabs did: a sign-out with a salted fingerprint of the account id, a sign-in with nothing. The `storage` event wakes the other
+the tabs did: a sign-out and a sign-in, each with a salted fingerprint of the account id. The `storage` event wakes the other
 tabs; a return to the tab reads the entry too, so a tab that slept needs neither the event nor the network.
 - **Whose.** A tab ends its session (`SessionEnd.OtherTab`, hooks run, unsent work deleted as by any sign-out) when a sign-out of its
   account came after its own session began. The order of the entry says so, no server is asked: offline there is no answer, and

@@ -53,6 +53,8 @@ session: who signed out does not come back by a restart when the token vault cou
   5 s at most. When one is answered later still, the server's sign-out is sent once more, also in a tab that was signed out of
   by another one; when that fails, the next load does it. If somebody else has
   signed in by then, that late answer has replaced their cookies: nobody is signed in after it, and they sign in once more.
+  Not covered: a server whose access token has no `sid` claim, or a session whose `sid` no refresh could tell. There a tab whose own refresh is answered late, after a sign-out and a sign-in
+  in another tab, can show the person who signed out.
 - Cookies: a sign-in cancelled after its request was sent is followed by a look at whose the cookies are.
 - A vault that cannot be read at a start is no longer deleted (`StorageLost` with `Erasure.Unknown`), unless the record is lost for good
   (`Erasure.Done`; its account's unsent work is kept): a next start that can read it is signed

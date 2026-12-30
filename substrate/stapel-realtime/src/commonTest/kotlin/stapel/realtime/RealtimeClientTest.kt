@@ -505,11 +505,12 @@ class RealtimeClientTest {
 
     @Test
     fun aRefusedOpenOfTheSameAccountReconnectsWithBackoff() = runTest {
-        for (refuse in refusals) {
+        for ((i, refuse) in refusals.withIndex()) {
             val server = FakeRealtimeServer()
             val auth = CookieAuth { IdentityVerdict.Same }
             val sub = client(server, auth).subscribe(STREAM, URL, lastSeq = { 0 }) {}
-            repeat(3) { round ->
+            // A 4409 has one reconnect only.
+            repeat(if (i == refusals.lastIndex) 1 else 3) { round ->
                 refuse(server.nextConnection())
                 runCurrent()
                 assertEquals(round + 1, auth.asked)
@@ -518,6 +519,51 @@ class RealtimeClientTest {
             server.nextConnection().accept().also { it.awaitHello() }.welcome()
             runCurrent()
             assertNull(sub.status.value.refusal)
+        }
+    }
+
+    /** The session says "the same account", the server says "another one": one reconnect, then it stays refused and says so. */
+    @Test
+    fun aSecondMismatchOfTheSameAccountIsFinal() = runTest {
+        for (again in listOf("reconnect", "the account is back")) {
+            val server = FakeRealtimeServer()
+            val changes = MutableSharedFlow<Unit>()
+            var now: SessionCaller? = SessionCaller(1, "a b")
+            val cookies = CookieAuth { IdentityVerdict.Same }
+            val auth = object : RequestAuthenticator by cookies {
+                override fun caller(): SessionCaller? = now
+
+                override val identityChanges = changes
+            }
+            val client = client(server, auth)
+            val sub = client.subscribe(STREAM, URL, lastSeq = { 0 }) {}
+            suspend fun mismatch() = server.nextConnection().accept().also { it.awaitHello() }.close(CloseCodes.ACCOUNT_MISMATCH)
+
+            suspend fun twiceThenNoMore(asked: Int) {
+                mismatch()
+                mismatch()
+                advanceTimeBy(600_000)
+                assertNull(server.pendingConnection(), "$again: opened a third time")
+                assertEquals(StreamState.Refused to RealtimeRefusal.Session, sub.status.value.let { it.state to it.refusal }, again)
+                assertEquals(asked, cookies.asked, again)
+            }
+
+            // A welcome between them starts the count anew.
+            mismatch()
+            server.nextConnection().accept().also { it.awaitHello() }.welcome().close(CloseCodes.ACCOUNT_MISMATCH)
+            server.nextConnection().accept().also { it.awaitHello() }.welcome().close(1006)
+            twiceThenNoMore(asked = 3)
+            if (again == "reconnect") {
+                client.reconnect()
+            } else {
+                now = null
+                changes.emit(Unit)
+                runCurrent()
+                assertNull(server.pendingConnection(), "opened signed out")
+                now = SessionCaller(2, "a b")
+                changes.emit(Unit)
+            }
+            twiceThenNoMore(asked = 4)
         }
     }
 

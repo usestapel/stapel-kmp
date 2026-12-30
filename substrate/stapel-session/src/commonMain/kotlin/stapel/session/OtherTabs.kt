@@ -19,8 +19,14 @@ public interface OtherTabs {
 /** The tabs of this page's origin; null outside a browser. `sessionModule()` uses it. */
 public expect fun platformOtherTabs(namespace: String = "stapel.session"): OtherTabs?
 
-/** One thing a tab did: a sign-out names the account by a salted fingerprint, a sign-in ([out] null) names nobody. */
+/**
+ * One thing a tab did: a sign-out names the account by a salted fingerprint. So does a sign-in ([out] null), within its [id], where
+ * a page of an earlier version does not look; null: it is not known who signed in.
+ */
 internal class TabEvent(val id: String, val out: String?) {
+    /** Whether [accountId] signed in; null when the event does not say who did. */
+    fun signsIn(accountId: String): Boolean? = id.substringAfter(WHO, "").ifEmpty { null }?.isFingerprintOf(accountId.lowercase())
+
     fun signsOut(accountId: String?): Boolean = accountId != null && out != null && out.isFingerprintOf(accountId.lowercase())
 }
 
@@ -45,10 +51,11 @@ internal class TabJournal(private val tabs: OtherTabs?, private val ids: IdGener
         return news
     }
 
-    /** Tells the others of a sign-out of [signedOut], or, with null, that they should look who is signed in. */
-    fun tell(signedOut: String?) {
+    /** Tells the others of a sign-out of [signedOut], or, with null, that they should look who is signed in: [signedIn], where known. */
+    fun tell(signedOut: String?, signedIn: String? = null) {
         val to = tabs ?: return
-        val event = TabEvent(ids.salt(), signedOut?.let { fingerprint(ids.salt(), it.lowercase()) })
+        val who = signedIn?.let { WHO + fingerprint(ids.salt(), it.lowercase()) }.orEmpty()
+        val event = TabEvent(ids.salt() + who, signedOut?.let { fingerprint(ids.salt(), it.lowercase()) })
         seen = event.id
         guarded { to.write((listOf(VERSION) + (events() + event).takeLast(MOST).map { "${it.id} ${it.out ?: IN}" }).joinToString("\n")) }
     }
@@ -74,6 +81,8 @@ internal class TabJournal(private val tabs: OtherTabs?, private val ids: IdGener
         const val MOST = 16
     }
 }
+
+private const val WHO = "|"
 
 /** An id without its dashes. */
 internal fun IdGenerator.salt(): String = uuid().replace("-", "")

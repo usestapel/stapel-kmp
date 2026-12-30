@@ -70,6 +70,12 @@ class RequestKeepsItsSessionTest {
         /** The notes are open to everybody. */
         var open = false
 
+        /** The access cookie ran out: a request that names the account is refused, one that does not is a visitor's. */
+        var expired = false
+
+        /** What every refresh is answered, instead of the server's own answer. */
+        var refreshAnswer: WireOutcome? = null
+
         /** The answer to the next request of a path waits for its gate; null in it is the server's own answer. */
         val gates = mutableMapOf<String, CompletableDeferred<WireOutcome?>>()
         val vault = RecordingVault()
@@ -106,6 +112,7 @@ class RequestKeepsItsSessionTest {
         override suspend fun send(request: WireRequest): WireOutcome {
             val path = "/" + request.url.substringAfter("://").substringAfter('/').substringBefore('?')
             val user = when {
+                expired && path != REFRESH -> null
                 cookies -> jar
                 path == REFRESH -> (request.body as WireBody.Bytes).text().trim('"').removePrefix("r-")
                 else -> request.header("Authorization")?.removePrefix("Bearer ")?.let(::userOf)
@@ -113,10 +120,12 @@ class RequestKeepsItsSessionTest {
             val named = request.header(ExpectedAccount.DEFAULT_HEADER)
             arrived += Arrived(path, user, named)
             gates.remove(path)?.await()?.let { return it }
+            if (path == REFRESH) refreshAnswer?.let { return it }
             return when {
+                expired && named != null && path != REFRESH -> refused(401)
                 checks && named != null && named != user -> refused(409, ExpectedAccount.DEFAULT_MISMATCH_CODE)
                 user == null -> if (open && path == NOTES) ok("everybody's") else refused(401)
-                path == REFRESH -> ok(pair(user).accessToken).also { if (cookies) jar = user }
+                path == REFRESH -> ok(pair(user).accessToken).also { if (cookies) jar = user }.also { expired = false }
                 else -> ok(user)
             }
         }
@@ -322,6 +331,43 @@ class RequestKeepsItsSessionTest {
                 gate.complete(if (leaves && ending == Ending.Answered) refused(401) else ending.answer)
                 advanceTimeBy(1.seconds)
                 assertEquals(listOf(if (leaves) null else "a"), world.notes, case)
+            }
+        }
+    }
+
+    /** What is open to everybody, asked as a person whose access cookie ran out: the server refuses it for the person it names. */
+    @Test
+    fun aPublicReadWithAnExpiredAccessCookieIsRenewedOrAVisitors() = runTest {
+        for (answer in listOf(null, refused(401), noRoute())) for (method in listOf("GET", "POST")) {
+            val case = "$method, refresh: $answer"
+            val world = World(this, cookies = true, checks = true).begun(Change.Direct).apply { open = true }
+            world.arrived.clear()
+            world.expired = true
+            world.refreshAnswer = answer
+            val call = world.begin(method, AuthRequirement.Optional)
+            advanceTimeBy(1.minutes)
+            val result = call.await()
+            when {
+                answer == null -> {
+                    assertEquals("a", assertIs<StapelResult.Ok<String>>(result, case).value, case)
+                    assertEquals(listOf<String?>("a", "a"), world.names, case)
+                    assertEquals(1, world.arrived.count { it.path == REFRESH }, case)
+                }
+                answer is WireOutcome.Response -> {
+                    assertEquals(SessionEnd.Expired, assertIs<SessionState.Unauthenticated>(world.session.state.value, case).cause, case)
+                    if (method == "GET") {
+                        assertEquals("everybody's", assertIs<StapelResult.Ok<String>>(result, case).value, case)
+                        assertEquals(listOf("a", null), world.names, case)
+                    } else {
+                        assertIs<TransportFailure.Unauthenticated>(assertIs<StapelResult.Err<TransportFailure>>(result, case).error, case)
+                        assertEquals(listOf<String?>("a"), world.names, case)
+                    }
+                }
+                else -> {
+                    assertIs<TransportFailure.ConnectionFailed>(assertIs<StapelResult.Err<TransportFailure>>(result, case).error, case)
+                    assertEquals(listOf<String?>("a"), world.names, case)
+                    assertEquals("a", world.account, case)
+                }
             }
         }
     }

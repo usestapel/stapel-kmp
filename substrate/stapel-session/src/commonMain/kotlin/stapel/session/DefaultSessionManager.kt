@@ -397,12 +397,23 @@ internal class DefaultSessionManager(
             // Before this tab knew, a refresh of its own may have set the cookies the sign-out had cleared.
             if (ended && renewed && !signIn) followAnswer(live, live.accountId)
         }
-        if (signIn) lock.withLock {
-            signInElsewhere = epoch
-            // It may be any of them.
-            gone.forEach { it.mayReturn = true }
-        }
+        if (signIn) lock.withLock { signInElsewhere = epoch }
+        noteReturns(news)
         if (signIn) if (cookies) askNow() else takeFromVault(anew = signedOut)
+    }
+
+    /** What other tabs did, oldest first, about the accounts that were signed out of here. */
+    private suspend fun noteReturns(news: List<TabEvent>) = lock.withLock {
+        for (it in gone) for (event in news) {
+            val account = it.live.accountId ?: continue
+            if (event.out == null) {
+                it.returned = event.signsIn(account) == true
+                it.mayReturn = event.signsIn(account) != false
+            } else if (event.signsOut(account)) {
+                it.returned = false
+                it.mayReturn = false
+            }
+        }
     }
 
     /** Whether the pair of [live] was deleted, replaced by another account's, or marked, by what another tab did. */
@@ -656,6 +667,7 @@ internal class DefaultSessionManager(
      */
     private suspend fun attempt(force: Boolean, late: Boolean = false) {
         val asked = lock.withLock { epoch }
+        noteReturns(journal.news(keep = true))
         journal.catchUp()
         val left = finishSignOut(asked)
         if (left == CookieFinding.Nobody && readLegacy() != null) clearLegacy()
@@ -679,6 +691,11 @@ internal class DefaultSessionManager(
                     is RefreshOutcome.Transient -> CookieFinding.NoVerdict(outcome.repeatable)
                 }
             }
+        }
+        (finding as? CookieFinding.Session)?.let { found -> lock.withLock { gone.firstOrNull { it.signedOut && it.isSessionOf(found) } } }?.let { back ->
+            // Set again by a late answer after another tab's sign-in. A sign-in here meanwhile is looked after by [overtaken].
+            val marked = adoptLock.withLock { if (lock.withLock { epoch } == asked) marks.add(cookieMarks(back.live)) else null }
+            if (marked != null) finding = endLeft(back.live.accountId, asked, marked) ?: CookieFinding.NoVerdict(repeatable = true)
         }
         refusals = if ((finding as? CookieFinding.NoVerdict)?.repeatable == false) refusals + 1 else 0
         val found = adoptLock.withLock { withContext(NonCancellable) {
@@ -1008,7 +1025,7 @@ internal class DefaultSessionManager(
         }
         if (!teardown(SessionEnd.AccountChanged, explicit = false, expected = session)) return false
         // Its last refresh may still be answered.
-        lock.withLock { remember(session, mayReturn = true) }
+        lock.withLock { remember(session, signedOut = false) }
         val next = withContext(NonCancellable) {
             announce(to)
             journal.catchUp()
@@ -1020,15 +1037,18 @@ internal class DefaultSessionManager(
         return true
     }
 
-    private fun Gone.keepsOut(found: CookieFinding.Session): Boolean = !mayReturn && sameAccount(live.accountId, found.accountId) &&
-        // A session of another id is a sign-in made since.
-        (live.sessionId == null || found.sessionId == null || live.sessionId == found.sessionId)
+    private fun Gone.keepsOut(found: CookieFinding.Session): Boolean = signedOut && sameAccount(live.accountId, found.accountId) &&
+        // A session of another id is a sign-in made since; one of the same id is not, unless that account signed in again.
+        if (live.sessionId == null || found.sessionId == null) !mayReturn else isSessionOf(found)
+
+    private fun Gone.isSessionOf(found: CookieFinding.Session): Boolean =
+        !returned && live.sessionId != null && live.sessionId == found.sessionId && sameAccount(live.accountId, found.accountId)
 
     /** Under [lock]. */
-    private fun remember(left: Live, mayReturn: Boolean) {
+    private fun remember(left: Live, signedOut: Boolean) {
         if (!cookies || left.accountId == null) return
         gone.removeAll { sameAccount(it.live.accountId, left.accountId) }
-        gone += Gone(left, mayReturn)
+        gone += Gone(left, signedOut)
     }
 
     /** Makes [next] the session and says so. Under [lock]. */
@@ -1149,7 +1169,7 @@ internal class DefaultSessionManager(
             break
         }
         if (cookies) marks.remove()
-        journal.tell(signedOut = null)
+        journal.tell(signedOut = null, signedIn = account)
         lock.withLock { unrevoked.removeAll { it.accountId == null || account == null || sameAccount(it.accountId, account) } }
         if (cookies && deps.legacyVault != null) clearLegacy()
         when {
@@ -1641,7 +1661,7 @@ internal class DefaultSessionManager(
                     ending = true
                     discarding = live.generation in departing
                     if (explicit || discarding) signedOutOf = live.generation
-                    if (cause in SIGN_OUTS || discarding && cause != SessionEnd.AccountChanged) remember(live, mayReturn = false)
+                    if (cause in SIGN_OUTS || discarding && cause != SessionEnd.AccountChanged) remember(live, signedOut = true)
                     this.unasked = unasked
                     endedGuest = live.kind == SessionKind.Anonymous && (member == null || !sameAccount(live.accountId, member))
                     current = null
@@ -1930,8 +1950,12 @@ private const val SIGN_IN_REFUSED =
 /** Events closer than this are one return of the person (a tab shown reports its visibility and its focus). */
 private val SAME_RETURN = 300.milliseconds
 
-/** A session that has ended here. [mayReturn]: its account may have signed in elsewhere since; only a late answer of its own is kept out. */
-private class Gone(val live: Live, var mayReturn: Boolean)
+/**
+ * A session that has ended here. [signedOut]: by a sign-out, so it is kept out of the cookies too, not only its own late answer.
+ * [mayReturn]: its account may have signed in elsewhere since; then only the same `sid` says that it is the old session.
+ * [returned]: it is known to have: a late answer of the old session is then the same person's.
+ */
+private class Gone(val live: Live, val signedOut: Boolean, var mayReturn: Boolean = false, var returned: Boolean = false)
 
 /** The ends that are a person's sign-out. */
 private val SIGN_OUTS = listOf(SessionEnd.Logout, SessionEnd.OtherTab)

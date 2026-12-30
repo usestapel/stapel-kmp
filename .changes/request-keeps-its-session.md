@@ -1,6 +1,6 @@
 ---
 level: minor
-modules: [stapel-session, stapel-network, stapel-cache, stapel-audio-platform, stapel-image-compose, stapel-auth]
+modules: [stapel-session, stapel-network, stapel-realtime, stapel-cache, stapel-audio-platform, stapel-image-compose, stapel-auth]
 ---
 A request belongs to the session it was begun under and ends with it.
 - No attempt of a request begun under a session is sent under another one: it ends as `TransportFailure.Unauthenticated`, reads
@@ -8,6 +8,8 @@ A request belongs to the session it was begun under and ends with it.
   in a cookie session a read does, unless somebody else is signed in or being signed in by then. The same holds for a picture or a recording.
 - The same account is the same person: a guest who becomes a member and keeps the id, or an account signed in again over its own
   session, loses no request. A visitor's request goes on after the sign-in.
+- A read open to visitors that is answered 401 because the person's session has run out is sent once more without the person. Before, it
+  failed as `Unauthenticated`.
 - network: in a cookie session every request of a signed-in person names the account (`X-Stapel-Expected-Account`), reads and
   operations open to visitors included; sign-ins, the token refresh and the question who is signed in do not. On the page's own
   origin every service gets it without being asked; on another origin nothing changes (`ExpectedAccount.services`; the service must
@@ -19,6 +21,9 @@ A request belongs to the session it was begun under and ends with it.
 - auth: a contact proved for the current account (`RequestCode(proveForCurrentAccount = true)`) is proved as the account signed in
   when the code was asked for, or not at all; with nobody signed in nothing is sent. "Already signed in as" names whoever the
   browser's cookies are and changes no session.
+- realtime: a stream closed with 4409 (the cookies are another account's) while the session says that the account is still the same
+  is opened once more. A second 4409 before a `welcome` leaves it `Refused(Session)` until `reconnect()` or a change of the session; before,
+  it was opened again and again.
 - Not covered: a service with stapel-core before 0.108.0, or on another origin and not in `ExpectedAccount.services`, does not
   compare the account. There everything a page does between a change of the browser's cookies and its next look at them is carried
   out as the account of the new cookies.

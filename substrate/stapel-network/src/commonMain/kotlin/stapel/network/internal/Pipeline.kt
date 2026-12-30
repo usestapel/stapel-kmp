@@ -291,6 +291,12 @@ internal class Pipeline(
                         continue@attempts
                     }
                     RefreshVerdict.SessionEnded, RefreshVerdict.NoSession -> {
+                        // What is open to a visitor was refused for the person only: it goes on as nobody's, unless somebody follows.
+                        if (spec.auth == AuthRequirement.Optional && spec.kind == OperationKind.Query && made == null && authenticator.credential() == null) {
+                            carried = false
+                            transportAttempts--
+                            continue@attempts
+                        }
                         final = Final.Failed(TransportFailure.Unauthenticated(failed.envelope), failed.envelope)
                         break@attempts
                     }

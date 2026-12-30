@@ -93,6 +93,7 @@ internal class DefaultRealtimeClient(
                 if (sub.opened) continue
                 sub.attempt = 0
                 sub.refreshArmed = true
+                sub.mismatched = false
                 sub.wake.trySend(Unit)
             }
         }
@@ -244,6 +245,9 @@ internal class DefaultRealtimeClient(
         var attempt = 0
         var refreshArmed = true
 
+        /** Closed with 4409 since the last `welcome`, though the session said that the account is still the same. */
+        var mismatched = false
+
         var cursor = 0L
         var kickReason: String? = null
 
@@ -378,6 +382,7 @@ internal class DefaultRealtimeClient(
                 return
             }
             evicted = true
+            mismatched = false
             events?.trySend(SocketEvent.Closed(null, null))
         }
 
@@ -411,6 +416,12 @@ internal class DefaultRealtimeClient(
                 if (outcome.unanswered && refused is SessionCredential.Bearer) renewStale(refused)
                 return
             }
+            if (outcome.mismatch && mismatched) {
+                // Server and session contradict each other, and the one reconnect is spent.
+                refuseAndWait(RealtimeRefusal.Session, null)
+                mismatched = false
+                return
+            }
             // 4409 is said about cookies the server read: they are another account's now, whatever the answer turns out to be.
             setStatus {
                 if (outcome.mismatch) it.copy(state = StreamState.Refused, refusal = RealtimeRefusal.Session) else it.copy(state = StreamState.Reconnecting)
@@ -420,7 +431,10 @@ internal class DefaultRealtimeClient(
             while (true) {
                 when (identityOf(refused)) {
                     IdentityVerdict.Same -> {
-                        if (outcome.mismatch) setStatus { it.copy(refusal = null) }
+                        if (outcome.mismatch) {
+                            mismatched = true
+                            setStatus { it.copy(refusal = null) }
+                        }
                         if (!waited) backoff(outcome.reason)
                         return
                     }
@@ -624,6 +638,7 @@ internal class DefaultRealtimeClient(
                     // The backoff resets here, not on open: an accepted-then-refused handshake proved nothing.
                     attempt = 0
                     refreshArmed = true
+                    mismatched = false
                     val ephemeral = (frame.payload["ephemeral"] as? JsonPrimitive)?.booleanOrNull == true
                     // A renewal's catch-up is the few frames of the swap: the stream stays Live through it.
                     val keepLive = ephemeral || renewing

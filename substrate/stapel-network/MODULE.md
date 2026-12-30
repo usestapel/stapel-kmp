@@ -118,7 +118,9 @@
   under a session carries another one's: it sends nothing (`Unauthenticated`, no envelope). What is open to a visitor
   (`Optional`) and was not sent yet goes on as nobody's: with a bearer without a token, on every attempt; under cookies a read
   only, without the header, and only while nobody follows the person (`isSucceeded()`: the next account is signed in, or is
-  being named). A visitor's call, begun with nobody signed in, goes on after a
+  being named). A read open to a visitor that was sent and answered 401 (the access cookie ran out, and the call names its account) is
+  renewed and repeated once; when the refresh is refused the session ends and the read goes on as nobody's in the same way; when the
+  refresh gets no answer it fails as `ConnectionFailed`, which is transient. A visitor's call, begun with nobody signed in, goes on after a
   sign-in. The same account signed in over its own session (a guest who became a member and kept the id) is the same session here:
   `SessionCaller.session` stays. Under `CallAccount`
   (every deferred write) the credential's `accountId` must be that account, in both modes and also for an `Optional`

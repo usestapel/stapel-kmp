@@ -163,7 +163,8 @@ repository) fans frames out itself. Multiplexing waits for a server that routes 
   refuses it does so before the upgrade (HTTP 403, which a browser does not tell from any failed connection), or closes with
   4409. So under a cookie session **every failed open and a 4409 first ask the session whose it is**
   (`RequestAuthenticator.recheckIdentity`, one question at a time for all streams): the same account reconnects with the
-  normal backoff, another one or nobody is `Refused(Session)` and never opened again as the former one, and while there is
+  normal backoff, after a 4409 once: a second one before a `welcome` asks nobody and stays `Refused(Session)` until `reconnect()`
+  or a change of the session; another one or nobody is `Refused(Session)` and never opened again as the former one, and while there is
   no answer nothing is opened. 4409 (sent by servers that accept first) refuses the stream before the answer; only "the
   same account" brings it back. A cookie session therefore never says `HandshakeRefused`. A bearer session asks nobody: 4409
   is `Refused(Session)`, the rest is as without accounts. A server that ignores the parameter opens the socket as whoever
