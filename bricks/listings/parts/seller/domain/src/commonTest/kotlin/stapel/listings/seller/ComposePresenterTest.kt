@@ -217,7 +217,7 @@ class ComposePresenterTest {
         send(p, ComposeIntent.GoTo(ComposeStep.Details("Basics")), ComposeIntent.PickCategory("13"))
         val s = p.state.value
         assertEquals(mapOf<String, AttributeValue>("note" to AttributeValue.Text("abc")), s.content.answers)
-        assertEquals(1, s.dropped)
+        assertEquals(1 to false, s.dropped to s.droppedInPlace)
         // The step the old form had is gone with it.
         assertEquals(ComposeStep.Category, s.step)
         assertEquals(listOf(ComposeStep.Photos, ComposeStep.Describe, ComposeStep.Category, ComposeStep.More, ComposeStep.Finish), s.steps)
@@ -540,6 +540,14 @@ class ComposePresenterTest {
             assertOnce(f)
             assertEquals(1, effects.size)
         }
+    }
+
+    @Test
+    fun aListingWhoseOwnCategoryTakesLessThanItHoldsIsNotSaidToHaveMoved() = runTest {
+        val f = SellerFixture(this, form = SIMPLE)
+        val kind = stapel.wire.WireJson.decodeFromString(stapel.listings.api.model.FeatureDto.serializer(), """{"type":"select","value":["new"]}""")
+        f.draft(7, category = "12", title = "Chair", description = "Oak.", price = "900.00", images = listOf("stored/a"), features = mapOf("note" to kind))
+        assertEquals(1 to true, compose(f, "7").state.value.let { it.dropped to it.droppedInPlace })
     }
 
     @Test

@@ -2,6 +2,7 @@ package stapel.listings.seller.ui.demo
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -19,6 +20,7 @@ import stapel.listings.seller.MyListing
 import stapel.listings.seller.MyListingsTab
 import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.SellerOffer
+import stapel.listings.seller.attributes.AttributeOption
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
 import stapel.listings.seller.attributes.AttributeValue
@@ -30,6 +32,7 @@ import stapel.listings.seller.presentation.FieldsState
 import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.seller.presentation.SaveState
+import stapel.listings.seller.presentation.TermSearch
 import stapel.listings.seller.ui.ComposeListingScreen
 import stapel.listings.seller.ui.ComposeSlots
 import stapel.listings.seller.ui.MyListingsScreen
@@ -42,6 +45,7 @@ import stapel.result.state.Freshness
 import stapel.result.state.Resource
 import stapel.result.text.ErrorTextResolver
 import stapel.runtime.Untracked
+import stapel.showcase.CanvasOptions
 import stapel.showcase.Story
 import stapel.showcase.StoryCatalog
 import stapel.showcase.StoryEnvironment
@@ -95,6 +99,27 @@ private fun form(step: ComposeStep, content: DraftContent = written) = ComposeSt
     photos = content.photos.mapIndexed { index, ref -> ComposePhoto(index.toLong(), ref = ref) },
 )
 
+private const val TERMS = """[
+  {"slug":"maker","name":"Make","mandatory":true,"config":{"type":"ref_select","optionsRef":{"vocabulary":"bicycles","level":"Make"}}},
+  {"slug":"model","name":"Model","mandatory":true,"config":{"type":"ref_select","optionsRef":{"vocabulary":"bicycles","level":"Model","parentFeature":"maker"}}},
+  {"slug":"colour","name":"Colour","mandatory":true,"config":{"type":"ref_select","optionsRef":{"vocabulary":"colours","level":"Colour"}}},
+  {"slug":"extras","name":"Comes with","config":{"type":"ref_select","maxSelected":3,"optionsRef":{"vocabulary":"extras","level":"Extra"}}}
+]"""
+
+private val bicycles = AttributeSchema.parse(Json.parseToJsonElement(TERMS).jsonArray.map { it.jsonObject })
+
+private val makes = listOf("Northwind", "Riverline", "Summit", "Alder", "Beacon", "Cobble", "Drift", "Ember", "Foxglove").map { AttributeOption(it.lowercase(), it) }
+
+private fun terms(): ComposeState {
+    val answers = mapOf<String, AttributeValue>(
+        "maker" to AttributeValue.Terms(listOf("northwind"), mapOf("northwind" to "Northwind")),
+        "extras" to AttributeValue.Terms(listOf("bags", "pump"), mapOf("bags" to "Bags", "pump" to "Pump")),
+    )
+    return form(ComposeStep.Details(null), written.copy(answers = answers)).copy(
+        fields = FieldsState.Ready(bicycles), attributes = bicycles.states(answers), steps = listOf(ComposeStep.Photos, ComposeStep.Describe, ComposeStep.Category, ComposeStep.Details(null), ComposeStep.Finish),
+    )
+}
+
 /** What an app would put into the form: its catalogue. */
 private val appSlots = ComposeSlots(
     category = { picked, label, onPick ->
@@ -131,7 +156,7 @@ private fun StoryScope.Mine(state: MyListingsState) {
     MyListingsScreen(state, { event(it.toString()) }, { event("open ${it.id}") }, { event("edit ${it.id}") }, { event("compose") }, { event("sign in") })
 }
 
-private fun compose(id: String, title: String, vararg states: stapel.showcase.StoryState, content: @Composable StoryScope.() -> Unit) = story(id, title, *states, screen = "Compose", content = content)
+private fun compose(id: String, title: String, vararg states: stapel.showcase.StoryState, canvas: CanvasOptions = CanvasOptions(), content: @Composable StoryScope.() -> Unit) = story(id, title, *states, screen = "Compose", canvas = canvas, content = content)
 
 private fun own(id: String, title: String, vararg states: stapel.showcase.StoryState, content: @Composable StoryScope.() -> Unit) = story(id, title, *states, screen = "Mine", content = content)
 
@@ -173,6 +198,15 @@ private val stories: List<Story> = listOf(
         )
     },
     compose("compose.more", "Writing a listing: the fields nothing is owed in", ru) { Compose(form(ComposeStep.More)) },
+    compose("compose.terms", "The fields answered from a vocabulary: one cleared with its make, one list unread", ru, wide) {
+        Compose(terms().copy(clearedAnswers = setOf("model"), unreadTerms = setOf("colour")))
+    },
+    compose("compose.terms_open", "Looking through the makes", ru, wide, canvas = CanvasOptions(height = 760.dp)) {
+        Compose(terms().copy(terms = TermSearch("maker", terms = makes, popular = 3, loading = false)))
+    },
+    compose("compose.terms_offline", "A vocabulary that could not be read", canvas = CanvasOptions(height = 760.dp)) {
+        Compose(terms().copy(terms = TermSearch("maker", loading = false, error = offline)))
+    },
     compose("compose.finish", "Writing a listing: price, place and publishing", ru, wide) { Compose(form(ComposeStep.Finish)) },
     compose("compose.blocked", "Publishing that waits for the photos") {
         Compose(form(ComposeStep.Finish, written.copy(noPrice = true, price = "")).copy(block = ComposeBlock.PhotosPending, save = SaveState.Failed(offline)))

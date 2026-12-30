@@ -20,6 +20,7 @@ import stapel.listings.seller.ComposeField
 import stapel.listings.seller.DraftIssue
 import stapel.listings.seller.FieldRule
 import stapel.listings.seller.ListingPlace
+import stapel.listings.seller.attributes.AttributeKind
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeState
 import stapel.listings.seller.presentation.AssistState
@@ -35,6 +36,7 @@ import stapel.listings.ui.ListingsStrings
 import stapel.listings.seller.ui.internal.AttributeControl
 import stapel.listings.seller.ui.internal.ComposePhotos
 import stapel.listings.seller.ui.internal.FormOnly
+import stapel.listings.seller.ui.internal.TermsControl
 import stapel.listings.seller.ui.internal.boundField
 import stapel.listings.seller.ui.internal.plain
 import stapel.ui.EmptyState
@@ -227,7 +229,7 @@ private fun Notices(state: ComposeState, onIntent: (ComposeIntent) -> Unit) {
         AssistState.Off, AssistState.Idle, AssistState.OptedOut -> Unit
     }
     val dismiss = { onIntent(ComposeIntent.DismissNotices) }
-    if (state.dropped > 0) StapelBanner(StapelTone.Info, stapelString(SellerStrings.CategoryDropped, "count" to state.dropped), Modifier.fillMaxWidth(), onDismiss = dismiss)
+    if (state.dropped > 0) StapelBanner(StapelTone.Info, stapelString(if (state.droppedInPlace) SellerStrings.AnswersDropped else SellerStrings.CategoryDropped, "count" to state.dropped), Modifier.fillMaxWidth(), onDismiss = dismiss)
     if (state.photosRefused > 0) {
         StapelBanner(StapelTone.Warning, stapelString(SellerStrings.PhotosRefused, "max" to (state.offer?.maxPhotos ?: 0)), Modifier.fillMaxWidth(), onDismiss = dismiss)
     }
@@ -329,15 +331,20 @@ private fun Category(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slo
 private fun Fields(state: ComposeState, step: ComposeStep, onIntent: (ComposeIntent) -> Unit) {
     for (field in state.fieldsOf(step)) {
         key(field.slug) {
-            AttributeControl(
-                field = field,
-                value = state.content.answers[field.slug],
-                state = state.attributes[field.slug] ?: AttributeState(),
-                error = errorOf(state, ComposeField.Attribute, field.slug),
-                assisted = field.slug in state.assistedAnswers,
-                edition = state.edition,
-                onAnswer = { onIntent(ComposeIntent.SetAnswer(field.slug, it)) },
-            )
+            val kind = field.kind
+            if (kind is AttributeKind.Terms) {
+                TermsControl(state, field, kind, errorOf(state, ComposeField.Attribute, field.slug), onIntent)
+            } else {
+                AttributeControl(
+                    field = field,
+                    value = state.content.answers[field.slug],
+                    state = state.attributes[field.slug] ?: AttributeState(),
+                    error = errorOf(state, ComposeField.Attribute, field.slug),
+                    assisted = field.slug in state.assistedAnswers,
+                    edition = state.edition,
+                    onAnswer = { onIntent(ComposeIntent.SetAnswer(field.slug, it)) },
+                )
+            }
         }
     }
 }

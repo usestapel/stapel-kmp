@@ -117,6 +117,7 @@ public final class stapel/listings/seller/ui/SellerSlotsKt {
 public final class stapel/listings/seller/ui/SellerStrings {
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/listings/seller/ui/SellerStrings;
+	public final fun getAnswersDropped-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAssistAgain-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAssistDone-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAssistFailed-GpgQ0-4 ()Ljava/lang/String;
@@ -217,6 +218,14 @@ public final class stapel/listings/seller/ui/SellerStrings {
 	public final fun getTabArchived-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTabDrafts-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTabRemoved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTermsAll-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTermsCleared-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTermsFind-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTermsMax-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTermsNone-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTermsOnly-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTermsPopular-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTermsUnread-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTitleLabel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTitleTooLong-GpgQ0-4 ()Ljava/lang/String;
 }
@@ -273,6 +282,9 @@ public final class stapel/listings/seller/ui/SellerTestTags {
 	public final fun row (I)Ljava/lang/String;
 	public final fun rowError (I)Ljava/lang/String;
 	public final fun rowMenu (I)Ljava/lang/String;
+	public final fun terms (Ljava/lang/String;)Ljava/lang/String;
+	public final fun termsError (Ljava/lang/String;)Ljava/lang/String;
+	public final fun termsFind (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class stapel/listings/seller/ui/SellerUiEvents : stapel/runtime/EventCatalog {

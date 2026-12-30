@@ -200,6 +200,8 @@ internal fun AttributeControl(
                 }
             }
         }
+        // Drawn by [TermsControl], which has the open vocabulary.
+        is AttributeKind.Terms -> Unit
         is AttributeKind.Unsupported -> StapelListItem(
             label,
             Modifier.fillMaxWidth(),

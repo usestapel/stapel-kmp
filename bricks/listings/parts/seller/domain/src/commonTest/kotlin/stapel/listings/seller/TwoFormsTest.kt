@@ -443,6 +443,28 @@ class TwoFormsTest {
     }
 
     @Test
+    fun keepingAFormKeepsItsAnswersToo() = runTest {
+        fun note(text: String) = mapOf("note" to stapel.wire.WireJson.decodeFromString(stapel.listings.api.model.FeatureDto.serializer(), """{"type":"string","value":"$text"}"""))
+        // With the category's form read, not read, and on an app that wires none.
+        for ((form, source) in listOf(NOTE to true, null to true, null to false)) {
+            val f = SellerFixture(this, form = form, source = source).apply { listing() }
+            f.drafts[7] = f.drafts.getValue(7).copy(featuresDraft = note("mine"))
+            val old = screen(f)
+            f.drafts[7] = f.drafts.getValue(7).copy(featuresDraft = note("newer"), titleDraft = "newer")
+            screen(f)
+            send(old, ComposeIntent.SetTitle("mine"))
+            pass(1401)
+            assertEquals(true, old.presenter.state.value.behind, "$form $source")
+            send(old, ComposeIntent.KeepMine)
+            pass(1401)
+            assertEquals("mine" to note("mine"), f.drafts.getValue(7).let { it.titleDraft to it.featuresDraft }, "$form $source")
+            assertEquals(0 to mapOf<String, AttributeValue>("note" to AttributeValue.Text("mine")), old.presenter.state.value.let { it.dropped to it.content.answers })
+            send(old, ComposeIntent.Close)
+            assertEquals(listOf<ComposeEffect>(ComposeEffect.Closed), old.effects.toList(), "$form $source")
+        }
+    }
+
+    @Test
     fun aCreationThatCannotBeReadIsNotRepeatedWhileItsDraftCannotBe() = runTest {
         val f = SellerFixture(this, form = NOTE)
         f.next(SellerOps.CREATE, Fate.Garbled)

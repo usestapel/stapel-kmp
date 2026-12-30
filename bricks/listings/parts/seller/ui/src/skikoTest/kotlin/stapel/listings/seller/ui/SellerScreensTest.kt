@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,6 +48,7 @@ import stapel.listings.seller.MyListing
 import stapel.listings.seller.MyListingsTab
 import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.SellerOffer
+import stapel.listings.seller.attributes.AttributeOption
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
 import stapel.listings.seller.attributes.AttributeValue
@@ -60,6 +62,7 @@ import stapel.listings.seller.presentation.MyListingsIntent
 import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.seller.presentation.SaveState
+import stapel.listings.seller.presentation.TermSearch
 import stapel.listings.seller.ui.internal.amountOf
 import stapel.mvi.paging.AppendStatus
 import stapel.mvi.paging.PagingState
@@ -385,6 +388,14 @@ class SellerScreensTest {
     }
 
     @Test
+    fun clearedAnswersAreSaidByWhatClearedThem() = runComposeUiTest {
+        val show = compose(form(ComposeStep.Describe).copy(dropped = 2))
+        assertTrue(shows("Answers that do not fit the new category were cleared: 2."), texts())
+        show(form(ComposeStep.Describe).copy(dropped = 2, droppedInPlace = true))
+        assertTrue(shows("Answers this category no longer takes were cleared: 2."), texts())
+    }
+
+    @Test
     fun theLastStepAsksThePriceAndThePlaceAndPublishes() = runComposeUiTest {
         val state = form(ComposeStep.Finish).copy(save = SaveState.Saved)
         val show = compose(state)
@@ -502,6 +513,73 @@ class SellerScreensTest {
             mapOf("id" to "1", "action" to "paused"),
             stage.recorder.tracked.last { it.first == "listings.mine.action.pressed" && it.second["action"] == "paused" }.second,
         )
+    }
+
+    private val vocabulary = AttributeSchema.parse(
+        Json.parseToJsonElement(
+            """[{"slug":"make","name":"Make","mandatory":true,"config":{"type":"ref_select","optionsRef":{"vocabulary":"v","level":"Make"}}},
+                {"slug":"model","name":"Model","config":{"type":"ref_select","optionsRef":{"vocabulary":"v","level":"Model","parentFeature":"make"}}},
+                {"slug":"extras","name":"Extras","config":{"type":"ref_select","maxSelected":2,"optionsRef":{"vocabulary":"e","level":"Extra"}}}]""",
+        ).jsonArray.map { it.jsonObject },
+    )
+
+    private fun terms(answers: Map<String, AttributeValue> = emptyMap(), search: TermSearch? = null) =
+        form(ComposeStep.Details(null), DraftContent(categoryId = "12", answers = answers)).copy(fields = FieldsState.Ready(vocabulary), attributes = vocabulary.states(answers), terms = search)
+
+    private val makes = listOf(AttributeOption("a", "Acorn"), AttributeOption("b", "Birch"))
+
+    @Test
+    fun aTermIsPickedInASheetOnAPhone() = runComposeUiTest {
+        pickATerm(Stage(this))
+    }
+
+    @Test
+    fun aTermIsPickedUnderItsFieldOnAWideWindow() = runComposeUiTest { pickATerm(Stage(this, width = 1024.dp)) }
+
+    private fun ComposeUiTest.pickATerm(stage: Stage) {
+        val show = compose(terms(), stage = stage)
+        tap(SellerTestTags.field("make"))
+        assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.OpenTerms("make")), intents)
+        intents.clear()
+        show(terms(search = TermSearch("make")))
+        assertTrue(exists(SellerTestTags.terms("make")))
+        show(terms(search = TermSearch("make", terms = makes, popular = 1, loading = false)))
+        assertTrue(shows("Popular") && shows("All") && shows("Acorn"))
+        onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(SellerTestTags.terms("make")))).performTextInput("bi")
+        waitForIdle()
+        assertEquals<ComposeIntent>(ComposeIntent.FindTerms("bi"), intents.last())
+        tap(SellerTestTags.option("make", "b"))
+        assertEquals(listOf(ComposeIntent.SetAnswer("make", AttributeValue.Terms(listOf("b"), mapOf("b" to "Birch"), "v", "Make")), ComposeIntent.CloseTerms), intents.takeLast(2))
+        show(terms(search = TermSearch("make", text = "zz", loading = false)))
+        assertTrue(shows("Nothing found"))
+        show(terms(search = TermSearch("make", loading = false, error = offline)))
+        assertTrue(exists(SellerTestTags.termsError("make")))
+        onNodeWithText("Try again").performClick()
+        assertEquals<ComposeIntent>(ComposeIntent.MoreTerms, intents.last())
+    }
+
+    @Test
+    fun severalTermsAreTakenUpToTheMostAndOneThatIsGoneStaysInSight() = runComposeUiTest {
+        val held = AttributeValue.Terms(listOf("gone"), mapOf("gone" to "Old case"), "e", "Extra")
+        val options = listOf(AttributeOption("x", "Case"), AttributeOption("y", "Charger"))
+        val show = compose(terms(mapOf("extras" to held), TermSearch("extras", terms = options, loading = false)))
+        assertTrue(shows("Old case"))
+        tap(SellerTestTags.option("extras", "x"))
+        val both = AttributeValue.Terms(listOf("gone", "x"), mapOf("gone" to "Old case", "x" to "Case"), "e", "Extra")
+        assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.SetAnswer("extras", both)), intents)
+        show(terms(mapOf("extras" to both), TermSearch("extras", terms = options, loading = false)))
+        onNodeWithTag(SellerTestTags.option("extras", "y")).assertIsNotEnabled()
+        tap(SellerTestTags.option("extras", "gone"))
+        assertEquals<ComposeIntent>(ComposeIntent.SetAnswer("extras", AttributeValue.Terms(listOf("x"), mapOf("x" to "Case"), "e", "Extra")), intents.last())
+    }
+
+    @Test
+    fun aFieldSaysWhyItsTermWentAndWhyItsListIsNotThere() = runComposeUiTest {
+        val show = compose(terms().copy(clearedAnswers = setOf("model"), unreadTerms = setOf("make")))
+        assertTrue("Cleared: “Make” was changed. Choose again." in texts() && "The list could not be loaded. Tap to try again." in texts(), texts())
+        show(terms(mapOf("model" to AttributeValue.Terms(listOf("a1")))).copy(onlyAnswers = setOf("model")))
+        // A term nobody has a name for is shown by its code.
+        assertTrue("The only option" in texts() && "a1" in texts(), texts())
     }
 
     @Test

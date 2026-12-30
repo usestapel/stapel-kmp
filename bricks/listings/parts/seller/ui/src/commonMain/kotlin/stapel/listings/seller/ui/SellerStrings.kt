@@ -107,6 +107,9 @@ public object SellerStrings {
     /** Answers the new category does not take were cleared; takes `count`. */
     public val CategoryDropped: StringKey = StringKey("listings.compose.category_changed_dropped")
 
+    /** Answers of an opened listing that its own category does not take any more; takes `count`. */
+    public val AnswersDropped: StringKey = StringKey("listings.compose.answers_dropped")
+
     /** The category's form is being read. */
     public val DetailsLoading: StringKey = StringKey("listings.compose.details_loading")
 
@@ -214,6 +217,30 @@ public object SellerStrings {
 
     /** Opens the options of a field. */
     public val Choose: StringKey = StringKey("listings.compose.choose")
+
+    /** The field that looks for a term of a vocabulary. */
+    public val TermsFind: StringKey = StringKey("listings.compose.terms.find")
+
+    /** Names the terms most often picked. */
+    public val TermsPopular: StringKey = StringKey("listings.compose.terms.popular")
+
+    /** Names the terms after the popular ones. */
+    public val TermsAll: StringKey = StringKey("listings.compose.terms.all")
+
+    /** Nothing is called so. */
+    public val TermsNone: StringKey = StringKey("listings.compose.terms.none")
+
+    /** The vocabulary of a field could not be read. */
+    public val TermsUnread: StringKey = StringKey("listings.compose.terms.unread")
+
+    /** The answer was taken away with the one it belongs to; takes `field`. */
+    public val TermsCleared: StringKey = StringKey("listings.compose.terms.cleared")
+
+    /** The vocabulary leaves one answer, and it is given. */
+    public val TermsOnly: StringKey = StringKey("listings.compose.terms.only")
+
+    /** How many terms may be picked; takes `max`. */
+    public val TermsMax: StringKey = StringKey("listings.compose.terms.max")
 
     /** The assistant is working. */
     public val AssistWorking: StringKey = StringKey("listings.compose.assist.working")
@@ -346,6 +373,7 @@ private val EN: Map<String, String> = mapOf(
     "listings.compose.title_too_long" to "{max} characters at most",
     "listings.compose.description_label" to "Description",
     "listings.compose.category_required" to "Choose a category",
+    "listings.compose.answers_dropped" to "Answers this category no longer takes were cleared: {count}.",
     "listings.compose.category_changed_dropped" to "Answers that do not fit the new category were cleared: {count}.",
     "listings.compose.details_loading" to "Loading the details of this category…",
     "listings.compose.details_failed" to "The details of this category could not be loaded.",
@@ -383,6 +411,14 @@ private val EN: Map<String, String> = mapOf(
     "listings.compose.problem.place_unavailable" to "A listing needs a place on the map, and this app cannot pick one yet, so it cannot be published from here.",
     "listings.compose.problem.off_the_board" to "This listing is off the board. Changes are saved; put it back from your listings to show it again.",
     "listings.compose.choose" to "Choose",
+    "listings.compose.terms.find" to "Search",
+    "listings.compose.terms.popular" to "Popular",
+    "listings.compose.terms.all" to "All",
+    "listings.compose.terms.none" to "Nothing found",
+    "listings.compose.terms.unread" to "The list could not be loaded. Tap to try again.",
+    "listings.compose.terms.cleared" to "Cleared: “{field}” was changed. Choose again.",
+    "listings.compose.terms.only" to "The only option",
+    "listings.compose.terms.max" to "{max} at most",
     "listings.compose.assist.working" to "Filling in from your photos…",
     "listings.compose.assist.done" to "Filled in from your photos. Check and correct anything.",
     "listings.compose.assist.failed" to "The form could not be filled in from the photos. You can fill it in yourself.",
@@ -451,6 +487,7 @@ private val RU: Map<String, String> = mapOf(
     "listings.compose.title_too_long" to "Не больше {max} символов",
     "listings.compose.description_label" to "Описание",
     "listings.compose.category_required" to "Выберите категорию",
+    "listings.compose.answers_dropped" to "Ответы, которые категория больше не принимает, очищены: {count}.",
     "listings.compose.category_changed_dropped" to "Ответы, которые не подходят новой категории, очищены: {count}.",
     "listings.compose.details_loading" to "Загружаем характеристики категории…",
     "listings.compose.details_failed" to "Не удалось загрузить характеристики категории.",
@@ -488,6 +525,14 @@ private val RU: Map<String, String> = mapOf(
     "listings.compose.problem.place_unavailable" to "Объявлению нужно место на карте, а выбрать его в этом приложении пока нельзя, поэтому опубликовать отсюда не получится.",
     "listings.compose.problem.off_the_board" to "Объявление снято с доски. Изменения сохраняются; чтобы показать его снова, верните его из своих объявлений.",
     "listings.compose.choose" to "Выбрать",
+    "listings.compose.terms.find" to "Поиск",
+    "listings.compose.terms.popular" to "Популярные",
+    "listings.compose.terms.all" to "Все",
+    "listings.compose.terms.none" to "Ничего не найдено",
+    "listings.compose.terms.unread" to "Список не загрузился. Нажмите, чтобы повторить.",
+    "listings.compose.terms.cleared" to "Сброшено: изменилось поле «{field}». Выберите заново.",
+    "listings.compose.terms.only" to "Единственный вариант",
+    "listings.compose.terms.max" to "Не больше {max}",
     "listings.compose.assist.working" to "Заполняем по вашим фото…",
     "listings.compose.assist.done" to "Заполнили по вашим фото. Проверьте и поправьте.",
     "listings.compose.assist.failed" to "Не удалось заполнить по фото. Заполните форму сами.",

@@ -13,7 +13,7 @@ public object SellerUiEvents : EventCatalog("listings") {
 
     /** A failed read was started again. */
     public val LoadRetried: StapelEvent =
-        event("listings.seller.load.retried", "A failed read was started again", "screen" to "compose or mine", "part" to "first, refresh, next, fields or counters")
+        event("listings.seller.load.retried", "A failed read was started again", "screen" to "compose or mine", "part" to "first, refresh, next, fields, terms or counters")
 
     /** A step of the form was left for another. */
     public val ComposeStepOpened: StapelEvent =

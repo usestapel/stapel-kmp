@@ -1,6 +1,8 @@
 package stapel.listings.seller.presentation
 
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import stapel.listings.error.ListingsError
 import stapel.listings.model.listingId
 import stapel.listings.seller.AssistRequest
@@ -32,10 +35,17 @@ import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.PublishResult
 import stapel.listings.seller.SellerDraft
 import stapel.listings.seller.SellerListings
+import stapel.listings.seller.TermsQuery
 import stapel.listings.seller.attributes.AttributeKind
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
 import stapel.listings.seller.attributes.AttributeValue
+import stapel.listings.seller.attributes.ChainStep
+import stapel.listings.seller.attributes.TermChain
+import stapel.listings.seller.attributes.bare
+import stapel.listings.seller.attributes.sendable
+import stapel.listings.seller.attributes.term
+import stapel.listings.seller.attributes.toWire
 import stapel.listings.seller.internal.known
 import stapel.listings.seller.internal.member
 import stapel.listings.seller.issuesOf
@@ -113,6 +123,9 @@ public class ComposePresenter(
     private var heldAnswers: Map<String, AttributeValue>? = emptyMap()
     private var heldIn: String? = null
 
+    /** The seller kept this form over a newer version: the next save writes its answers even while the category's form is not known. */
+    private var replacing = false
+
     /** An opened listing whose category's form was not read yet: what that form makes of its answers is not an edit. */
     private var opening = false
 
@@ -128,6 +141,9 @@ public class ComposePresenter(
     /** The photos an assistant was asked about already, and the ones the listing came with: neither asks it by itself. */
     private val shown = HashSet<String>()
     private var suggested: Map<String, JsonObject> = emptyMap()
+
+    /** What another make took away from the models, for the make to come back. */
+    private val chain = TermChain()
 
     /**
      * The answers as the opened listing holds them, and the category it holds them in: under that form a field
@@ -181,12 +197,17 @@ public class ComposePresenter(
             }
             is ComposeIntent.SetAnswer -> {
                 written += ANSWER + intent.slug
-                reduce {
-                    val answers = if (intent.value == null) content.answers - intent.slug else content.answers + (intent.slug to intent.value)
-                    copy(content = content.copy(answers = answers), assistedAnswers = assistedAnswers - intent.slug, refused = refused.filterNot { it.slug == intent.slug })
-                }
+                answer(intent.slug, intent.value)
                 changed()
             }
+            is ComposeIntent.OpenTerms -> openTerms(intent.slug)
+            is ComposeIntent.FindTerms -> if (state.value.terms.let { it != null && it.text != intent.text }) {
+                // What was found for another text is no answer to this one, and nothing of it can be picked.
+                reduce { copy(terms = terms?.let { TermSearch(it.slug, intent.text) }) }
+                findTerms(TYPING)
+            }
+            ComposeIntent.MoreTerms -> state.value.terms?.let { if (!it.loading && (it.more || it.error != null)) findTerms() }
+            ComposeIntent.CloseTerms -> closeTerms()
             is ComposeIntent.SetPrice -> write(null, ComposeField.Price) { copy(price = intent.text, noPrice = false) }
             is ComposeIntent.SetNoPrice -> write(null, ComposeField.Price) { copy(noPrice = intent.on, price = if (intent.on) "" else price) }
             is ComposeIntent.SetPlace -> write(null, ComposeField.Place) { copy(place = intent.place) }
@@ -238,7 +259,8 @@ public class ComposePresenter(
     private fun startOver() {
         epoch++
         saver?.cancel()
-        for (key in listOf(LOAD, FIELDS, ASSIST, STEP, CLOSE)) launch(key) {}
+        for (key in listOf(LOAD, FIELDS, ASSIST, STEP, CLOSE, TERMS, NAMES)) launch(key) {}
+        chain.clear()
         // What the old form asked for goes on; its answers are nobody's here.
         saving = Mutex()
         publication = null
@@ -252,6 +274,7 @@ public class ComposePresenter(
         savedAnswers = null
         heldAnswers = emptyMap()
         heldIn = null
+        replacing = false
         opening = false
         reread = false
         written.clear()
@@ -298,17 +321,21 @@ public class ComposePresenter(
         savedAnswers = draft.stored
         heldAnswers = draft.content.answers
         heldIn = draft.content.categoryId
+        replacing = false
         opening = draft.content.categoryId != null
         reread = false
         stored = draft.stored
         storedIn = draft.content.categoryId
         suggested = emptyMap()
+        launch(TERMS) {}
+        chain.clear()
         // Opening a listing asks no assistant: only a photo the seller adds from here on does.
         shown += draft.content.photos
         reduce {
             copy(
                 draftId = draft.id, status = draft.status, content = draft.content, edition = edition + 1, fields = FieldsState.None,
                 assistedParts = emptySet(), assistedAnswers = emptySet(), dropped = 0, refused = emptyList(),
+                terms = null, clearedAnswers = emptySet(), onlyAnswers = emptySet(), unreadTerms = emptySet(),
             )
         }
         photos?.adopt(draft.content.photos)
@@ -340,21 +367,106 @@ public class ComposePresenter(
         known.revision = seller.revision(id)
         saved = null
         savedAnswers = null
-        val now = seller.told(id)
-        if (state.value.fields != FieldsState.None) {
-            heldAnswers = null
-            heldIn = now?.categoryId
-        } else if (now != null) {
-            // Without the category's form answers are never written: the form keeps those the listing still has for it.
-            heldAnswers = now.answers
-            heldIn = now.categoryId
-            reduce {
-                val left = if (now.categoryId == content.categoryId) now.answers else emptyMap()
-                copy(content = content.copy(answers = left), dropped = dropped + content.answers.keys.count { it !in left })
-            }
-        }
+        // Every field, the answers too: those of the other version go, whether the category's form is known here or not.
+        replacing = true
+        heldAnswers = null
+        heldIn = seller.told(id)?.categoryId
         reduce { copy(behind = false) }
         changed()
+    }
+
+    /** Another answer of the seller's to the field [slug]; the fields below it in its vocabulary follow. */
+    private fun answer(slug: String, value: AttributeValue?) {
+        val before = state.value.content.answers
+        val after = if (value == null) before - slug else before + (slug to value)
+        val step = state.value.schema?.let { chain.follow(it, before, after, setOf(slug)) } ?: ChainStep(after, emptySet(), emptySet())
+        val touched = step.cleared + step.returned + slug
+        reduce {
+            copy(
+                content = content.copy(answers = step.answers), assistedAnswers = assistedAnswers - touched, refused = refused.filterNot { it.slug in touched },
+                clearedAnswers = clearedAnswers - touched + step.cleared, onlyAnswers = onlyAnswers - touched,
+            )
+        }
+        if (before[slug].term() != step.answers[slug].term()) answerOnly(slug)
+    }
+
+    /** Below the field [slug] a vocabulary may leave one answer: then there is nothing to ask. */
+    private fun answerOnly(slug: String) {
+        val source = seller.terms ?: return
+        for (field in state.value.schema?.fields.orEmpty()) {
+            val kind = field.kind as? AttributeKind.Terms ?: continue
+            if (kind.parent != slug) continue
+            val above = state.value.content.answers[slug].term()
+            launch(ONLY + field.slug) {
+                if (above == null || !kind.single) return@launch
+                val page = (source.terms(TermsQuery(kind.vocabulary, kind.level, parent = above, limit = 2)) as? StapelResult.Ok)?.value ?: return@launch
+                val s = state.value
+                if (page.terms.size != 1 || (page.total ?: 1) > 1 || s.schema?.field(field.slug)?.kind != kind || s.content.answers[slug].term() != above) return@launch
+                if (s.content.answers[field.slug]?.blank == false || s.attributes[field.slug]?.visible == false) return@launch
+                answer(field.slug, kind.answer(page.terms) ?: return@launch)
+                reduce { copy(onlyAnswers = onlyAnswers + field.slug) }
+                changed()
+            }
+        }
+    }
+
+    private fun termsOf(slug: String): AttributeKind.Terms? = state.value.schema?.field(slug)?.kind as? AttributeKind.Terms
+
+    private fun openTerms(slug: String) {
+        if (termsOf(slug) == null) return
+        reduce { copy(terms = TermSearch(slug)) }
+        findTerms()
+    }
+
+    private fun closeTerms() {
+        launch(TERMS) {}
+        reduce { copy(terms = null) }
+    }
+
+    /** Reads the terms of the open field: the first ones for its text, or those after the ones that are there. */
+    private fun findTerms(pause: Duration = Duration.ZERO) {
+        val source = seller.terms ?: return
+        val asked = state.value.terms ?: return
+        val kind = termsOf(asked.slug) ?: return closeTerms()
+        reduce { copy(terms = asked.copy(loading = true, error = null)) }
+        launch(TERMS) {
+            delay(pause)
+            val query = TermsQuery(kind.vocabulary, kind.level, asked.text.trim(), kind.parent?.let { state.value.content.answers[it].term() }, asked.terms.size)
+            when (val answer = source.terms(query)) {
+                is StapelResult.Err -> reduce { copy(terms = asked.copy(loading = false, error = ListingsError.of(answer.error)), unreadTerms = unreadTerms + asked.slug) }
+                is StapelResult.Ok -> {
+                    val page = answer.value
+                    val known = asked.terms.mapTo(HashSet()) { it.code }
+                    val fresh = page.terms.filter { known.add(it.code) }
+                    val all = asked.terms + fresh
+                    // The popular ones lead: a later page goes on with them only while there was nothing else before it.
+                    val popular = if (asked.popular == asked.terms.size) asked.popular + page.terms.take(page.popular).count { it in fresh } else asked.popular
+                    val more = fresh.isNotEmpty() && (page.total?.let { all.size < it } ?: (page.terms.size >= query.limit))
+                    reduce { copy(terms = asked.copy(terms = all, popular = popular, loading = false, more = more, error = null), unreadTerms = unreadTerms - asked.slug) }
+                }
+            }
+        }
+    }
+
+    /** Asks what the picked terms are called where nothing says yet; a term nobody knows stays its code. */
+    private fun nameTerms() {
+        val source = seller.terms ?: return
+        val schema = state.value.schema ?: return
+        val unnamed = schema.fields.mapNotNull { field ->
+            val kind = field.kind as? AttributeKind.Terms ?: return@mapNotNull null
+            val value = state.value.content.answers[field.slug] as? AttributeValue.Terms ?: return@mapNotNull null
+            value.codes.filter { it !in value.labels }.ifEmpty { null }?.let { Triple(field.slug, kind, it) }
+        }
+        if (unnamed.isEmpty()) return
+        launch(NAMES) {
+            for ((slug, kind, codes) in unnamed) {
+                val labels = (source.labels(kind.vocabulary, kind.level, codes) as? StapelResult.Ok)?.value ?: continue
+                reduce {
+                    val held = content.answers[slug] as? AttributeValue.Terms ?: return@reduce this
+                    copy(content = content.copy(answers = content.answers + (slug to held.copy(labels = labels.filterKeys { it in held.codes } + held.labels))))
+                }
+            }
+        }
     }
 
     private fun retry() {
@@ -388,7 +500,9 @@ public class ComposePresenter(
 
     /** Reads the form of the category [id]; the answers it does not take are dropped and counted. */
     private fun fields(id: String) {
-        reduce { copy(fields = FieldsState.Loading) }
+        launch(TERMS) {}
+        chain.clear()
+        reduce { copy(fields = FieldsState.Loading, terms = null, clearedAnswers = emptySet(), onlyAnswers = emptySet(), unreadTerms = emptySet()) }
         derive()
         launch(FIELDS) {
             val answer = asMaker { seller.schema(id) }
@@ -401,13 +515,13 @@ public class ComposePresenter(
                         // A category without a form takes no answers; the listing's own stay with the category they were given in.
                         reduce {
                             val kept = if (id == storedIn) content.answers else emptyMap()
-                            copy(fields = FieldsState.None, content = content.copy(answers = kept), dropped = content.answers.size - kept.size)
+                            copy(fields = FieldsState.None, content = content.copy(answers = kept), dropped = content.answers.size - kept.size, droppedInPlace = false)
                         }
                     } else {
                         reduce {
                             val kept = schema.retain(content.answers, if (id == storedIn) stored else emptyMap())
                             copy(
-                                fields = FieldsState.Ready(schema), content = content.copy(answers = kept.kept), dropped = kept.dropped,
+                                fields = FieldsState.Ready(schema), content = content.copy(answers = kept.kept), dropped = kept.dropped, droppedInPlace = opening,
                                 edition = if (kept.dropped == 0) edition else edition + 1, assistedAnswers = assistedAnswers intersect kept.kept.keys,
                             )
                         }
@@ -416,6 +530,7 @@ public class ComposePresenter(
                             savedAnswers = schema.toWire(state.value.content.answers).also { reread = it != stored }
                         }
                         answerSuggested(schema)
+                        nameTerms()
                     }
                 }
             }
@@ -489,7 +604,7 @@ public class ComposePresenter(
 
     /** Whether the server holds everything the form does, so that leaving loses nothing. */
     private fun kept(s: ComposeState): Boolean = !dirty(s) && s.unsent.isEmpty() && s.photos.all { it.phase == PhotoPhase.Stored } &&
-        (s.schema != null || s.content.answers.isEmpty() || s.content.answers == heldAnswers)
+        (s.schema != null || s.content.answers.isEmpty() || s.content.answers.bare() == heldAnswers?.bare())
 
     /** [persist] for a caller that holds [saving]; [force] says that a listing is needed now, drafts or not. */
     private suspend fun write(force: Boolean): Written {
@@ -508,10 +623,15 @@ public class ComposePresenter(
         if (id == null && token == null) token = seller.newToken()
         val run = epoch
         // Answers given in another category are not this one's: until its form is known the listing holds none.
-        val clear = schema == null && heldAnswers?.isEmpty() != true && heldIn != content.categoryId
+        val answers = when {
+            schema != null -> null
+            replacing -> asStored(content)
+            heldAnswers?.isEmpty() != true && heldIn != content.categoryId -> emptyMap()
+            else -> null
+        }
         val mine = known
         val answer: StapelResult<SellerDraft, ListingsError>? = asked(who, { StapelResult.Err(it) }) {
-            if (id == null) seller.create(content, schema, token, mine, clear) else seller.save(id, content, schema, token, mine, clear)
+            if (id == null) seller.create(content, schema, token, mine, answers) else seller.save(id, content, schema, token, mine, answers)
         }
         // The form was started over meanwhile: the answer is not about what it holds now.
         if (run != epoch) return SKIPPED
@@ -526,11 +646,12 @@ public class ComposePresenter(
                 if (schema != null) {
                     reread = false
                     heldAnswers = content.answers
-                } else if (id == null || clear) {
-                    heldAnswers = emptyMap()
+                } else if (id == null || answers != null) {
+                    heldAnswers = AttributeSchema.answers(answers.orEmpty())
                 }
-                if (schema != null || heldAnswers?.isEmpty() == true) heldIn = content.categoryId
-                savedAnswers = schema?.toWire(content.answers) ?: if (id == null || clear) emptyMap() else savedAnswers
+                if (schema != null || answers != null) replacing = false
+                if (schema != null || answers != null || heldAnswers?.isEmpty() == true) heldIn = content.categoryId
+                savedAnswers = schema?.toWire(content.answers) ?: if (id == null) emptyMap() else answers ?: savedAnswers
                 reduce { copy(draftId = answer.value.id, status = answer.value.status, save = SaveState.Saved) }
                 assist()
                 Written(draft = answer.value)
@@ -540,13 +661,29 @@ public class ComposePresenter(
                 if (answer.error.unanswered) {
                     saved = null
                     savedAnswers = null
-                    if (schema != null) {
+                    if (schema != null || replacing) {
                         heldAnswers = null
                         if (heldIn != content.categoryId) heldIn = null
                     }
                 }
                 reduce { copy(save = SaveState.Failed(answer.error)) }
                 Written(error = answer.error)
+            }
+        }
+    }
+
+    /**
+     * The answers of [content] as the listing held them when this form read it, for a save that does not know the form of
+     * their category; one that was changed since goes in the type it was stored in, and stays unsaved where that is not known.
+     */
+    private fun asStored(content: DraftContent): Map<String, JsonObject> {
+        if (content.categoryId != storedIn) return emptyMap()
+        val held = AttributeSchema.answers(stored).bare()
+        return buildMap {
+            for ((slug, value) in content.answers.bare()) {
+                val wire = stored[slug] ?: continue
+                val type = (wire["type"] as? JsonPrimitive)?.content.orEmpty()
+                if (held[slug] == value) put(slug, wire) else if (value.sendable(type)) put(slug, value.toWire(type))
             }
         }
     }
@@ -737,6 +874,7 @@ public class ComposePresenter(
             pick(category, update.categoryLabel, assisted = true)
         } else {
             state.value.schema?.let(::answerSuggested)
+            nameTerms()
             changed()
         }
     }
@@ -748,20 +886,33 @@ public class ComposePresenter(
         reduce {
             var answers = content.answers
             val taken = HashSet<String>()
+            val cleared = LinkedHashSet<String>()
             for (field in schema.fields) {
                 val value = offered[field.slug] ?: continue
                 // A field without a control here is the listing's alone: nobody writes into it, an assistant included.
                 if (field.kind is AttributeKind.Unsupported) continue
                 val held = answers[field.slug]
                 if (ANSWER + field.slug in written || (held != null && !held.blank && field.slug !in assistedAnswers)) continue
+                // A term that was found under another one than the form holds by now is not one of its terms.
+                val above = (field.kind as? AttributeKind.Terms)?.parent
+                if (above != null && answers[above].term() != offered[above].term()) continue
                 val candidate = answers + (field.slug to value)
                 if (schema.states(candidate)[field.slug]?.visible != true || schema.check(candidate).any { it.slug == field.slug }) continue
                 if (schema.retain(mapOf(field.slug to value)).kept.isEmpty()) continue
-                answers = candidate
+                val step = chain.follow(schema, answers, candidate, setOf(field.slug))
+                answers = step.answers
                 taken += field.slug
+                taken -= step.cleared + step.returned
+                cleared += step.cleared
+                cleared -= step.returned + field.slug
             }
-            copy(content = content.copy(answers = answers), edition = if (taken.isEmpty()) edition else edition + 1, assistedAnswers = assistedAnswers + taken)
+            copy(
+                content = content.copy(answers = answers), edition = if (taken.isEmpty()) edition else edition + 1, assistedAnswers = assistedAnswers - cleared + taken,
+                clearedAnswers = clearedAnswers - answers.keys + cleared,
+            )
         }
+        // The terms on screen may be those of another make by now.
+        state.value.terms?.let { open -> if (termsOf(open.slug)?.parent.let { it != null && it in state.value.assistedAnswers }) openTerms(open.slug) }
     }
 
     /** [block] as [who]; whatever it throws is a failure like any other, so that no save or publication is left open. */
@@ -786,7 +937,11 @@ public class ComposePresenter(
         /** Not written: another form wrote the listing since. */
         val BEHIND = Written()
         val CLOSE_WAIT = 5.seconds
+        val TYPING = 250.milliseconds
         const val FIELDS = "fields"
+        const val TERMS = "terms"
+        const val NAMES = "names"
+        const val ONLY = "only:"
         const val ASSIST = "assist"
         const val LOAD = "load"
         const val STEP = "step"

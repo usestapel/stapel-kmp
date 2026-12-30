@@ -163,10 +163,14 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
             }
             val given = values[field.slug]?.takeUnless { it.blank } ?: continue
             val value = if (given is AttributeValue.Opaque) attributeValueOf(given.wire) ?: continue else given
-            if (fits(field.kind, value) && issueOf(field, AttributeState(), value) == null) kept[field.slug] = value
+            if (fits(field.kind, value) && issueOf(field, AttributeState(), value) == null) kept[field.slug] = placed(field.kind, value)
         }
         return AttributeRetention(kept, values.count { (slug, value) -> !value.blank && slug !in kept })
     }
+
+    /** Terms picked from one level are no answer to a field of another; those of a listing just read are of the field they answer. */
+    private fun placed(kind: AttributeKind, value: AttributeValue): AttributeValue =
+        if (kind is AttributeKind.Terms && value is AttributeValue.Terms) value.copy(vocabulary = kind.vocabulary, level = kind.level) else value
 
     private fun stateOf(field: AttributeField, read: (String) -> List<String>): AttributeState {
         if (field.kind == AttributeKind.Caption) return AttributeState()
@@ -251,6 +255,18 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
                     else -> null
                 }
             }
+            is AttributeKind.Terms -> {
+                // Which terms there are only the vocabulary knows: the server checks that.
+                val codes = (value as? AttributeValue.Terms)?.codes
+                when {
+                    codes == null -> issue(AttributeProblem.Format).takeUnless { value.sendable(field.type) }
+                    codes.size < kind.min -> issue(AttributeProblem.Below, kind.min)
+                    kind.max != null && codes.size > kind.max -> issue(AttributeProblem.Above, kind.max)
+                    codes.toSet().size != codes.size -> issue(AttributeProblem.Format)
+                    codes.any { it in state.forbidden } -> issue(AttributeProblem.NotAnOption)
+                    else -> null
+                }
+            }
             is AttributeKind.Measure -> {
                 val measure = value as AttributeValue.Measure
                 // The bounds are in the family's base unit: the amount is brought there, as the server does, and a
@@ -280,6 +296,7 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
         is AttributeKind.Number -> value is AttributeValue.Number
         is AttributeKind.Flag -> value is AttributeValue.Flag
         is AttributeKind.Choice -> value is AttributeValue.Choice
+        is AttributeKind.Terms -> if (kind.number) value is AttributeValue.Number else value is AttributeValue.Terms && (value.vocabulary ?: kind.vocabulary) == kind.vocabulary && (value.level ?: kind.level) == kind.level
         is AttributeKind.Measure -> value is AttributeValue.Measure
         AttributeKind.Caption -> false
         is AttributeKind.Unsupported -> value is AttributeValue.Opaque
@@ -293,9 +310,11 @@ public class AttributeSchema(public val fields: List<AttributeField>) {
         /**
          * The form the engine's definition documents describe (the answer of the category's features read, one
          * document per field). A document without a slug or a kind is left out; a kind or a rule this library does
-         * not know makes its field [AttributeKind.Unsupported].
+         * not know makes its field [AttributeKind.Unsupported], and so does a vocabulary where there are no [terms].
+         *
+         * @param terms whether the app reads vocabularies ([stapel.listings.seller.ListingTermsSource]).
          */
-        public fun parse(documents: List<JsonObject>): AttributeSchema = AttributeSchema(parseFields(documents))
+        public fun parse(documents: List<JsonObject>, terms: Boolean = true): AttributeSchema = AttributeSchema(parseFields(documents, terms))
 
         /** The answers a draft carries, by slug; one that holds nothing is left out. */
         public fun answers(wire: Map<String, JsonObject>): Map<String, AttributeValue> {

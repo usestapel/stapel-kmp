@@ -197,6 +197,15 @@ public object SellerTestTags {
     /** The option [code] of the field [slug]. */
     public fun option(slug: String, code: String): String = "listings.compose.field.$slug.$code"
 
+    /** The vocabulary the field [slug] is answered from, while it is open. */
+    public fun terms(slug: String): String = "listings.compose.field.$slug.terms"
+
+    /** What looks for a term of the field [slug]. */
+    public fun termsFind(slug: String): String = "listings.compose.field.$slug.terms.find"
+
+    /** The terms of the field [slug] could not be read. */
+    public fun termsError(slug: String): String = "listings.compose.field.$slug.terms.error"
+
     /** The row of the listing [id]. */
     public fun row(id: Int): String = "listings.mine.row.$id"
 

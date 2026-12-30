@@ -11,6 +11,7 @@ import stapel.listings.seller.ListingPlace
 import stapel.listings.seller.SellerOffer
 import stapel.listings.seller.attributes.AttributeField
 import stapel.listings.seller.attributes.AttributeKind
+import stapel.listings.seller.attributes.AttributeOption
 import stapel.listings.seller.attributes.AttributeSchema
 import stapel.listings.seller.attributes.AttributeState
 import stapel.listings.seller.attributes.AttributeValue
@@ -107,6 +108,27 @@ public sealed interface AssistState {
     public data object OptedOut : AssistState
 }
 
+/**
+ * The terms of one field while the seller looks through them.
+ *
+ * @property slug the field.
+ * @property text what is looked for; empty for the whole level.
+ * @property terms what was found so far, all of it for [text]: while another text is looked for there is nothing to pick.
+ * @property popular how many of the first of [terms] are the ones most often picked.
+ * @property loading they are being read, the first ones or more of them.
+ * @property more there are more to read.
+ * @property error why they could not be read; what was read before stays.
+ */
+public data class TermSearch(
+    val slug: String,
+    val text: String = "",
+    val terms: List<AttributeOption> = emptyList(),
+    val popular: Int = 0,
+    val loading: Boolean = true,
+    val more: Boolean = false,
+    val error: ListingsError? = null,
+)
+
 /** Why a form that was asked to close is still there. */
 public enum class LeaveState {
     /** What it holds is being saved; the form leaves by itself. */
@@ -158,6 +180,7 @@ public enum class ComposeBlock {
  * @property fields the form of the picked category.
  * @property attributes what the answers make of each field of it.
  * @property dropped how many answers the last change of category did not keep.
+ * @property droppedInPlace no other category was picked: the opened listing's own one does not take them any more.
  * @property steps the steps, in order; it grows when the category's form arrives.
  * @property step the step on screen.
  * @property issues what the form still owes, in the form's order.
@@ -176,6 +199,11 @@ public enum class ComposeBlock {
  * @property assist where the assistant stands.
  * @property assistedParts the parts that hold what the assistant wrote.
  * @property assistedAnswers the fields of the category that hold what the assistant wrote.
+ * @property terms the vocabulary the seller is looking through for a field; null while none is open.
+ * @property clearedAnswers the fields whose answer was taken away because the one it belongs to changed, until they
+ *   are answered again.
+ * @property onlyAnswers the fields that were answered for the seller, because their vocabulary leaves one answer.
+ * @property unreadTerms the fields whose vocabulary could not be read the last time it was asked for.
  */
 public data class ComposeState(
     val address: String? = null,
@@ -192,6 +220,7 @@ public data class ComposeState(
     val fields: FieldsState = FieldsState.None,
     val attributes: Map<String, AttributeState> = emptyMap(),
     val dropped: Int = 0,
+    val droppedInPlace: Boolean = false,
     val steps: List<ComposeStep> = listOf(ComposeStep.Describe, ComposeStep.Category, ComposeStep.Finish),
     val step: ComposeStep = ComposeStep.Describe,
     val issues: List<DraftIssue> = emptyList(),
@@ -208,6 +237,10 @@ public data class ComposeState(
     val assist: AssistState = AssistState.Off,
     val assistedParts: Set<ComposeField> = emptySet(),
     val assistedAnswers: Set<String> = emptySet(),
+    val terms: TermSearch? = null,
+    val clearedAnswers: Set<String> = emptySet(),
+    val onlyAnswers: Set<String> = emptySet(),
+    val unreadTerms: Set<String> = emptySet(),
 ) {
     /** The form of the picked category, once read. */
     val schema: AttributeSchema? get() = (fields as? FieldsState.Ready)?.schema
@@ -280,6 +313,26 @@ public sealed interface ComposeIntent {
      * @property value the answer; null takes it back.
      */
     public data class SetAnswer(val slug: String, val value: AttributeValue?) : ComposeIntent
+
+    /**
+     * The seller opens the vocabulary of a field to pick from it ([ComposeState.terms]).
+     *
+     * @property slug the field.
+     */
+    public data class OpenTerms(val slug: String) : ComposeIntent
+
+    /**
+     * The seller looks for a term.
+     *
+     * @property text what its name holds.
+     */
+    public data class FindTerms(val text: String) : ComposeIntent
+
+    /** The seller came to the end of the terms, or asks again for those that could not be read. */
+    public data object MoreTerms : ComposeIntent
+
+    /** The vocabulary is closed. */
+    public data object CloseTerms : ComposeIntent
 
     /**
      * The seller typed a price.

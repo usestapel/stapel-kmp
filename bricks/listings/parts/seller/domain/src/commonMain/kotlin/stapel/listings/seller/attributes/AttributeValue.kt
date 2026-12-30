@@ -41,6 +41,22 @@ public sealed interface AttributeValue {
     public data class Choice(val codes: List<String>) : AttributeValue
 
     /**
+     * What was picked from a vocabulary.
+     *
+     * @property codes the picked terms, in the order picked.
+     * @property labels what they are called, by code, as far as it is known. A name stays with the answer: a term the
+     *   vocabulary no longer has is still shown by it.
+     * @property vocabulary the vocabulary they are of; null while nothing says.
+     * @property level the level of it.
+     */
+    public data class Terms(
+        val codes: List<String>,
+        val labels: Map<String, String> = emptyMap(),
+        val vocabulary: String? = null,
+        val level: String? = null,
+    ) : AttributeValue
+
+    /**
      * An amount with its unit.
      *
      * @property amount the amount.
@@ -61,6 +77,7 @@ public sealed interface AttributeValue {
         get() = when (this) {
             is Text -> text.isBlank()
             is Choice -> codes.isEmpty()
+            is Terms -> codes.isEmpty()
             is Number, is Flag, is Measure, is Opaque -> false
         }
 }
@@ -91,6 +108,7 @@ internal fun AttributeValue.sendable(type: String): Boolean = when (this) {
     is AttributeValue.Number -> if (type == "int") floor(number) == number && number in WHOLE_RANGE else type == "float" && number.isFinite()
     is AttributeValue.Flag -> type == "bool"
     is AttributeValue.Choice -> type == "select"
+    is AttributeValue.Terms -> type == "ref_select"
     is AttributeValue.Measure -> type == "convertible_unit" && amount.isFinite()
     is AttributeValue.Opaque -> (wire["type"] as? JsonPrimitive)?.content == type
 }
@@ -102,6 +120,7 @@ internal fun AttributeValue?.readings(): List<String> = when (this) {
     is AttributeValue.Number -> listOf(number.plain())
     is AttributeValue.Flag -> listOf(if (on) "true" else "false")
     is AttributeValue.Choice -> codes
+    is AttributeValue.Terms -> codes
     is AttributeValue.Measure -> listOf(amount.plain())
     is AttributeValue.Opaque -> when (val value = wire["value"]) {
         is JsonPrimitive -> if (value is JsonNull || value.content.isEmpty()) emptyList() else listOf(value.content)
@@ -116,6 +135,7 @@ internal fun AttributeValue.toWire(type: String): JsonObject = when (this) {
     is AttributeValue.Number -> wire(type, if (type == "int") JsonPrimitive(number.toLong()) else JsonPrimitive(number))
     is AttributeValue.Flag -> wire(type, JsonPrimitive(on))
     is AttributeValue.Choice -> wire(type, JsonArray(codes.map(::JsonPrimitive)))
+    is AttributeValue.Terms -> wire(type, JsonArray(codes.map(::JsonPrimitive)))
     is AttributeValue.Measure -> JsonObject(
         buildMap {
             put("type", JsonPrimitive(type))
@@ -128,6 +148,12 @@ internal fun AttributeValue.toWire(type: String): JsonObject = when (this) {
 
 private fun wire(type: String, value: JsonElement) = JsonObject(mapOf("type" to JsonPrimitive(type), "value" to value))
 
+private fun JsonArray.words(): List<String> = mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+
+/** The answers without what the server does not hold with them: what a term is called, and where it is from. */
+internal fun Map<String, AttributeValue>.bare(): Map<String, AttributeValue> =
+    mapValues { (_, value) -> if (value is AttributeValue.Terms) AttributeValue.Terms(value.codes) else value }
+
 /** The answer a draft carries as [wire]; null when it carries none. */
 internal fun attributeValueOf(wire: JsonObject): AttributeValue? {
     val value = wire["value"]
@@ -137,7 +163,8 @@ internal fun attributeValueOf(wire: JsonObject): AttributeValue? {
         "string" -> primitive?.takeIf { it.isString }?.let { AttributeValue.Text(it.content) }
         "int", "float" -> primitive?.takeIf { !it.isString }?.doubleOrNull?.let { AttributeValue.Number(it) }
         "bool" -> primitive?.booleanOrNull?.let { AttributeValue.Flag(it) }
-        "select" -> (value as? JsonArray)?.let { codes -> AttributeValue.Choice(codes.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }) }
+        "select" -> (value as? JsonArray)?.let { AttributeValue.Choice(it.words()) }
+        "ref_select" -> (value as? JsonArray)?.let { AttributeValue.Terms(it.words()) }
         "convertible_unit" -> primitive?.takeIf { !it.isString }?.doubleOrNull?.let { amount ->
             AttributeValue.Measure(amount, (wire["unit"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content)
         }

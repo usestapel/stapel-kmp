@@ -35,6 +35,8 @@ import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
+import stapel.listings.seller.attributes.AttributeValue
+import stapel.listings.seller.attributes.bare
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportCarrier
@@ -117,6 +119,8 @@ public class SellerListings(
 
     internal val assistant: ListingAssistant? get() = setup.assistant
 
+    internal val terms: ListingTermsSource? get() = setup.terms
+
     /** What a seller is offered here, once the deployment has said what it allows. */
     public suspend fun offer(): StapelResult<SellerOffer, ListingsError> = setup.capabilities.read()
         .map { offerOf(setup.config, it, uploads = setup.uploader != null && setup.account != null, assistant = setup.assistant != null) }
@@ -125,7 +129,7 @@ public class SellerListings(
     /** The form of the category [categoryId]; null when the app has wired no source of forms. */
     public suspend fun schema(categoryId: String): StapelResult<AttributeSchema?, ListingsError> {
         val source = setup.fields ?: return StapelResult.Ok(null)
-        return source.fields(categoryId).map { AttributeSchema.parse(it) }.mapError { ListingsError.of(it) }
+        return source.fields(categoryId).map { AttributeSchema.parse(it, terms = setup.terms != null) }.mapError { ListingsError.of(it) }
     }
 
     /** A token for a draft about to be created; null when the app gave no id generator. */
@@ -214,17 +218,17 @@ public class SellerListings(
     public suspend fun create(content: DraftContent, schema: AttributeSchema?, token: String?): StapelResult<SellerDraft, ListingsError> =
         checkNotNull(create(content, schema, token, null)) { "no form, nothing to be behind" }
 
-    /** The same for a form; null when the draft turns out to be there and another form wrote it since. [clear] as in [save]. */
+    /** The same for a form; null when the draft turns out to be there and another form wrote it since. [answers] as in [save]. */
     internal suspend fun create(
         content: DraftContent,
         schema: AttributeSchema?,
         token: String?,
         copy: ListingCopy?,
-        clear: Boolean = false,
+        answers: Map<String, JsonObject>? = null,
     ): StapelResult<SellerDraft, ListingsError>? {
         if (token != null) {
             found[token]?.let { id ->
-                val answer = save(id, content, schema, token, copy, clear)
+                val answer = save(id, content, schema, token, copy, answers)
                 // A draft that is gone meanwhile holds nothing to come back to.
                 if ((answer as? StapelResult.Err)?.error?.reason == ListingsErrorReason.NotFound) found -= token
                 return answer
@@ -235,7 +239,7 @@ public class SellerListings(
                     is StapelResult.Ok -> lost.value?.let { id ->
                         // Remembered whatever becomes of the save: a form that asks again must come back to this draft.
                         found[token] = id
-                        return save(id, content, schema, token, copy, clear)
+                        return save(id, content, schema, token, copy, answers)
                     }
                 }
             }
@@ -275,7 +279,8 @@ public class SellerListings(
 
     /**
      * The same for a form; null, and nothing is written, when another form wrote the listing since [copy] was read.
-     * [clear] takes the answers off the listing: they were given in another category, and this one's form is not known.
+     * [answers] are what the listing is to hold when the form of its category is not known: none, where the ones it has were
+     * given in another category, or those of the form that called, in the draft's form; null leaves them as they are.
      */
     internal suspend fun save(
         id: Int,
@@ -283,12 +288,12 @@ public class SellerListings(
         schema: AttributeSchema?,
         token: String?,
         copy: ListingCopy?,
-        clear: Boolean = false,
+        answers: Map<String, JsonObject>? = null,
     ): StapelResult<SellerDraft, ListingsError>? = inTurn(id) {
-        if (copy.behind(id)) null else write(id, content, schema, token, copy ?: currentCoroutineContext()[GatedListing]?.takeIf { it.id == id }?.copy, clear)
+        if (copy.behind(id)) null else write(id, content, schema, token, copy ?: currentCoroutineContext()[GatedListing]?.takeIf { it.id == id }?.copy, answers)
     }
 
-    private suspend fun write(id: Int, content: DraftContent, schema: AttributeSchema?, token: String?, copy: ListingCopy?, clear: Boolean): StapelResult<SellerDraft, ListingsError> {
+    private suspend fun write(id: Int, content: DraftContent, schema: AttributeSchema?, token: String?, copy: ListingCopy?, answers: Map<String, JsonObject>?): StapelResult<SellerDraft, ListingsError> {
         val place = content.place
         // What the listing holds is asked of the server when this client has not read the listing yet.
         val has = held[id] ?: when (val read = read(id)) {
@@ -297,7 +302,7 @@ public class SellerListings(
         }
         val features: Maybe<Map<String, FeatureDto>?> = when {
             schema != null -> Maybe.Present(schema.features(content))
-            clear -> Maybe.Present(emptyMap())
+            answers != null -> Maybe.Present(answers.features())
             else -> Maybe.Absent
         }
         val title = content.title.trim()
@@ -567,6 +572,7 @@ private const val COMPOSE = "stapel_compose"
 private const val TOKEN = "token"
 private const val NO_PRICE = "no_price"
 private const val CATEGORY_LABEL = "category_label"
+private const val TERMS = "terms"
 private val AMOUNT = Regex("\\d{1,10}(\\.\\d{1,2})?")
 private val COORDINATE = Regex("-?\\d{1,3}(\\.\\d{1,6})?")
 
@@ -577,7 +583,7 @@ private fun String.even(): String = if ('.' in this) trimEnd('0').trimEnd('.') e
 
 /** What a seller would tell two versions of a listing apart by, however the server spells it. */
 private fun DraftContent.plain(): DraftContent = copy(
-    title = title.trim(), description = description.trim(), price = price.even(), categoryLabel = null, currency = null,
+    title = title.trim(), description = description.trim(), price = price.even(), categoryLabel = null, currency = null, answers = answers.bare(),
     place = place?.let { it.copy(latitude = it.latitude?.even(), longitude = it.longitude?.even()) },
 )
 
@@ -596,14 +602,19 @@ private fun meta(content: DraftContent, token: String?): JsonElement = JsonObjec
                 token?.let { put(TOKEN, JsonPrimitive(it)) }
                 if (content.noPrice) put(NO_PRICE, JsonPrimitive(true))
                 content.categoryLabel?.let { put(CATEGORY_LABEL, JsonPrimitive(it)) }
+                // The server keeps the codes of a draft and not what they are called.
+                val named = content.answers.mapNotNull { (slug, value) -> (value as? AttributeValue.Terms)?.labels?.filterKeys { it in value.codes }?.ifEmpty { null }?.let { slug to it } }
+                if (named.isNotEmpty()) put(TERMS, JsonObject(named.associate { (slug, labels) -> slug to JsonObject(labels.mapValues { JsonPrimitive(it.value) }) }))
             },
         ),
     ),
 )
 
 /** The answers of [content] as the contract types them; one it cannot hold is left out, and the rest go. */
-private fun AttributeSchema.features(content: DraftContent): Map<String, FeatureDto> = buildMap {
-    for ((slug, wire) in toWire(content.answers)) {
+private fun AttributeSchema.features(content: DraftContent): Map<String, FeatureDto> = toWire(content.answers).features()
+
+private fun Map<String, JsonObject>.features(): Map<String, FeatureDto> = buildMap {
+    for ((slug, wire) in this@features) {
         try {
             put(slug, WireJson.decodeFromJsonElement(FeatureDto.serializer(), wire))
         } catch (_: IllegalArgumentException) {
@@ -615,6 +626,12 @@ private fun AttributeSchema.features(content: DraftContent): Map<String, Feature
 private fun compose(meta: JsonElement?): JsonObject? = (meta as? JsonObject)?.get(COMPOSE) as? JsonObject
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
+
+/** The answers with what their terms were called when they were picked. */
+private fun Map<String, AttributeValue>.named(labels: JsonObject?): Map<String, AttributeValue> = if (labels == null) this else mapValues { (slug, value) ->
+    val known = labels[slug] as? JsonObject
+    if (known == null || value !is AttributeValue.Terms) value else value.copy(labels = value.codes.mapNotNull { code -> known.text(code)?.let { code to it } }.toMap())
+}
 
 private fun ListingDraft.toDraft(): SellerDraft {
     val notes = compose(draftMeta)
@@ -631,7 +648,7 @@ private fun ListingDraft.toDraft(): SellerDraft {
             noPrice = (notes?.get(NO_PRICE) as? JsonPrimitive)?.booleanOrNull == true && priceDraft == null,
             photos = imagesDraft.orEmpty().filter { it.isNotBlank() },
             place = if (label.isBlank() && latDraft == null) null else ListingPlace(label, locationIdDraft?.ifBlank { null }, latDraft?.text, lonDraft?.text),
-            answers = AttributeSchema.answers(answers),
+            answers = AttributeSchema.answers(answers).named(notes?.get(TERMS) as? JsonObject),
             currency = currency?.ifBlank { null },
         ),
         status = statusOf(status.wire),

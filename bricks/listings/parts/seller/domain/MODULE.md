@@ -11,7 +11,7 @@ listings carries none of it.
 
 | Package | What |
 |---|---|
-| `stapel.listings.seller` | `SellerListings` (create, save, publish, move, delete, own listings, counters), `ListingPhotos` (the photos of one form over the app's `MediaUploader`), `SellerConfig` / `SellerCapabilities` / `SellerOffer`, the seams (`ListingFieldsSource`, `ListingAssistant`, `PublishGate`, `SellerCapabilitiesSource`), gathered in `SellerSetup` |
+| `stapel.listings.seller` | `SellerListings` (create, save, publish, move, delete, own listings, counters), `ListingPhotos` (the photos of one form over the app's `MediaUploader`), `SellerConfig` / `SellerCapabilities` / `SellerOffer`, the seams (`ListingFieldsSource`, `ListingTermsSource`, `ListingAssistant`, `PublishGate`, `SellerCapabilitiesSource`), gathered in `SellerSetup` |
 | `stapel.listings.seller.attributes` | the form engine of a category: `AttributeSchema` (fields, rules, check, wire), `AttributeField`, `AttributeKind`, `AttributeValue`. Only a form needs it; of the library it takes `MeasureUnits` |
 | `stapel.listings.seller.presentation` | `ComposePresenter` (a listing being written), `MyListingsPresenter` (the seller's own) |
 | `stapel.listings.seller.di` | `listingsSellerModule(config)`, added next to `listingsModule()` |
@@ -95,7 +95,21 @@ listings carries none of it.
   dropped and counted (`ComposeState.dropped`). A save made before the new category's form is known takes the old answers off
   the listing; the form still holds them. A field without a control keeps only what the opened listing holds under
   that very category; an answer kept unread is read again by a category that can draw its field.
-- **A kind this library does not draw** (dates, colours, vocabularies, paths) keeps the answer the listing holds in its
+- **A field answered from a vocabulary** (`ref_select`, and a whole number with `optionsRef`: `AttributeKind.Terms`) is read
+  through `ListingTermsSource` as the seller looks through it (`ComposeState.terms`): by page, by a typed word once it rests
+  (250 ms), popular ones first when the source says so. What was found for another word can never be picked.
+  - *The chain*: a model belongs to its make. Another make takes the model away, and whatever hangs on the model
+    (`ComposeState.clearedAnswers` until answered again); the make put back brings them back while the category stays,
+    saved meanwhile or not. Without a make every model is offered, as the server allows. A vocabulary that leaves one
+    answer gives it (`ComposeState.onlyAnswers`); the seller may take it back.
+  - *Names*: the server holds codes. What a term is called is kept with the draft (`draft_meta.stapel_compose.terms`), so
+    one the vocabulary no longer has is still shown by its name; a term without a name is asked for it, and shown by its
+    code when nobody knows one.
+  - *A vocabulary that cannot be read* holds up its own field only (`ComposeState.unreadTerms`): the form goes on being
+    written and saved, and publishing leads to the field when it is owed.
+  - Which terms exist, and which belong to which, the server checks. Another category keeps the terms of the same
+    vocabulary and level.
+- **A kind this library does not draw** (dates, colours, paths, a vocabulary where the app wires no source) keeps the answer the listing holds in its
   category through opening, saving and publishing: it is not dropped, not judged, and goes back exactly as stored
   (`AttributeSchema.retain(values, stored)`), unless the field is of another type by now: then it is dropped and counted. It blocks publishing only when the category owes it and the listing holds
   none. A rule it cannot read makes the field such a kind: nothing is offered on a guess.
@@ -192,7 +206,10 @@ narrower:
 | Answer of a field without a control | kept when the type is known; dropped for a row without a type | kept in both cases, while the category stays |
 | A lost answer to publishing | the next press publishes again | the listing is read first |
 | A lost answer to creating | the next save creates again | the draft is found by its token |
-| Kinds drawn | every kind of the engine | text, number, yes/no, list, measure, caption; the rest kept, not asked |
+| Kinds drawn | every kind of the engine | text, number, yes/no, list, measure, terms of a vocabulary, caption; the rest kept, not asked |
+| Terms picked lately | offered first | not kept |
+| A make put back | the model stays cleared | the model is back |
+| A term's name | asked for each time | kept with the draft as well |
 | The form | one page | steps |
 | Where an assistant starts | the host's choice | only on a photo the seller adds, or when asked |
 
@@ -201,6 +218,7 @@ narrower:
 | Seam | Type | Without it |
 |---|---|---|
 | The forms of the categories | `ListingFieldsSource` (the app joins its catalogue: `CategoryRepository.fields`) | categories have no fields of their own |
+| The vocabularies | `ListingTermsSource` (terms of a level by page and by word, names by code) | a field answered from one is kept, not asked |
 | What the deployment offers | `SellerCapabilitiesSource` | everything the config switches on (`Open`); the contract has no such endpoint |
 | Photo storage | `MediaUploader` + `ActiveAccount` (`cdnModule()`) | no photos are asked for |
 | Filling the form in | `ListingAssistant` (the app's own service; no contract of this library has one) | no assistance |
@@ -217,7 +235,7 @@ narrower:
 
 ## Not here (v0)
 
-- Fields of the kinds `date`, `hex_color`, `hierarchical_select`, `ref_*`, `group`, and numbers checked against a
-  vocabulary: kept, not asked (see above).
+- Fields of the kinds `date`, `hex_color`, `hierarchical_select`, `ref_hierarchical_select`, `group`, and a decimal number
+  checked against a vocabulary: kept, not asked (see above).
 - Why a moderator rejected a listing: the contract does not say.
 - How many photos, how many drafts a deployment allows: the contract does not say (`SellerCapabilitiesSource`).

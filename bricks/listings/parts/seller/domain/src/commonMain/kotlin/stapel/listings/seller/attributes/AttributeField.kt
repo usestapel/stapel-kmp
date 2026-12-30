@@ -110,6 +110,40 @@ public sealed interface AttributeKind {
     }
 
     /**
+     * One or several terms of a level of a vocabulary, which is read as it is looked through.
+     *
+     * @property vocabulary the vocabulary.
+     * @property level the level the terms are of.
+     * @property parent the field whose answer is the term above: only what belongs to it is offered, and another
+     *   answer there takes this one away.
+     * @property min the fewest picks.
+     * @property max the most picks; null for any number.
+     * @property number the term is a number and is answered as one.
+     * @property prefix what stands before the answer: a translation key, or words where nobody translated it.
+     * @property postfix what stands after it, like [prefix].
+     */
+    public data class Terms(
+        val vocabulary: String,
+        val level: String,
+        val parent: String? = null,
+        val min: Int = 0,
+        val max: Int? = 1,
+        val number: Boolean = false,
+        val prefix: String? = null,
+        val postfix: String? = null,
+    ) : AttributeKind {
+        /** At most one pick. */
+        val single: Boolean get() = max == 1
+
+        /** The answer [picked] makes, with what the terms are called; null for none. */
+        public fun answer(picked: List<AttributeOption>): AttributeValue? = when {
+            picked.isEmpty() -> null
+            number -> picked.first().code.toDoubleOrNull()?.let { AttributeValue.Number(it) }
+            else -> AttributeValue.Terms(picked.map { it.code }, picked.associate { it.code to it.label }, vocabulary, level)
+        }
+    }
+
+    /**
      * An amount in one of two units.
      *
      * @property units the units an answer may name, the metric one first.
@@ -209,9 +243,9 @@ public enum class AttributeTest {
 public data class AttributeCondition(val slug: String, val test: AttributeTest, val values: List<String> = emptyList())
 
 /** Reads the engine's definition documents; one that names no slug or no kind is left out. */
-internal fun parseFields(documents: List<JsonObject>): List<AttributeField> = documents.mapNotNull(::parseField)
+internal fun parseFields(documents: List<JsonObject>, terms: Boolean): List<AttributeField> = documents.mapNotNull { parseField(it, terms) }
 
-private fun parseField(doc: JsonObject): AttributeField? {
+private fun parseField(doc: JsonObject, terms: Boolean): AttributeField? {
     val slug = doc.text("slug") ?: return null
     val config = doc["config"] as? JsonObject ?: return null
     val type = config.text("type") ?: return null
@@ -221,7 +255,7 @@ private fun parseField(doc: JsonObject): AttributeField? {
         type = type,
         name = doc.text("name") ?: slug,
         // A rule this library cannot read may hide the field or take options away: nothing is offered on a guess.
-        kind = if (rules == null) AttributeKind.Unsupported(type) else parseKind(type, config),
+        kind = if (rules == null) AttributeKind.Unsupported(type) else parseKind(type, config, terms),
         mandatory = doc.flag("mandatory") ?: false,
         rules = rules.orEmpty(),
         group = doc.text("group"),
@@ -232,7 +266,7 @@ private fun parseField(doc: JsonObject): AttributeField? {
     )
 }
 
-private fun parseKind(type: String, config: JsonObject): AttributeKind = when (type) {
+private fun parseKind(type: String, config: JsonObject, terms: Boolean): AttributeKind = when (type) {
     "string" -> {
         val options = config.list("options").mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
         AttributeKind.Text(
@@ -247,8 +281,7 @@ private fun parseKind(type: String, config: JsonObject): AttributeKind = when (t
     }
     "int", "float" -> {
         val options = config.list("options").mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }
-        // A number checked against a vocabulary cannot be checked here.
-        if (config["optionsRef"].present) AttributeKind.Unsupported(type)
+        if (config["optionsRef"].present) parseTerms(type, config).takeIf { terms && type == "int" } ?: AttributeKind.Unsupported(type)
         else AttributeKind.Number(
             whole = type == "int",
             min = config.number("min"),
@@ -277,8 +310,26 @@ private fun parseKind(type: String, config: JsonObject): AttributeKind = when (t
         family = config.text("unitType"),
         precision = (config["precision"] as? JsonPrimitive)?.intOrNull?.coerceIn(0, MAX_PRECISION) ?: 2,
     )
+    "ref_select" -> parseTerms(type, config).takeIf { terms } ?: AttributeKind.Unsupported(type)
     "header" -> AttributeKind.Caption
     else -> AttributeKind.Unsupported(type)
+}
+
+/** A field answered from a vocabulary; null when it does not say which. */
+private fun parseTerms(type: String, config: JsonObject): AttributeKind.Terms? {
+    val pointer = config["optionsRef"] as? JsonObject ?: return null
+    val number = type == "int"
+    return AttributeKind.Terms(
+        vocabulary = pointer.text("vocabulary") ?: return null,
+        level = pointer.text("level") ?: return null,
+        parent = pointer.text("parentFeature"),
+        min = if (number) 0 else (config["minSelected"] as? JsonPrimitive)?.intOrNull ?: 0,
+        // Left out it is one; any number only where the field says so.
+        max = if (number || "maxSelected" !in config) 1 else (config["maxSelected"] as? JsonPrimitive)?.intOrNull,
+        number = number,
+        prefix = config.text("prefix"),
+        postfix = config.text("postfix"),
+    )
 }
 
 /** The rules of a field; null when one of them cannot be read. */

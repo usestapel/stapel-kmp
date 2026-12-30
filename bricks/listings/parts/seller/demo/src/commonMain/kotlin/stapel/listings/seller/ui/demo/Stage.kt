@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import stapel.image.ImageRequest
 import stapel.listings.error.ListingsError
 import stapel.result.TransportFailure
+import stapel.showcase.CanvasOptions
 import stapel.showcase.Story
 import stapel.showcase.StoryKind
 import stapel.showcase.StoryScope
@@ -26,10 +27,10 @@ internal val wide = StoryState("wide", "Wide window", width = 1024.dp)
 internal val offline = ListingsError.of(TransportFailure.Offline("demo"))
 
 /** A story of [screen] in the window of a phone. */
-internal fun story(id: String, title: String, vararg states: StoryState, screen: String, content: @Composable StoryScope.() -> Unit): Story = Story(
+internal fun story(id: String, title: String, vararg states: StoryState, screen: String, canvas: CanvasOptions = CanvasOptions(), content: @Composable StoryScope.() -> Unit): Story = Story(
     id, title, "Selling", StoryKind.Screen,
     states = if (states.isEmpty()) emptyList() else listOf(StoryState.Default) + states,
-    covers = setOf(StoryTarget.Screen(screen)),
+    covers = setOf(StoryTarget.Screen(screen)), canvas = canvas,
 ) { SamplePictures { content() } }
 
 /** A picture drawn from role colours: a horizon with a hill, so that a cut or a turned photo shows. */

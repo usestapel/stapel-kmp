@@ -205,6 +205,11 @@ public final class stapel/listings/seller/ListingPlace {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class stapel/listings/seller/ListingTermsSource {
+	public abstract fun labels (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun terms (Lstapel/listings/seller/TermsQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class stapel/listings/seller/ModerationState : java/lang/Enum {
 	public static final field Approved Lstapel/listings/seller/ModerationState;
 	public static final field NeedsReview Lstapel/listings/seller/ModerationState;
@@ -532,8 +537,8 @@ public final class stapel/listings/seller/SellerOffer {
 
 public final class stapel/listings/seller/SellerSetup {
 	public fun <init> ()V
-	public fun <init> (Lstapel/listings/seller/SellerConfig;Lstapel/listings/seller/ListingFieldsSource;Lstapel/wire/MediaUploader;Lstapel/wire/ActiveAccount;Lstapel/runtime/IdGenerator;Lstapel/listings/seller/SellerCapabilitiesSource;Lstapel/listings/seller/ListingAssistant;Lstapel/listings/seller/PublishGate;)V
-	public synthetic fun <init> (Lstapel/listings/seller/SellerConfig;Lstapel/listings/seller/ListingFieldsSource;Lstapel/wire/MediaUploader;Lstapel/wire/ActiveAccount;Lstapel/runtime/IdGenerator;Lstapel/listings/seller/SellerCapabilitiesSource;Lstapel/listings/seller/ListingAssistant;Lstapel/listings/seller/PublishGate;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/listings/seller/SellerConfig;Lstapel/listings/seller/ListingFieldsSource;Lstapel/wire/MediaUploader;Lstapel/wire/ActiveAccount;Lstapel/runtime/IdGenerator;Lstapel/listings/seller/SellerCapabilitiesSource;Lstapel/listings/seller/ListingAssistant;Lstapel/listings/seller/PublishGate;Lstapel/listings/seller/ListingTermsSource;)V
+	public synthetic fun <init> (Lstapel/listings/seller/SellerConfig;Lstapel/listings/seller/ListingFieldsSource;Lstapel/wire/MediaUploader;Lstapel/wire/ActiveAccount;Lstapel/runtime/IdGenerator;Lstapel/listings/seller/SellerCapabilitiesSource;Lstapel/listings/seller/ListingAssistant;Lstapel/listings/seller/PublishGate;Lstapel/listings/seller/ListingTermsSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAccount ()Lstapel/wire/ActiveAccount;
 	public final fun getAssistant ()Lstapel/listings/seller/ListingAssistant;
 	public final fun getCapabilities ()Lstapel/listings/seller/SellerCapabilitiesSource;
@@ -541,7 +546,46 @@ public final class stapel/listings/seller/SellerSetup {
 	public final fun getFields ()Lstapel/listings/seller/ListingFieldsSource;
 	public final fun getGate ()Lstapel/listings/seller/PublishGate;
 	public final fun getIds ()Lstapel/runtime/IdGenerator;
+	public final fun getTerms ()Lstapel/listings/seller/ListingTermsSource;
 	public final fun getUploader ()Lstapel/wire/MediaUploader;
+}
+
+public final class stapel/listings/seller/TermsPage {
+	public fun <init> (Ljava/util/List;ILjava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/util/List;ILjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/util/List;ILjava/lang/Integer;)Lstapel/listings/seller/TermsPage;
+	public static synthetic fun copy$default (Lstapel/listings/seller/TermsPage;Ljava/util/List;ILjava/lang/Integer;ILjava/lang/Object;)Lstapel/listings/seller/TermsPage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPopular ()I
+	public final fun getTerms ()Ljava/util/List;
+	public final fun getTotal ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/listings/seller/TermsQuery {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Lstapel/listings/seller/TermsQuery;
+	public static synthetic fun copy$default (Lstapel/listings/seller/TermsQuery;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/Object;)Lstapel/listings/seller/TermsQuery;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()Ljava/lang/String;
+	public final fun getLimit ()I
+	public final fun getOffset ()I
+	public final fun getParent ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getVocabulary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class stapel/listings/seller/attributes/AttributeCondition {
@@ -722,6 +766,34 @@ public final class stapel/listings/seller/attributes/AttributeKind$Number : stap
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/listings/seller/attributes/AttributeKind$Terms : stapel/listings/seller/attributes/AttributeKind {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;ZLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;ZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun answer (Ljava/util/List;)Lstapel/listings/seller/attributes/AttributeValue;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;ZLjava/lang/String;Ljava/lang/String;)Lstapel/listings/seller/attributes/AttributeKind$Terms;
+	public static synthetic fun copy$default (Lstapel/listings/seller/attributes/AttributeKind$Terms;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;ZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/listings/seller/attributes/AttributeKind$Terms;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()Ljava/lang/String;
+	public final fun getMax ()Ljava/lang/Integer;
+	public final fun getMin ()I
+	public final fun getNumber ()Z
+	public final fun getParent ()Ljava/lang/String;
+	public final fun getPostfix ()Ljava/lang/String;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getSingle ()Z
+	public final fun getVocabulary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/listings/seller/attributes/AttributeKind$Text : stapel/listings/seller/attributes/AttributeKind {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/util/List;ZZ)V
@@ -838,7 +910,8 @@ public final class stapel/listings/seller/attributes/AttributeSchema {
 public final class stapel/listings/seller/attributes/AttributeSchema$Companion {
 	public final fun answers (Ljava/util/Map;)Ljava/util/Map;
 	public final fun getEmpty ()Lstapel/listings/seller/attributes/AttributeSchema;
-	public final fun parse (Ljava/util/List;)Lstapel/listings/seller/attributes/AttributeSchema;
+	public final fun parse (Ljava/util/List;Z)Lstapel/listings/seller/attributes/AttributeSchema;
+	public static synthetic fun parse$default (Lstapel/listings/seller/attributes/AttributeSchema$Companion;Ljava/util/List;ZILjava/lang/Object;)Lstapel/listings/seller/attributes/AttributeSchema;
 }
 
 public final class stapel/listings/seller/attributes/AttributeState {
@@ -939,6 +1012,25 @@ public final class stapel/listings/seller/attributes/AttributeValue$Opaque : sta
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBlank ()Z
 	public final fun getWire ()Lkotlinx/serialization/json/JsonObject;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/listings/seller/attributes/AttributeValue$Terms : stapel/listings/seller/attributes/AttributeValue {
+	public fun <init> (Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;)Lstapel/listings/seller/attributes/AttributeValue$Terms;
+	public static synthetic fun copy$default (Lstapel/listings/seller/attributes/AttributeValue$Terms;Ljava/util/List;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/listings/seller/attributes/AttributeValue$Terms;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBlank ()Z
+	public final fun getCodes ()Ljava/util/List;
+	public final fun getLabels ()Ljava/util/Map;
+	public final fun getLevel ()Ljava/lang/String;
+	public final fun getVocabulary ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1085,6 +1177,13 @@ public final class stapel/listings/seller/presentation/ComposeIntent$Close : sta
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/listings/seller/presentation/ComposeIntent$CloseTerms : stapel/listings/seller/presentation/ComposeIntent {
+	public static final field INSTANCE Lstapel/listings/seller/presentation/ComposeIntent$CloseTerms;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/listings/seller/presentation/ComposeIntent$ContactsAnswered : stapel/listings/seller/presentation/ComposeIntent {
 	public fun <init> (Z)V
 	public final fun component1 ()Z
@@ -1099,6 +1198,17 @@ public final class stapel/listings/seller/presentation/ComposeIntent$ContactsAns
 public final class stapel/listings/seller/presentation/ComposeIntent$DismissNotices : stapel/listings/seller/presentation/ComposeIntent {
 	public static final field INSTANCE Lstapel/listings/seller/presentation/ComposeIntent$DismissNotices;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/listings/seller/presentation/ComposeIntent$FindTerms : stapel/listings/seller/presentation/ComposeIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/listings/seller/presentation/ComposeIntent$FindTerms;
+	public static synthetic fun copy$default (Lstapel/listings/seller/presentation/ComposeIntent$FindTerms;Ljava/lang/String;ILjava/lang/Object;)Lstapel/listings/seller/presentation/ComposeIntent$FindTerms;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1128,6 +1238,13 @@ public final class stapel/listings/seller/presentation/ComposeIntent$Leave : sta
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/listings/seller/presentation/ComposeIntent$MoreTerms : stapel/listings/seller/presentation/ComposeIntent {
+	public static final field INSTANCE Lstapel/listings/seller/presentation/ComposeIntent$MoreTerms;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/listings/seller/presentation/ComposeIntent$MovePhoto : stapel/listings/seller/presentation/ComposeIntent {
 	public fun <init> (JI)V
 	public final fun component1 ()J
@@ -1144,6 +1261,17 @@ public final class stapel/listings/seller/presentation/ComposeIntent$MovePhoto :
 public final class stapel/listings/seller/presentation/ComposeIntent$Next : stapel/listings/seller/presentation/ComposeIntent {
 	public static final field INSTANCE Lstapel/listings/seller/presentation/ComposeIntent$Next;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/listings/seller/presentation/ComposeIntent$OpenTerms : stapel/listings/seller/presentation/ComposeIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/listings/seller/presentation/ComposeIntent$OpenTerms;
+	public static synthetic fun copy$default (Lstapel/listings/seller/presentation/ComposeIntent$OpenTerms;Ljava/lang/String;ILjava/lang/Object;)Lstapel/listings/seller/presentation/ComposeIntent$OpenTerms;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSlug ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1309,40 +1437,45 @@ public final class stapel/listings/seller/presentation/ComposePresenter : stapel
 
 public final class stapel/listings/seller/presentation/ComposeState {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;ILjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;Ljava/util/Set;Ljava/util/Set;)V
-	public synthetic fun <init> (Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;ILjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;IZLjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;Ljava/util/Set;Ljava/util/Set;Lstapel/listings/seller/presentation/TermSearch;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;IZLjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;Ljava/util/Set;Ljava/util/Set;Lstapel/listings/seller/presentation/TermSearch;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/util/List;
 	public final fun component11 ()I
 	public final fun component12 ()Lstapel/listings/seller/presentation/FieldsState;
 	public final fun component13 ()Ljava/util/Map;
 	public final fun component14 ()I
-	public final fun component15 ()Ljava/util/List;
-	public final fun component16 ()Lstapel/listings/seller/presentation/ComposeStep;
-	public final fun component17 ()Ljava/util/List;
+	public final fun component15 ()Z
+	public final fun component16 ()Ljava/util/List;
+	public final fun component17 ()Lstapel/listings/seller/presentation/ComposeStep;
 	public final fun component18 ()Ljava/util/List;
-	public final fun component19 ()Ljava/util/Set;
+	public final fun component19 ()Ljava/util/List;
 	public final fun component2 ()Z
-	public final fun component20 ()Ljava/util/List;
-	public final fun component21 ()Lstapel/listings/seller/presentation/ComposeBlock;
-	public final fun component22 ()Lstapel/listings/seller/presentation/SaveState;
-	public final fun component23 ()Z
-	public final fun component24 ()Lstapel/listings/error/ListingsError;
-	public final fun component25 ()Lstapel/listings/seller/presentation/LeaveState;
-	public final fun component26 ()Z
+	public final fun component20 ()Ljava/util/Set;
+	public final fun component21 ()Ljava/util/List;
+	public final fun component22 ()Lstapel/listings/seller/presentation/ComposeBlock;
+	public final fun component23 ()Lstapel/listings/seller/presentation/SaveState;
+	public final fun component24 ()Z
+	public final fun component25 ()Lstapel/listings/error/ListingsError;
+	public final fun component26 ()Lstapel/listings/seller/presentation/LeaveState;
 	public final fun component27 ()Z
-	public final fun component28 ()Lstapel/listings/seller/presentation/AssistState;
-	public final fun component29 ()Ljava/util/Set;
+	public final fun component28 ()Z
+	public final fun component29 ()Lstapel/listings/seller/presentation/AssistState;
 	public final fun component3 ()Z
 	public final fun component30 ()Ljava/util/Set;
+	public final fun component31 ()Ljava/util/Set;
+	public final fun component32 ()Lstapel/listings/seller/presentation/TermSearch;
+	public final fun component33 ()Ljava/util/Set;
+	public final fun component34 ()Ljava/util/Set;
+	public final fun component35 ()Ljava/util/Set;
 	public final fun component4 ()Lstapel/listings/error/ListingsError;
 	public final fun component5 ()Lstapel/listings/seller/SellerOffer;
 	public final fun component6 ()Ljava/lang/Integer;
 	public final fun component7 ()Lstapel/listings/model/ListingStatus;
 	public final fun component8 ()Lstapel/listings/seller/DraftContent;
 	public final fun component9 ()I
-	public final fun copy (Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;ILjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;Ljava/util/Set;Ljava/util/Set;)Lstapel/listings/seller/presentation/ComposeState;
-	public static synthetic fun copy$default (Lstapel/listings/seller/presentation/ComposeState;Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;ILjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;Ljava/util/Set;Ljava/util/Set;ILjava/lang/Object;)Lstapel/listings/seller/presentation/ComposeState;
+	public final fun copy (Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;IZLjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;Ljava/util/Set;Ljava/util/Set;Lstapel/listings/seller/presentation/TermSearch;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;)Lstapel/listings/seller/presentation/ComposeState;
+	public static synthetic fun copy$default (Lstapel/listings/seller/presentation/ComposeState;Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;IZLjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;Ljava/util/Set;Ljava/util/Set;Lstapel/listings/seller/presentation/TermSearch;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;IILjava/lang/Object;)Lstapel/listings/seller/presentation/ComposeState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun fieldsOf (Lstapel/listings/seller/presentation/ComposeStep;)Ljava/util/List;
 	public final fun getAddress ()Ljava/lang/String;
@@ -1353,10 +1486,12 @@ public final class stapel/listings/seller/presentation/ComposeState {
 	public final fun getAttributes ()Ljava/util/Map;
 	public final fun getBehind ()Z
 	public final fun getBlock ()Lstapel/listings/seller/presentation/ComposeBlock;
+	public final fun getClearedAnswers ()Ljava/util/Set;
 	public final fun getContactsAnswered ()Z
 	public final fun getContent ()Lstapel/listings/seller/DraftContent;
 	public final fun getDraftId ()Ljava/lang/Integer;
 	public final fun getDropped ()I
+	public final fun getDroppedInPlace ()Z
 	public final fun getEdition ()I
 	public final fun getFields ()Lstapel/listings/seller/presentation/FieldsState;
 	public final fun getFlagged ()Ljava/util/Set;
@@ -1366,6 +1501,7 @@ public final class stapel/listings/seller/presentation/ComposeState {
 	public final fun getLoadError ()Lstapel/listings/error/ListingsError;
 	public final fun getLoading ()Z
 	public final fun getOffer ()Lstapel/listings/seller/SellerOffer;
+	public final fun getOnlyAnswers ()Ljava/util/Set;
 	public final fun getPhotos ()Ljava/util/List;
 	public final fun getPhotosRefused ()I
 	public final fun getPublishError ()Lstapel/listings/error/ListingsError;
@@ -1378,6 +1514,8 @@ public final class stapel/listings/seller/presentation/ComposeState {
 	public final fun getStatus ()Lstapel/listings/model/ListingStatus;
 	public final fun getStep ()Lstapel/listings/seller/presentation/ComposeStep;
 	public final fun getSteps ()Ljava/util/List;
+	public final fun getTerms ()Lstapel/listings/seller/presentation/TermSearch;
+	public final fun getUnreadTerms ()Ljava/util/Set;
 	public final fun getUnsent ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun shown (Lstapel/listings/seller/presentation/ComposeStep;)Ljava/util/List;
@@ -1631,6 +1769,30 @@ public final class stapel/listings/seller/presentation/SaveState$Saved : stapel/
 public final class stapel/listings/seller/presentation/SaveState$Saving : stapel/listings/seller/presentation/SaveState {
 	public static final field INSTANCE Lstapel/listings/seller/presentation/SaveState$Saving;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/listings/seller/presentation/TermSearch {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;IZZLstapel/listings/error/ListingsError;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;IZZLstapel/listings/error/ListingsError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Lstapel/listings/error/ListingsError;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;IZZLstapel/listings/error/ListingsError;)Lstapel/listings/seller/presentation/TermSearch;
+	public static synthetic fun copy$default (Lstapel/listings/seller/presentation/TermSearch;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;IZZLstapel/listings/error/ListingsError;ILjava/lang/Object;)Lstapel/listings/seller/presentation/TermSearch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lstapel/listings/error/ListingsError;
+	public final fun getLoading ()Z
+	public final fun getMore ()Z
+	public final fun getPopular ()I
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getTerms ()Ljava/util/List;
+	public final fun getText ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

@@ -8,6 +8,7 @@ import stapel.di.requiresSession
 import stapel.listings.StapelListings
 import stapel.listings.seller.ListingAssistant
 import stapel.listings.seller.ListingFieldsSource
+import stapel.listings.seller.ListingTermsSource
 import stapel.listings.seller.PublishGate
 import stapel.listings.seller.SellerCapabilitiesSource
 import stapel.listings.seller.SellerConfig
@@ -28,7 +29,8 @@ import stapel.wire.MediaUploader
  *
  * It takes what the graph has, and offers only that: a [ListingFieldsSource] (the forms of the categories, joined by
  * the app to its catalogue), a [MediaUploader] with the [ActiveAccount] (photos; `cdnModule()` and `sessionModule()`),
- * a [SellerCapabilitiesSource], a [ListingAssistant] and a [PublishGate].
+ * a [SellerCapabilitiesSource], a [ListingAssistant], a [PublishGate] and a [ListingTermsSource] (the vocabularies some
+ * fields are answered from).
  *
  * @param config the app's switches.
  */
@@ -46,6 +48,7 @@ public fun listingsSellerModule(config: SellerConfig = SellerConfig()): Module =
                 capabilities = getOrNull<SellerCapabilitiesSource>() ?: SellerCapabilitiesSource.Open,
                 assistant = getOrNull<ListingAssistant>(),
                 gate = getOrNull<PublishGate>(),
+                terms = getOrNull<ListingTermsSource>(),
             ),
         )
     }

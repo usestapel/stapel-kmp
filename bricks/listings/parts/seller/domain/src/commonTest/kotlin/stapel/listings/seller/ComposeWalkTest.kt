@@ -53,7 +53,7 @@ private const val COUNT = """[{"slug":"count","name":"Count","config":{"type":"i
 class ComposeWalkTest {
     @Test
     fun publishedIsSaidOnlyOfWhatTheBoardHas() = runTest {
-        for (seed in 1..SEEDS) {
+        for (seed in (1..SEEDS) + GUARDS) {
             val walk = Walk(this, seed)
             try {
                 repeat(STEPS) { walk.step() }
@@ -450,7 +450,11 @@ class ComposeWalkTest {
     }
 
     private companion object {
+        /** Seed 301129 fails and is accepted: a text goes to the moderators a second time, for its first publication could not be read. */
         const val SEEDS = 400
+
+        /** What the first seeds do not come to: a save that came late right after the save of publishing. */
+        val GUARDS = listOf(200572, 200713)
         const val STEPS = 30
         val TAKE_NEWER: ComposeIntent = ComposeIntent.TakeNewer
         val KEEP_MINE: ComposeIntent = ComposeIntent.KeepMine

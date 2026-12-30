@@ -133,6 +133,7 @@ internal class SellerFixture(
     form: String? = null,
     uploads: Boolean = true,
     source: Boolean = true,
+    terms: ListingTermsSource? = null,
 ) {
     val fake = FakeApiTransport()
     val transport = GatedTransport(fake)
@@ -169,6 +170,7 @@ internal class SellerFixture(
             capabilities = capabilities,
             assistant = assistant,
             gate = gate,
+            terms = terms,
         ),
     )
     val context = PresenterContext(scope.backgroundScope)

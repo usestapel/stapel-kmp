@@ -2,6 +2,7 @@ package stapel.listings.seller
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonObject
+import stapel.listings.seller.attributes.AttributeOption
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.runtime.IdGenerator
@@ -16,6 +17,47 @@ import stapel.wire.MediaUploader
 public fun interface ListingFieldsSource {
     /** The definitions of the fields of the category a listing names as [categoryId]. */
     public suspend fun fields(categoryId: String): StapelResult<List<JsonObject>, StapelError>
+}
+
+/**
+ * What of one level of a vocabulary is asked for.
+ *
+ * @property vocabulary the vocabulary, by the name a field gives it.
+ * @property level the level of it: makes, or models.
+ * @property text what the term's name holds; empty for the whole level.
+ * @property parent the code of a term of the level above: only what belongs to it.
+ * @property offset how many terms are known already.
+ * @property limit how many are wanted.
+ */
+public data class TermsQuery(
+    val vocabulary: String,
+    val level: String,
+    val text: String = "",
+    val parent: String? = null,
+    val offset: Int = 0,
+    val limit: Int = 50,
+)
+
+/**
+ * Some terms of a level, in the order they are offered in.
+ *
+ * @property terms the terms.
+ * @property popular how many of the first of [terms] are the ones most often picked.
+ * @property total how many answer the question in all; null when nobody says.
+ */
+public data class TermsPage(val terms: List<AttributeOption>, val popular: Int = 0, val total: Int? = null)
+
+/**
+ * The vocabularies some fields are answered from: lists too long to stand in a category's form (every make, every
+ * model), kept apart from it and read as they are looked through. This library depends on no vocabulary; without a
+ * source such a field cannot be answered here.
+ */
+public interface ListingTermsSource {
+    /** One page of a level. */
+    public suspend fun terms(query: TermsQuery): StapelResult<TermsPage, StapelError>
+
+    /** What the terms [codes] are called, by code; one the vocabulary no longer has is left out. */
+    public suspend fun labels(vocabulary: String, level: String, codes: List<String>): StapelResult<Map<String, String>, StapelError>
 }
 
 /**
@@ -94,6 +136,7 @@ public fun interface PublishGate {
  * @property capabilities what the deployment allows.
  * @property assistant fills the form in.
  * @property gate the app's last word before publishing.
+ * @property terms the vocabularies; without them a field answered from one has no control here.
  */
 public class SellerSetup(
     public val config: SellerConfig = SellerConfig(),
@@ -104,4 +147,5 @@ public class SellerSetup(
     public val capabilities: SellerCapabilitiesSource = SellerCapabilitiesSource.Open,
     public val assistant: ListingAssistant? = null,
     public val gate: PublishGate? = null,
+    public val terms: ListingTermsSource? = null,
 )
