@@ -215,8 +215,8 @@ nothing is published until the seller says whose text stays.
   the next press sends the attempt again (one more review), and a draft being created is created a second time.
 - A lost publication of a listing on the board, waiting for a verdict, or refused before, when a moderator's word came before the
   read: the word hides it, so the attempt is sent again (one more review).
-- A listing on the board or waiting for a verdict that something else changed after a publication that never arrived (another
-  device of the seller, a tool of the staff): the change is taken for the publication, and the seller's text waits in the draft.
+- A listing on the board or waiting for a verdict that something else touched, its text left as it was, after a publication that
+  never arrived (a tool of the staff): the change is taken for the publication, and the seller's text waits in the draft.
 - A save the server still carries out when the client had given up on it: it may land on a newer text. The next read for a
   publication finds that; one that lands between that read and the publication is not seen, and its text goes out. Once the
   form is closed nobody reads.
