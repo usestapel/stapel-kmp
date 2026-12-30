@@ -493,14 +493,19 @@ internal class DefaultPushController(
         endedGeneration.value = generation ?: ANY_GENERATION
         // A report in flight yields: its request is cancelled and the lock comes free.
         inFlight.value?.cancel()
-        val locked = withTimeoutOrNull(LOCK_WAIT) { ops.lock() } != null
-        if (locked) {
-            try {
-                endLocked(generation)
-            } finally {
-                ops.unlock()
+        // Noted where the lock is taken: a timeout or a cancelled hook loses the result of withTimeoutOrNull, not the lock.
+        var locked = false
+        try {
+            withTimeoutOrNull(LOCK_WAIT) {
+                ops.lock()
+                locked = true
             }
-            return
+            if (locked) {
+                endLocked(generation)
+                return
+            }
+        } finally {
+            if (locked) ops.unlock()
         }
         // The lock holder cannot yield: a report whose own request ended the session runs this hook inside that
         // request (stapel-session tears down inline). Delete the token now; the bookkeeping follows the report.

@@ -14,16 +14,19 @@ import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,7 +101,9 @@ class KeptConnectionsIosTest {
             return first.substringBeforeLast(' ')
         }
 
-        fun stop() {
+        /** The loops end first: a wait on a selector that is closed under it fails, and nobody would catch that. */
+        suspend fun stop() {
+            withContext(NonCancellable) { scope.coroutineContext.job.cancelAndJoin() }
             socket.close()
             selector.close()
         }
@@ -117,7 +122,6 @@ class KeptConnectionsIosTest {
             }
         } finally {
             server.stop()
-            scope.cancel()
         }
     }
 

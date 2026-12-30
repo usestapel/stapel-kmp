@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import stapel.network.SessionMode
 import stapel.permissions.InMemoryPermissionPromptStore
@@ -53,6 +54,7 @@ import stapel.runtime.AppPhase
 import stapel.runtime.LocaleProvider
 import stapel.runtime.TimeZoneProvider
 import stapel.session.InstallationIdentity
+import stapel.session.LogoutHook
 import stapel.session.RefreshOutcome
 import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
@@ -1830,6 +1832,29 @@ class PushControllerTest {
         assertEquals(null, h.store.record.registeredFingerprint, "the bookkeeping waited for the hung report")
         assertEquals(Registration.Off, h.controller.state.value.registration)
         assertEquals(reports, h.registrations.size, "a queued report ran for the ending session: ${h.journal}")
+    }
+
+    /** The session cancels a hook that outlives its budget, from any thread: also while the hook takes the free lock. */
+    @Test
+    fun aSessionEndCutOffAsItTakesTheLockLeavesTheNextAccountAWorkingController() = runTest {
+        lateinit var sessionEnd: LogoutHook
+        val h = Harness(this, osPermission = PushPermission.Granted, seenSessions = { inner ->
+            object : SessionManager by inner {
+                override fun registerLogoutHook(hook: LogoutHook): AutoCloseable {
+                    sessionEnd = hook
+                    return AutoCloseable { }
+                }
+            }
+        }).start()
+        backgroundScope.launch {
+            currentCoroutineContext().cancel()
+            sessionEnd.onSessionEnd(SessionEnd.AccountChanged)
+        }
+        runCurrent()
+        h.signIn("bob")
+        val enabled = withTimeoutOrNull(1.minutes) { h.controller.enable() }
+        assertEquals(Registration.Registered, enabled?.registration, "null: the controller never answers again")
+        assertEquals(1, h.rowsOf("bob").size)
     }
 
     @Test
