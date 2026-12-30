@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import stapel.audio.AudioFileFormat
 import stapel.audio.AudioHandle
@@ -148,6 +149,7 @@ class SendStaysInItsConversationTest {
         runCurrent()
         assertEquals(listOf<String?>(row.clientMsgId), app.sent().map { it.id })
         assertEquals(emptyList(), back.pending)
+        assertEquals(listOf(row.clientMsgId), back.state.thread.messages.mapNotNull { it.clientMsgId }, "it does not vanish until the socket brings it")
     }
 
     @Test
@@ -274,6 +276,13 @@ class SendStaysInItsConversationTest {
         runCurrent()
         assertEquals(emptyList(), app.sent())
         assertEquals(emptyList(), app.fx.chat.outbox.entries())
+        app.fx.cache.wipe(WipeTarget.Account(PEER, keepLocal = true))
+        app.fx.viewer = ME
+        app.fx.cache.setAccount(ME)
+        runCurrent()
+        val row = app.open(CONV).pending.single()
+        assertEquals("look" to OutboxEntry.UPLOAD_INTERRUPTED, row.body to row.failure, "its writer finds it")
+        assertEquals(emptyList(), app.sent())
     }
 
     @Test
@@ -290,5 +299,117 @@ class SendStaysInItsConversationTest {
         runCurrent()
         assertEquals(listOf(CONV to listOf("image/a")), app.sent().map { it.conversation to it.keys })
         assertEquals(emptyList(), other.pending)
+    }
+
+    /** A message refused because of its picture, whose file is not at hand. */
+    private suspend fun TestScope.refused(app: App, text: String, key: String, replyTo: String? = null): String {
+        app.fx.api.on(Ops.SEND) { refusal("error.403.chat_attachment_not_owned", 403) }
+        val thread = app.fx.chat.thread(CONV)
+        val id = thread.send(text, replyTo, listOf(JsonObject(mapOf("key" to JsonPrimitive(key), "type" to JsonPrimitive("image")))))
+        thread.close()
+        app.fx.api.on(Ops.SEND) { call -> FakeAnswer.Value(rest(2, sender = ME, clientMsgId = (call.body as SendMessageRequest).clientMsgId)) }
+        runCurrent()
+        return id
+    }
+
+    private fun App.sentAfterRefusals() = sent().filter { sent -> sent.keys.none { it.startsWith("old/") } }
+
+    @Test
+    fun aMessageTakenBackIsStillTheOneSentAnewAfterLeavingAndReturning() = runTest {
+        val app = app()
+        val id = refused(app, "look", "old/a")
+        val first = app.open(CONV)
+        first.presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        runCurrent()
+        first.leave()
+        runCurrent()
+        val back = app.open(CONV)
+        assertEquals("look" to id, back.state.composer to back.state.resending)
+        back.presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        runCurrent()
+        assertEquals("look", back.state.composer, "its text is there already")
+        back.presenter.dispatch(ThreadIntent.Attach(listOf(picture)))
+        app.uploads.stored()
+        runCurrent()
+        back.presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertEquals(listOf(Sent(CONV, "look", listOf("image/a"), id)), app.sentAfterRefusals())
+        assertEquals(emptyList(), back.pending, "no refused row stays behind")
+    }
+
+    @Test
+    fun anEditStartedAndCancelledGivesTheMessageTakenBackBack() = runTest {
+        val app = app()
+        app.fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1, sender = ME))) }
+        val id = refused(app, "look", "old/a")
+        val screen = app.open(CONV)
+        screen.presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        screen.presenter.dispatch(ThreadIntent.StartEdit("m1"))
+        runCurrent()
+        assertEquals("m1" to null, screen.state.editing to screen.state.resending)
+        screen.presenter.dispatch(ThreadIntent.StartEdit(null))
+        runCurrent()
+        assertEquals("look" to id, screen.state.composer to screen.state.resending)
+        // The same when the screen is left under the edit, and when "Choose again" is what ends it.
+        screen.presenter.dispatch(ThreadIntent.StartEdit("m1"))
+        runCurrent()
+        screen.leave()
+        runCurrent()
+        val back = app.open(CONV)
+        assertEquals("look" to id, back.state.composer to back.state.resending)
+        back.presenter.dispatch(ThreadIntent.StartEdit("m1"))
+        back.presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        runCurrent()
+        assertEquals(Triple("look", id, null), Triple(back.state.composer, back.state.resending, back.state.editing))
+        back.presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertEquals(listOf<String?>(id), app.sentAfterRefusals().map { it.id })
+        assertEquals(emptyList(), back.pending)
+    }
+
+    @Test
+    fun choosingAgainForASecondMessagePutsTheFirstBackAsItWas() = runTest {
+        val app = app()
+        val a = refused(app, "first", "old/a", replyTo = "m1")
+        val b = refused(app, "second", "old/b")
+        val screen = app.open(CONV)
+        val rowA = screen.pending.first { it.clientMsgId == a }
+        screen.presenter.dispatch(ThreadIntent.ComposerChanged("my own"))
+        screen.presenter.dispatch(ThreadIntent.ChooseAgain(a))
+        screen.presenter.dispatch(ThreadIntent.Attach(listOf(picture)))
+        runCurrent()
+        assertEquals(Triple("first\nmy own", "m1", 1), Triple(screen.state.composer, screen.state.replyTo, screen.state.staged.size))
+        screen.presenter.dispatch(ThreadIntent.ChooseAgain(b))
+        runCurrent()
+        assertEquals("second\nmy own" to b, screen.state.composer to screen.state.resending)
+        assertNull(screen.state.replyTo)
+        assertEquals(emptyList(), screen.state.staged, "the first one's picture")
+        assertEquals(rowA, screen.pending.first { it.clientMsgId == a }, "not sent, with its actions")
+        screen.presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertEquals(listOf(Sent(CONV, "second\nmy own", emptyList(), b)), app.sentAfterRefusals())
+        assertEquals(listOf(rowA), screen.pending)
+    }
+
+    @Test
+    fun messagesAreKeptInTheOrderTheyWereSent() = runTest {
+        val app = app()
+        app.fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        val screen = app.open(CONV)
+        val slow = CompletableDeferred<Unit>()
+        val thread = app.fx.chat.thread(CONV)
+        app.fx.chat.outbox.inOrder {
+            slow.await()
+            thread.store(null, "one", null, emptyList())
+        }
+        for (text in listOf("two", "three")) {
+            screen.presenter.dispatch(ThreadIntent.ComposerChanged(text))
+            screen.presenter.dispatch(ThreadIntent.Send)
+        }
+        runCurrent()
+        slow.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("one", "two", "three"), app.fx.chat.outbox.entries().map { it.body })
+        thread.close()
     }
 }

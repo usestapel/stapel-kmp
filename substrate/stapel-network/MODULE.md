@@ -66,8 +66,10 @@
   opaque status 0 that nobody can follow by hand: a `GET` download with `WireRequest.browserFollowsRedirects` lets
   `fetch` follow (any other method is refused). It is never sent with `credentials: "include"`: in cookie mode the page's
   own origin gets the cookies, an origin the redirect leads to gets none, and with an API on another origin than the
-  page's the redirect stays unfollowed. Chrome drops `Authorization` when a redirect leaves the origin
-  (`BrowserTransportTest` reads what the second origin received). Android, iOS and the desktop ignore the flag.
+  page's the redirect stays unfollowed. A current browser drops `Authorization` when a redirect leaves the
+  origin (`BrowserTransportTest` reads what the second origin received, in Chrome 141); older ones kept it (reported to be
+  dropped since Chrome 119, Firefox 111 and Safari 16.1). With an API on another origin than the page's, a redirect to a third origin
+  arrives with `Origin: null`: that server must answer `Access-Control-Allow-Origin: *`. Android, iOS and the desktop ignore the flag.
 - **Upload progress reaches the caller.** `OperationCall.onProgress` travels as `WireRequest.onUpload`
   to Ktor's body progress; a multipart upload reports up to the whole body (`EngineWireTest`, per
   engine) and the pipeline hands the listener over (`PipelineTest`).

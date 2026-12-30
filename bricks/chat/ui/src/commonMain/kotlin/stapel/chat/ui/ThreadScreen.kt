@@ -170,8 +170,9 @@ public fun ThreadScreen(
     pictureConfirm: ChatPictureConfirmState = key(state.thread.conversationId) { rememberChatPictureConfirmState() },
 ) {
     val conversationId = state.thread.conversationId
-    // A host may keep one preview for all conversations: it never stays open over another one.
-    val confirmOf = remember(pictureConfirm) { ShownIn(conversationId) }
+    // One for the life of the screen: a picker opened in a conversation answers after another one took its place. A host
+    // may keep one preview for all of them: it never stays open over another one.
+    val confirmOf = remember { ShownIn(conversationId) }
     SideEffect {
         if (confirmOf.conversationId != conversationId) {
             confirmOf.conversationId = conversationId
@@ -212,10 +213,15 @@ private fun ConversationScreen(
     var viewing by remember { mutableStateOf<String?>(null) }
     val images = LocalStapelImages.current
     val reach = remember(images) { FileReach(images) }
-    // A picture found to be gone is left out the next time the viewer opens, never from under the finger.
-    val pictures = remember(state.items, state.localPictures, viewing != null) {
-        Snapshot.withoutReadObservation { threadPictures(state.items, state.localPictures).filter { it.id == viewing || !reach.isGone(it.image) } }
+    // What the viewer shows and what did not load in it; the thread behind it may have loaded another size.
+    val viewerReach = remember(reach, viewing != null) { FileReach(images, known = reach) }
+    // Decided when the viewer opens: a picture found to be gone while it is open is not taken from under the finger.
+    val leftOut = remember(reach, viewing != null) {
+        Snapshot.withoutReadObservation {
+            threadPictures(state.items, state.localPictures).filter { it.id != viewing && reach.isGone(it.image) }.map { it.id }.toSet()
+        }
     }
+    val pictures = remember(state.items, state.localPictures, leftOut) { threadPictures(state.items, state.localPictures).filter { it.id !in leftOut } }
     val title = conversationTitle(conversation, state.viewer)
     val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it, event = ChatUiEvents.ThreadClosed) }
     val avatar = LocalChatThreadSlots.current.headerAvatar?.invoke(conversation) ?: conversation?.let {
@@ -276,7 +282,7 @@ private fun ConversationScreen(
             }
         }
         val start = viewing?.let { id -> pictures.indexOfFirst { it.id == id } } ?: -1
-        if (start >= 0) {
+        if (start >= 0) CompositionLocalProvider(LocalStapelImages provides viewerReach) {
             StapelMediaViewer(
                 images = pictures.map { it.image },
                 initialIndex = start,
@@ -284,8 +290,8 @@ private fun ConversationScreen(
                 names = pictures.map {
                     stapelString(
                         when {
-                            reach.isGone(it.image) -> ChatUiStrings.AttachmentUnavailable
-                            reach.hasFailed(it.image) -> ChatUiStrings.AttachmentFailed
+                            viewerReach.isGone(it.image) -> ChatUiStrings.AttachmentUnavailable
+                            viewerReach.hasFailed(it.image) -> ChatUiStrings.AttachmentFailed
                             else -> ChatStrings.AttachmentImageAlt
                         },
                     )
@@ -505,7 +511,9 @@ private fun ThreadContent(
     val chooseAgain: (OutboxEntry) -> Unit = { entry ->
         onIntent(ThreadIntent.ChooseAgain(entry.clientMsgId))
         val held = entry.attachments.isNotEmpty() && entry.attachments.all { attachmentKey(it) in state.sentPictures }
-        if (canPick && state.editing == null && !held) attach()
+        // An edit offers no pictures; it ends with this choice.
+        val afterEdit = state.editing != null && picker.available && room > 0 && (state.maxAttachments ?: 0) > 0
+        if ((canPick || afterEdit) && !held) attach()
     }
     val latestRoom by rememberUpdatedState(room)
     LaunchedEffect(picker, canPick) {

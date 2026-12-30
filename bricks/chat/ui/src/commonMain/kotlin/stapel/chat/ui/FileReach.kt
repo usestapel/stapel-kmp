@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,23 +36,24 @@ import stapel.ui.tracked
 internal fun isGoneStatus(status: Int): Boolean = status == 404 || status == 410
 
 /**
- * The app's image loader of one thread screen, which remembers what did not load. An address that answered that its
- * file is gone is not asked for again while the screen lives; any other failure is forgotten once the picture loads.
+ * The app's image loader of one thread screen, which remembers what did not load. A file whose own address answered that
+ * it is gone is not asked for again while the screen lives. Anything else may be asked for again, a missing size of a
+ * picture ([ImageRequest.variant]) too: the picture itself may be there. [known]: what another loader of the same screen found.
  */
 @Stable
-internal class FileReach(private val images: StapelImages) : StapelImages {
-    /** The addresses whose file is gone: only ever more of them. */
-    private val gone = mutableStateMapOf<String, Unit>()
+internal class FileReach(private val images: StapelImages, known: FileReach? = null) : StapelImages {
+    /** The addresses that answered that nothing is there; one of a size is taken out when it loads after all. */
+    private val gone: SnapshotStateMap<String, Unit> = known?.gone ?: mutableStateMapOf()
 
-    /** The addresses that did not load the last time. */
-    private val failed = mutableStateMapOf<String, Unit>()
+    /** Whether each address asked for loaded the last time. */
+    private val loaded = mutableStateMapOf<String, Boolean>()
 
     @Composable
     override fun painter(source: String): Painter? = images.painter(source)
 
     @Composable
     override fun load(request: ImageRequest): StapelImageState {
-        if (request.url in gone) return StapelImageState.Failed(ImageError.Http(404))
+        if (request.variant == null && request.url in gone) return StapelImageState.Failed(ImageError.Http(404))
         val state = images.load(request)
         val outcome = when (state) {
             is StapelImageState.Failed -> if ((state.error as? ImageError.Http)?.let { isGoneStatus(it.status) } == true) Outcome.Gone else Outcome.Failed
@@ -61,9 +63,15 @@ internal class FileReach(private val images: StapelImages) : StapelImages {
         // Told once per change: two slots of one address (a bubble and the viewer) may differ, and never answer each other.
         LaunchedEffect(request.url, outcome) {
             when (outcome) {
-                Outcome.Gone -> gone[request.url] = Unit
-                Outcome.Failed -> failed[request.url] = Unit
-                Outcome.Ready -> failed.remove(request.url)
+                Outcome.Gone -> {
+                    gone[request.url] = Unit
+                    loaded[request.url] = false
+                }
+                Outcome.Failed -> loaded[request.url] = false
+                Outcome.Ready -> {
+                    if (request.variant != null) gone.remove(request.url)
+                    loaded[request.url] = true
+                }
                 Outcome.Loading -> Unit
             }
         }
@@ -72,13 +80,14 @@ internal class FileReach(private val images: StapelImages) : StapelImages {
 
     private enum class Outcome { Loading, Ready, Failed, Gone }
 
-    /** The file of [image] is gone. */
-    fun isGone(image: StapelImage): Boolean = image.addresses().any { it in gone }
+    /** The file of [image] is gone: its own address says so, or each of its sizes when it has none. */
+    fun isGone(image: StapelImage): Boolean =
+        if (image.url.isNotBlank()) image.url in gone else image.addresses().let { all -> all.isNotEmpty() && all.all { it in gone } }
 
-    /** [image] did not load; trying again may help. */
-    fun hasFailed(image: StapelImage): Boolean = image.addresses().any { it in failed }
+    /** [image] was asked for here and nothing of it loaded; trying again may help. */
+    fun hasFailed(image: StapelImage): Boolean = image.addresses().mapNotNull { loaded[it] }.let { tried -> tried.isNotEmpty() && tried.none { it } }
 
-    private fun StapelImage.addresses(): List<String> = listOfNotNull(url, posterUrl) + variants.map { it.url }
+    private fun StapelImage.addresses(): List<String> = (listOfNotNull(url, posterUrl) + variants.map { it.url }).filter { it.isNotBlank() }
 }
 
 /** What the thread screen knows of its files; null outside one. */

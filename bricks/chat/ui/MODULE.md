@@ -110,7 +110,8 @@
   when it says the file is gone (`isFileGone`) and when a picture's or a recording's link answers 404 or 410. A picture
   is then the same chip (`ChatTestTags.attachment(messageId, index)`): no request, no tap, not in the viewer; the message's
   other pictures keep their index. A voice message says it in place of its length and its button is off. 404 and 410
-  are final: the address is not asked for again while the screen lives. The app's `attachment` slot is still called for
+  are final: the address is not asked for again while the screen lives. Only the file's own address decides (`href`; each
+  of the sizes when there is none): a missing size says "Could not load" and can be asked for again. The app's `attachment` slot is still called for
   its types and checks `isUnavailable`; the library opens no video or document, so it never learns of a 404 of theirs.
   Another link, coming with a later update, brings the usual view.
 - **A picture that did not load** for another reason (no network, 5xx, a refusal) says "Could not load" and "Try again"

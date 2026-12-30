@@ -1,10 +1,13 @@
 package stapel.chat
 
 import stapel.wire.MediaSourceUnreadable
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -346,6 +349,9 @@ internal class ThreadRegistry(private val chat: StapelChat) {
         return core
     }
 
+    /** The live thread of [conversationId] for [account], if a screen shows it. */
+    fun held(conversationId: String, account: Int): ThreadCore? = live.value[conversationId]?.core?.takeIf { it.account == account }
+
     fun release(core: ThreadCore) {
         var last = false
         live.update { all ->
@@ -449,6 +455,22 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
         spoken.update { it - gone }
     }
 
+    /** What the taps of the screens wait to have stored, first come first served. */
+    private val stores = Channel<Job>(Channel.UNLIMITED)
+
+    /**
+     * Runs [store] on the app's scope after everything given here before it: two sends are kept in the order they were
+     * tapped, whichever thread runs them. The answer completes when [store] is over; waiting for it does not bring it forward,
+     * as joining the waiting coroutine itself would.
+     */
+    fun inOrder(store: suspend () -> Unit): Job {
+        val over = CompletableDeferred<Unit>()
+        val waiting = deps.scope.launch(start = CoroutineStart.LAZY) { store() }
+        waiting.invokeOnCompletion { over.complete(Unit) }
+        stores.trySend(waiting)
+        return over
+    }
+
     /** The running voice uploads by `client_msg_id`. */
     private val uploading = MutableStateFlow<Map<String, Job>>(emptyMap())
 
@@ -503,6 +525,7 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
      * the only source: nothing is fetched.
      */
     init {
+        deps.scope.launch { for (store in stores) store.join() }
         deps.scope.launch {
             due.collectLatest { at ->
                 if (at == null) return@collectLatest

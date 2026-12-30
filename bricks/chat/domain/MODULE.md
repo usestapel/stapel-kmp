@@ -109,12 +109,17 @@ protocol; this file says how the client half keeps it.
    `anotherAccountNeverSeesTheOutboxOfThePreviousOne`).
    **An update of the app keeps it** (`StoredOutboxTest`): the outbox is stored under a mark of its own that never changes
    (`OUTBOX_MARK`), so a new contract drops the cached server data and not what was never sent. Entries are read one by
-   one; one that cannot be read is kept as not sent (`OutboxEntry.UNREADABLE`) with its text, and never goes by itself.
+   one; one that cannot be read is kept as not sent (`OutboxEntry.UNREADABLE`) with its text, and never goes by itself. One that
+   does not name its conversation is dropped: no thread could show it.
    **An attachment that is not the sender's** (`error.403.chat_attachment_not_owned`): `retry` does not send the refused
    reference again. A voice message is uploaded anew first; any other (`OutboxEntry.needsNewAttachment`) is taken back
    into the composer by `ThreadIntent.ChooseAgain`, which uploads anew the files `ThreadViewState.sentPictures` still
-   holds, and the next send replaces the entry under its id (`ChatThread.resend`). A send belongs to the chat, not to the
-   screen: leaving right after it loses nothing.
+   holds, and the next send replaces the entry under its id (`ChatThread.resend`). Which message that is
+   (`ThreadViewState.resending`) is a part of the draft: it survives leaving the thread and an edit. Taking a second message back puts the
+   first one back first. Sends are stored in the order they were tapped (`Outbox.inOrder`). A send belongs to the chat, not to the
+   screen: leaving right after it loses nothing. Once the thread is closed nothing is tried again: a post that failed for a reason that
+   may pass waits until the conversation is opened. While pictures upload in one browser tab, another tab of the same
+   account shows that message as not sent: only the tab that uploads knows better.
    In an app with workspaces the outbox is still one per account (a `local` cache entry), so a move between
    workspaces keeps what is unsent and its recordings. An entry carries the workspace it was written in
    (`OutboxEntry.workspaceId`) and is uploaded and posted as that one, whichever is active: nothing waits for its

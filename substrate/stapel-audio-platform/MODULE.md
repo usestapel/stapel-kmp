@@ -113,7 +113,8 @@
   refresh and retry on a 401; up to 3 redirects followed by hand, the token going along only while
   every hop stays on the first URL's origin (a CDN redirect gets none, and none after it;
   `AudioCredentialOriginTest`); in a browser `fetch` follows them (`WireRequest.browserFollowsRedirects`), a storage on
-  another origin must answer CORS, and it receives no bearer and no cookie (`BrowserAudioTest`); bodies over 25 MiB refused (`TooLarge`); stored atomically as
+  another origin must answer CORS (`*` when the API is not on the page's origin: the request then says `Origin: null`), and it
+  receives no cookie and, in current browsers, no bearer (`BrowserAudioTest`; older browsers: `stapel-network`'s MODULE.md); bodies over 25 MiB refused (`TooLarge`); stored atomically as
   `<fnv1a64(url)>.<ext>` (extension from the media type, else the URL) and served from the cache after.
   `clear()` deletes the cache — call it when the session ends (downloads may be private).
 - **Files:** recordings — Android `noBackupFilesDir/stapel-audio`, iOS `Library/Application Support/stapel-audio`,

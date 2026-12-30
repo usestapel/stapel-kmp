@@ -302,6 +302,11 @@ class PicturesTest {
         choose()
         assertEquals(2, intents.all.count { it is ThreadIntent.ChooseAgain })
         assertEquals(1, picker.opened, "the file goes up again by itself")
+        // An edit in progress offers no pictures; choosing again ends it.
+        val editing = refused.copy(editing = "m2", canAttach = false, maxAttachments = 10)
+        h.content = { CompositionLocalProvider(LocalStapelImagePicker provides picker, LocalStapelImages provides Loaded) { ThreadScreen(editing, intents.sink, {}) } }
+        choose()
+        assertEquals(2, picker.opened)
     }
 
     @Test

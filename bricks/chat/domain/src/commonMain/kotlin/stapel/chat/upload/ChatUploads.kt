@@ -162,9 +162,12 @@ public interface ChatUploads {
     public fun clear()
 }
 
-/** Builds a [ChatUploads] living in a presenter's scope (cancelled with it). */
+/** Builds the upload queue of a composer. */
 public fun interface ChatUploadsFactory {
-    /** A fresh queue. */
+    /**
+     * A fresh queue whose uploads run in [scope]. The scope ends with the presenter, or, when a message was sent while its
+     * pictures were still uploading, once those uploads are over: the queue outlives the screen until then.
+     */
     public fun create(scope: CoroutineScope): ChatUploads
 
     /** Factories. */

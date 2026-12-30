@@ -210,8 +210,13 @@ public class ChatThread internal constructor(
      */
     public suspend fun sendVoice(audio: RecordedAudio, replyTo: String? = null): String = core.sendVoice(audio, replyTo)
 
-    internal suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) =
-        core.sendVoice(clientMsgId, voice, replyTo)
+    internal suspend fun storeVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) =
+        core.storeVoice(clientMsgId, voice, replyTo)
+
+    /** Keeps a message in the outbox, in the place of [clientMsgId] when that one is held; [flush] sends it. */
+    internal suspend fun store(clientMsgId: String?, body: String, replyTo: String?, attachments: List<JsonElement>) {
+        core.store(clientMsgId, body, replyTo, attachments)
+    }
 
     /**
      * Sends the refused entry [clientMsgId] with new content, under its id and in its place. A message the outbox no
@@ -583,20 +588,26 @@ internal class ThreadCore(
      * `welcome`. Returns the `client_msg_id`.
      */
     suspend fun send(body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): String {
-        val id = deps.ids.uuid()
-        chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now(), accountId = writtenBy(), workspaceId = writtenIn()))
+        val id = store(null, body, replyTo, attachments)
         flush()
         return id
     }
 
-    suspend fun resend(clientMsgId: String, body: String, replyTo: String?, attachments: List<JsonElement>) {
-        val before = chat.outbox.entries().firstOrNull { it.clientMsgId == clientMsgId }
+    /** Keeps a message under [clientMsgId] when the outbox holds that one, else as a new one; returns its id. */
+    suspend fun store(clientMsgId: String?, body: String, replyTo: String?, attachments: List<JsonElement>): String {
+        val before = clientMsgId?.let { id -> chat.outbox.entries().firstOrNull { it.clientMsgId == id } }
         if (before == null) {
-            send(body, replyTo, attachments)
-            return
+            val id = deps.ids.uuid()
+            chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now(), accountId = writtenBy(), workspaceId = writtenIn()))
+            return id
         }
         // The rest of the entry (its writer, its workspace, when it was written) stays.
-        chat.outbox.rewrite(OutboxEntry(clientMsgId, conversationId, body, replyTo, attachments, before.createdAt, accountId = before.accountId, workspaceId = before.workspaceId))
+        chat.outbox.rewrite(OutboxEntry(before.clientMsgId, conversationId, body, replyTo, attachments, before.createdAt, accountId = before.accountId, workspaceId = before.workspaceId))
+        return before.clientMsgId
+    }
+
+    suspend fun resend(clientMsgId: String, body: String, replyTo: String?, attachments: List<JsonElement>) {
+        store(clientMsgId, body, replyTo, attachments)
         flush()
     }
 
@@ -622,13 +633,13 @@ internal class ThreadCore(
      */
     suspend fun sendVoice(audio: RecordedAudio, replyTo: String? = null): String {
         val id = deps.ids.uuid()
-        sendVoice(id, OutboxVoice.of(audio), replyTo)
+        storeVoice(id, OutboxVoice.of(audio), replyTo)
+        flush()
         return id
     }
 
-    suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) {
+    suspend fun storeVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) {
         chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice, accountId = writtenBy(), workspaceId = writtenIn()))
-        flush()
     }
 
     /**
@@ -661,7 +672,11 @@ internal class ThreadCore(
 
     private suspend fun flush(attempt: Attempt) {
         if (ended != null) return
-        chat.outbox.flush(conversationId, attempt, onRefused = ::onSendRefused) { committed -> mutate { it.upsert(committed) } }
+        chat.outbox.flush(conversationId, attempt, onRefused = ::onSendRefused) { committed ->
+            // A message whose screen was left may be sent by that screen's thread: the one shown now gets it at once.
+            val shown = chat.threads.held(conversationId, account)?.takeIf { it.snapshot.conversation != null } ?: this
+            shown.mutate { it.upsert(committed) }
+        }
     }
 
     /** Edits the person's own message; the committed row (with a fresh `rev_seq`) is applied. */

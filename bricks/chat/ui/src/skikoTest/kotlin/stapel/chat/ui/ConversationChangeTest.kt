@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlinx.coroutines.CompletableDeferred
 import stapel.chat.presentation.ThreadIntent
 import stapel.chat.presentation.ThreadViewState
 import stapel.ui.LocalStapelImagePicker
@@ -131,6 +132,40 @@ class ConversationChangeTest {
         s.picker.answer(listOf(PickedImage(pickedFile("a.jpg"), "file:///a.jpg", 400, 300)))
         waitForIdle()
         assertFalse(exists(ChatTestTags.PICTURE_CONFIRM))
+        assertEquals(emptyList(), s.sent("c1") + s.sent("c2"))
+    }
+
+    @Test
+    fun aMicrophoneStillOpeningWhenTheConversationChangesDoesNotStayOn() = runComposeUiTest {
+        val s = screen()
+        val opened = CompletableDeferred<Unit>()
+        s.recorder.opening = opened
+        mic { down(center) }
+        assertEquals(0, s.recorder.recordings.size)
+        s.conversation = "c2"
+        waitForIdle()
+        opened.complete(Unit)
+        waitForIdle()
+        assertEquals(1, s.recorder.last.cancels, "nobody is there to end it")
+        assertFalse(exists(ChatTestTags.RECORDING))
+        mic { up() }
+        assertEquals(emptyList(), s.sent("c1") + s.sent("c2"))
+        s.recorder.opening = null
+        mic { down(center) }
+        assertTrue(exists(ChatTestTags.RECORDING), "the next press records")
+        mic { up() }
+        assertEquals(1, s.sent("c2").size)
+    }
+
+    @Test
+    fun severalPicturesPickedAfterTheChangeAreStagedForNobody() = runComposeUiTest {
+        val s = screen()
+        onAllNodes(hasTestTag(ChatTestTags.ATTACH), useUnmergedTree = true)[0].performTouchInput { down(center); up() }
+        waitForIdle()
+        s.conversation = "c2"
+        waitForIdle()
+        s.picker.answer(listOf("a.jpg", "b.jpg").map { PickedImage(pickedFile(it), "file:///$it", 400, 300) })
+        waitForIdle()
         assertEquals(emptyList(), s.sent("c1") + s.sent("c2"))
     }
 }

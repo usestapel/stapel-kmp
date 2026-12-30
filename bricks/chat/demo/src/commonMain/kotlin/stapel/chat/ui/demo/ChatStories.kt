@@ -47,6 +47,9 @@ import stapel.ui.LocalStapelErrorText
 import androidx.compose.ui.graphics.painter.Painter
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import stapel.image.ImageError
 import stapel.image.ImageRequest
 import stapel.ui.LocalStapelImages
@@ -108,7 +111,25 @@ private val notLoaded = listOf(
     }),
 )
 
+/** What a thread opened again shows of sends that did not go. */
+private val unsent = listOf(
+    S.outbox("p-wait", "", attachments = listOf("image/a"), retryAt = S.now + 1.minutes),
+    S.outbox("p-gone", "The receipt", attachments = listOf("image/b"), failure = "error.403.chat_attachment_not_owned"),
+    S.outbox("p-cut", "The other side", failure = stapel.chat.model.OutboxEntry.UPLOAD_INTERRUPTED)
+        .copy(attachments = listOf(JsonObject(mapOf("type" to JsonPrimitive("image"), "name" to JsonPrimitive("IMG_2.jpg"))))),
+    S.outbox("p-odd", "See you at noon", failure = stapel.chat.model.OutboxEntry.UNREADABLE),
+)
+
 private val chatStories: List<Story> = listOf(
+    chat("thread.unsent_narrow", "Thread, sends that did not go, on a 320 dp phone", "Thread", "Thread", listOf(StoryState("default", "320 dp", width = 320.dp))) {
+        ThreadScreen(S.thread(pending = unsent), { event(it.toString()) }, { event("back") })
+    },
+    chat("thread.pictures_not_loaded_large_text", "Thread, a picture that is gone and one that did not load, text at 150 %", "Thread", "Thread") {
+        val base = LocalDensity.current
+        CompositionLocalProvider(LocalStapelImages provides Failing, LocalDensity provides Density(base.density, base.fontScale * 1.5f)) {
+            ThreadScreen(S.thread(messages = notLoaded), { event(it.toString()) }, { event("back") })
+        }
+    },
     chat("thread.pictures_not_loaded", "Thread, a picture that is gone and one that did not load", "Thread", "Thread", ru) {
         CompositionLocalProvider(LocalStapelImages provides Failing) {
             ThreadScreen(S.thread(messages = notLoaded), { event(it.toString()) }, { event("back") })
@@ -122,14 +143,7 @@ private val chatStories: List<Story> = listOf(
         ThreadScreen(S.thread(pending = listOf(refused)), { event(it.toString()) }, { event("back") })
     },
     chat("thread.unsent_reopened", "Thread, reopened: a picture waiting to be sent, a refused one, one not uploaded and a message an update could not read", "Thread", "Thread", ru) {
-        val sends = listOf(
-            S.outbox("p-wait", "", attachments = listOf("image/a"), retryAt = S.now + 1.minutes),
-            S.outbox("p-gone", "The receipt", attachments = listOf("image/b"), failure = "error.403.chat_attachment_not_owned"),
-            S.outbox("p-cut", "The other side", failure = stapel.chat.model.OutboxEntry.UPLOAD_INTERRUPTED)
-                .copy(attachments = listOf(JsonObject(mapOf("type" to JsonPrimitive("image"), "name" to JsonPrimitive("IMG_2.jpg"))))),
-            S.outbox("p-odd", "See you at noon", failure = stapel.chat.model.OutboxEntry.UNREADABLE),
-        )
-        ThreadScreen(S.thread(pending = sends), { event(it.toString()) }, { event("back") })
+        ThreadScreen(S.thread(pending = unsent), { event(it.toString()) }, { event("back") })
     },
     chat("list.ready", "Conversations", "Conversations", "ConversationList", ru, GLASS) {
         ConversationListScreen(ConversationListState(S.conversations, loading = false, viewer = S.ME), { event(it.toString()) })

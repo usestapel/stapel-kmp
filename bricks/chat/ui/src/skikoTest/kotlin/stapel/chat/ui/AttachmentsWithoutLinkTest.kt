@@ -33,6 +33,10 @@ import stapel.ui.StapelImageState
 import stapel.ui.StapelImages
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -272,5 +276,47 @@ class AttachmentsWithoutLinkTest {
             assertEquals(emptyList(), row.children.map { it.config.toString() }, "$skin/$locale: nothing in the row is read again")
             assertTrue(SemanticsActions.OnClick in row.config && SemanticsProperties.Role in row.config, "$skin/$locale: still a button")
         }
+    }
+
+    /** [attachment] with one smaller size beside the picture itself. */
+    private fun sized(n: Int) = attachment(n).copy(
+        name = "a.jpg",
+        variants = listOf(JsonObject(mapOf("tier" to JsonPrimitive("original"), "url" to JsonPrimitive("https://cdn.test/h$n-small.jpg"), "width" to JsonPrimitive(800), "height" to JsonPrimitive(600)))),
+    )
+
+    @Test
+    fun aMissingSizeOfAPictureIsNoMissingPicture() = runComposeUiTest {
+        val small = "https://cdn.test/h1-small.jpg"
+        val s = screen(sized(1), attachment(2), failing = mapOf(small to ImageError.Http(404)))
+        assertEquals(1, s.images.urls.count { it == small })
+        assertFalse(exists(ChatTestTags.attachment("m1", 0)), "it is not called unavailable")
+        onNode(hasTestTag(ChatTestTags.pictureRetry("m1", 0))).performClick()
+        waitForIdle()
+        assertEquals(2, s.images.urls.count { it == small }, "asked for again")
+        s.images.failing.clear()
+        onNode(hasTestTag(ChatTestTags.pictureRetry("m1", 0))).performClick()
+        waitForIdle()
+        assertFalse(exists(ChatTestTags.pictureRetry("m1", 0)))
+        onNode(hasTestTag(ChatTestTags.picture("m1", 1)), useUnmergedTree = true).performClick()
+        waitForIdle()
+        onNode(hasTestTag(ChatTestTags.VIEWER)).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2 of 2"))
+    }
+
+    @Test
+    fun aPictureFoundGoneInTheViewerKeepsItsPlaceWhileTheViewerIsOpen() = runComposeUiTest {
+        val s = screen(attachment(1), attachment(2), attachment(3))
+        s.images.failing[attachment(2).href!!] = ImageError.Http(404)
+        onNode(hasTestTag(ChatTestTags.picture("m1", 0)), useUnmergedTree = true).performClick()
+        waitForIdle()
+        fun at(position: String) = onNode(hasTestTag(ChatTestTags.VIEWER)).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, position))
+        at("1 of 3")
+        onNode(hasTestTag(ChatTestTags.VIEWER)).performTouchInput { swipeLeft() }
+        waitForIdle()
+        at("2 of 3")
+        val before = s.state
+        s.state = thread(messages = before.thread.messages + message(2, ANA, "one more"))
+        waitForIdle()
+        at("2 of 3")
+        assertTrue(hasTextAnywhere(unavailable("en")))
     }
 }

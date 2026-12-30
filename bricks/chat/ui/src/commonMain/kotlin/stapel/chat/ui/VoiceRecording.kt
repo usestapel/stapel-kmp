@@ -20,7 +20,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import stapel.audio.ActiveRecording
 import stapel.audio.AudioRecorder
 import stapel.audio.MicPermission
@@ -186,14 +188,14 @@ public class ChatVoiceState internal constructor(
         cancelArmed = false
         pending = if (lockOnStart) Pending.Lock else null
         phase = VoicePhase.Starting
-        own.launch { begin() }
+        own.launch { begin(own) }
     }
 
-    private suspend fun begin() {
+    private suspend fun begin(own: CoroutineScope) {
         val layer = permissions
-        if (layer != null) return beginThrough(layer)
+        if (layer != null) return beginThrough(own, layer)
         when (recorder.permission()) {
-            MicPermission.Granted -> start()
+            MicPermission.Granted -> start(own)
             MicPermission.CanAsk -> {
                 reset()
                 when (recorder.requestPermission()) {
@@ -209,13 +211,13 @@ public class ChatVoiceState internal constructor(
         }
     }
 
-    private suspend fun beginThrough(layer: Permissions) {
+    private suspend fun beginThrough(own: CoroutineScope, layer: Permissions) {
         val already = layer.status(scenario.kind).allowsUse
         when (val outcome = layer.request(scenario)) {
             is PermissionOutcome.Granted -> {
                 // The prompt took the finger off the button: the recording runs hands-free.
                 if (!already) pending = Pending.Lock
-                start()
+                start(own)
             }
             is PermissionOutcome.Suppressed -> refuse(VoiceHint.Unavailable)
             is PermissionOutcome.Denied -> when (outcome.status) {
@@ -230,8 +232,14 @@ public class ChatVoiceState internal constructor(
         }
     }
 
-    private suspend fun start() {
-        when (val started = recorder.start()) {
+    private suspend fun start(own: CoroutineScope) {
+        val started = recorder.start()
+        if (scope !== own) {
+            // The composer left while the microphone was opening: nobody is there to end this recording.
+            if (started is StartOutcome.Started) withContext(NonCancellable) { started.recording.cancel() }
+            return
+        }
+        when (started) {
             is StartOutcome.Started -> {
                 val rec = started.recording
                 recording = rec
