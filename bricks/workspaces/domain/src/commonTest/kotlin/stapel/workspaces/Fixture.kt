@@ -79,6 +79,7 @@ internal class Fixture(private val scope: TestScope, val cache: ManagedStapelCac
     var preferred: String? = null
     var default: String? = null
     var canCreate = false
+    var guest = false
 
     val transport = FakeApiTransport().apply {
         on(Ops.LIST) { FakeAnswer.Value(answer()) }
@@ -124,7 +125,7 @@ internal class Fixture(private val scope: TestScope, val cache: ManagedStapelCac
     val context = PresenterContext(scope.backgroundScope)
     val changes = mutableListOf<WorkspaceChange>().also { seen -> scope.backgroundScope.launch { workspaces.changes.collect { seen += it } } }
 
-    fun answer() = WorkspaceListResponse(rows, isGuest = false, defaultWorkspaceId = default, preferredWorkspaceId = preferred.orEmpty(), canCreateWorkspace = canCreate)
+    fun answer() = WorkspaceListResponse(rows, isGuest = guest, defaultWorkspaceId = default, preferredWorkspaceId = preferred.orEmpty(), canCreateWorkspace = canCreate)
 
     fun count(operationId: String): Int = transport.calls.count { it.first == operationId }
 

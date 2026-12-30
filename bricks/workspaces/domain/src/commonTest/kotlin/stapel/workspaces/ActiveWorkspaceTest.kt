@@ -113,6 +113,47 @@ class ActiveWorkspaceTest {
         )
     }
 
+    @Test
+    fun aGuestWhoRegistersGetsTheMembersListAtOnce() = runTest {
+        val f = Fixture(this)
+        f.rows = emptyList()
+        f.guest = true
+        f.session.value = SessionState.Anonymous(1, "me")
+        f.cache.setAccount("me")
+        f.settle()
+        assertEquals(ActiveWorkspaceState.None(canCreate = false, isGuest = true), f.workspaces.active.value)
+
+        // The account keeps its id; the guest's list is a second old.
+        testScheduler.advanceTimeBy(1_000)
+        f.guest = false
+        f.rows = listOf(row("a"))
+        f.signIn(generation = 2)
+        assertEquals(2, f.count(Ops.LIST), "the guest's list is not the member's")
+        assertEquals("a", f.activeId)
+        testScheduler.advanceTimeBy(1_000)
+        f.settle()
+        assertEquals(2, f.count(Ops.LIST), "asked once a session")
+    }
+
+    @Test
+    fun aListTheGuestAskedForIsNotTheMembersEither() = runTest {
+        val f = Fixture(this)
+        f.rows = emptyList()
+        f.guest = true
+        val gate = f.hold(Ops.LIST)
+        f.session.value = SessionState.Anonymous(1, "me")
+        f.cache.setAccount("me")
+        f.settle()
+
+        f.guest = false
+        f.rows = listOf(row("a"))
+        f.letThrough(Ops.LIST)
+        f.signIn(generation = 2)
+        gate.complete(Unit)
+        f.settle()
+        assertEquals("a", f.activeId)
+    }
+
     // ---------------------------------------------------------------- switching
 
     @Test

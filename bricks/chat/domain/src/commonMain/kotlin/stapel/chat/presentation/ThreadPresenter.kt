@@ -509,7 +509,9 @@ public class ThreadPresenter(
     private fun keepDraft() {
         val current = state.value
         if (owner == null || chat.viewer != owner || current.thread.access is ThreadAccess.Ended) return
-        val draft = if (current.editing != null) draftBeforeEdit else ChatDraft(current.composer, current.replyTo, current.resending)
+        val writing = if (current.editing != null) draftBeforeEdit else ChatDraft(current.composer, current.replyTo, current.resending)
+        // An empty composer opened again shows nothing of a message taken back: what is written then is a message of its own.
+        val draft = if (writing.text.isBlank()) writing.copy(resending = null) else writing
         if (draft == keptDraft) return
         keptDraft = draft
         chat.drafts[owner, thread.conversationId] = draft
@@ -666,8 +668,8 @@ public class ThreadPresenter(
 
     /** What the thread's new state ends: the files of messages that are in it, a refused message that is gone. */
     private fun ThreadViewState.settled(): ThreadViewState {
-        // Before the thread is shown its outbox may not have been read yet.
-        val refused = resending?.takeIf { id -> !thread.shown || thread.pending.any { it.clientMsgId == id } }
+        // Before the thread is shown its outbox may not have been read yet. One that another screen sent anew is not refused any more.
+        val refused = resending?.takeIf { id -> !thread.shown || thread.pending.any { it.clientMsgId == id && it.needsNewAttachment } }
         if (sentPictures.isEmpty()) return if (refused == resending) this else copy(resending = refused)
         val confirmed = thread.messages.flatMapTo(mutableSetOf()) { m -> if (m.clientMsgId == null) emptyList() else m.attachments.mapNotNull { it.key } }
         return copy(resending = refused, sentPictures = sentPictures - confirmed)

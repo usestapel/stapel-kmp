@@ -250,7 +250,7 @@ abstract class CheckNavParity : DefaultTask() {
         val manifest = JsonSlurper().parse(mf) as Map<String, Any?>
         @Suppress("UNCHECKED_CAST")
         val siblings = siblingManifests.files.filter { it.isFile }.sorted().map { JsonSlurper().parse(it) as Map<String, Any?> }
-        val errors = navParityErrors(reg, brick.get(), manifest, part.get()) + navPartClashes(manifest, siblings)
+        val errors = navParityErrors(reg, brick.get(), manifest, part.get()) + navClashes(manifest, siblings, registryDestinations(reg))
         if (errors.isNotEmpty()) {
             throw GradleException(
                 "checkNavParity (${projectPath.get()}) failed against the pinned composition-registry.json:\n" +
@@ -280,48 +280,69 @@ internal val SHARED_EMBED_FIELDS = listOf("slot", "order", "surface", "opens", "
 private class NavLink(val kind: String, val pattern: String, val key: String)
 
 /**
- * The path and the aliases of a destination, placed as `resolveNav` places them: under its parent, at the root
- * (absolute, or a public top), else in the member area. A `:param` matches whatever its name.
+ * Where `resolveNav` puts a destination: at the root (absolute, or a public top), in the member area, or under its
+ * parent; a parent not in [known] stands for itself. Null = no route: the parent has an absolute path or a parent.
  */
-private fun navLinks(d: Map<String, Any?>): List<NavLink> {
-    fun key(area: String, pattern: String) =
-        area + "/" + pattern.split('/').filter { it.isNotEmpty() }.joinToString("/") { if (it.startsWith(":")) ":" else it }
+private fun navPlace(d: Map<String, Any?>, known: Map<Any?, Map<String, Any?>>): String? {
     val path = d["path"].toString()
-    val area = when {
-        d["parentId"] != null -> "${d["parentId"]}:"
-        path.startsWith("/") || (d["surface"] ?: if (d["requiresAuth"] == true) "member" else "public") == "public" -> ""
-        else -> "member:"
+    val parentId = d["parentId"]
+    return when {
+        parentId != null -> {
+            val parent = known[parentId] ?: return "$parentId:/$path"
+            if (parent["parentId"] != null || parent["path"].toString().startsWith("/")) null else navPlace(parent, known) + "/" + path
+        }
+        path.startsWith("/") || (d["surface"] ?: if (d["requiresAuth"] == true) "member" else "public") == "public" -> path
+        else -> "member:/$path"
     }
-    @Suppress("UNCHECKED_CAST")
-    val aliases = (d["aliases"] as List<String>?).orEmpty()
-    return listOf(NavLink("path", path, key(area, path))) + aliases.map { NavLink("alias", it, key("", it)) }
 }
 
+/** The path (when it has a route) and the aliases of a destination; a `:param` matches whatever its name. */
+private fun navLinks(d: Map<String, Any?>, known: Map<Any?, Map<String, Any?>>): List<NavLink> {
+    fun key(place: String) = place.split('/').filter { it.isNotEmpty() }.joinToString("/") { if (it.startsWith(":")) ":" else it }
+    @Suppress("UNCHECKED_CAST")
+    val aliases = (d["aliases"] as List<String>?).orEmpty()
+    return listOfNotNull(navPlace(d, known)?.let { NavLink("path", d["path"].toString(), key(it)) }) + aliases.map { NavLink("alias", it, key(it)) }
+}
+
+/** The container roots and every brick's destinations of the composition registry: the parents a manifest may name. */
+@Suppress("UNCHECKED_CAST")
+internal fun registryDestinations(registry: Map<String, Any?>): List<Map<String, Any?>> =
+    (registry["containerRoots"] as List<Map<String, Any?>>?).orEmpty() +
+        (registry["bricks"] as Map<String, Map<String, Any?>>).values.flatMap { (it["nav"] as List<Map<String, Any?>>?).orEmpty() }
+
 /**
- * Names a part's manifest takes that another UI library of its brick already has: destination and embed ids,
- * and links (a path or an alias that matches the same URLs). An app installs a part next to the main UI: a second
- * id or alias stops it at start, a second path does not, and links then open whichever destination is found first.
+ * Names a manifest takes twice: links (a path or an alias that matches the same URLs) within itself, and, for a part,
+ * destination and embed ids and links that another UI library of its brick ([siblings]) already has. An app installs
+ * a part next to the main UI: a second id or alias stops it at start, a second path does not, and links then open
+ * whichever destination is found first. [known] = destinations of other libraries, to place children of theirs.
  */
 @Suppress("UNCHECKED_CAST")
-fun navPartClashes(manifest: Map<String, Any?>, siblings: List<Map<String, Any?>>): List<String> {
+fun navClashes(manifest: Map<String, Any?>, siblings: List<Map<String, Any?>>, known: List<Map<String, Any?>> = emptyList()): List<String> {
     fun entries(m: Map<String, Any?>, what: String) = (m[what] as List<Map<String, Any?>>?).orEmpty()
+    fun owner(m: Map<String, Any?>) = (m["artifact"] as String).substringAfterLast(':')
+    val mine = entries(manifest, "destinations")
+    val places = (known + siblings.flatMap { entries(it, "destinations") } + mine).associateBy { it["id"] }
+    fun clash(d: Map<String, Any?>, link: NavLink, other: Map<String, Any?>, theirs: NavLink, owner: String) =
+        "destination '${d["id"]}': ${link.kind} '${link.pattern}' matches the same links as the ${theirs.kind} '${theirs.pattern}' of '${other["id"]}' in $owner"
     val errors = mutableListOf<String>()
+    val own = mine.flatMap { d -> navLinks(d, places).map { d to it } }
+    own.forEachIndexed { i, (d, link) ->
+        own.take(i).firstOrNull { it.second.key == link.key }?.let { (other, theirs) -> errors += clash(d, link, other, theirs, owner(manifest)) }
+    }
     for (other in siblings) {
-        val owner = (other["artifact"] as String).substringAfterLast(':')
         val theirs = entries(other, "destinations")
-        for (d in entries(manifest, "destinations")) {
+        for (d in mine) {
             if (theirs.any { it["id"] == d["id"] }) {
-                errors += "destination '${d["id"]}' is already declared by $owner: a destination lives in one module of the brick"
+                errors += "destination '${d["id"]}' is already declared by ${owner(other)}: a destination lives in one module of the brick"
             } else {
-                for (link in navLinks(d)) for (t in theirs) navLinks(t).firstOrNull { it.key == link.key }?.let {
-                    errors += "destination '${d["id"]}': ${link.kind} '${link.pattern}' matches the same links as the " +
-                        "${it.kind} '${it.pattern}' of '${t["id"]}' in $owner"
+                for (link in navLinks(d, places)) for (t in theirs) {
+                    navLinks(t, places).firstOrNull { it.key == link.key }?.let { errors += clash(d, link, t, it, owner(other)) }
                 }
             }
         }
         val embeds = entries(other, "embeds").map { it["id"] }.toSet()
         entries(manifest, "embeds").filter { it["id"] in embeds }.forEach {
-            errors += "embed '${it["id"]}' is already declared by $owner: an embed lives in one module of the brick"
+            errors += "embed '${it["id"]}' is already declared by ${owner(other)}: an embed lives in one module of the brick"
         }
     }
     return errors

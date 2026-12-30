@@ -118,7 +118,9 @@ tasks.withType<Test>().configureEach {
         rootDir.parentFile.resolve("scripts/apple-proof.sh"),
         rootDir.parentFile.resolve("scripts/ios-gate.sh"),
     ).withPropertyName("ciWorkflow").withPathSensitivity(PathSensitivity.RELATIVE)
-    // BrickPartsTest reads the committed manifests of the brick UIs.
+    // BrickPartsTest reads the committed manifests of the brick UIs and the composition registry.
+    inputs.file(rootDir.parentFile.resolve("gradle/composition/composition-registry.json"))
+        .withPropertyName("compositionRegistry").withPathSensitivity(PathSensitivity.NONE)
     inputs.files(fileTree(rootDir.parentFile.resolve("bricks")) { include("*/ui/nav-manifest.json") })
         .withPropertyName("navManifests").withPathSensitivity(PathSensitivity.RELATIVE)
 }

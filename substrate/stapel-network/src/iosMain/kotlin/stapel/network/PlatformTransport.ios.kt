@@ -28,10 +28,18 @@ import platform.Foundation.NSURLErrorTimedOut
 import platform.Foundation.NSURLRequestReloadIgnoringLocalCacheData
 import platform.Foundation.setHTTPShouldHandleCookies
 import stapel.network.internal.KtorTransport
+import stapel.network.internal.causeOf
+import stapel.network.internal.loggableText
 import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
+import kotlin.time.Clock
 
-public actual fun platformTransport(pins: CertificatePins, cookieOrigins: CredentialOrigins): HttpTransport {
+public actual fun platformTransport(
+    pins: CertificatePins,
+    cookieOrigins: CredentialOrigins,
+    connections: ConnectionPolicy,
+    clock: Clock?,
+): HttpTransport {
     require(cookieOrigins.isEmpty) { NO_COOKIE_JAR }
     return darwinTransport(pins)
 }
@@ -41,7 +49,7 @@ public actual fun platformImageClient(pins: CertificatePins, sameOriginCookies: 
 
 /** [ktorCookies] installs Ktor's cookie plug-in: only for the wire tests' inversions. */
 internal fun darwinTransport(pins: CertificatePins, hardened: Boolean = true, ktorCookies: Boolean = false): HttpTransport =
-    KtorTransport(darwinEngine(pins, hardened), { classifyDarwinFailure(it, !pins.isEmpty) }) {
+    KtorTransport(darwinEngine(pins, hardened), { classifyDarwinFailure(it, !pins.isEmpty) }, ::darwinCause) {
         if (ktorCookies) install(HttpCookies)
     }
 
@@ -80,6 +88,14 @@ private fun DarwinClientEngineConfig.harden(pins: CertificatePins) {
         for ((host, set) in pins.byHost) pinner.add(host, *set.toTypedArray())
         handleChallenge(pinner.build())
     }
+}
+
+/** The error's own words: its description lists the failing URL with its query. */
+@OptIn(UnsafeNumber::class)
+private fun darwinCause(e: Throwable): FailureCause = if (e is DarwinHttpRequestException) {
+    FailureCause("${e.origin.domain} ${e.origin.code}", loggableText(e.origin.localizedDescription), connectionReused = null)
+} else {
+    causeOf(e)
 }
 
 @OptIn(UnsafeNumber::class)

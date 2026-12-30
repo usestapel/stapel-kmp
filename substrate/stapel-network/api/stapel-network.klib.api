@@ -352,7 +352,10 @@ sealed interface stapel.network/WireBody { // stapel.network/WireBody|null[0]
 sealed interface stapel.network/WireOutcome { // stapel.network/WireOutcome|null[0]
     final class Failure : stapel.network/WireOutcome { // stapel.network/WireOutcome.Failure|null[0]
         constructor <init>(stapel.result/TransportFailure.NoResponse, kotlin/Boolean) // stapel.network/WireOutcome.Failure.<init>|<init>(stapel.result.TransportFailure.NoResponse;kotlin.Boolean){}[0]
+        constructor <init>(stapel.result/TransportFailure.NoResponse, kotlin/Boolean, stapel.network/FailureCause?) // stapel.network/WireOutcome.Failure.<init>|<init>(stapel.result.TransportFailure.NoResponse;kotlin.Boolean;stapel.network.FailureCause?){}[0]
 
+        final val cause // stapel.network/WireOutcome.Failure.cause|{}cause[0]
+            final fun <get-cause>(): stapel.network/FailureCause? // stapel.network/WireOutcome.Failure.cause.<get-cause>|<get-cause>(){}[0]
         final val error // stapel.network/WireOutcome.Failure.error|{}error[0]
             final fun <get-error>(): stapel.result/TransportFailure.NoResponse // stapel.network/WireOutcome.Failure.error.<get-error>|<get-error>(){}[0]
         final val requestSent // stapel.network/WireOutcome.Failure.requestSent|{}requestSent[0]
@@ -420,6 +423,22 @@ final class stapel.network/CertificatePins { // stapel.network/CertificatePins|n
         final val None // stapel.network/CertificatePins.Companion.None|{}None[0]
             final fun <get-None>(): stapel.network/CertificatePins // stapel.network/CertificatePins.Companion.None.<get-None>|<get-None>(){}[0]
     }
+}
+
+final class stapel.network/ConnectionPolicy { // stapel.network/ConnectionPolicy|null[0]
+    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ...) // stapel.network/ConnectionPolicy.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration){}[0]
+
+    final val keepIdle // stapel.network/ConnectionPolicy.keepIdle|{}keepIdle[0]
+        final fun <get-keepIdle>(): kotlin.time/Duration // stapel.network/ConnectionPolicy.keepIdle.<get-keepIdle>|<get-keepIdle>(){}[0]
+    final val keepIdleForWrites // stapel.network/ConnectionPolicy.keepIdleForWrites|{}keepIdleForWrites[0]
+        final fun <get-keepIdleForWrites>(): kotlin.time/Duration // stapel.network/ConnectionPolicy.keepIdleForWrites.<get-keepIdleForWrites>|<get-keepIdleForWrites>(){}[0]
+
+    final fun component1(): kotlin.time/Duration // stapel.network/ConnectionPolicy.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Duration // stapel.network/ConnectionPolicy.component2|component2(){}[0]
+    final fun copy(kotlin.time/Duration = ..., kotlin.time/Duration = ...): stapel.network/ConnectionPolicy // stapel.network/ConnectionPolicy.copy|copy(kotlin.time.Duration;kotlin.time.Duration){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.network/ConnectionPolicy.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.network/ConnectionPolicy.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.network/ConnectionPolicy.toString|toString(){}[0]
 }
 
 final class stapel.network/CredentialOrigins { // stapel.network/CredentialOrigins|null[0]
@@ -491,9 +510,24 @@ final class stapel.network/ExpectedAccountServices { // stapel.network/ExpectedA
         final fun <get-states>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/Map<kotlin/String, stapel.network/ExpectedAccountState>> // stapel.network/ExpectedAccountServices.states.<get-states>|<get-states>(){}[0]
 }
 
-final class stapel.network/NetworkConfig { // stapel.network/NetworkConfig|null[0]
-    constructor <init>(stapel.network/TimeoutPolicy = ..., stapel.network/RetryPolicy = ..., stapel.network/CertificatePins = ..., stapel.network/ExpectedAccount? = ...) // stapel.network/NetworkConfig.<init>|<init>(stapel.network.TimeoutPolicy;stapel.network.RetryPolicy;stapel.network.CertificatePins;stapel.network.ExpectedAccount?){}[0]
+final class stapel.network/FailureCause { // stapel.network/FailureCause|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/Boolean?) // stapel.network/FailureCause.<init>|<init>(kotlin.String;kotlin.String?;kotlin.Boolean?){}[0]
 
+    final val connectionReused // stapel.network/FailureCause.connectionReused|{}connectionReused[0]
+        final fun <get-connectionReused>(): kotlin/Boolean? // stapel.network/FailureCause.connectionReused.<get-connectionReused>|<get-connectionReused>(){}[0]
+    final val message // stapel.network/FailureCause.message|{}message[0]
+        final fun <get-message>(): kotlin/String? // stapel.network/FailureCause.message.<get-message>|<get-message>(){}[0]
+    final val type // stapel.network/FailureCause.type|{}type[0]
+        final fun <get-type>(): kotlin/String // stapel.network/FailureCause.type.<get-type>|<get-type>(){}[0]
+
+    final fun toString(): kotlin/String // stapel.network/FailureCause.toString|toString(){}[0]
+}
+
+final class stapel.network/NetworkConfig { // stapel.network/NetworkConfig|null[0]
+    constructor <init>(stapel.network/TimeoutPolicy = ..., stapel.network/RetryPolicy = ..., stapel.network/CertificatePins = ..., stapel.network/ExpectedAccount? = ..., stapel.network/ConnectionPolicy = ...) // stapel.network/NetworkConfig.<init>|<init>(stapel.network.TimeoutPolicy;stapel.network.RetryPolicy;stapel.network.CertificatePins;stapel.network.ExpectedAccount?;stapel.network.ConnectionPolicy){}[0]
+
+    final val connections // stapel.network/NetworkConfig.connections|{}connections[0]
+        final fun <get-connections>(): stapel.network/ConnectionPolicy // stapel.network/NetworkConfig.connections.<get-connections>|<get-connections>(){}[0]
     final val expectedAccount // stapel.network/NetworkConfig.expectedAccount|{}expectedAccount[0]
         final fun <get-expectedAccount>(): stapel.network/ExpectedAccount? // stapel.network/NetworkConfig.expectedAccount.<get-expectedAccount>|<get-expectedAccount>(){}[0]
     final val pins // stapel.network/NetworkConfig.pins|{}pins[0]
@@ -507,7 +541,8 @@ final class stapel.network/NetworkConfig { // stapel.network/NetworkConfig|null[
     final fun component2(): stapel.network/RetryPolicy // stapel.network/NetworkConfig.component2|component2(){}[0]
     final fun component3(): stapel.network/CertificatePins // stapel.network/NetworkConfig.component3|component3(){}[0]
     final fun component4(): stapel.network/ExpectedAccount? // stapel.network/NetworkConfig.component4|component4(){}[0]
-    final fun copy(stapel.network/TimeoutPolicy = ..., stapel.network/RetryPolicy = ..., stapel.network/CertificatePins = ..., stapel.network/ExpectedAccount? = ...): stapel.network/NetworkConfig // stapel.network/NetworkConfig.copy|copy(stapel.network.TimeoutPolicy;stapel.network.RetryPolicy;stapel.network.CertificatePins;stapel.network.ExpectedAccount?){}[0]
+    final fun component5(): stapel.network/ConnectionPolicy // stapel.network/NetworkConfig.component5|component5(){}[0]
+    final fun copy(stapel.network/TimeoutPolicy = ..., stapel.network/RetryPolicy = ..., stapel.network/CertificatePins = ..., stapel.network/ExpectedAccount? = ..., stapel.network/ConnectionPolicy = ...): stapel.network/NetworkConfig // stapel.network/NetworkConfig.copy|copy(stapel.network.TimeoutPolicy;stapel.network.RetryPolicy;stapel.network.CertificatePins;stapel.network.ExpectedAccount?;stapel.network.ConnectionPolicy){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.network/NetworkConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.network/NetworkConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.network/NetworkConfig.toString|toString(){}[0]
@@ -652,6 +687,6 @@ final fun stapel.network/StapelTransport(stapel.network/NetworkDependencies, sta
 final fun stapel.network/cookieScopedTransport(stapel.network/CredentialOrigins, stapel.network/HttpTransport, stapel.network/HttpTransport): stapel.network/HttpTransport // stapel.network/cookieScopedTransport|cookieScopedTransport(stapel.network.CredentialOrigins;stapel.network.HttpTransport;stapel.network.HttpTransport){}[0]
 final fun stapel.network/isCredentialHeader(kotlin/String): kotlin/Boolean // stapel.network/isCredentialHeader|isCredentialHeader(kotlin.String){}[0]
 final fun stapel.network/platformImageClient(stapel.network/CertificatePins = ..., kotlin/Boolean = ...): io.ktor.client/HttpClient // stapel.network/platformImageClient|platformImageClient(stapel.network.CertificatePins;kotlin.Boolean){}[0]
-final fun stapel.network/platformTransport(stapel.network/CertificatePins = ..., stapel.network/CredentialOrigins = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins;stapel.network.CredentialOrigins){}[0]
+final fun stapel.network/platformTransport(stapel.network/CertificatePins = ..., stapel.network/CredentialOrigins = ..., stapel.network/ConnectionPolicy = ..., kotlin.time/Clock? = ...): stapel.network/HttpTransport // stapel.network/platformTransport|platformTransport(stapel.network.CertificatePins;stapel.network.CredentialOrigins;stapel.network.ConnectionPolicy;kotlin.time.Clock?){}[0]
 final fun stapel.network/resolveUrl(kotlin/String, kotlin/String): kotlin/String? // stapel.network/resolveUrl|resolveUrl(kotlin.String;kotlin.String){}[0]
 final suspend fun <#A: kotlin/Any?, #B: stapel.result/StapelError> (stapel.wire/DeferredWrite).stapel.network/deliver(kotlin.coroutines/SuspendFunction0<stapel.result/StapelResult<#A, #B>>): stapel.network/Delivery<#A, #B> // stapel.network/deliver|deliver@stapel.wire.DeferredWrite(kotlin.coroutines.SuspendFunction0<stapel.result.StapelResult<0:0,0:1>>){0§<kotlin.Any?>;1§<stapel.result.StapelError>}[0]

@@ -115,7 +115,7 @@ protocol; this file says how the client half keeps it.
    reference again. A voice message is uploaded anew first; any other (`OutboxEntry.needsNewAttachment`) is taken back
    into the composer by `ThreadIntent.ChooseAgain`, which uploads anew the files `ThreadViewState.sentPictures` still
    holds, and the next send replaces the entry under its id (`ChatThread.resend`). Which message that is
-   (`ThreadViewState.resending`) is a part of the draft: it survives leaving the thread and an edit. Taking a second message back puts the
+   (`ThreadViewState.resending`) is a part of a draft with text: it survives leaving the thread and an edit. Taking a second message back puts the
    first one back first. Sends are stored in the order they were tapped (`Outbox.inOrder`). A send belongs to the chat, not to the
    screen: leaving right after it loses nothing. Once the thread is closed nothing is tried again: a post that failed for a reason that
    may pass waits until the conversation is opened. While pictures upload in one browser tab, another tab of the same

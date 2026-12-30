@@ -64,6 +64,9 @@
   throws, an unconfigured bridge is never called beyond `configured()`.
 - A token request with no answer (simulator without APNs) is `Transient` after 30 s, not a hang;
   an unknown permission word reads as denied.
+- A permission query with no answer is no permission (`knownPermission()` null) after `statusTimeout` (5 s), and a
+  late answer goes to `permissionAnswers`; the prompt waits without a limit. With a bound `SystemPermissions` the
+  permission is the layer's, with the layer's limit.
 - The launch notification tapped before Kotlin started reaches the first collector once.
 
 ## Android bridge on the JVM (`AndroidFirebasePushBridgeTest`, Robolectric, API 34 and 32)

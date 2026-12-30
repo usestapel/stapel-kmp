@@ -120,9 +120,41 @@ public sealed interface WireOutcome {
          * (connect refused, DNS, TLS handshake not completed); unknown counts as sent.
          */
         public val requestSent: Boolean,
+        /** What the platform reported, for the log; null when the transport does not say. */
+        public val cause: FailureCause?,
     ) : WireOutcome {
+        /** A failure whose transport does not say more. */
+        public constructor(error: TransportFailure.NoResponse, requestSent: Boolean) : this(error, requestSent, null)
+
         /** The failure and whether the request may have been sent. */
         override fun toString(): String = "Failure($error, sent=$requestSent)"
+    }
+}
+
+/** The server had closed a connection this side still kept: no sign of trouble with the network or the server. */
+internal val WireOutcome.Failure.lostKeptConnection: Boolean
+    get() = error is TransportFailure.ConnectionFailed && cause?.connectionReused == true
+
+/** What the platform reported about a failed exchange, for the log and never for the person. */
+public class FailureCause(
+    /** Class of the exception. */
+    public val type: String,
+    /** Its message, without anything of a URL past the host; null when there is none or it may quote a header. */
+    public val message: String?,
+    /** Whether the request went out on a connection kept from an earlier one; null when the platform does not say. */
+    public val connectionReused: Boolean?,
+) {
+    /** One line for the log. */
+    override fun toString(): String = buildString {
+        append(type)
+        message?.let { append(": ").append(it) }
+        append(
+            when (connectionReused) {
+                true -> " (kept connection)"
+                false -> " (new connection)"
+                null -> " (connection unknown)"
+            },
+        )
     }
 }
 

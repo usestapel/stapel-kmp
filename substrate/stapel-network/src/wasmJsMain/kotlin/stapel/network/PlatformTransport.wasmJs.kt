@@ -8,8 +8,10 @@ import org.w3c.fetch.INCLUDE
 import org.w3c.fetch.OMIT
 import org.w3c.fetch.RequestCredentials
 import stapel.network.internal.KtorTransport
+import stapel.network.internal.loggableText
 import stapel.result.TimeoutPhase
 import stapel.result.TransportFailure
+import kotlin.time.Clock
 
 /**
  * The browser's `fetch` through Ktor's Js engine. Without [cookieOrigins] every request has
@@ -31,7 +33,12 @@ import stapel.result.TransportFailure
  * applies), upload progress on the wire, and reading a cross-origin response the server's CORS policy does
  * not expose (it fails as [TransportFailure.ConnectionFailed]).
  */
-public actual fun platformTransport(pins: CertificatePins, cookieOrigins: CredentialOrigins): HttpTransport {
+public actual fun platformTransport(
+    pins: CertificatePins,
+    cookieOrigins: CredentialOrigins,
+    connections: ConnectionPolicy,
+    clock: Clock?,
+): HttpTransport {
     require(pins.isEmpty) { "certificate pinning is not available in a browser: TLS belongs to the browser" }
     val omit = browserTransport(BrowserCredentials.Omit)
     if (cookieOrigins.isEmpty) return omit
@@ -98,7 +105,8 @@ private class FetchFailures(private val inner: HttpTransport) : HttpTransport {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Error) {
-        classifyFetchFailure(e)
+        // The browser's own words ("Failed to fetch"): never a header, and a URL only up to its host.
+        classifyFetchFailure(e).let { WireOutcome.Failure(it.error, it.requestSent, FailureCause(e::class.simpleName ?: "Error", loggableText(e.message), null)) }
     }
 
     override fun close() = inner.close()

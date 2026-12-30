@@ -295,6 +295,20 @@ class VoicePermissionsTest {
     }
 
     @Test
+    fun aSystemSilentAfterItsPromptHasWordsAndTheNextPressRecords() = runComposeUiTest {
+        val s = screen(PermissionStatus.CanAsk, refusal = PermissionStatus.Unknown)
+        press()
+        lift()
+        answer(s, PromptStep.Ask, PromptChoice.Primary)
+        assertTrue(says(ChatUiStrings.VoiceUnavailable))
+        assertTrue(s.recorder.recordings.isEmpty())
+        s.platform.status = PermissionStatus.Granted()
+        press()
+        assertTrue(exists(ChatTestTags.RECORDING), "the button is stuck after a silence")
+        lift()
+    }
+
+    @Test
     fun aMisconfiguredMicrophoneSaysItIsUnavailable() = runComposeUiTest {
         val s = screen(PermissionStatus.Misconfigured(listOf("NSMicrophoneUsageDescription")))
         press()
@@ -302,6 +316,21 @@ class VoicePermissionsTest {
         assertNull(s.permissions.prompt.value, "nothing can be asked")
         assertTrue(exists(ChatTestTags.VOICE_HINT))
         assertTrue(s.recorder.recordings.isEmpty())
+    }
+
+    @Test
+    fun aSystemThatDoesNotSayEndsThePressAndTheNextOneAsksAgain() = runComposeUiTest {
+        val s = screen(PermissionStatus.Unknown)
+        press()
+        lift()
+        assertNull(s.permissions.prompt.value, "prompted on a guess")
+        assertTrue(exists(ChatTestTags.VOICE_HINT), "the press ends with a word, not in silence")
+        assertTrue(s.recorder.recordings.isEmpty())
+        assertEquals(0, s.platform.requests)
+        s.platform.status = PermissionStatus.Granted()
+        press()
+        assertTrue(exists(ChatTestTags.RECORDING), "the button is stuck after a silence")
+        lift()
     }
 
     @Test

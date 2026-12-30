@@ -54,6 +54,15 @@ public object AuthTestTags {
     /** The notice banner. */
     public const val NOTICE: String = "auth.sign_in.notice"
 
+    /** "We could not open your session". */
+    public const val UNOPENED: String = "auth.sign_in.unopened"
+
+    /** Its "try again". */
+    public const val UNOPENED_RETRY: String = "auth.sign_in.unopened.retry"
+
+    /** Its way to the form. */
+    public const val UNOPENED_SIGN_IN: String = "auth.sign_in.unopened.sign_in"
+
     /** The tab strip of the main methods. */
     public const val METHOD_TABS: String = "auth.sign_in.methods"
 
@@ -125,6 +134,9 @@ public object AuthTestTags {
 
     /** The lockout's "try again in …" line. */
     public const val LOCKED_WAIT: String = "auth.locked.wait"
+
+    /** "Try again" once the wait of the lockout is over. */
+    public const val LOCKED_RETRY: String = "auth.locked.retry"
 
     /** The "already signed in" step. */
     public const val ALREADY_SIGNED_IN: String = "auth.already_signed_in"

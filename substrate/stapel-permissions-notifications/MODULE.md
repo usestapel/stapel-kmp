@@ -10,14 +10,16 @@
 
 ## Per platform
 - iOS: UserNotifications — the only framework this artifact imports (`iosMain`); every class it references
-  exists on iOS 15.
+  exists on iOS 15. `getNotificationSettings` answers through a callback that may never come: `Unknown` at the
+  layer's limit. The handler talks to iOS through one internal seam, `NotificationCentre`.
 - Android: stapel-permissions-platform's runtime permission handler (`AndroidPermissionHandlers`).
 - Desktop JVM: `Unsupported(NoSuchPermission)`.
 
 ## Proven where
 - Desktop: the kind answers without a handler list (`jvmTest`).
 - iOS simulator (the bare test executable, no usage strings, no bundle id): the named `Misconfigured` for
-  status and request, without a prompt.
+  status and request, without a prompt; over a fake `NotificationCentre` a callback that never comes, comes
+  late or twice, and a prompt answered hours later (`IosSilentCentreTest`).
 - Android: the runtime permission behaviour is proven in stapel-permissions-platform (Robolectric).
 
 ## What not to do

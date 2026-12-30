@@ -183,7 +183,8 @@
   locked recording (the prompt took the finger away; nothing is sent unseen); a refusal is the layer's own
   step (open the settings through the layer, or not now) and nothing starts. **No press ends in silence**
   except after the person's own "not now": a refusal of the system prompt, settings that could not be opened (a
-  browser: where to allow the microphone by hand) and a microphone nobody can give are the line above the composer
+  browser: where to allow the microphone by hand), a microphone nobody can give and a system that does not say where the
+  permission stands (the next press asks again) are the line above the composer
   (`ChatTestTags.VOICE_HINT`), for 8 s ("Hold to record" 4 s), longer when the system asks for more time, inside a
   live region that is always there (`VOICE_NOTICE`). The layer's copy is overridden by the chat's
   under `stapel.permissions.chat.voice.<ask|denied_soft>.<title|rationale>` (`ChatPermissionKeys`, en + ru,

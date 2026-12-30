@@ -187,14 +187,14 @@ class BrickPartsTest {
     @Test
     fun `a part may not take a destination, a path or an embed its brick already has`() {
         val main = manifest("stapel-shop-ui", listOf(destination("shop.catalog", "shop"), destination("shop.orders", "orders", "account.root")), listOf("shop.badge"))
-        assertEquals(emptyList(), navPartClashes(manifest("stapel-shop-seller-ui", listOf(destination("shop.my_offers", "orders"))), listOf(main)))
+        assertEquals(emptyList(), navClashes(manifest("stapel-shop-seller-ui", listOf(destination("shop.my_offers", "orders"))), listOf(main)))
         assertEquals(
             listOf(
                 "destination 'shop.catalog' is already declared by stapel-shop-ui: a destination lives in one module of the brick",
                 "destination 'shop.my_orders': path 'orders' matches the same links as the path 'orders' of 'shop.orders' in stapel-shop-ui",
                 "embed 'shop.badge' is already declared by stapel-shop-ui: an embed lives in one module of the brick",
             ),
-            navPartClashes(
+            navClashes(
                 manifest("stapel-shop-seller-ui", listOf(destination("shop.catalog", "sell"), destination("shop.my_orders", "orders", "account.root")), listOf("shop.badge")),
                 listOf(main),
             ),
@@ -202,7 +202,7 @@ class BrickPartsTest {
     }
 
     private fun clashes(mine: Map<String, Any?>, main: Map<String, Any?>) =
-        navPartClashes(manifest("stapel-shop-seller-ui", listOf(mine)), listOf(manifest("stapel-shop-ui", listOf(main))))
+        navClashes(manifest("stapel-shop-seller-ui", listOf(mine)), listOf(manifest("stapel-shop-ui", listOf(main))))
 
     @Test
     fun `an absolute path clashes whatever the surface and a relative one only in its area`() {
@@ -241,14 +241,52 @@ class BrickPartsTest {
     }
 
     @Test
-    fun `no destination of the repository's bricks would clash with another of its brick`() {
-        val manifests = File(System.getProperty("stapel.repoRoot"), "bricks").listFiles().orEmpty().map { File(it, "ui/nav-manifest.json") }.filter { it.isFile }
+    fun `a child clashes with what its parent's path and its own spell`() {
+        val account = mapOf("id" to "account.root", "path" to "account", "surface" to "member", "requiresAuth" to true)
+        val top = destination("shop.offer", "account/x")
+        val child = destination("shop.item", "x", "account.root")
+        fun with(known: List<Map<String, Any?>>) =
+            navClashes(manifest("stapel-shop-seller-ui", listOf(top)), listOf(manifest("stapel-shop-ui", listOf(child))), known)
+        assertEquals(listOf("destination 'shop.offer': path 'account/x' matches the same links as the path 'x' of 'shop.item' in stapel-shop-ui"), with(listOf(account)))
+        assertEquals(emptyList(), with(emptyList()), "a parent nobody declares stands for itself")
+
+        val shop = listOf(destination("shop.root", "s", surface = "public"), destination("shop.item", "y", "shop.root"))
+        assertEquals(
+            listOf("destination 'shop.offer': path '/s/y' matches the same links as the path 'y' of 'shop.item' in stapel-shop-ui"),
+            navClashes(manifest("stapel-shop-seller-ui", listOf(destination("shop.offer", "/s/y"))), listOf(manifest("stapel-shop-ui", shop))),
+        )
+        val absolute = listOf(destination("shop.root", "/s"), destination("shop.item", "y", "shop.root"))
+        assertEquals(
+            emptyList(),
+            navClashes(manifest("stapel-shop-seller-ui", listOf(destination("shop.offer", "/s/y"))), listOf(manifest("stapel-shop-ui", absolute))),
+            "children of an absolute path get no route",
+        )
+    }
+
+    @Test
+    fun `two destinations of one manifest may not answer the same links`() {
+        fun own(vararg destinations: Map<String, Any?>) = navClashes(manifest("stapel-shop-ui", destinations.toList()), emptyList())
+        assertEquals(
+            listOf("destination 'shop.offer': path '/x/:slug' matches the same links as the path '/x/:id' of 'shop.item' in stapel-shop-ui"),
+            own(destination("shop.item", "/x/:id"), destination("shop.offer", "/x/:slug")),
+        )
+        assertEquals(
+            listOf("destination 'shop.item': alias '/x/:slug' matches the same links as the path '/x/:id' of 'shop.item' in stapel-shop-ui"),
+            own(destination("shop.item", "/x/:id", aliases = listOf("/x/:slug"))),
+        )
+        assertEquals(emptyList(), own(destination("shop.item", "/x/:id"), destination("shop.offer", "/x")))
+    }
+
+    @Test
+    fun `no brick of the repository has a clash`() {
+        val root = File(System.getProperty("stapel.repoRoot"))
+        @Suppress("UNCHECKED_CAST")
+        fun json(file: File) = JsonSlurper().parse(file) as Map<String, Any?>
+        val known = registryDestinations(json(File(root, "gradle/composition/composition-registry.json")))
+        assertTrue(known.any { it["id"] == "account.root" }, "the container roots are read")
+        val manifests = File(root, "bricks").listFiles().orEmpty().map { File(it, "ui/nav-manifest.json") }.filter { it.isFile }
         assertTrue(manifests.size >= 7, manifests.toString())
-        for (file in manifests) {
-            @Suppress("UNCHECKED_CAST")
-            val all = (JsonSlurper().parse(file) as Map<String, Any?>)["destinations"] as List<Map<String, Any?>>
-            for (d in all) assertEquals(emptyList(), navPartClashes(manifest("a", listOf(d)), listOf(manifest("b", all - d))), file.path)
-        }
+        for (file in manifests) assertEquals(emptyList(), navClashes(json(file), emptyList(), known), file.path)
     }
 
     @Test

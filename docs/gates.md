@@ -135,6 +135,7 @@ covers all modules.
 | `checkWasmReady` (pure families) | D2 | a `commonMain` external dependency is not in `gradle/wasm-ready.txt` | `gradle/wasm-ready.txt` |
 | `checkWasmTargets` (root) | web | a Kotlin multiplatform module has no `wasmJs` target and no line in the opt-out file; a line has no reason, names no module, or names a module that has the target; a module with the target depends on one without it | `gradle/wasm-opt-out.properties` |
 | `wasmJsBrowserTest` (every module with the target) | web | a test fails in headless Chrome (Karma + Mocha, 60 s per test; `gradle/karma.config.d`, which starts a Compose module's tests only after Skiko's wasm has loaded and also serves a second local origin with credentialed CORS and a local WebSocket server for the cookie-transport and socket tests), or `CHROME_BIN` is unset / not executable (the task fails with the fix, never skips) | `CHROME_BIN` |
+| `checkTestsReturnTheirRun` (every module with the target) | G-T2 | a function in the browser's test sources starts `runTest` / `runComposeUiTest` / `runSkikoComposeUiTest`, itself or through a helper of its class, file or package, and does not return it: the browser gets no promise to wait for, so the test is green whatever it asserts. Cannot see a helper called on another object, inherited or taken from another module, or work launched inside a run and never joined | the `wasmJs` test compilation's source sets |
 | `kotlinWasmStoreYarnLock` (root) | R1 | the npm dependencies resolve to anything other than `kotlin-js-store/wasm/yarn.lock` (`./gradlew kotlinWasmUpgradeYarnLock` after a deliberate change) | `kotlin-js-store/wasm/yarn.lock` |
 | `checkWebSize` (`:showcase:web`, in `check`) | web | the production build's `.wasm` or `.js` (raw or gzip -9) exceeds the base plus the caps of the bricks in the showcase; a brick with a demo has no `brick.<key>` line (the message names the line to add), a line names no such brick, or a cap above the default has no reason | `showcase/web/web-size-budget.properties` |
 | `webSmoke` (`:showcase:web`, in `check`; skipped when `CHROME_BIN` is unset) | web | in headless Chrome over the production build: the address does not follow a typed page, or back / forward / a reload on a deep address / back out of the app do not behave like a site; the browser check does not load the app on the real browser, or does load it (or shows no localised page) with WebAssembly, WasmGC, the exception encoding or WebGL 2 stubbed away; no story is announced; a console error on the home page or the glass story | `showcase/web/scripts/smoke.mjs`; report and screenshots in `showcase/web/build/reports/web-smoke` |
@@ -154,7 +155,7 @@ covers all modules.
 | `dokkaGeneratePublicationHtml` | D12/R11 | a public/protected symbol has no KDoc (except packages in `ratchetedPackages`), or any Dokka warning (e.g. an unresolved KDoc link) | — |
 | `checkBomMembers` (`stapel-bom`) | feature/consumer | the BOM constrains a consumer module or an unpublished one | — |
 | `checkNavManifest` (brick UI with a descriptor) | scaffold | the committed `nav-manifest.json` differs from what the library's `StapelBrick` exports | the descriptor class |
-| `checkNavParity` (brick UI) | D11 / §4.4 | a destination or embed of `nav-manifest.json` is unknown to the registry, or a shared field (label key, icon, path, level, parent, menu visibility, auth, surface, order; slot, opens, scope, props, breakpoints) differs; or a destination carries a field neither shared nor declared mobile-only (`presentation`, `pane`, `flow`, `pageSlots`, `requires`, `aliases`). Aliases are exempt because the web route plan has none: each one is printed and written to the stamp as a link the web has no route for, and they are compared once the registry entry names `aliases`; or the brick's `platforms.kmp` block (artifact, entries, embeds — what the scaffold's KMP emitter mounts) is not exactly what the library exports; or a vendored file's sha256 differs from `gradle/composition/pin.json` | `gradle/composition/` (stapel-tools wheel, pinned) |
+| `checkNavParity` (brick UI) | D11 / §4.4 | a destination or embed of `nav-manifest.json` is unknown to the registry, or a shared field (label key, icon, path, level, parent, menu visibility, auth, surface, order; slot, opens, scope, props, breakpoints) differs; or a destination carries a field neither shared nor declared mobile-only (`presentation`, `pane`, `flow`, `pageSlots`, `requires`, `aliases`). Aliases are exempt because the web route plan has none: each one is printed and written to the stamp as a link the web has no route for, and they are compared once the registry entry names `aliases`; or the brick's `platforms.kmp` block (artifact, entries, embeds — what the scaffold's KMP emitter mounts) is not exactly what the library exports; or two destinations of the manifest, or one of a part and one of another UI library of its brick, answer the same links; or a vendored file's sha256 differs from `gradle/composition/pin.json` | `gradle/composition/` (stapel-tools wheel, pinned) |
 | `checkKmpRegistry` (root) | scaffold | `kmp-registry.json` differs from what the build exports | published modules, nav manifests, `gradle/released-artifacts.txt` |
 | `checkPublishedCatalog` (`stapel-catalog`) | R1 | the generated catalog TOML carries a pre-release version or a consumer module | — |
 | `checkReleaseCoordinates` (release path) | R1 | a generated POM / Gradle module file carries a pre-release version — the allow-list does not apply | generated publication metadata |
@@ -300,6 +301,10 @@ Multiplatform moves, re-read the `.module` files and move the catalog's
 - The browser beyond one headless Chromium: Firefox, Safari, mobile browsers
   and a real GPU are not run (WebGL runs on SwiftShader). The browser check
   probes features, so an untested browser that has them is admitted.
+- How long a browser test took: the times in `wasmJsBrowserTest`'s XML are no
+  evidence either way. Karma's Kotlin reporter writes a suite's results in one
+  burst and the Kotlin plugin stamps them on arrival, so a test that waited 4 s
+  reads `0.0`; whether a test is waited for is `checkTestsReturnTheirRun`'s question.
 - Android device behaviour: there is no emulator image; device tests are not
   enabled and report "not run".
 - The exposure lint (private names) runs in the pre-push hook on the pushing
@@ -339,6 +344,20 @@ at once, with `diagnose.log` (marker file, crash report, `log show`) and
 `ios-smoke.sh --uitest` runs the XCUITest suite against it; the stands go down
 afterwards. Artifacts (`samples/shop-mobile/build/ios-smoke`): screenshots, `markers.log`,
 `diagnose.log`, `uitest.log`, `uitest.xcresult`.
+
+**A simulator that does not answer about notifications.** iOS may leave
+`getNotificationSettings` without an answer: the iOS 27.0 simulator was seen silent
+for 11 and 21 minutes after a boot, for an app without this SDK too, while iOS 17.0
+answered in milliseconds on the same machine. A restart begins the silence anew, so
+nothing restarts the simulator. `ios-smoke.sh` keeps two things apart: the
+start-up marker `shop.permissions notifications=…` must come within 30 s whatever iOS
+does (`Unknown` past the SDK's limit), and one launch of the run must carry a real
+answer. Without one the app is launched again every 2 minutes, for at most 15 minutes
+(`IOS_SMOKE_ANSWER_SECONDS`), then the smoke is red with "iOS did not answer the
+notification settings query in N launches". The UI suites run after the answer: the
+sheet after sign-in needs it. The simulator is booted before the build, so part of the
+silence passes meanwhile; one left booted long enough answers at once. The silence
+itself is tested without a simulator's help: `IosSilentCentreTest`.
 
 ## The iOS floor
 

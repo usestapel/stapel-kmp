@@ -17,7 +17,10 @@ import kotlin.time.Duration.Companion.seconds
  * | TLS rejected, any other status | no | no |
  *
  * Mutations are never re-sent once they may have reached the server: the backend has no
- * idempotency key yet.
+ * idempotency key yet. That a kept connection turned out to be closed is no proof: the request was written to it.
+ *
+ * On Android and desktop a repetition never takes a connection that was idle when the attempt before it failed: one dead
+ * connection means the others of the pool are suspect, and they are dropped. The first such repetition does not wait.
  */
 public data class RetryPolicy(
     /** Total sends for transport faults (1 = never retry). */
@@ -40,6 +43,33 @@ public data class RetryPolicy(
     }
 }
 
+/**
+ * How long the transport keeps an idle connection for a later request, on Android and desktop. `NSURLSession` (iOS)
+ * and the browser keep and check their own connections and take no such setting.
+ *
+ * A server closes an idle connection after a time of its own (commonly 5, 60, 65 or 75 s), and a request sent on one
+ * it has closed is lost. A read then goes again by itself on a new connection; a write is not repeated, so it must not meet one.
+ */
+public data class ConnectionPolicy(
+    /**
+     * The longest a connection stays idle and still carries a read. A longer time saves the next screen the opening of a
+     * connection (TCP and TLS, two round trips or more); past the server's own limit it saves nothing and costs a lost attempt. An
+     * app whose server is known to wait longer than a minute may raise it, below the server's. [Duration.ZERO] keeps none.
+     */
+    val keepIdle: Duration = 30.seconds,
+    /**
+     * The longest a connection may have been idle to carry anything but a `GET` or `HEAD`; the effective value is at most
+     * [keepIdle]. 4 s is under the shortest common server limit: writes made one after another, or right after a read,
+     * share a connection, and one after a pause costs the opening of a new one. With HTTP/2, where the server says that it is closing
+     * and the client hears it while idle, [keepIdle] applies to writes too.
+     */
+    val keepIdleForWrites: Duration = 4.seconds,
+) {
+    init {
+        require(!keepIdle.isNegative() && !keepIdleForWrites.isNegative()) { "an idle time must not be negative" }
+    }
+}
+
 /** Configuration of the pipeline and its engine. */
 public data class NetworkConfig(
     /** Default time limits per exchange. */
@@ -55,6 +85,8 @@ public data class NetworkConfig(
      * the browser refuses every write.
      */
     val expectedAccount: ExpectedAccount? = ExpectedAccount(),
+    /** How long an idle connection is kept. */
+    val connections: ConnectionPolicy = ConnectionPolicy(),
 )
 
 /**

@@ -66,7 +66,12 @@ public fun networkModule(environment: StapelEnvironment, config: NetworkConfig =
     single<StapelEnvironment> { environment }
     single<HttpTransport> {
         val mode = getOrNull<SessionMode>() ?: SessionMode.BearerTokens
-        platformTransport(config.pins, if (mode == SessionMode.HttpOnlyCookies) apiOrigins(environment) else CredentialOrigins.None)
+        platformTransport(
+            config.pins,
+            if (mode == SessionMode.HttpOnlyCookies) apiOrigins(environment) else CredentialOrigins.None,
+            config.connections,
+            get<Clock>(),
+        )
     } onClose { it?.close() }
     single<HttpClient>(NetworkQualifiers.Images) {
         platformImageClient(config.pins, sameOriginCookies = getOrNull<SessionMode>() == SessionMode.HttpOnlyCookies)

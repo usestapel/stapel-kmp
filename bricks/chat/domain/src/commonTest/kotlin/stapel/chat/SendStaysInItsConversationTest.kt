@@ -412,4 +412,40 @@ class SendStaysInItsConversationTest {
         assertEquals(listOf("one", "two", "three"), app.fx.chat.outbox.entries().map { it.body })
         thread.close()
     }
+
+    @Test
+    fun aRefusedPictureWithoutTextIsNotReplacedByWhatIsWrittenAfterReturning() = runTest {
+        val app = app()
+        val id = refused(app, "", "old/a")
+        val first = app.open(CONV)
+        first.presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        runCurrent()
+        assertEquals(id, first.state.resending)
+        first.leave()
+        runCurrent()
+        val back = app.open(CONV)
+        assertNull(back.state.resending, "nothing on the screen says so")
+        back.presenter.dispatch(ThreadIntent.ComposerChanged("hello"))
+        back.presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertEquals("hello", app.sentAfterRefusals().single().body)
+        assertTrue(app.sentAfterRefusals().single().id != id)
+        assertEquals(id, back.pending.single().clientMsgId, "the refused picture stays, with its actions")
+    }
+
+    @Test
+    fun aMessageAnotherScreenSentAnewIsNoLongerTheOneToReplace() = runTest {
+        val app = app()
+        val id = refused(app, "look", "old/a")
+        val one = app.open(CONV)
+        val two = app.open(CONV)
+        app.fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        one.presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        two.presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        runCurrent()
+        two.presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertNull(one.state.thread.pending.single().failure, "it waits to be sent")
+        assertNull(one.state.resending)
+    }
 }

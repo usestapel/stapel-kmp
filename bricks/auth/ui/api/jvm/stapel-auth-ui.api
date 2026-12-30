@@ -156,6 +156,7 @@ public final class stapel/auth/ui/AuthTestTags {
 	public static final field IDENTIFIER Ljava/lang/String;
 	public static final field INSTANCE Lstapel/auth/ui/AuthTestTags;
 	public static final field LOCKED Ljava/lang/String;
+	public static final field LOCKED_RETRY Ljava/lang/String;
 	public static final field LOCKED_WAIT Ljava/lang/String;
 	public static final field LOGIN Ljava/lang/String;
 	public static final field METHOD_BUTTON Ljava/lang/String;
@@ -187,6 +188,9 @@ public final class stapel/auth/ui/AuthTestTags {
 	public static final field TOTP_FIELD Ljava/lang/String;
 	public static final field TOTP_STEP Ljava/lang/String;
 	public static final field TOTP_TOGGLE Ljava/lang/String;
+	public static final field UNOPENED Ljava/lang/String;
+	public static final field UNOPENED_RETRY Ljava/lang/String;
+	public static final field UNOPENED_SIGN_IN Ljava/lang/String;
 	public static final field VARIANT_SWITCH Ljava/lang/String;
 }
 
@@ -207,6 +211,7 @@ public final class stapel/auth/ui/AuthUiEvents : stapel/runtime/EventCatalog {
 	public final fun getPasswordSubmitted ()Lstapel/runtime/StapelEvent;
 	public final fun getRegistrationSubmitted ()Lstapel/runtime/StapelEvent;
 	public final fun getSessionConfirmed ()Lstapel/runtime/StapelEvent;
+	public final fun getSessionReopened ()Lstapel/runtime/StapelEvent;
 	public final fun getSessionRevoked ()Lstapel/runtime/StapelEvent;
 	public final fun getSessionsRefreshed ()Lstapel/runtime/StapelEvent;
 	public final fun getSetPasswordCodeRequested ()Lstapel/runtime/StapelEvent;
@@ -216,6 +221,7 @@ public final class stapel/auth/ui/AuthUiEvents : stapel/runtime/EventCatalog {
 	public final fun getSignedOut ()Lstapel/runtime/StapelEvent;
 	public final fun getTotpModeSwitched ()Lstapel/runtime/StapelEvent;
 	public final fun getTotpSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getUnopenedSkipped ()Lstapel/runtime/StapelEvent;
 	public final fun getVariantSwitched ()Lstapel/runtime/StapelEvent;
 }
 
@@ -322,6 +328,8 @@ public final class stapel/auth/ui/AuthUiStrings {
 	public final fun getTotpTitle-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTotpUseApp-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTotpUseBackup-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUnopened-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getUnopenedSignIn-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVerificationSuccess-GpgQ0-4 ()Ljava/lang/String;
 }
 
@@ -900,6 +908,14 @@ public final class stapel/auth/ui/SignInEvent$SelectMethod : stapel/auth/ui/Sign
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class stapel/auth/ui/SignInEvent$SignInAnyway : stapel/auth/ui/SignInEvent {
+	public static final field $stable I
+	public static final field INSTANCE Lstapel/auth/ui/SignInEvent$SignInAnyway;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/auth/ui/SignInEvent$SignInWithPassword : stapel/auth/ui/SignInEvent {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
@@ -996,9 +1012,10 @@ public final class stapel/auth/ui/SignInScreenKt {
 
 public final class stapel/auth/ui/SignInState {
 	public static final field $stable I
-	public fun <init> (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;)V
-	public synthetic fun <init> (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;Lstapel/auth/ui/UnopenedSession;)V
+	public synthetic fun <init> (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;Lstapel/auth/ui/UnopenedSession;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstapel/auth/ui/MethodZones;
+	public final fun component10 ()Lstapel/auth/ui/UnopenedSession;
 	public final fun component2 ()Lstapel/auth/ui/SignInMethod;
 	public final fun component3 ()Lstapel/auth/ui/SignInVariant;
 	public final fun component4 ()Z
@@ -1007,8 +1024,8 @@ public final class stapel/auth/ui/SignInState {
 	public final fun component7 ()Z
 	public final fun component8 ()Lstapel/result/StapelError;
 	public final fun component9 ()Lstapel/auth/ui/SignInStep;
-	public final fun copy (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;)Lstapel/auth/ui/SignInState;
-	public static synthetic fun copy$default (Lstapel/auth/ui/SignInState;Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;ILjava/lang/Object;)Lstapel/auth/ui/SignInState;
+	public final fun copy (Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;Lstapel/auth/ui/UnopenedSession;)Lstapel/auth/ui/SignInState;
+	public static synthetic fun copy$default (Lstapel/auth/ui/SignInState;Lstapel/auth/ui/MethodZones;Lstapel/auth/ui/SignInMethod;Lstapel/auth/ui/SignInVariant;ZLstapel/auth/ui/GuestEntry;Lstapel/auth/ui/AuthNotice;ZLstapel/result/StapelError;Lstapel/auth/ui/SignInStep;Lstapel/auth/ui/UnopenedSession;ILjava/lang/Object;)Lstapel/auth/ui/SignInState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActiveMethod ()Lstapel/auth/ui/SignInMethod;
 	public final fun getCanRegister ()Z
@@ -1018,6 +1035,7 @@ public final class stapel/auth/ui/SignInState {
 	public final fun getNotice ()Lstapel/auth/ui/AuthNotice;
 	public final fun getSelected ()Lstapel/auth/ui/SignInMethod;
 	public final fun getStep ()Lstapel/auth/ui/SignInStep;
+	public final fun getUnopened ()Lstapel/auth/ui/UnopenedSession;
 	public final fun getVariant ()Lstapel/auth/ui/SignInVariant;
 	public final fun getZones ()Lstapel/auth/ui/MethodZones;
 	public fun hashCode ()I
@@ -1187,6 +1205,20 @@ public final class stapel/auth/ui/TotpChallengeState {
 	public final fun getCodeLength ()I
 	public final fun getError ()Lstapel/result/StapelError;
 	public final fun getSubmitting ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/auth/ui/UnopenedSession {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lstapel/auth/ui/UnopenedSession;
+	public static synthetic fun copy$default (Lstapel/auth/ui/UnopenedSession;ZILjava/lang/Object;)Lstapel/auth/ui/UnopenedSession;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsking ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

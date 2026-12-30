@@ -33,6 +33,13 @@ public sealed interface PermissionStatus {
      * @property missing the keys or manifest permissions to add.
      */
     public data class Misconfigured(val missing: List<String>) : PermissionStatus
+
+    /**
+     * The system did not answer in time ([SystemPermissions.statusTimeout]): neither a refusal nor "not asked
+     * yet". Show no prompt and no refusal on it, and hold nothing up for it: ask again on the person's next act
+     * or on return to the foreground, or follow [SystemPermissions.statuses], where a late answer arrives.
+     */
+    public data object Unknown : PermissionStatus
 }
 
 /** A partial grant. */

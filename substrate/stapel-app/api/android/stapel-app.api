@@ -22,11 +22,13 @@ public final class stapel/app/di/BrickContext {
 public abstract interface class stapel/app/di/BrickSession : stapel/navigation/NavAuthSource {
 	public fun attach (Lstapel/navigation/StapelNavigator;)V
 	public abstract fun getSignIn-x5gaQ_A ()Ljava/lang/String;
+	public fun getWaiting ()Lkotlin/jvm/functions/Function3;
 	public abstract fun restore (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/app/di/BrickSession$DefaultImpls {
 	public static fun attach (Lstapel/app/di/BrickSession;Lstapel/navigation/StapelNavigator;)V
+	public static fun getWaiting (Lstapel/app/di/BrickSession;)Lkotlin/jvm/functions/Function3;
 }
 
 public abstract interface class stapel/app/di/DisabledAccountPanel {

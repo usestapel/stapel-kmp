@@ -70,7 +70,8 @@ class StapelIosPermissionsPluginTest {
         .withProjectDir(dir)
         .withTestKitDir(File(System.getProperty("stapel.testkitHome")))
         .withPluginClasspath()
-        .withArguments(*args, "--stacktrace")
+        // A test rewrites an input right after a build: file watching may miss it and call the task up to date.
+        .withArguments(*args, "--stacktrace", "--no-watch-fs")
 
     @Test
     fun `declared keys pass, a removed key fails the build naming it`() {
