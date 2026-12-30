@@ -95,7 +95,11 @@ internal fun TermsControl(state: ComposeState, field: AttributeField, kind: Attr
         val close = { onIntent(ComposeIntent.CloseTerms) }
         StapelDialog(
             onDismiss = close, title = name, testTag = SellerTestTags.terms(slug),
-            actions = if (kind.single) emptyList() else listOf(ButtonSpec(stapelString(CoreUiStrings.Done), close, event = Closes)),
+            actions = when {
+                !kind.single -> listOf(ButtonSpec(stapelString(CoreUiStrings.Done), close, event = Closes))
+                held.isEmpty() -> emptyList()
+                else -> listOf(clearing { onIntent(ComposeIntent.SetAnswer(slug, null)); close() })
+            },
         ) { Terms(search, kind, held, state.attributes[slug]?.forbidden.orEmpty(), onIntent) }
     }
 }
@@ -109,13 +113,15 @@ private fun Terms(search: TermSearch, kind: AttributeKind.Terms, held: List<Attr
     val slug = search.slug
     fun toggle(term: AttributeOption) {
         val on = held.any { it.code == term.code }
+        // The one that is picked already is the answer again: what hangs on it stays.
+        if (kind.single && on) return onIntent(ComposeIntent.CloseTerms)
         val next = when {
             on -> held.filterNot { it.code == term.code }
             kind.single -> listOf(term)
             else -> held + term
         }
         onIntent(ComposeIntent.SetAnswer(slug, kind.answer(next)))
-        if (kind.single && !on) onIntent(ComposeIntent.CloseTerms)
+        if (kind.single) onIntent(ComposeIntent.CloseTerms)
     }
     val full = kind.max.let { it != null && it > 1 && held.size >= it }
     // What is picked stays in sight, and can be taken back even when the vocabulary no longer has it.

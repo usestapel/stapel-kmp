@@ -10,6 +10,8 @@ The seller's side holds to these rules: a listing keeps its own currency (the ap
 
 Fields answered from a vocabulary (`ref_select`, a whole number with `optionsRef`) are asked through `ListingTermsSource`, which the app wires as it wires `ListingFieldsSource`: terms by page and by word, a chain from make to model to what hangs on it, names kept with the draft. Without a source they are kept and not asked, as before.
 
+In a list of one answer a press on what is picked only closes the list; the answer is taken back by a button of its own (`SellerStrings.ClearAnswer`), so what hangs on it is not lost by a second look.
+
 A listing made here is created uncounted, as on the web: a counted one without a quantity is sold out from its first day. `ListingsLook.currency(code)`: the sign `ListingsLook.price` writes, for the app's own fields.
 
 - `ListingsBrick(listingMeasure)` (`LocalListingMeasure`, `ListingScreen(measure)`): a listing's page grew to

@@ -135,6 +135,8 @@ final object stapel.listings.seller.ui/SellerStrings { // stapel.listings.seller
         final fun <get-CategoryRequired>(): stapel.i18n/StringKey // stapel.listings.seller.ui/SellerStrings.CategoryRequired.<get-CategoryRequired>|<get-CategoryRequired>(){}[0]
     final val Choose // stapel.listings.seller.ui/SellerStrings.Choose|{}Choose[0]
         final fun <get-Choose>(): stapel.i18n/StringKey // stapel.listings.seller.ui/SellerStrings.Choose.<get-Choose>|<get-Choose>(){}[0]
+    final val ClearAnswer // stapel.listings.seller.ui/SellerStrings.ClearAnswer|{}ClearAnswer[0]
+        final fun <get-ClearAnswer>(): stapel.i18n/StringKey // stapel.listings.seller.ui/SellerStrings.ClearAnswer.<get-ClearAnswer>|<get-ClearAnswer>(){}[0]
     final val ComposeSignIn // stapel.listings.seller.ui/SellerStrings.ComposeSignIn|{}ComposeSignIn[0]
         final fun <get-ComposeSignIn>(): stapel.i18n/StringKey // stapel.listings.seller.ui/SellerStrings.ComposeSignIn.<get-ComposeSignIn>|<get-ComposeSignIn>(){}[0]
     final val ComposeUnreadable // stapel.listings.seller.ui/SellerStrings.ComposeUnreadable|{}ComposeUnreadable[0]

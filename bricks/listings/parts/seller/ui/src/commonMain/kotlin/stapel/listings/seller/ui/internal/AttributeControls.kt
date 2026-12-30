@@ -271,6 +271,10 @@ private fun Amount(
     )
 }
 
+/** Takes back the one answer of a list: pressing it again only confirms it. */
+@Composable
+internal fun clearing(onClear: () -> Unit): ButtonSpec = ButtonSpec(stapelString(SellerStrings.ClearAnswer), onClear, ButtonVariant.Text, event = FormOnly)
+
 /** One or several of a list: chips while they fit on a glance, a list in a dialog beyond. */
 @Composable
 private fun Options(
@@ -317,7 +321,10 @@ private fun Options(
             onDismiss = { open = false },
             title = label,
             scrollContent = true,
-            actions = listOf(ButtonSpec(stapelString(CoreUiStrings.Done), { open = false }, event = Untracked("closes the options of a field"))),
+            actions = listOfNotNull(
+                clearing { onPicked(emptySet()); open = false }.takeIf { single && picked.isNotEmpty() },
+                ButtonSpec(stapelString(CoreUiStrings.Done), { open = false }, event = Untracked("closes the options of a field")),
+            ),
         ) {
             Column(Modifier.fillMaxWidth()) {
                 for (option in options) {
@@ -327,7 +334,7 @@ private fun Options(
                         onClick = null,
                         enabled = option.code !in forbidden || on,
                         accessory = ListItemAccessory.Toggle(if (single) ToggleKind.Radio else ToggleKind.Checkbox, on) {
-                            onPicked(toggled(option.code))
+                            if (!single || !on) onPicked(toggled(option.code))
                             if (single) open = false
                         },
                         testTag = SellerTestTags.option(slug, option.code),

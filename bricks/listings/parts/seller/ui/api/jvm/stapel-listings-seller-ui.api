@@ -134,6 +134,7 @@ public final class stapel/listings/seller/ui/SellerStrings {
 	public final fun getCategoryDropped-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCategoryRequired-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getChoose-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getClearAnswer-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getComposeSignIn-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getComposeUnreadable-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getComposeUnreadableText-GpgQ0-4 ()Ljava/lang/String;

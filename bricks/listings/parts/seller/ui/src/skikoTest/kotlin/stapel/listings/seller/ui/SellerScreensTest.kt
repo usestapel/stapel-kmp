@@ -633,8 +633,42 @@ class SellerScreensTest {
     fun theOneTermPickedIsTakenBackWhereItWasPicked() = runComposeUiTest {
         val held = AttributeValue.Terms(listOf("a"), mapOf("a" to "Acorn"), "v", "Make")
         compose(terms(mapOf("make" to held), TermSearch("make", terms = makes, loading = false)))
+        // Pressed again it is the answer again: nothing that hangs on it goes.
         tap(SellerTestTags.option("make", "a"))
-        assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.SetAnswer("make", null)), intents)
+        assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.CloseTerms), intents)
+        onNodeWithText("Clear the answer").performClick()
+        assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.SetAnswer("make", null), ComposeIntent.CloseTerms), intents.takeLast(2))
+    }
+
+    @Test
+    fun theOneOptionPickedIsKeptWhenPressedAgainAndTakenBackByItsOwnButton() = runComposeUiTest {
+        compose(form(ComposeStep.More, DraftContent(categoryId = "12", answers = mapOf("maker" to AttributeValue.Choice(listOf("b"))))))
+        tap(SellerTestTags.field("maker"))
+        tap(SellerTestTags.option("maker", "b"))
+        assertEquals(emptyList(), intents)
+        tap(SellerTestTags.field("maker"))
+        onNodeWithText("Clear the answer").performClick()
+        assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.SetAnswer("maker", null)), intents)
+    }
+
+    @Test
+    fun nothingOfAChainGoesWhenWhatIsPickedIsPressedAgain() = runComposeUiTest {
+        val chain = AttributeSchema.parse(
+            Json.parseToJsonElement(
+                listOf(null, "make", "model", "trim").zipWithNext { above, slug ->
+                    """{"slug":"$slug","name":"$slug","mandatory":true,"config":{"type":"ref_select","optionsRef":{"vocabulary":"v","level":"$slug"${above?.let { ""","parentFeature":"$it"""" }.orEmpty()}}}}"""
+                }.joinToString(",", "[", "]"),
+            ).jsonArray.map { it.jsonObject },
+        )
+        val answers = listOf("make", "model", "trim").associateWith<String, AttributeValue> { AttributeValue.Terms(listOf("$it-1"), mapOf("$it-1" to "The $it"), "v", it) }
+        val state = form(ComposeStep.Details(null), DraftContent(categoryId = "12", answers = answers)).copy(fields = FieldsState.Ready(chain), attributes = chain.states(answers))
+        val show = compose(state)
+        for (slug in answers.keys) {
+            show(state.copy(terms = TermSearch(slug, terms = listOf(AttributeOption("$slug-1", "The $slug"), AttributeOption("$slug-2", "Another")), loading = false)))
+            intents.clear()
+            tap(SellerTestTags.option(slug, "$slug-1"))
+            assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.CloseTerms), intents, slug)
+        }
     }
 
     @Test
