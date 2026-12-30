@@ -1,10 +1,6 @@
 package stapel.chat.internal
 
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonTransformingSerializer
 import stapel.cache.Persistence
 import stapel.cache.QuerySpec
 import stapel.cache.ReadPolicy
@@ -20,22 +16,31 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/** Bumped whenever a stored shape below changes; the cache then drops old entries on read. */
+/** Bumped whenever the stored shape of server data below changes; the cache then drops old entries on read. */
 private const val STORE_SHAPE = "chat-store-1"
-private val HASH = "${ChatContract.SCHEMA_SHA256}:$STORE_SHAPE"
 
-/** [OutboxEntry] as devices hold it: one stored without its maker reads as having none ([stapel.chat.Outbox] names it). */
-private object StoredOutboxEntry : JsonTransformingSerializer<OutboxEntry>(OutboxEntry.serializer()) {
-    override fun transformDeserialize(element: JsonElement): JsonElement =
-        if (element !is JsonObject || "accountId" in element) element else JsonObject(element + ("accountId" to JsonNull))
-}
+/**
+ * The mark every stored outbox carries. It NEVER changes, whatever the contract or [STORE_SHAPE] do: the cache deletes an
+ * entry stored under another mark, and nothing brings an unsent message back. The value is only what devices already
+ * hold; it says nothing about the contract and is for the outbox alone.
+ *
+ * When the stored form of [OutboxEntry] changes, keep this string and teach [StoredOutbox] to read the old form too: new
+ * fields get defaults, a renamed one keeps its stored name, anything else is transformed on read.
+ */
+internal const val OUTBOX_MARK: String = "1136d50ab60076ef9953cb4556fc2ec2444b750eb445407987221ea2cff6b916:chat-store-1"
 
-internal object ChatSpecs {
+/** The chat's cache entries under the pinned contract. */
+internal object ChatSpecs : ContractSpecs(ChatContract.SCHEMA_SHA256)
+
+/** The cache entries of a release whose contract has the digest [contract]: server data is dropped when it changes. */
+internal open class ContractSpecs(contract: String) {
+    private val hash = "$contract:$STORE_SHAPE"
+
     /** The first page of the inbox; refreshed on every (re)connect of the inbox socket. */
     val conversations: QuerySpec<List<ConversationResponse>> = QuerySpec(
         CacheKey.of("chat", "conversations"),
         ListSerializer(ConversationResponse.serializer()),
-        HASH,
+        hash,
         ReadPolicy.StaleWhileRevalidate(freshFor = 30.seconds, retainFor = Duration.INFINITE),
         Persistence.Durable,
     )
@@ -49,7 +54,7 @@ internal object ChatSpecs {
         if (filter.isEmpty && workspace == null) conversations else QuerySpec(
             CacheKey.of("chat", "conversations", *listOfNotNull(filter.storageSegment, workspace?.let { "ws=$it" }).toTypedArray()),
             ListSerializer(ConversationResponse.serializer()),
-            HASH,
+            hash,
             ReadPolicy.StaleWhileRevalidate(freshFor = 30.seconds, retainFor = Duration.INFINITE),
             Persistence.Durable,
         )
@@ -60,7 +65,7 @@ internal object ChatSpecs {
     val capabilities: QuerySpec<ChatCapabilitiesResponse> = QuerySpec(
         CacheKey.of("chat", "capabilities"),
         ChatCapabilitiesResponse.serializer(),
-        HASH,
+        hash,
         ReadPolicy.StaleWhileRevalidate(freshFor = 10.minutes, retainFor = Duration.INFINITE),
         Persistence.Durable,
     )
@@ -68,16 +73,19 @@ internal object ChatSpecs {
     fun thread(conversationId: String): QuerySpec<ThreadSnapshot> = QuerySpec(
         CacheKey.of("chat", "thread", conversationId),
         ThreadSnapshot.serializer(),
-        HASH,
+        hash,
         ReadPolicy.CacheFirst(freshFor = Duration.INFINITE, retainFor = Duration.INFINITE),
         Persistence.Durable,
     )
 
-    /** Every unsent message of the account, whichever workspace it was written in ([OutboxEntry.workspaceId]). */
+    /**
+     * Every unsent message of the account, whichever workspace it was written in ([OutboxEntry.workspaceId]). Stored
+     * under [OUTBOX_MARK]: a new contract does not drop it.
+     */
     val outbox: QuerySpec<List<OutboxEntry>> = QuerySpec(
         CacheKey.of("chat", "outbox"),
-        ListSerializer(StoredOutboxEntry),
-        HASH,
+        StoredOutbox,
+        OUTBOX_MARK,
         ReadPolicy.CacheFirst(freshFor = Duration.INFINITE, retainFor = Duration.INFINITE),
         Persistence.Durable,
         local = true,

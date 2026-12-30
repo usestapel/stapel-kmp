@@ -123,6 +123,8 @@ public fun MessageResponse.toChatMessage(): ChatMessage {
  *   in this account's storage while another one is signed in. Null only for a session that names no account.
  * @property workspaceId the workspace it was written in, null for none: it is uploaded and posted as that
  *   one, whichever is active when it goes out.
+ * @property unavailableMs how long, in milliseconds, it has waited online for a server that could not check its
+ *   attachments ([stapel.chat.ChatConfig.attachmentRetryLimit]); 0 again after the person's retry of a failed one.
  */
 @Serializable
 public data class OutboxEntry(
@@ -140,9 +142,41 @@ public data class OutboxEntry(
     val rateLimited: Boolean = false,
     override val accountId: String?,
     override val workspaceId: String? = null,
+    val unavailableMs: Long = 0,
 ) : DeferredWrite {
     /** A send failed for a reason that may pass: the entry is not in flight, it waits to be sent again. */
     val waitingToRetry: Boolean get() = failure == null && retryAt != null
+
+    /**
+     * Whether the person's "try again" may send it: not when it can only fail again. A message refused because of an
+     * attachment that is not the sender's needs the attachment chosen anew ([needsNewAttachment]), as does one whose
+     * upload was cut short ([UPLOAD_INTERRUPTED]); a voice message
+     * refused for it may go, its recording is uploaded again first. One whose recording is gone ([OutboxVoice.FILE_MISSING])
+     * and one that could not be read ([UNREADABLE]) never go.
+     */
+    val canRetry: Boolean get() = !needsNewAttachment && failure != OutboxVoice.FILE_MISSING && failure != UNREADABLE
+
+    /**
+     * It was refused because an attachment is not the sender's, and this device has no recording to upload again, or its
+     * pictures were never stored ([UPLOAD_INTERRUPTED]): the person chooses the attachment anew
+     * ([stapel.chat.presentation.ThreadIntent.ChooseAgain]).
+     */
+    val needsNewAttachment: Boolean get() = attachmentRefused && voice == null || failure == UPLOAD_INTERRUPTED
+
+    /** The server refused an attachment as not the sender's. */
+    internal val attachmentRefused: Boolean get() = refusal?.catalogCode == SendRefusal.REST_ATTACHMENT_NOT_OWNED
+
+    /** Constants. */
+    public companion object {
+        /** [failure] of a stored entry this version could not read: what is left of it is kept for the person. */
+        public const val UNREADABLE: String = "outbox_entry_unreadable"
+
+        /**
+         * [failure] of a message sent while its pictures were still uploading, when the upload failed after its screen was
+         * left or the app was closed during it. Its [attachments] name the pictures (`{type, name}`), without a reference.
+         */
+        public const val UPLOAD_INTERRUPTED: String = "outbox_upload_interrupted"
+    }
 }
 
 /**

@@ -64,7 +64,14 @@
 - **Engine retries and redirects are off.** OkHttp's `retryOnConnectionFailure` is forced off (Ktor's
   engine default turns it on; the stale keep-alive test shows the default re-sends a POST). OkHttp's own repetition after a 503
   with `Retry-After: 0` is off too: the header is taken away, and the call fails without `retryAfter`. A 3xx is
-  returned, never followed (it would carry the bearer elsewhere).
+  returned, never followed (it would carry the bearer elsewhere). One exception, in a browser only, where a redirect is an
+  opaque status 0 that nobody can follow by hand: a `GET` download with `WireRequest.browserFollowsRedirects` lets
+  `fetch` follow (any other method is refused). It is never sent with `credentials: "include"`: in cookie mode the page's
+  own origin gets the cookies, an origin the redirect leads to gets none, and with an API on another origin than the
+  page's the redirect stays unfollowed. A current browser drops `Authorization` when a redirect leaves the
+  origin (`BrowserTransportTest` reads what the second origin received, in Chrome 141); older ones kept it (reported to be
+  dropped since Chrome 119, Firefox 111 and Safari 16.1). With an API on another origin than the page's, a redirect to a third origin
+  arrives with `Origin: null`: that server must answer `Access-Control-Allow-Origin: *`. Android, iOS and the desktop ignore the flag.
 - **Kept connections** (`KeptConnectionsTest`, on real sockets, desktop and Android host; the whole app in
   `AssembledConnectionsTest`, stapel-app). Two limits, both in `NetworkConfig.connections`:
   - `keepIdle`, 30 s: how long a connection waits for a read. Under the common server limits of 60, 65 and 75 s. A server that

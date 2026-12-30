@@ -334,6 +334,63 @@ public object ChatUiStrings {
     /** Under a send that failed for a reason that may pass and will be retried. */
     public val PendingWaiting: StringKey = StringKey("chat.ui.pending.waiting")
 
+    /** "Photo" — the type of an attachment shown as a chip. */
+    public val AttachmentPhoto: StringKey = StringKey("chat.ui.attachment.photo")
+
+    /** "GIF" — the type of an attachment shown as a chip. */
+    public val AttachmentGif: StringKey = StringKey("chat.ui.attachment.gif")
+
+    /** "Video" — the type of an attachment shown as a chip. */
+    public val AttachmentVideo: StringKey = StringKey("chat.ui.attachment.video")
+
+    /** "File" — the type of an attachment shown as a chip. */
+    public val AttachmentFile: StringKey = StringKey("chat.ui.attachment.file")
+
+    /** "Location" — the type of an attachment shown as a chip. */
+    public val AttachmentLocation: StringKey = StringKey("chat.ui.attachment.location")
+
+    /** "Attachment unavailable" — for a file of any type that is gone or whose link the server withholds. */
+    public val AttachmentUnavailable: StringKey = StringKey("chat.ui.attachment.unavailable")
+
+    /** "Could not load" — in the place of a picture the server or the network did not give this time. */
+    public val AttachmentFailed: StringKey = StringKey("chat.ui.attachment.failed")
+
+    /** "Try again" — under [AttachmentFailed]. */
+    public val AttachmentRetry: StringKey = StringKey("chat.ui.attachment.retry")
+
+    /** The microphone was not allowed this time; the next press asks again. */
+    public val VoiceNotAllowed: StringKey = StringKey("chat.ui.voice.not_allowed")
+
+    /** The settings could not be opened from here (a browser): where to allow the microphone by hand. */
+    public val VoiceSettingsByHand: StringKey = StringKey("chat.ui.voice.settings_by_hand")
+
+    /** Under a voice message whose recording is no longer on this device. */
+    public val FailedRecordingGone: StringKey = StringKey("chat.ui.pending.recording_gone")
+
+    /** Under a voice message refused because of its recording's upload. */
+    public val FailedRecording: StringKey = StringKey("chat.ui.pending.recording")
+
+    /** Under what is left of a stored message this version could not read. */
+    public val FailedUnreadable: StringKey = StringKey("chat.ui.pending.unreadable")
+
+    /** Under a message whose pictures did not finish uploading before its screen or the app was closed. */
+    public val FailedUpload: StringKey = StringKey("chat.ui.pending.upload_interrupted")
+
+    /** "Choose again" — a refused send: its text back in the composer and another file. */
+    public val PendingChooseAgain: StringKey = StringKey("chat.ui.pending.choose_again")
+
+    /** "Upload again" — a refused voice message. */
+    public val PendingUploadAgain: StringKey = StringKey("chat.ui.pending.upload_again")
+
+    /** Under a send refused because of attachment {number}, counted from 1. */
+    public val FailedAttachment: StringKey = StringKey("chat.ui.pending.attachment")
+
+    /** Under a send refused because of an attachment the server did not say the number of. */
+    public val FailedAnAttachment: StringKey = StringKey("chat.ui.pending.an_attachment")
+
+    /** "Copy text" — a message not sent: keep its words before it is deleted. */
+    public val PendingCopy: StringKey = StringKey("chat.ui.pending.copy")
+
     /** An edit refused without a reason; it names none. */
     public val EditRefused: StringKey = StringKey("chat.ui.edit.refused")
 
@@ -515,6 +572,25 @@ private val MOBILE_EN: Map<String, String> = mapOf(
     "chat.ui.pending.refused" to "Not sent: the message was not accepted.",
     "chat.ui.pending.other" to "Not sent. Try again or delete the message.",
     "chat.ui.pending.waiting" to "Not sent yet. It will be retried.",
+    "chat.ui.attachment.photo" to "Photo",
+    "chat.ui.attachment.gif" to "GIF",
+    "chat.ui.attachment.video" to "Video",
+    "chat.ui.attachment.file" to "File",
+    "chat.ui.attachment.location" to "Location",
+    "chat.ui.attachment.unavailable" to "Attachment unavailable",
+    "chat.ui.attachment.failed" to "Could not load",
+    "chat.ui.attachment.retry" to "Try again",
+    "chat.ui.pending.attachment" to "Not sent: attachment {number} can't be used any more. Upload the file again.",
+    "chat.ui.pending.an_attachment" to "Not sent: an attachment can't be used any more. Upload the file again.",
+    "chat.ui.pending.copy" to "Copy text",
+    "chat.ui.pending.choose_again" to "Choose again",
+    "chat.ui.pending.upload_again" to "Upload again",
+    "chat.ui.pending.recording" to "Not sent: the recording has to be uploaded again.",
+    "chat.ui.pending.recording_gone" to "Not sent: the recording is no longer on this device. Record it again.",
+    "chat.ui.pending.unreadable" to "Not sent: the message could not be read after an update. Copy its text and send it again.",
+    "chat.ui.pending.upload_interrupted" to "Not sent: the picture was not uploaded. Choose it again.",
+    "chat.ui.voice.not_allowed" to "The microphone was not allowed. Press the button again to allow it.",
+    "chat.ui.voice.settings_by_hand" to "The settings can't be opened from here. Allow the microphone for this site or app in the browser or system settings.",
     "chat.ui.edit.refused" to "Not saved: the change was not accepted.",
     "chat.ui.message_not_found" to "Message not found",
     "chat.ui.people.title" to "New message",
@@ -606,6 +682,25 @@ private val MOBILE_RU: Map<String, String> = mapOf(
     "chat.ui.pending.refused" to "Не отправлено: сообщение не принято.",
     "chat.ui.pending.other" to "Не отправлено. Попробуйте ещё раз или удалите сообщение.",
     "chat.ui.pending.waiting" to "Пока не отправлено. Отправим ещё раз.",
+    "chat.ui.attachment.photo" to "Фото",
+    "chat.ui.attachment.gif" to "GIF",
+    "chat.ui.attachment.video" to "Видео",
+    "chat.ui.attachment.file" to "Файл",
+    "chat.ui.attachment.location" to "Место на карте",
+    "chat.ui.attachment.unavailable" to "Вложение недоступно",
+    "chat.ui.attachment.failed" to "Не удалось загрузить",
+    "chat.ui.attachment.retry" to "Повторить",
+    "chat.ui.pending.attachment" to "Не отправлено: вложение {number} больше нельзя использовать. Загрузите файл ещё раз.",
+    "chat.ui.pending.an_attachment" to "Не отправлено: вложение больше нельзя использовать. Загрузите файл ещё раз.",
+    "chat.ui.pending.copy" to "Скопировать текст",
+    "chat.ui.pending.choose_again" to "Выбрать заново",
+    "chat.ui.pending.upload_again" to "Загрузить ещё раз",
+    "chat.ui.pending.recording" to "Не отправлено: запись нужно загрузить ещё раз.",
+    "chat.ui.pending.recording_gone" to "Не отправлено: записи больше нет на устройстве. Запишите её заново.",
+    "chat.ui.pending.unreadable" to "Не отправлено: после обновления сообщение не удалось прочитать. Скопируйте текст и отправьте заново.",
+    "chat.ui.pending.upload_interrupted" to "Не отправлено: картинка не загрузилась. Выберите её заново.",
+    "chat.ui.voice.not_allowed" to "Доступ к микрофону не разрешён. Нажмите кнопку ещё раз, чтобы разрешить.",
+    "chat.ui.voice.settings_by_hand" to "Открыть настройки отсюда нельзя. Разрешите микрофон для этого сайта или приложения в настройках браузера или системы.",
     "chat.ui.edit.refused" to "Не сохранено: изменение не принято.",
     "chat.ui.message_not_found" to "Сообщение не найдено",
     "chat.ui.people.title" to "Новое сообщение",

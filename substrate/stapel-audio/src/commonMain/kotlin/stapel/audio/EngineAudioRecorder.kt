@@ -7,7 +7,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,18 +53,31 @@ public class EngineAudioRecorder(
 
     override suspend fun requestPermission(): MicPermission = microphone.request()
 
-    override suspend fun start(): StartOutcome = withContext(context) {
-        if (active != null) return@withContext StartOutcome.Busy
+    override suspend fun start(): StartOutcome {
+        var opening: Recording? = null
+        try {
+            return withContext(context) { open { opening = it } }
+        } catch (e: CancellationException) {
+            // The caller is gone and nobody holds the recording: the microphone does not stay open for it.
+            opening?.let { left -> withContext(context + NonCancellable) { if (active === left || left.begun) left.cancel() } }
+            throw e
+        }
+    }
+
+    /** [start] on the recorder's context; [onRecording] gets the recording before the microphone opens for it. */
+    private suspend fun open(onRecording: (Recording) -> Unit): StartOutcome {
+        if (active != null) return StartOutcome.Busy
         val permission = microphone.status()
-        if (permission != MicPermission.Granted) return@withContext StartOutcome.NeedsPermission(permission)
+        if (permission != MicPermission.Granted) return StartOutcome.NeedsPermission(permission)
         val target = withContext(ioContext + NonCancellable) { storage.create("voice-${ids.uuid()}.${engine.format.extension}") }
         val recording = Recording(target)
         active = recording
+        onRecording(recording)
         when (coordinator.claim(recording, AudioPurpose.Recording)) {
             AudioCoordinator.Claim.Granted -> Unit
             AudioCoordinator.Claim.Recording, AudioCoordinator.Claim.Refused -> {
                 active = null
-                return@withContext StartOutcome.Failed(AudioFailure.Busy)
+                return StartOutcome.Failed(AudioFailure.Busy)
             }
         }
         val failure = withContext(ioContext + NonCancellable) {
@@ -81,10 +96,11 @@ public class EngineAudioRecorder(
             }
             coordinator.release(recording)
             active = null
-            return@withContext StartOutcome.Failed(failure)
+            return StartOutcome.Failed(failure)
         }
+        currentCoroutineContext().ensureActive()
         recording.begin(clock.now())
-        StartOutcome.Started(recording)
+        return StartOutcome.Started(recording)
     }
 
     /** Cancels a running recording (its file is deleted) and stops the recorder's work. */
@@ -99,7 +115,8 @@ public class EngineAudioRecorder(
         private var startedAt: Instant = Instant.DISTANT_PAST
         private var sampler: Job? = null
         private var ending: CompletableDeferred<RecordingOutcome>? = null
-        private var begun = false
+        var begun = false
+            private set
         private var early: Interruption? = null
 
         fun begin(now: Instant) {

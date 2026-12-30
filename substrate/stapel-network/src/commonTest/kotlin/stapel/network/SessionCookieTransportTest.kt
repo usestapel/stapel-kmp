@@ -3,6 +3,7 @@ package stapel.network
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class SessionCookieTransportTest {
@@ -31,6 +32,22 @@ class SessionCookieTransportTest {
         assertEquals(CSRF_HEADER_VALUE, cookies.seen[1].header(CSRF_HEADER))
         assertEquals(2, plain.seen.size, "another origin, and a host that only starts like the API's, go without cookies")
         plain.seen.forEach { assertNull(it.header(CSRF_HEADER)) }
+    }
+
+    @Test
+    fun aDownloadKeepsAskingForTheBrowsersRedirects() = runTest {
+        val cookies = Recorder()
+        val transport = SessionCookieTransport(CredentialOrigins(setOf("https://api.example.com")), cookies, Recorder())
+        transport.send(WireRequest("GET", "https://api.example.com/voice", emptyList(), browserFollowsRedirects = true))
+        transport.send(WireRequest("GET", "https://api.example.com/me", emptyList()))
+        assertEquals(listOf(true, false), cookies.seen.map { it.browserFollowsRedirects })
+    }
+
+    @Test
+    fun onlyAGetMayAskForTheBrowsersRedirects() {
+        for (method in listOf("POST", "PUT", "PATCH", "DELETE", "HEAD")) {
+            assertFailsWith<IllegalArgumentException>(method) { WireRequest(method, "https://api.example.com/x", emptyList(), browserFollowsRedirects = true) }
+        }
     }
 
     @Test

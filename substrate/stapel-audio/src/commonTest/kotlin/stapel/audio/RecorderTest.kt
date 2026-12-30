@@ -1,6 +1,8 @@
 package stapel.audio
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -26,15 +28,16 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecorderTest {
-    private class Rig(scope: TestScope, config: RecorderConfig = RecorderConfig(), engine: FakeRecorderEngine = FakeRecorderEngine()) : TestRig {
+    private class Rig(scope: TestScope, config: RecorderConfig = RecorderConfig(), engine: FakeRecorderEngine = FakeRecorderEngine(), ioApart: Boolean = false) : TestRig {
         val dispatcher = StandardTestDispatcher(scope.testScheduler)
+        private val io = if (ioApart) StandardTestDispatcher(scope.testScheduler) else dispatcher
         val engine = engine
         val microphone = FakeMicrophone()
         val focus = FakeFocus()
         val lifecycle = FakeAppLifecycle(AppPhase.Foreground)
         val storage = testStorage().also { engine.storage = it }
         val coordinator = AudioCoordinator(focus, lifecycle, dispatcher)
-        val recorder = EngineAudioRecorder(engine, microphone, coordinator, storage, scope.virtualTimeClock(), SequentialIdGenerator(), dispatcher, config)
+        val recorder = EngineAudioRecorder(engine, microphone, coordinator, storage, scope.virtualTimeClock(), SequentialIdGenerator(), io, config)
         val players = EngineAudioPlayers(FakePlayerFactory(), FakeFetcher(emptyMap()), coordinator, dispatcher, storage)
         private val created = mutableListOf<AudioPlayer>()
 
@@ -245,5 +248,43 @@ class RecorderTest {
         assertEquals(MicPermission.Unsupported, AudioRecorder.None.permission())
         assertEquals(MicPermission.Unsupported, AudioRecorder.None.requestPermission())
         assertIs<StartOutcome.Failed>(AudioRecorder.None.start())
+    }
+
+    @Test
+    fun aCallerGoneWhileTheMicrophoneOpensLeavesNoRecording() = audioTest({ Rig(it, ioApart = true) }) { rig ->
+        val opened = CompletableDeferred<Unit>()
+        rig.engine.opening = opened
+        val caller = launch { rig.recorder.start() }
+        runCurrent()
+        assertEquals(listOf("start"), rig.engine.calls)
+        caller.cancel()
+        runCurrent()
+        opened.complete(Unit)
+        runCurrent()
+        assertTrue(caller.isCompleted)
+        assertEquals(listOf("start", "abort"), rig.engine.calls, "the microphone is closed")
+        assertFalse(rig.storage.exists(rig.engine.path!!))
+        assertNull(rig.focus.held)
+        rig.engine.opening = null
+        rig.started()
+    }
+
+    @Test
+    fun aCallerGoneWhileTheMicrophoneOpensOnTheSameThreadLeavesNoRecordingEither() = audioTest({ Rig(it, ioApart = false) }) { rig ->
+        val opened = CompletableDeferred<Unit>()
+        rig.engine.opening = opened
+        val caller = launch { rig.recorder.start() }
+        runCurrent()
+        assertEquals(listOf("start"), rig.engine.calls)
+        caller.cancel()
+        runCurrent()
+        opened.complete(Unit)
+        runCurrent()
+        assertTrue(caller.isCompleted)
+        assertEquals(listOf("start", "abort"), rig.engine.calls, "the microphone is closed")
+        assertFalse(rig.storage.exists(rig.engine.path!!))
+        assertNull(rig.focus.held)
+        rig.engine.opening = null
+        rig.started()
     }
 }

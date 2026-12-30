@@ -163,6 +163,34 @@ class VoiceTest {
     }
 
     @Test
+    fun aRecordingRefusedAsNotOursIsUploadedAnewBeforeItIsSentAgain() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.SEND) { refusal("error.403.chat_attachment_not_owned", 403) }
+        fx.signIn()
+        runCurrent()
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.SendVoice(audio))
+        runCurrent()
+        store.next.complete(StapelResult.Ok(StoredMedia("audio/refused", "cdn")))
+        runCurrent()
+        val refused = presenter.state.value.thread.pending.single()
+        assertTrue(refused.canRetry && !refused.needsNewAttachment, "the recording is on this device")
+        fx.api.on(Ops.SEND) { call -> FakeAnswer.Value(rest(2, sender = ME, body = "", clientMsgId = (call.body as SendMessageRequest).clientMsgId)) }
+        presenter.dispatch(ThreadIntent.Retry(refused.clientMsgId))
+        runCurrent()
+        assertEquals(2, store.purposes.size, "uploaded again")
+        assertEquals(1, fx.calls(Ops.SEND).size, "nothing is sent before that")
+        store.next.complete(StapelResult.Ok(StoredMedia("audio/fresh", "cdn")))
+        runCurrent()
+        val sent = fx.calls(Ops.SEND).map { it.body as SendMessageRequest }
+        assertEquals(listOf(listOf("audio/refused"), listOf("audio/fresh")), sent.map { r -> r.attachments.orEmpty().map { (it as JsonObject).getValue("key").jsonPrimitive.content } })
+        assertEquals(setOf<String?>(refused.clientMsgId), sent.map { it.clientMsgId }.toSet())
+        assertTrue(presenter.state.value.thread.pending.isEmpty())
+        assertFalse(exists(audio))
+    }
+
+    @Test
     fun aRefusedUploadMarksTheEntryFailedAndDiscardDeletesTheFile() = runTest {
         val store = AudioStore()
         val (fx, presenter) = open(store)

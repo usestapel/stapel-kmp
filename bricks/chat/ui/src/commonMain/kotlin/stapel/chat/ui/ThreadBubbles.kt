@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import stapel.chat.api.model.AttachmentResponse
 import stapel.chat.model.ChatMessage
+import stapel.chat.model.isUnavailable
 import stapel.chat.model.SendRefusal
 import stapel.ui.LocalStapelStrings
 import stapel.ui.LocalStapelErrorText
@@ -49,10 +51,12 @@ import stapel.result.text.LocaleTag
 import stapel.result.ErrorCode
 import stapel.chat.model.catalogCode
 import stapel.chat.model.OutboxEntry
+import stapel.chat.model.OutboxVoice
 import stapel.chat.model.refusal
 import stapel.chat.presentation.ThreadItem
 import stapel.chat.upload.LocalPicture
 import stapel.ui.StapelAsyncImage
+import stapel.ui.StapelIconIds
 import stapel.ui.StapelMenu
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
@@ -106,9 +110,16 @@ internal fun MessageBubble(
     val slots = LocalChatThreadSlots.current
     val mine = row.mine
     var menu by remember { mutableStateOf(false) }
-    val pictures = message.attachments.filter { it.type in PICTURE_TYPES }
+    val reach = LocalFileReach.current
+    val drawn = remember(message.attachments) { message.pictures().map { a -> if (a.loadable) a.toStapelImage() else null } }
+    val pictures = message.pictures().withIndex().filter { (i, _) -> drawn[i]?.let { reach?.isGone(it) != true } == true }
     val voices = message.attachments.withIndex().filter { it.value.type == VOICE_TYPE }
-    val others = message.attachments.filter { it.type !in PICTURE_TYPES && it.type != VOICE_TYPE }
+    val lost = message.pictures().filterIndexed { i, _ -> pictures.none { it.index == i } }
+    // Drawn by name: a picture with nothing to load, and what the app has no slot for.
+    val chips = message.attachments.withIndex().filter { (_, a) ->
+        if (a.type in PICTURE_TYPES) lost.any { it === a } else a.type != VOICE_TYPE && slots.attachment == null
+    }
+    val others = message.attachments.filter { it.type !in PICTURE_TYPES && it.type != VOICE_TYPE && slots.attachment != null }
     val delivery = when {
         !mine -> Delivery.None
         readByAll -> Delivery.Read
@@ -135,7 +146,7 @@ internal fun MessageBubble(
             Column(
                 Modifier
                     .then(if (width != null) Modifier.width(width) else Modifier.widthIn(max = maxWidth))
-                    .then(if (quote != null && width == null) Modifier.width(IntrinsicSize.Max) else Modifier)
+                    .then(if ((quote != null || chips.isNotEmpty() && others.isEmpty()) && width == null) Modifier.width(IntrinsicSize.Max) else Modifier)
                     .background(palette.bubble(mine), shape)
                     .clip(shape)
                     .drawWithContent {
@@ -190,19 +201,19 @@ internal fun MessageBubble(
                             .testTag(ChatTestTags.quote(message.id)),
                     )
                 }
-                val mediaOnly = pictures.isNotEmpty() && message.body.isBlank() && others.isEmpty()
+                val mediaOnly = pictures.isNotEmpty() && message.body.isBlank() && others.isEmpty() && chips.isEmpty()
                 val open = LocalOpenPicture.current
-                pictures.forEachIndexed { i, attachment ->
-                    val image = remember(attachment) { attachment.toStapelImage() }
+                pictures.forEachIndexed { n, (i, attachment) ->
+                    val image = drawn[i] ?: return@forEachIndexed
                     val onOpen = slots.onOpenImage?.let { o -> { o(message, attachment) } } ?: open?.let { o -> { o(messagePictureId(message.id, i)) } }
                     Picture(
-                        image, mine, row, top = i == 0 && quote == null && senderName == null,
-                        bottom = mediaOnly && i == pictures.lastIndex, testTag = ChatTestTags.picture(message.id, i), onOpen = onOpen, pending = false,
+                        image, mine, row, top = n == 0 && quote == null && senderName == null,
+                        bottom = mediaOnly && n == pictures.lastIndex, testTag = ChatTestTags.picture(message.id, i), onOpen = onOpen, pending = false,
                     ) {
-                        if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, message.edited, delivery, palette.onMediaScrim, palette.onMediaScrim) }
+                        if (mediaOnly && n == pictures.lastIndex) MediaBadge { MetaLine(time, message.edited, delivery, palette.onMediaScrim, palette.onMediaScrim) }
                     }
                 }
-                val voiceOnly = voices.isNotEmpty() && pictures.isEmpty() && others.isEmpty() && message.body.isBlank()
+                val voiceOnly = voices.isNotEmpty() && pictures.isEmpty() && others.isEmpty() && chips.isEmpty() && message.body.isBlank()
                 voices.forEachIndexed { n, (index, attachment) ->
                     val spec = voiceSpec(messageVoiceId(message.id, index), attachment, localVoice)
                     val last = voiceOnly && n == voices.lastIndex
@@ -214,12 +225,14 @@ internal fun MessageBubble(
                     }
                 }
                 if (!mediaOnly && !voiceOnly) {
-                    val fill = pictures.isNotEmpty() || quote != null || voices.isNotEmpty()
-                    val text = when {
-                        message.hidden -> stapelString(ChatUiStrings.Hidden)
-                        else -> message.body.ifBlank {
-                            if (others.isNotEmpty() && slots.attachment == null) stapelString(ChatStrings.ListPreviewAttachment) else ""
-                        }
+                    val fill = pictures.isNotEmpty() || quote != null || voices.isNotEmpty() || chips.isNotEmpty() && others.isEmpty()
+                    val text = if (message.hidden) stapelString(ChatUiStrings.Hidden) else message.body
+                    val first = pictures.isEmpty() && voices.isEmpty() && quote == null && senderName == null
+                    chips.forEachIndexed { n, (index, attachment) ->
+                        AttachmentChip(
+                            attachment, palette.text(mine), palette.meta(mine),
+                            Modifier.padding(start = 12.dp, end = 12.dp, top = if (first && n == 0) 8.dp else 4.dp).testTag(ChatTestTags.attachment(message.id, index)),
+                        )
                     }
                     others.forEach { a -> slots.attachment?.invoke(message, a) }
                     TextWithMeta(
@@ -227,12 +240,57 @@ internal fun MessageBubble(
                         if (message.hidden) messageTextStyle().copy(fontStyle = FontStyle.Italic) else messageTextStyle(),
                         if (message.hidden) palette.meta(mine) else palette.text(mine),
                         fill,
-                        Modifier.padding(start = 12.dp, end = 12.dp, top = if (pictures.isEmpty() && voices.isEmpty() && quote == null && senderName == null) 8.dp else 4.dp, bottom = 8.dp),
+                        Modifier.padding(start = 12.dp, end = 12.dp, top = if (first && chips.isEmpty()) 8.dp else 4.dp, bottom = 8.dp),
                     ) {
                         MetaLine(time, message.edited, delivery, palette.meta(mine), palette.accent)
                     }
                 }
             }
+        }
+    }
+}
+
+/** The words for an attachment [type]. */
+@Composable
+private fun kindOf(type: String): String = stapelString(
+    when (type) {
+        "image" -> ChatUiStrings.AttachmentPhoto
+        "gif" -> ChatUiStrings.AttachmentGif
+        "video" -> ChatUiStrings.AttachmentVideo
+        "file" -> ChatUiStrings.AttachmentFile
+        "location" -> ChatUiStrings.AttachmentLocation
+        else -> ChatStrings.ListPreviewAttachment
+    },
+)
+
+/**
+ * An attachment by its name and type: a file this library does not open itself, or a picture there is nothing to load
+ * for. Every type says the same words when there is nothing to open, with the name when it is known. One node for a
+ * screen reader.
+ */
+@Composable
+private fun AttachmentChip(attachment: AttachmentResponse, ink: Color, quiet: Color, modifier: Modifier = Modifier) {
+    val kind = kindOf(attachment.type)
+    val unavailable = stapelString(ChatUiStrings.AttachmentUnavailable).takeIf { attachment.type in PICTURE_TYPES || attachment.isUnavailable }
+    val name = attachment.name?.takeIf { it.isNotBlank() } ?: attachment.title?.takeIf { it.isNotBlank() }
+    val said = unavailable ?: kind
+    FileChip(attachment.type, name ?: said, said.takeIf { name != null }, ink, quiet, modifier)
+}
+
+/** The icon of an attachment [type], [title] and the line under it: one node for a screen reader. */
+@Composable
+private fun FileChip(type: String, title: String, detail: String?, ink: Color, quiet: Color, modifier: Modifier) {
+    Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        val icon = when (type) {
+            in PICTURE_TYPES -> StapelIconIds.Image
+            "location" -> StapelIconIds.MapPin
+            else -> ChatIconIds.Attach
+        }
+        ChatGlyph(icon, quiet, size = 22.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f, fill = false)) {
+            StapelText(title, style = messageTextStyle(), color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (detail != null) StapelText(detail, style = metaTextStyle(), color = quiet)
         }
     }
 }
@@ -287,16 +345,22 @@ private fun Picture(
                 contentAlignment = Alignment.Center,
             ) { stapel.ui.StapelProgress(modifier = Modifier.size(24.dp)) }
         } else {
-            StapelAsyncImage(
-                image,
-                stapelString(ChatStrings.AttachmentImageAlt),
-                Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .then(opened?.let { open -> Modifier.clickable(role = Role.Image, onClick = open) } ?: Modifier),
-                aspectRatio = aspect,
-                testTag = testTag,
-            )
+            // A new attempt is a new request of the loader.
+            var attempt by remember(image.url) { mutableStateOf(0) }
+            val alt = stapelString(ChatStrings.AttachmentImageAlt)
+            key(attempt) {
+                StapelAsyncImage(
+                    image,
+                    alt,
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .then(opened?.let { open -> Modifier.clickable(role = Role.Image, onClick = open) } ?: Modifier),
+                    aspectRatio = aspect,
+                    testTag = testTag,
+                    error = { PictureNotLoaded(it, alt, "$testTag.retry") { attempt++ } },
+                )
+            }
         }
         overlay()
     }
@@ -305,7 +369,9 @@ private fun Picture(
 /**
  * A send the server has not confirmed: the viewer's bubble with the sending clock; refused, the error
  * marker before it and the reason under it ([refusalText]); waiting to be retried, a quiet marker and a line
- * saying so. Tapping a refused or waiting bubble or its marker offers retry now and discard.
+ * saying so. Tapping a refused or waiting bubble or its marker offers retry now, copying its text ([onCopy]) and discard;
+ * instead of a retry that can only fail again, [onChooseAgain] for a refused attachment, or nothing. A picture this
+ * device cannot draw any more (the thread was reopened) is a tile with its state.
  */
 @Composable
 internal fun PendingBubble(
@@ -316,22 +382,41 @@ internal fun PendingBubble(
     onRetry: () -> Unit,
     onDiscard: () -> Unit,
     local: Map<String, LocalPicture> = emptyMap(),
+    onCopy: (() -> Unit)? = null,
+    onChooseAgain: (() -> Unit)? = null,
 ) {
     val palette = chatSkin().palette()
-    val pictures = entry.attachments.filter { attachmentType(it) != VOICE_TYPE }.mapNotNull { a -> attachmentKey(a)?.let { local[it] ?: LocalPicture() } }
+    val reach = LocalFileReach.current
+    val stopped = entry.failure != null || entry.waitingToRetry
+    val files = entry.attachments.filter { attachmentType(it) != VOICE_TYPE }
+        .mapNotNull { a ->
+            // One without a reference is a picture not stored yet: its name is all there is.
+            val key = attachmentKey(a)
+            val name = attachmentText(a, "name")
+            if (key == null && name == null) null else PendingFile(attachmentType(a) ?: "image", key?.let(local::get), attachmentText(a, "href"), name)
+        }
+        .withIndex().toList()
+    // The quiet box is for a send under way from this screen; it never stands for one that waits or was refused.
+    val (pictures, tiles) = files.partition { (_, f) -> f.type in PICTURE_TYPES && (f.address != null || f.local != null && !stopped) && reach?.isGone(f.image()) != true }
     val voice = entry.voice
-    val mediaOnly = pictures.isNotEmpty() && entry.body.isBlank() && voice == null
-    val voiceOnly = voice != null && pictures.isEmpty() && entry.body.isBlank()
+    val mediaOnly = pictures.isNotEmpty() && tiles.isEmpty() && entry.body.isBlank() && voice == null
+    val voiceOnly = voice != null && files.isEmpty() && entry.body.isBlank()
     val open = LocalOpenPicture.current
     val clock = LocalChatClock.current
     val failed = entry.failure != null
     val waiting = entry.waitingToRetry
-    val stuck = failed || waiting
+    val stuck = stopped
     val status = stapelString(if (waiting) ChatUiStrings.StatusWaiting else ChatUiStrings.StatusFailed)
     var menu by remember { mutableStateOf(false) }
     val shape = remember(row.tail, row.groupedAbove) { BubbleShape(true, row.tail, row.groupedAbove) }
-    val items = listOf(
-        MenuItemSpec(stapelString(ChatUiStrings.PendingRetry), onRetry, testTag = ChatTestTags.PENDING_RETRY, event = ChatUiEvents.SendRetried),
+    val items = listOfNotNull(
+        MenuItemSpec(
+            stapelString(if (failed && voice != null && entry.refusal?.catalogCode == SendRefusal.REST_ATTACHMENT_NOT_OWNED) ChatUiStrings.PendingUploadAgain else ChatUiStrings.PendingRetry),
+            onRetry, testTag = ChatTestTags.PENDING_RETRY, event = ChatUiEvents.SendRetried,
+        ).takeIf { entry.canRetry },
+        onChooseAgain?.takeIf { entry.needsNewAttachment }
+            ?.let { MenuItemSpec(stapelString(ChatUiStrings.PendingChooseAgain), it, testTag = ChatTestTags.PENDING_CHOOSE_AGAIN, event = ChatUiEvents.SendTakenBack) },
+        onCopy?.let { MenuItemSpec(stapelString(ChatUiStrings.PendingCopy), it, testTag = ChatTestTags.PENDING_COPY, event = ChatUiEvents.MessageCopied) },
         MenuItemSpec(stapelString(ChatUiStrings.PendingDiscard), onDiscard, destructive = true, testTag = ChatTestTags.PENDING_DISCARD, event = ChatUiEvents.SendDiscarded),
     )
     val openFailedMenu = tracked(ChatUiEvents.MenuOpened.with("target" to "failed_send", "via" to "tap")) { menu = true }
@@ -368,15 +453,23 @@ internal fun PendingBubble(
                         }
                         val time = timeOfDay(entry.createdAt, clock.zone)
                         val delivery = if (stuck) Delivery.None else Delivery.Sending
-                        pictures.forEachIndexed { i, picture ->
+                        pictures.forEachIndexed { n, (i, picture) ->
                             Picture(
-                                picture.toStapelImage(), true, row, top = i == 0 && quote == null, bottom = mediaOnly && i == pictures.lastIndex,
+                                picture.image(), true, row, top = n == 0 && quote == null, bottom = mediaOnly && n == pictures.lastIndex,
                                 testTag = ChatTestTags.pendingPicture(entry.clientMsgId, i),
-                                onOpen = if (failed || picture.preview == null) null else open?.let { o -> { o(pendingPictureId(entry.clientMsgId, i)) } },
+                                onOpen = if (failed || picture.local?.preview == null) null else open?.let { o -> { o(pendingPictureId(entry.clientMsgId, i)) } },
                                 pending = true,
                             ) {
-                                if (mediaOnly && i == pictures.lastIndex) MediaBadge { MetaLine(time, false, delivery, palette.onMediaScrim, palette.onMediaScrim) }
+                                if (mediaOnly && n == pictures.lastIndex) MediaBadge { MetaLine(time, false, delivery, palette.onMediaScrim, palette.onMediaScrim) }
                             }
+                        }
+                        val state = stapelString(if (failed) ChatUiStrings.StatusFailed else ChatUiStrings.StatusWaiting)
+                        tiles.forEachIndexed { n, (i, file) ->
+                            FileChip(
+                                file.type, file.name ?: kindOf(file.type), state, palette.mineText, palette.mineMeta,
+                                Modifier.padding(start = 12.dp, end = 12.dp, top = if (n == 0 && pictures.isEmpty() && quote == null) 8.dp else 4.dp)
+                                    .testTag(ChatTestTags.pendingPicture(entry.clientMsgId, i)),
+                            )
                         }
                         if (voice != null) {
                             VoiceMessage(
@@ -388,8 +481,9 @@ internal fun PendingBubble(
                         }
                         if (!mediaOnly && !voiceOnly) {
                             TextWithMeta(
-                                entry.body.ifBlank { stapelString(ChatStrings.ListPreviewAttachment) }, messageTextStyle(), palette.mineText, quote != null || pictures.isNotEmpty() || voice != null,
-                                Modifier.padding(start = 12.dp, end = 12.dp, top = if (quote == null && pictures.isEmpty() && voice == null) 8.dp else 4.dp, bottom = 8.dp),
+                                if (tiles.isNotEmpty()) entry.body else entry.body.ifBlank { stapelString(ChatStrings.ListPreviewAttachment) },
+                                messageTextStyle(), palette.mineText, quote != null || files.isNotEmpty() || voice != null,
+                                Modifier.padding(start = 12.dp, end = 12.dp, top = if (quote == null && files.isEmpty() && voice == null) 8.dp else 4.dp, bottom = 8.dp),
                             ) {
                                 MetaLine(time, false, delivery, palette.mineMeta, palette.accent)
                             }
@@ -409,6 +503,14 @@ internal fun PendingBubble(
     }
 }
 
+/** A file of a pending send: what this device drew for it ([local]), and the address and name its descriptor carries, if any. */
+private class PendingFile(val type: String, val local: LocalPicture?, private val href: String?, val name: String?) {
+    /** Where the picture is to be had; null when nowhere. */
+    val address: String? get() = local?.preview ?: href
+
+    fun image(): stapel.image.StapelImage = (local?.takeIf { it.preview != null } ?: LocalPicture(href, local?.width, local?.height)).toStapelImage()
+}
+
 /**
  * Why the send [entry] was refused, or null while it waits: the brick's own words for a refusal it knows as
  * a case, the error catalog's text for any other code of the contract, and the neutral line for a code
@@ -420,6 +522,14 @@ internal fun refusalText(entry: OutboxEntry): String? = when (val refusal = entr
     is SendRefusal.RoomClosed -> stapelString(ChatUiStrings.FailedRoomClosed)
     is SendRefusal.WriteForbidden -> stapelString(ChatUiStrings.FailedWriteForbidden)
     is SendRefusal.Refused -> stapelString(ChatUiStrings.FailedRefused)
+    is SendRefusal.Other if refusal.code == OutboxEntry.UNREADABLE -> stapelString(ChatUiStrings.FailedUnreadable)
+    is SendRefusal.Other if refusal.code == OutboxEntry.UPLOAD_INTERRUPTED -> stapelString(ChatUiStrings.FailedUpload)
+    is SendRefusal.Other if refusal.code == OutboxVoice.FILE_MISSING -> stapelString(ChatUiStrings.FailedRecordingGone)
+    is SendRefusal.Other if refusal.catalogCode == SendRefusal.REST_ATTACHMENT_NOT_OWNED && entry.voice != null -> stapelString(ChatUiStrings.FailedRecording)
+    is SendRefusal.Other if refusal.catalogCode == SendRefusal.REST_ATTACHMENT_NOT_OWNED ->
+        // The server counts from 0; the socket's refusal names no attachment.
+        entry.failureParams["index"]?.toIntOrNull()?.let { stapelString(ChatUiStrings.FailedAttachment, "number" to it + 1) }
+            ?: stapelString(ChatUiStrings.FailedAnAttachment)
     is SendRefusal.Other ->
         LocalStapelErrorText.current.template(ErrorCode(refusal.catalogCode), LocaleTag(LocalStapelStrings.current.locale.value))
             ?.takeIf { text -> PLACEHOLDER.findAll(text).all { it.groupValues[1] in entry.failureParams } }

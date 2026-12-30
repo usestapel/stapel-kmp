@@ -627,10 +627,12 @@ final class stapel.network/TimeoutPolicy { // stapel.network/TimeoutPolicy|null[
 }
 
 final class stapel.network/WireRequest { // stapel.network/WireRequest|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, stapel.network/WireBody = ..., stapel.network/TimeoutPolicy = ..., kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>? = ...) // stapel.network/WireRequest.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;stapel.network.WireBody;stapel.network.TimeoutPolicy;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, stapel.network/WireBody = ..., stapel.network/TimeoutPolicy = ..., kotlin/Function2<kotlin/Long, kotlin/Long?, kotlin/Unit>? = ..., kotlin/Boolean = ...) // stapel.network/WireRequest.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;stapel.network.WireBody;stapel.network.TimeoutPolicy;kotlin.Function2<kotlin.Long,kotlin.Long?,kotlin.Unit>?;kotlin.Boolean){}[0]
 
     final val body // stapel.network/WireRequest.body|{}body[0]
         final fun <get-body>(): stapel.network/WireBody // stapel.network/WireRequest.body.<get-body>|<get-body>(){}[0]
+    final val browserFollowsRedirects // stapel.network/WireRequest.browserFollowsRedirects|{}browserFollowsRedirects[0]
+        final fun <get-browserFollowsRedirects>(): kotlin/Boolean // stapel.network/WireRequest.browserFollowsRedirects.<get-browserFollowsRedirects>|<get-browserFollowsRedirects>(){}[0]
     final val headers // stapel.network/WireRequest.headers|{}headers[0]
         final fun <get-headers>(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> // stapel.network/WireRequest.headers.<get-headers>|<get-headers>(){}[0]
     final val method // stapel.network/WireRequest.method|{}method[0]

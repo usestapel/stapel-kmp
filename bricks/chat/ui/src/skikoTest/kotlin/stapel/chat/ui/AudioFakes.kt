@@ -1,5 +1,8 @@
 package stapel.chat.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import stapel.audio.ActiveRecording
@@ -75,6 +78,9 @@ class FakeRecorder(
 ) : AudioRecorder {
     val recordings = mutableListOf<FakeRecording>()
     var requests = 0
+
+    /** While set, [start] is opening the microphone. */
+    var opening: CompletableDeferred<Unit>? = null
     override val available: Boolean get() = true
     override val format: AudioFileFormat get() = AudioFileFormat.M4aAac
 
@@ -90,6 +96,8 @@ class FakeRecorder(
 
     override suspend fun start(): StartOutcome {
         if (permission != MicPermission.Granted) return StartOutcome.NeedsPermission(permission)
+        // A platform microphone opens to its end, whoever still waits for it.
+        opening?.let { withContext(NonCancellable) { it.await() } }
         return StartOutcome.Started(FakeRecording(outcome()).also { recordings += it })
     }
 }

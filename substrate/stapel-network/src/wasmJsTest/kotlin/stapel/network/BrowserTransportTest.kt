@@ -5,6 +5,8 @@ import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import stapel.result.TransportFailure
@@ -161,6 +163,72 @@ class BrowserTransportTest {
         transport.close()
         assertTrue(port != "0", "the second origin is listening")
         return "http://localhost:$port"
+    }
+
+    private fun media(case: String, route: String) = origin() + "/stapel-test/media/$case/$route"
+
+    private fun download(url: String) = WireRequest("GET", url, listOf("Authorization" to "Bearer t0ken"), browserFollowsRedirects = true)
+
+    /** What the file route received for [case]: `origin method authorization cookie asked`, in order. */
+    private suspend fun seen(case: String): List<JsonObject> = platformTransport().use { transport ->
+        val answer = assertIs<WireOutcome.Response>(transport.send(WireRequest("GET", media(case, "seen"), emptyList())))
+        Json.parseToJsonElement(answer.body.decodeToString()).jsonArray.map { it.jsonObject }
+    }
+
+    private fun JsonObject.text(name: String): String? = getValue(name).jsonPrimitive.contentOrNull
+
+    @Test
+    fun aDownloadFollowsARelativeRedirectOnThePagesOrigin() = runTest {
+        platformTransport().use { transport ->
+            val outcome = assertIs<WireOutcome.Response>(transport.send(download(media("n-link", "link"))))
+            assertEquals(200, outcome.status, "the browser followed the redirect")
+            assertEquals("audio/webm", outcome.header("Content-Type"))
+            assertEquals(8, outcome.body.size)
+        }
+        val file = seen("n-link").single()
+        assertEquals("Bearer t0ken", file.text("authorization"), "the same origin keeps the bearer")
+        assertNull(file.text("cookie"), "a bearer session sends no cookie")
+    }
+
+    @Test
+    fun anApiCallStillFollowsNoRedirect() = runTest {
+        platformTransport().use { transport ->
+            val outcome = assertIs<WireOutcome.Response>(transport.send(WireRequest("GET", media("n-api", "link"), emptyList())))
+            assertEquals(0, outcome.status, "the browser's opaque answer")
+        }
+        assertEquals(emptyList(), seen("n-api"), "the target was never asked")
+    }
+
+    @Test
+    fun aRedirectToAnotherOriginTakesNoBearerAndNoCookie() = runTest {
+        val transports = mapOf(
+            "n-away-bearer" to platformTransport(),
+            "n-away-cookies" to platformTransport(cookieOrigins = CredentialOrigins(setOf(origin()), allowCleartext = true)),
+        )
+        // The route does record a bearer: one sent there directly is seen.
+        platformTransport().use { it.send(download(secondOrigin() + "/media/n-control/file")) }
+        assertEquals("Bearer t0ken", seen("n-control").last().text("authorization"))
+        for ((case, transport) in transports) {
+            val outcome = transport.use { it.send(download(media(case, "away"))) }
+            assertEquals(200, assertIs<WireOutcome.Response>(outcome, case).status, case)
+            val received = seen(case)
+            println("stapel-network second origin after a redirect ($case): $received")
+            assertTrue(received.isNotEmpty() && received.all { it.text("origin") == "second" }, "$received")
+            for (request in received) {
+                assertNull(request.text("authorization"), "$case: the bearer reached another origin: $request")
+                assertNull(request.text("cookie"), "$case: a cookie reached another origin: $request")
+                assertFalse(request.text("asked").orEmpty().contains("authorization", ignoreCase = true), "$case: $request")
+            }
+        }
+    }
+
+    @Test
+    fun cookieModeSendsThePagesCookiesWithADownloadOfItsOwnOrigin() = runTest {
+        platformTransport(cookieOrigins = CredentialOrigins(setOf(origin()), allowCleartext = true)).use { transport ->
+            val request = WireRequest("GET", media("n-cookie", "link"), emptyList(), browserFollowsRedirects = true)
+            assertEquals(200, assertIs<WireOutcome.Response>(transport.send(request)).status)
+        }
+        assertTrue(seen("n-cookie").single().text("cookie").orEmpty().contains("stapel_page=present"))
     }
 
     @Test

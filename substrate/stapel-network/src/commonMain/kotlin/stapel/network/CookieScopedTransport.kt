@@ -25,7 +25,9 @@ internal class SessionCookieTransport(
         val mutation = request.method.uppercase() !in SAFE_METHODS
         @Suppress("StapelCredentialHeader") // reads whether the header is there; the target builds it
         val headers = if (!mutation || request.header(CSRF_HEADER) != null) request.headers else request.headers + target.csrf()
-        return withCookies.send(WireRequest(request.method, target.url, headers, request.body, request.timeouts, request.onUpload))
+        return withCookies.send(
+            WireRequest(request.method, target.url, headers, request.body, request.timeouts, request.onUpload, request.browserFollowsRedirects),
+        )
     }
 
     override fun close() {

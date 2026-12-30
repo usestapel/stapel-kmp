@@ -171,7 +171,6 @@ internal fun Composer(
             StapelText(full, Modifier.padding(horizontal = 8.dp).testTag(ChatTestTags.ATTACH_LIMIT), style = metaTextStyle(), color = colors.textMuted)
         }
         if (maxLength != null) LengthLine(textLength(text), maxLength)
-        if (voice != null) VoiceHintStrip(voice)
         // While recording or holding a draft the pill stays laid out (invisible, inert) under what covers
         // it, so the row keeps exactly the pill's height whatever the font scale.
         val field = remember { ComposerField() }
@@ -179,83 +178,87 @@ internal fun Composer(
         val draft = if (recording) null else voice?.draft
         val covered = recording || draft != null
         val mic = voice != null && slots.composerIdle == null && !showSend && strip?.editing != true
-        Row(Modifier.fillMaxWidth().testTag(ChatTestTags.COMPOSER_ROW), verticalAlignment = Alignment.Bottom) {
-            // Three islands: the attach button (or the app's leading slot), the field's pill, the send disc.
-            // A recording or a voice draft covers the attach island and the pill together.
-            Box(Modifier.weight(1f)) {
-                val inert = if (covered) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
-                Row(verticalAlignment = Alignment.Bottom) {
-                    val leading = slots.composerLeading
-                    if (leading != null) {
-                        Box(inert) { leading() }
-                    } else if (pictures.onAttach != null) {
-                        Box(inert) { AttachButton(full, pictures.onAttach) }
-                    }
-                    if (leading != null || pictures.onAttach != null) Spacer(Modifier.width(ComposerMetrics.Gap))
-                    skin.Floating(
-                        RoundedCornerShape(ComposerMetrics.Corner),
-                        Modifier.weight(1f).heightIn(min = ComposerMetrics.Height).testTag(ChatTestTags.COMPOSER_PILL).then(inert),
-                    ) {
-                        Row(Modifier.padding(3.dp), verticalAlignment = Alignment.Bottom) {
-                            Box(Modifier.weight(1f).heightIn(min = ComposerMetrics.Disc).padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
-                                val style = StapelTheme.type.body
-                                if (text.isEmpty()) StapelText(stapelString(ChatStrings.ComposerPlaceholder), style = style, color = colors.textSubtle, maxLines = 1)
-                                BasicTextField(
-                                    value = field.value(text),
-                                    onValueChange = { field.edit(it, onText) },
-                                    enabled = !covered,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .focusRequester(focus)
-                                        .composerKeys({ field.current }, { field.edit(it, onText) }, canSend, onSend)
-                                        .onPreviewKeyEvent { e ->
-                                            // A paste also asks for clipboard pictures; the text paste still happens.
-                                            if (pointer && e.type == KeyEventType.KeyDown && e.key == Key.V && (e.isCtrlPressed || e.isMetaPressed)) pictures.onPaste?.invoke()
-                                            false
-                                        }
-                                        .testTag(ChatTestTags.COMPOSER),
-                                    textStyle = style.copy(color = colors.text),
-                                    cursorBrush = SolidColor(palette.accent),
-                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                                    maxLines = ComposerMetrics.MAX_LINES,
-                                )
+        // One child: the empty notice does not take a gap of its own.
+        Column {
+            if (voice != null) VoiceNotice(voice, gap = 4.dp)
+            Row(Modifier.fillMaxWidth().testTag(ChatTestTags.COMPOSER_ROW), verticalAlignment = Alignment.Bottom) {
+                // Three islands: the attach button (or the app's leading slot), the field's pill, the send disc.
+                // A recording or a voice draft covers the attach island and the pill together.
+                Box(Modifier.weight(1f)) {
+                    val inert = if (covered) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        val leading = slots.composerLeading
+                        if (leading != null) {
+                            Box(inert) { leading() }
+                        } else if (pictures.onAttach != null) {
+                            Box(inert) { AttachButton(full, pictures.onAttach) }
+                        }
+                        if (leading != null || pictures.onAttach != null) Spacer(Modifier.width(ComposerMetrics.Gap))
+                        skin.Floating(
+                            RoundedCornerShape(ComposerMetrics.Corner),
+                            Modifier.weight(1f).heightIn(min = ComposerMetrics.Height).testTag(ChatTestTags.COMPOSER_PILL).then(inert),
+                        ) {
+                            Row(Modifier.padding(3.dp), verticalAlignment = Alignment.Bottom) {
+                                Box(Modifier.weight(1f).heightIn(min = ComposerMetrics.Disc).padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
+                                    val style = StapelTheme.type.body
+                                    if (text.isEmpty()) StapelText(stapelString(ChatStrings.ComposerPlaceholder), style = style, color = colors.textSubtle, maxLines = 1)
+                                    BasicTextField(
+                                        value = field.value(text),
+                                        onValueChange = { field.edit(it, onText) },
+                                        enabled = !covered,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .focusRequester(focus)
+                                            .composerKeys({ field.current }, { field.edit(it, onText) }, canSend, onSend)
+                                            .onPreviewKeyEvent { e ->
+                                                // A paste also asks for clipboard pictures; the text paste still happens.
+                                                if (pointer && e.type == KeyEventType.KeyDown && e.key == Key.V && (e.isCtrlPressed || e.isMetaPressed)) pictures.onPaste?.invoke()
+                                                false
+                                            }
+                                            .testTag(ChatTestTags.COMPOSER),
+                                        textStyle = style.copy(color = colors.text),
+                                        cursorBrush = SolidColor(palette.accent),
+                                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                                        maxLines = ComposerMetrics.MAX_LINES,
+                                    )
+                                }
+                                if (!showSend) slots.composerIdle?.invoke()
                             }
-                            if (!showSend) slots.composerIdle?.invoke()
                         }
                     }
+                    if (voice != null && recording) RecordingPill(voice.state, Modifier.matchParentSize())
+                    if (voice != null && draft != null) DraftPill(draft, voice.onDiscardDraft, Modifier.matchParentSize())
                 }
-                if (voice != null && recording) RecordingPill(voice.state, Modifier.matchParentSize())
-                if (voice != null && draft != null) DraftPill(draft, voice.onDiscardDraft, Modifier.matchParentSize())
-            }
-            val still = LocalStapelReduceMotion.current
-            AnimatedVisibility(
-                visible = showSend && !covered,
-                enter = if (still) fadeIn() else fadeIn() + scaleIn(initialScale = 0.6f),
-                exit = if (still) fadeOut() else fadeOut() + scaleOut(targetScale = 0.6f),
-            ) {
-                val label = stapelString(if (strip?.editing == true) ChatUiStrings.EditSave else ChatStrings.ComposerSend)
-                Row {
-                    Spacer(Modifier.width(ComposerMetrics.Gap))
-                    Box(
-                        Modifier.size(ComposerMetrics.Height).clip(CircleShape).background(if (canSend) palette.accent else colors.textSubtle)
-                            .clickable(role = Role.Button, enabled = canSend, onClick = onSend)
-                            .semantics { contentDescription = label }
-                            .testTag(ChatTestTags.SEND),
-                        contentAlignment = Alignment.Center,
-                    ) { ChatGlyph(if (strip?.editing == true) stapel.ui.StapelIconIds.Check else ChatIconIds.Send, palette.onAccent, size = 20.dp) }
-                }
-            }
-            if (voice != null) {
+                val still = LocalStapelReduceMotion.current
                 AnimatedVisibility(
-                    visible = mic,
-                    enter = if (still) fadeIn(snap()) else fadeIn(tween(300)) + expandHorizontally(tween(300), expandFrom = Alignment.Start, clip = false),
-                    exit = if (still) fadeOut(snap()) else fadeOut(tween(300)) + shrinkHorizontally(tween(300), shrinkTowards = Alignment.Start, clip = false),
+                    visible = showSend && !covered,
+                    enter = if (still) fadeIn() else fadeIn() + scaleIn(initialScale = 0.6f),
+                    exit = if (still) fadeOut() else fadeOut() + scaleOut(targetScale = 0.6f),
                 ) {
-                    Box {
-                        if (voice.state.phase == VoicePhase.Recording) LockBadge(Modifier.align(Alignment.TopCenter).offset(x = 2.dp, y = (-52).dp))
-                        Row {
-                            Spacer(Modifier.width(ComposerMetrics.Gap))
-                            MicButton(voice)
+                    val label = stapelString(if (strip?.editing == true) ChatUiStrings.EditSave else ChatStrings.ComposerSend)
+                    Row {
+                        Spacer(Modifier.width(ComposerMetrics.Gap))
+                        Box(
+                            Modifier.size(ComposerMetrics.Height).clip(CircleShape).background(if (canSend) palette.accent else colors.textSubtle)
+                                .clickable(role = Role.Button, enabled = canSend, onClick = onSend)
+                                .semantics { contentDescription = label }
+                                .testTag(ChatTestTags.SEND),
+                            contentAlignment = Alignment.Center,
+                        ) { ChatGlyph(if (strip?.editing == true) stapel.ui.StapelIconIds.Check else ChatIconIds.Send, palette.onAccent, size = 20.dp) }
+                    }
+                }
+                if (voice != null) {
+                    AnimatedVisibility(
+                        visible = mic,
+                        enter = if (still) fadeIn(snap()) else fadeIn(tween(300)) + expandHorizontally(tween(300), expandFrom = Alignment.Start, clip = false),
+                        exit = if (still) fadeOut(snap()) else fadeOut(tween(300)) + shrinkHorizontally(tween(300), shrinkTowards = Alignment.Start, clip = false),
+                    ) {
+                        Box {
+                            if (voice.state.phase == VoicePhase.Recording) LockBadge(Modifier.align(Alignment.TopCenter).offset(x = 2.dp, y = (-52).dp))
+                            Row {
+                                Spacer(Modifier.width(ComposerMetrics.Gap))
+                                MicButton(voice)
+                            }
                         }
                     }
                 }
