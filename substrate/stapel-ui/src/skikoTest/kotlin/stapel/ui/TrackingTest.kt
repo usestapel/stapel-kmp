@@ -62,19 +62,22 @@ class TrackingTest {
         }
     }
 
-    @Test
-    fun aSpecEventIsRecordedOnceBeforeItsHandler() {
-        for (skin in listOf<StapelSkin>(FoundationSkin, object : StapelSkin by FoundationSkin {})) runComposeUiTest {
-            val r = Recorder()
-            val order = mutableListOf<String>()
-            themed(r, skin) {
-                StapelButton("Save", { order += "handler:${r.tracked.size}" }, testTag = "save", event = TestEvents.Saved.with("where" to "form"))
-            }
-            onNodeWithTag("save").performClick()
-            assertEquals(listOf("test.item.saved" to mapOf("where" to "form")), r.tracked, "$skin")
-            assertEquals(listOf("handler:1"), order, "$skin: the event is recorded before the handler runs")
+    private fun recordedOnceBeforeItsHandler(skin: StapelSkin) = runComposeUiTest {
+        val r = Recorder()
+        val order = mutableListOf<String>()
+        themed(r, skin) {
+            StapelButton("Save", { order += "handler:${r.tracked.size}" }, testTag = "save", event = TestEvents.Saved.with("where" to "form"))
         }
+        onNodeWithTag("save").performClick()
+        assertEquals(listOf("test.item.saved" to mapOf("where" to "form")), r.tracked)
+        assertEquals(listOf("handler:1"), order, "the event is recorded before the handler runs")
     }
+
+    @Test
+    fun aSpecEventIsRecordedOnceBeforeItsHandler() = recordedOnceBeforeItsHandler(FoundationSkin)
+
+    @Test
+    fun aSpecEventIsRecordedOnceBeforeItsHandlerUnderACustomSkin() = recordedOnceBeforeItsHandler(object : StapelSkin by FoundationSkin {})
 
     @Test
     fun aToggleAndTabsAddTheValueTheInteractionCommitted() = runComposeUiTest {

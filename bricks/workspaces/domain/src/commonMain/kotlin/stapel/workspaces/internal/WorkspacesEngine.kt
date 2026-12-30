@@ -81,8 +81,8 @@ internal class WorkspacesEngine(
     /** A link's workspace and its place among what the person [asked] for. */
     private class Awaited(val id: String, val turn: Long)
 
-    /** The server's last list and the number of [edits] it was asked after. */
-    private class Answer(val list: WorkspaceListResponse, val edits: Int)
+    /** The server's last list, the number of [edits] it was asked after and the session [asker] it was given to. */
+    private class Answer(val list: WorkspaceListResponse, val edits: Int, val asker: Account?)
 
     private val state = Mutex()
     private val operations = Mutex()
@@ -203,14 +203,19 @@ internal class WorkspacesEngine(
         }
     }
 
-    /** The server's list as it is after every change made here: one asked for before the last change is asked for again. */
+    /**
+     * The server's list as it is after every change made here: one asked for before the last change, or by the session
+     * before this one, is asked for again.
+     */
     private suspend fun ask(): StapelResult<WorkspaceListResponse, RetrieveError> {
         while (true) {
+            val asker = account
             val after = edits
             val read = api.retrieve()
+            if (account.let { it != null && it != asker }) continue
             if (read is StapelResult.Ok) {
                 if (after != edits) continue
-                answered = Answer(read.value, after)
+                answered = Answer(read.value, after, asker)
             }
             return read
         }
@@ -233,7 +238,11 @@ internal class WorkspacesEngine(
                     freshness = seen
                     return@exclusively publishList()
                 }
-                hold(read.data.toDomain(), seen, settled = !seen.stale && !seen.refreshing && seen.refreshError == null)
+                val fresh = !seen.stale && !seen.refreshing && seen.refreshError == null
+                // Given to another session, however lately: a guest who registers keeps the account id and gets another list.
+                val foreign = fresh && answered?.asker != from
+                hold(read.data.toDomain(), seen, settled = fresh && !foreign)
+                if (foreign) cache.invalidate(LIST)
             }
         }
     }

@@ -17,6 +17,8 @@
   While the session is `AuthState.Undetermined` navigation waits, and `AuthBrick` draws `AuthSignIn` in place of the shell's
   spinner: "We could not open your session", with "Try again" and "Sign in" (`SignInState.unopened`), instead of the form.
   It closes by itself once the session is found. One member replacing another directly also closes the previous one's screens.
+- **A lock counts down:** `OtpSignInState.Locked.retryIn`, by the presenter, which also accepts `Resend` by it; at zero
+  `LockedScreen` shows "Try again" (`SignInEvent.Resend`) instead of the wait and announces it once. A lock with no known end says "later".
 - **Already signed in:** `SignInStep.AlreadySignedIn` names the account and offers "Continue" and "Sign out". The
   navigation policy leaves sign-in when a session appears; `AuthBrick` goes back for a member who was on the screen
   already. A host that places `AuthSignIn` itself does that in `onSignedIn`.

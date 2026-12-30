@@ -37,21 +37,21 @@ class BindingMappingTest {
     @Test
     fun otpStatesMapToSteps() {
         val sent = OtpSignInState.CodeSent(OtpChannel.Phone, "+12025550100", "+1 *** 0100", 4, now + 10.minutes, 30.seconds, true)
-        val code = assertIs<SignInStep.Code>(sent.toStep(SignInMethod.Phone, now)).state
+        val code = assertIs<SignInStep.Code>(sent.toStep(SignInMethod.Phone)).state
         assertEquals(OtpCodeState(SignInMethod.Phone, "+1 *** 0100", 4, 30.seconds, isMock = true), code)
-        val locked = OtpSignInState.Locked(OtpChannel.Email, "a@b.c", now + 5.minutes, err("error.423.account_locked", 423, "retry_after_minutes" to "5"))
-        assertEquals(5.minutes, assertIs<SignInStep.Locked>(locked.toStep(SignInMethod.Email, now)).state.retryIn)
+        val locked = OtpSignInState.Locked(OtpChannel.Email, "a@b.c", now + 5.minutes, err("error.423.account_locked", 423, "retry_after_minutes" to "5"), 5.minutes)
+        assertEquals(5.minutes, assertIs<SignInStep.Locked>(locked.toStep(SignInMethod.Email)).state.retryIn)
         val failed = OtpSignInState.RequestFailed(OtpChannel.Email, "x", err("error.400.field.invalid", 400, "field" to "email"))
-        val form = assertIs<SignInStep.Form>(failed.toStep(SignInMethod.Email, now))
+        val form = assertIs<SignInStep.Form>(failed.toStep(SignInMethod.Email))
         assertEquals(setOf("email"), form.fieldErrors.keys)
         assertEquals("x", form.identifier)
-        assertEquals(SignInStep.Form(identifier = ""), OtpSignInState.Idle(OtpChannel.Phone, "+1").toStep(SignInMethod.Email, now))
+        assertEquals(SignInStep.Form(identifier = ""), OtpSignInState.Idle(OtpChannel.Phone, "+1").toStep(SignInMethod.Email))
     }
 
     @Test
     fun challengeTailMapsToTheSharedSteps() {
         val c = LoginChallenge("t", now + 5.minutes)
-        assertIs<SignInStep.Totp>(OtpSignInState.Challenge(ChallengeStep.Totp(c)).toStep(SignInMethod.Email, now))
+        assertIs<SignInStep.Totp>(OtpSignInState.Challenge(ChallengeStep.Totp(c)).toStep(SignInMethod.Email))
         assertIs<SignInStep.ForcedPasswordChange>(ChallengeStep.ForcedPasswordChange(c, submitting = true).toStep())
         assertEquals(SignInStep.MfaEnrollRequired, ChallengeStep.MfaEnrollRequired(c).toStep())
     }

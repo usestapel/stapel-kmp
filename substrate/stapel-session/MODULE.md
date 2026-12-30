@@ -16,13 +16,39 @@
 ## Invariants (each has a test; see the KDoc of `SessionManager` for the list)
 Born `Initializing`; single-flight refresh; compare-before-rotate, per session (a 401 for a request of an ended session is `SessionEnded`, never the current session's token: the credential carries the session's generation, and a rotation never joins another session's refresh); three outcomes (a transient
 refresh never signs out: `RefreshOutcome.Transient` with the endpoint's `answer` gives
-`RefreshVerdict.Deferred`, so calls read as the server's answer; without one, `Unavailable`, read as the connection); rotated pair persisted before any waiter gets it, rotation marker before
+`RefreshVerdict.Deferred`, so calls read as the server's answer; without one, `Unavailable`, read as the connection); a refresh without an
+answer is sent once more within 8 s, same credential, same single flight (`LostRefreshTest`: the backend answers a rotated token for 10 s, later it ends the session); rotated pair persisted before any waiter gets it, rotation marker before
 the call; explicit sign-out runs the farewell hooks first (once per session, concurrently, one shared budget;
 a refresh rejected meanwhile does not change the cause from `Logout`); teardown order tokens dropped (new requests see no session at once) → vault cleared → every logout hook, concurrently, one shared `SessionConfig.logoutHookTimeout` budget → state published → event, `sessionLost` a no-op during logout, the next `adopt` waits for the teardown;
 proactive refresh before `exp` on the request path (none offline); unreadable vault (a record that
 exists but cannot be read) = `StorageLost`, never plaintext; a wiped or never-written vault, and an
 iOS process with no Keychain at all (`errSecMissingEntitlement` / `errSecNotAvailable`: nothing can
 have been written) = `Empty`, no session and no "session lost" (a write there still fails and is logged).
+
+## A refresh without an answer (rule 4a, `LostRefreshTest`)
+The backend answers a refresh token it has just rotated with the same new one for 10 s; later the old token counts as stolen
+and the session is revoked. So a refresh whose connection broke is sent once more at once: only for a session that is still the current one, never
+after an answer (a refusal, a 5xx, a 200 that cannot be read), and not by a cookie start, which asks again by rule 11. Another tab's
+sign-in or sign-out is not known here: under cookies the browser sends what it then holds, and the answer decides (rule 13).
+- The 8 s for the repetition start before the first request connects.
+- The first loss is not reported as "offline" (`UnreachedReport`); it is when no repetition follows, or when that one is lost too.
+- When the device is offline by another word (the system's, another call's), the repetition waits for the network, and the callers with
+  it: up to 8 s, then they fail as a connection problem.
+- The repetition has no deadline of its own: it ends by the transport's `TimeoutPolicy`, and the callers wait for it.
+
+What stays uncovered; each of them can end the session:
+- **A silent loss.** The connection says nothing, and the loss is noticed only by the transport's timeout (30 s). After 8 s nothing is repeated.
+  If the server had rotated the token, the next refresh ends the session.
+- **Both lost.** The person stays signed in and the next call tries again. If that comes more than 10 s after the rotation,
+  the session ends.
+- **A request delivered late.** The first request reaches the server after the repetition did. Within 10 s of the
+  rotation it changes nothing; later the server takes it for a stolen token and revokes the session.
+- **Killed before storing.** The server rotated the token and the process died before the new pair was in the vault: the next start
+  shows the old one, usually more than 10 s later.
+- **A server without a shared cache.** The 10 s are remembered in the backend's cache: when its processes do not share one, the
+  repetition may meet a process that knows nothing of the first request and ends the session.
+- **Two browser tabs with bearer tokens on one vault** each refresh for themselves (rule 9): one tab's rotation makes the other's
+  token an old one, and nothing here lets them share it.
 
 ## A sign-in over a live session (rule 16, `AdoptOverLiveSessionTest`)
 `adopt()` of another account ends the live one through the same teardown as a change of the cookies: vault, `LogoutHook`s once

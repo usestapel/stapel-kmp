@@ -180,20 +180,21 @@ class FocusRingModalityTest {
         FoundationSkin.Button(ButtonSpec("Go", {}, ButtonVariant.Primary, testTag = "subject", event = Untracked("test")), Modifier)
     }
 
-    @Test
-    fun theRingOnABrandFilledButtonIsVisibleAgainstItsFillInLightAndDark() {
-        for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
-            runComposeUiTest {
-                primaryButton(mode)
-                val subject = onNodeWithTag("subject")
-                assertTrue(!subject.ringIsToldApartFromTheFill(), "$mode: nothing to see before focus")
-                tab()
-                subject.assertIsFocused()
-                assertTrue(subject.ringIsToldApartFromTheFill(), "$mode: Tab onto a brand button shows a ring that differs from its fill")
-                subject.performClick()
-                waitForIdle()
-                assertTrue(!subject.ringIsToldApartFromTheFill(), "$mode: a click hides it again")
-            }
-        }
+    private fun theRingShowsOnABrandFill(mode: ThemeMode) = runComposeUiTest {
+        primaryButton(mode)
+        val subject = onNodeWithTag("subject")
+        assertTrue(!subject.ringIsToldApartFromTheFill(), "$mode: nothing to see before focus")
+        tab()
+        subject.assertIsFocused()
+        assertTrue(subject.ringIsToldApartFromTheFill(), "$mode: Tab onto a brand button shows a ring that differs from its fill")
+        subject.performClick()
+        waitForIdle()
+        assertTrue(!subject.ringIsToldApartFromTheFill(), "$mode: a click hides it again")
     }
+
+    @Test
+    fun theRingOnABrandFilledButtonIsVisibleAgainstItsFillInLight() = theRingShowsOnABrandFill(ThemeMode.Light)
+
+    @Test
+    fun theRingOnABrandFilledButtonIsVisibleAgainstItsFillInDark() = theRingShowsOnABrandFill(ThemeMode.Dark)
 }

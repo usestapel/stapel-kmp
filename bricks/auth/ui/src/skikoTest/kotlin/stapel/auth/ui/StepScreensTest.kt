@@ -18,6 +18,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -173,6 +174,20 @@ class StepScreensTest {
         h.locale = "ru"
         waitForIdle()
         onNodeWithTag(AuthTestTags.LOCKED_WAIT).assertTextEquals("Попробуйте через 30 секунд.")
+    }
+
+    @Test
+    fun aLockThatIsOverOffersAnotherTryInsteadOfTheWait() = runComposeUiTest {
+        val events = Events<SignInEvent>()
+        val limit = refusal("error.429.rate_limit", 429, "retry_after" to "30", "retry_after_display" to "0:30", "retry_after_minutes" to "1")
+        val h = harness { LockedScreen(LockedState(limit, retryIn = Duration.ZERO), events.sink) }
+        eachSkin(h) {
+            events.clear()
+            onNodeWithTag(AuthTestTags.LOCKED_WAIT).assertDoesNotExist()
+            onNodeWithTag(AuthTestTags.FORM_ERROR).assertDoesNotExist()
+            onNodeWithTag(AuthTestTags.LOCKED_RETRY).performClick()
+            assertEquals(listOf<SignInEvent>(SignInEvent.Resend), events.all)
+        }
     }
 
     @Test

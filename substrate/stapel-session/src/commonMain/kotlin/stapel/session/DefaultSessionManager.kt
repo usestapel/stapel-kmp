@@ -1,3 +1,5 @@
+@file:OptIn(stapel.result.InternalStapelApi::class)
+
 package stapel.session
 
 import kotlinx.coroutines.CancellationException
@@ -38,6 +40,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import stapel.network.IdentityVerdict
 import stapel.network.RefreshVerdict
+import stapel.network.UnreachedReport
 import stapel.network.RequestAuthenticator
 import stapel.network.SessionCaller
 import stapel.network.SessionCredential
@@ -737,12 +740,15 @@ internal class DefaultSessionManager(
                 val marked = StoredSession(pair, session.kind, rotationStartedAt = deps.clock.now())
                 lock.withLock { if (current === session) persist(marked) }
             }
-            val outcome = try {
-                if (pair != null) refresher.refresh(pair) else refresher.refreshCookies()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                RefreshOutcome.Transient(e::class.simpleName)
+            val asked = deps.clock.now()
+            val unreached = UnreachedReport()
+            val first = withContext(unreached) { exchange(pair) }
+            val outcome = if (first is RefreshOutcome.Transient && first.answer == null && first.repeatable && mayAskAgain(session, asked)) {
+                deps.logger.info(TAG) { "refresh without an answer (${first.detail}), asked once more" }
+                exchange(pair)
+            } else {
+                unreached.tell()
+                first
             }
             note(outcome)
             return when (outcome) {
@@ -809,6 +815,31 @@ internal class DefaultSessionManager(
             }
         }
     }
+
+    private suspend fun exchange(pair: TokenPair?): RefreshOutcome = try {
+        if (pair != null) refresher.refresh(pair) else refresher.refreshCookies()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        RefreshOutcome.Transient(e::class.simpleName)
+    }
+
+    /**
+     * Rule 4a: whether a refresh begun at [asked] (before its connection was opened) and left without an answer is repeated now.
+     * It may have been carried out: then the server still answers the same token, but only for a short while. Offline, waits for
+     * the network within that time; the loss itself has not been reported ([UnreachedReport]), so that is somebody else's word.
+     */
+    private suspend fun mayAskAgain(session: Live, asked: Instant): Boolean {
+        val left = timeToAskAgain(asked) ?: return false
+        val connectivity = deps.connectivity
+        if (connectivity != null) withTimeoutOrNull(left) { connectivity.status.first { it != NetworkStatus.Offline } } ?: return false
+        // Read again: an app frozen while it waited comes back later than its timers say.
+        return lock.withLock { current === session && !ending && !leaving } && timeToAskAgain(asked) != null
+    }
+
+    /** What is left of [REPEAT_WITHIN]; null when nothing is, or the clock was set back. */
+    private fun timeToAskAgain(asked: Instant): Duration? =
+        (REPEAT_WITHIN - (deps.clock.now() - asked)).takeIf { it > Duration.ZERO && it <= REPEAT_WITHIN }
 
     /**
      * Rule 12: the refresh cookie was refused. Null when the session is over; otherwise the verdict for the
@@ -1162,6 +1193,9 @@ private val SAME_RETURN = 300.milliseconds
 
 /** How long a sign-in waits for the word whose the cookies are. */
 private val IDENTITY_PATIENCE = 3.seconds
+
+/** Less than the 10 s for which the backend answers a refresh token it has just rotated; after that it ends the session. */
+private val REPEAT_WITHIN = 8.seconds
 
 /** Rule 11: how many answers in a row that asking again cannot change end the retries. */
 private const val MAX_REFUSALS = 5

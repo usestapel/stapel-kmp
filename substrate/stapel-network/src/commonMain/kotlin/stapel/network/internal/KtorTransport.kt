@@ -18,6 +18,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.ByteArrayContent
 import kotlinx.coroutines.CancellationException
+import kotlinx.io.IOException
+import stapel.network.FailureCause
 import stapel.network.HttpTransport
 import stapel.network.WireBody
 import stapel.network.WireOutcome
@@ -31,6 +33,7 @@ import stapel.network.WireRequest
 internal class KtorTransport(
     engine: HttpClientEngine,
     private val classify: (Throwable) -> WireOutcome.Failure,
+    private val cause: (Throwable) -> FailureCause = ::causeOf,
     configure: HttpClientConfig<*>.() -> Unit = {},
 ) : HttpTransport {
     private val client = HttpClient(engine) {
@@ -70,7 +73,8 @@ internal class KtorTransport(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            classify(e)
+            val failure = classify(e)
+            WireOutcome.Failure(failure.error, failure.requestSent, failure.cause ?: cause(e))
         }
     }
 
@@ -78,6 +82,18 @@ internal class KtorTransport(
         client.close()
     }
 }
+
+/** What [e] says, for the log. Only an I/O fault is quoted: another exception's message may hold a header's value. */
+internal fun causeOf(e: Throwable, connectionReused: Boolean? = null): FailureCause =
+    FailureCause(e::class.simpleName ?: "Exception", loggableText(e.message).takeIf { e is IOException }, connectionReused)
+
+/** [message] as one short line, each URL in it cut after the host (its path and query name people and carry secrets). */
+internal fun loggableText(message: String?): String? =
+    message?.replace(URL_IN_TEXT) { it.groupValues[1] + it.groupValues[2] }?.replace(LINE_BREAKS, " ")?.take(MAX_LOGGED)?.takeIf { it.isNotBlank() }
+
+private val URL_IN_TEXT = Regex("([A-Za-z][A-Za-z0-9+.-]*://)(?:[^/?#\\s@]*@)?([^/?#\\s]*)\\S*")
+private val LINE_BREAKS = Regex("\\s+")
+private const val MAX_LOGGED = 200
 
 private fun Headers.withoutCookies(): List<Pair<String, String>> =
     entries().flatMap { (name, values) ->

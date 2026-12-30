@@ -26,6 +26,7 @@ import stapel.network.CredentialOrigins
 import stapel.network.CredentialTarget
 import stapel.network.ExpectedAccountServices
 import stapel.network.HttpTransport
+import stapel.network.lostKeptConnection
 import stapel.network.IdentityVerdict
 import stapel.network.NetworkConfig
 import stapel.network.NetworkPlugin
@@ -34,6 +35,7 @@ import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.RequestContext
 import stapel.network.SessionCredential
+import stapel.network.UnreachedReport
 import stapel.network.VerificationHandler
 import stapel.network.VerificationOutcome
 import stapel.network.WireBody
@@ -57,6 +59,8 @@ import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
 import stapel.runtime.StapelTelemetry
 import stapel.runtime.error
+import stapel.runtime.info
+import stapel.runtime.warn
 import stapel.wire.ApiTransport
 import stapel.wire.AuthRequirement
 import stapel.wire.BinaryBody
@@ -153,6 +157,7 @@ internal class Pipeline(
         val failure: TransportFailure?,
         val envelope: ErrorEnvelope?,
         val requestSent: Boolean,
+        val lostKeptConnection: Boolean = false,
     ) {
         /** What recoveries see: the transport failure, or the server refusal as such. */
         val error: StapelError get() = failure ?: ServerRefusal(envelope!!)
@@ -235,7 +240,7 @@ internal class Pipeline(
             }
             val outcome = transport.send(context.wireRequest(target, (sent as? SessionCredential.Bearer)?.token, expected, config, env.defaultHeaders()))
             val failed = classify(outcome, callId, spec.errors)
-            reportReachability(outcome)
+            if (outcome is WireOutcome.Response) env.connectivity?.reportReachable()
             observe(
                 CallEvent.Attempt(
                     spec.id, callId, context.attempt,
@@ -327,12 +332,15 @@ internal class Pipeline(
                 when (val recovery = plugin.recover(context, failed.error)) {
                     Recovery.Pass -> Unit
                     is Recovery.Retry -> {
+                        if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = true)
                         used += plugin.id
                         recovery.mutate(context)
                         transportAttempts--
                         continue@attempts
                     }
                     is Recovery.Fail -> {
+                        if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = false)
+                        reportUnreached(outcome)
                         final = Final.Failed(recovery.failure, recovery.failure.envelope)
                         break@attempts
                     }
@@ -341,10 +349,12 @@ internal class Pipeline(
 
             // Last: the transport retry policy.
             val wait = retryDelay(spec.kind, failed, transportAttempts)
+            if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = wait != null)
             if (wait != null) {
                 delay(wait)
                 continue@attempts
             }
+            reportUnreached(outcome)
             final = failed.final()
             break
         }
@@ -368,7 +378,7 @@ internal class Pipeline(
             (spec.auth == AuthRequirement.Required || spec.auth == AuthRequirement.Optional && target != null)
 
     private fun classify(outcome: WireOutcome, callId: String, errors: ErrorDecoder<*>): AttemptFailure? = when (outcome) {
-        is WireOutcome.Failure -> AttemptFailure(outcome.error, null, outcome.requestSent)
+        is WireOutcome.Failure -> AttemptFailure(outcome.error, null, outcome.requestSent, outcome.lostKeptConnection)
         is WireOutcome.Response -> if (outcome.status in 200..299) {
             null
         } else {
@@ -384,9 +394,10 @@ internal class Pipeline(
         if (sent >= policy.maxAttempts) return null
         val query = kind == OperationKind.Query
         val failure = failed.failure
-        val backoff = { backoff(sent) }
+        // A closed kept connection is no sign of trouble at the server: the first repetition, on a new one, does not wait.
+        val backoff = { if (failed.lostKeptConnection && sent == 1) Duration.ZERO else backoff(sent) }
         return when {
-            failure is TransportFailure.TlsRejected -> null
+            failure is TransportFailure.TlsRejected || failure is TransportFailure.Offline -> null
             failure is TransportFailure.NoResponse && !failed.requestSent -> backoff()
             failure is TransportFailure.NoResponse && query -> backoff()
             failure is TransportFailure.Unavailable && query -> backoff()
@@ -403,12 +414,25 @@ internal class Pipeline(
         return if (millis <= 0) Duration.ZERO else env.random.nextLong(0, millis + 1).milliseconds
     }
 
-    private fun reportReachability(outcome: WireOutcome) {
+    /**
+     * The server was not reached: said when the call gives up, not per attempt, or a platform without a network observer
+     * would refuse the next attempt as offline. A kept connection that was closed or went silent says nothing about the network.
+     */
+    private suspend fun reportUnreached(outcome: WireOutcome) {
+        if (outcome !is WireOutcome.Failure || outcome.error is TransportFailure.TlsRejected) return
+        if (outcome.cause?.connectionReused == true) return
         val connectivity = env.connectivity ?: return
-        when {
-            outcome is WireOutcome.Response -> connectivity.reportReachable()
-            outcome is WireOutcome.Failure && outcome.error !is TransportFailure.TlsRejected -> connectivity.reportUnreachable()
+        val later = currentCoroutineContext()[UnreachedReport]
+        if (later == null) connectivity.reportUnreachable() else later.hold(connectivity::reportUnreachable)
+    }
+
+    /** The cause of a failed attempt, by the operation's name: a URL, a header or a body is never logged. */
+    private fun log(spec: OperationSpec<*, *, *>, failure: WireOutcome.Failure, attempt: Int, again: Boolean) {
+        val line = {
+            val sent = if (failure.requestSent) "the request may have arrived" else "the request was not sent"
+            "${spec.id}: attempt $attempt failed, $sent, ${if (again) "trying again" else "giving up"}: ${failure.cause ?: failure.error.code.value}"
         }
+        if (again) logger.info(TAG, line) else logger.warn(TAG, message = line)
     }
 
     private fun observe(event: CallEvent) {

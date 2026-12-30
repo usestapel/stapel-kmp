@@ -123,7 +123,7 @@ private class BareRefresher(private val bare: ApiTransport) : TokenRefresher {
                         "error.401.refresh_revoked", "error.401.token_revoked" -> RefreshOutcome.Rejected(SessionEnd.Revoked, failure.code.value)
                         else -> RefreshOutcome.Rejected(SessionEnd.Expired, failure.code.value)
                     }
-                    else -> RefreshOutcome.Transient(failure.code.value)
+                    else -> RefreshOutcome.Transient(failure.code.value, failure as? TransportFailure.Answered)
                 }
                 is ApiError.Domain -> RefreshOutcome.Transient(error.code.value)
             }
@@ -188,7 +188,7 @@ class PipelineSessionTest {
         stack.session.restore()
         val result = stack.api.execute(getMe, OperationCall())
         val failure = ((result as StapelResult.Err).error as ApiError.Transport).failure
-        assertIs<TransportFailure.ConnectionFailed>(failure)
+        assertIs<TransportFailure.Unavailable>(failure)
         assertEquals(SessionState.Authenticated(1), stack.session.state.value)
         assertEquals("refresh-A", stack.vault.record!!.tokens.refreshToken)
         assertEquals(1, stack.backend.refreshCalls, "the refresh call itself is a mutation: not retried on 502")

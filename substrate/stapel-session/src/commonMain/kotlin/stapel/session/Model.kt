@@ -145,7 +145,7 @@ public sealed interface SessionEvent {
 /**
  * Performs the refresh call. Implemented by the authenticating module (stapel-auth), which owns the
  * endpoint and the body. Must use a transport with NO authenticator (no re-entry into refresh) and
- * must not retry on its own.
+ * must not retry on its own: [SessionManager] asks once more when no answer came (its rule 4a).
  */
 public fun interface TokenRefresher {
     /** Exchanges [current] for a new pair. A thrown exception counts as [RefreshOutcome.Transient]. */

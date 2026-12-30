@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -33,6 +34,7 @@ import stapel.profiles.presentation.ProfileSettingsState
 import stapel.profiles.presentation.PublicProfileIntent
 import stapel.profiles.presentation.PublicProfileState
 import stapel.profiles.presentation.RelationshipAction
+import stapel.ui.avatarInitials
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -60,6 +62,19 @@ class ScreensTest {
         waitForIdle()
         assertEquals(listOf<ProfileSettingsIntent>(ProfileSettingsIntent.SetDisplayName("Grace"), ProfileSettingsIntent.SetTheme(ThemePreference.Dark)), intents.all)
         assertEquals(listOf(DestinationId("profiles.language")), opened.all)
+    }
+
+    @Test
+    fun aPersonWithoutANameHasNoInitialsOfTheCaption() = runComposeUiTest {
+        val h = harness { ProfileSettingsScreen(ProfileSettingsState(profile = ada.copy(displayName = ""), loading = false), emptyList(), {}, {}, onPickAvatar = null) }
+        eachSkinAndLocale(h) { skin, locale ->
+            val caption = if (locale == "ru") "Ваш аватар" else "Your avatar"
+            onNode(hasTestTag(ProfilesTestTags.AVATAR) and hasContentDescription(caption)).assertExists("$skin/$locale: the caption is spoken")
+            assertEquals(0, onAllNodes(hasText(avatarInitials(caption)), useUnmergedTree = true).fetchSemanticsNodes().size, "$skin/$locale: no letters of the caption")
+        }
+        h.content = { ProfileSettingsScreen(ProfileSettingsState(profile = ada, loading = false), emptyList(), {}, {}, onPickAvatar = null) }
+        waitForIdle()
+        assertEquals(1, onAllNodes(hasText(avatarInitials(ada.displayName)), useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
