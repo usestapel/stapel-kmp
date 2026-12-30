@@ -19,6 +19,7 @@ import java.net.NoRouteToHostException
 import java.net.ProtocolException
 import java.net.SocketException
 import java.net.UnknownHostException
+import java.util.Enumeration
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.time.Clock
@@ -80,22 +81,25 @@ internal fun okHttpTransport(
  * The failure of [e], with what OkHttp saw of the exchange: no request line written is a request provably not sent.
  * Calls that shared an HTTP/2 connection may share the exception: sent if any was, and a kept connection only if all say so.
  */
-internal fun classifyOkHttpFailure(e: Throwable, hasNetwork: () -> Boolean = ::hasNetworkAddress): WireOutcome.Failure {
+internal fun classifyOkHttpFailure(e: Throwable, hasNetwork: () -> Boolean = { hasNetworkAddress() }): WireOutcome.Failure {
     val failure = classifyByType(e)
     val seen = generateSequence(e) { it.cause }.take(MAX_CAUSES).map { c -> c.suppressed.filterIsInstance<ExchangeSeen>() }.firstOrNull { it.isNotEmpty() }.orEmpty()
     // The text of a protocol error quotes what the server sent.
     val cause = causeOf(e, seen.map { it.reused }.distinct().singleOrNull()).let { if (e is ProtocolException) FailureCause(it.type, null, it.connectionReused) else it }
     val sent = failure.requestSent && (seen.isEmpty() || seen.any { it.written })
-    if (seen.none { it.written } && (e is UnknownHostException || e is NoRouteToHostException) && !hasNetwork()) {
+    if (seen.none { it.written } && (e is UnknownHostException || e is NoRouteToHostException) && offlineWithoutAddress && !hasNetwork()) {
         return WireOutcome.Failure(TransportFailure.Offline("no network address"), false, cause)
     }
     return WireOutcome.Failure(failure.error, sent, cause)
 }
 
+/** Whether a device without a network address is offline for good, or only between two networks. */
+internal expect val offlineWithoutAddress: Boolean
+
 /** Whether an interface that is up has an address of more than this device or this cable; true when it cannot be told. */
-private fun hasNetworkAddress(): Boolean = try {
-    NetworkInterface.getNetworkInterfaces()?.asSequence().orEmpty().filter { it.isUp }.flatMap { it.inetAddresses.asSequence() }
-        .any { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+internal fun hasNetworkAddress(interfaces: () -> Enumeration<NetworkInterface>? = NetworkInterface::getNetworkInterfaces): Boolean = try {
+    interfaces()?.asSequence()?.filter { it.isUp }?.flatMap { it.inetAddresses.asSequence() }
+        ?.any { !it.isLoopbackAddress && !it.isLinkLocalAddress } ?: true
 } catch (_: SocketException) {
     true
 }

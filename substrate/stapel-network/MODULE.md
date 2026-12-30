@@ -87,8 +87,9 @@
   one whose answer was lost, so a write (the token refresh included) then fails once and is not repeated. "Provably not
   sent" on OkHttp is the event listener's word: writing the request never began.
 - **"Offline" is said by a call that gave up**, once, not by an attempt: without an OS observer (desktop) the report marks the
-  device offline, and the call's own next attempt would be refused. On OkHttp a name that does not resolve, or a missing route, on a device
-  whose interfaces have no address beyond itself is `Offline` at once, without another attempt; a virtual interface with
+  device offline, and the call's own next attempt would be refused. On a desktop a name that does not resolve, or a missing route, while no
+  interface has an address beyond the device itself is `Offline` at once, without another attempt (not on Android, where that is also
+  the moment between Wi-Fi and mobile); a virtual interface with
   an address (a VPN, a container bridge) hides that, and the call makes all its attempts. A kept connection that turned out to be closed or silent is
   not reported at all.
 - **The cause of a failed attempt is in the log**: `StapelLogger`, tag `stapel.network`, `<operation id>: attempt <n> failed, …:

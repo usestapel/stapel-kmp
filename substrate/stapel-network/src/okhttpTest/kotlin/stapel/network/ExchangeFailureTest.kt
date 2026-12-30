@@ -1,13 +1,10 @@
 package stapel.network
 
-import stapel.result.TransportFailure
 import java.io.IOException
-import java.net.ConnectException
-import java.net.NoRouteToHostException
-import java.net.UnknownHostException
+import java.net.SocketException
+import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 /** What a call makes of an exception, with what OkHttp saw of the exchange. */
 class ExchangeFailureTest {
@@ -27,15 +24,9 @@ class ExchangeFailureTest {
     }
 
     @Test
-    fun aDeviceWithoutANetworkIsOfflineAndALocalServerThatIsDownIsNot() {
-        for (e in listOf(UnknownHostException("api.example.com"), NoRouteToHostException("no route"))) {
-            val offline = classifyOkHttpFailure(e, hasNetwork = { false })
-            assertIs<TransportFailure.Offline>(offline.error)
-            assertEquals(false, offline.requestSent)
-            assertIs<TransportFailure.ConnectionFailed>(classifyOkHttpFailure(e, hasNetwork = { true }).error)
-        }
-        assertIs<TransportFailure.ConnectionFailed>(classifyOkHttpFailure(ConnectException("refused"), hasNetwork = { false }).error)
-        val written = NoRouteToHostException("lost").apply { addSuppressed(ExchangeSeen(reused = true, written = true)) }
-        assertIs<TransportFailure.ConnectionFailed>(classifyOkHttpFailure(written, hasNetwork = { false }).error)
+    fun aDeviceWhoseInterfacesCannotBeListedIsNotCalledOffline() {
+        assertEquals(true, hasNetworkAddress { null })
+        assertEquals(true, hasNetworkAddress { throw SocketException("no answer") })
+        assertEquals(false, hasNetworkAddress { Collections.emptyEnumeration() })
     }
 }

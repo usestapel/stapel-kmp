@@ -46,6 +46,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTimedValue
 
 /**
  * The assembled desktop app with nothing between it and a server that closes idle connections: its own transport,
@@ -68,6 +69,9 @@ class AssembledConnectionsTest {
 
         /** The refresh is read, carried out, and its answer never sent. */
         @Volatile var refreshAnswerLost = false
+
+        /** How long after the refresh its connection breaks. */
+        @Volatile var lossAfterMillis = 0L
         val base = "http://127.0.0.1:${socket.localPort}/"
 
         init {
@@ -110,7 +114,11 @@ class AssembledConnectionsTest {
                         generation++
                         accepted = "access-$generation"
                         """{"access":"access-$generation","refresh":"refresh-$generation"}"""
-                    }.takeUnless { refreshAnswerLost }.also { refreshAnswerLost = false } ?: return
+                    }.takeUnless { refreshAnswerLost } ?: run {
+                        refreshAnswerLost = false
+                        Thread.sleep(lossAfterMillis)
+                        return
+                    }
                 } else {
                     if (path == READ) together?.apply { countDown() }?.await(5, TimeUnit.SECONDS)
                     "[]".takeIf { path != READ || header("Authorization") == "Bearer ${synchronized(lock) { accepted }}" }
@@ -217,6 +225,28 @@ class AssembledConnectionsTest {
         assertIs<StapelResult.Ok<*>>(app.read())
         assertEquals(listOf(FIRST_REFRESH, FIRST_REFRESH, "$READ "), server.sessionTraffic())
         signedIn(app)
+    }
+
+    /** On a new connection nothing excuses the loss: it must not be taken for "offline", which holds the repetition for 5 s. */
+    @Test
+    fun aRefreshLostOnANewConnectionIsAskedForAgainAtOnce() {
+        for (noticed in listOf(1.seconds, 4.seconds)) test(ConnectionPolicy(1.minutes, 1.milliseconds)) { server, app ->
+            signedInWith(1, server, app)
+            server.refreshAnswerLost = true
+            server.lossAfterMillis = noticed.inWholeMilliseconds
+            app.accessIsOver()
+            server.arrived.clear()
+            delay(50.milliseconds)
+            val statuses = CopyOnWriteArrayList<NetworkStatus>()
+            val watch = launch { app.koin.get<Connectivity>().status.collect { statuses += it } }
+            val (answer, took) = measureTimedValue { app.read() }
+            watch.cancel()
+            assertIs<StapelResult.Ok<*>>(answer, "noticed after $noticed")
+            assertEquals(listOf(FIRST_REFRESH, FIRST_REFRESH, "$READ "), server.sessionTraffic())
+            assertTrue(took < noticed + 2.seconds, "noticed after $noticed, answered after $took")
+            assertTrue(NetworkStatus.Offline !in statuses, "$statuses")
+            signedIn(app)
+        }
     }
 
     private companion object {

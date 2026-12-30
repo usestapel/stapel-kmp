@@ -35,6 +35,7 @@ import stapel.network.RefreshVerdict
 import stapel.network.RequestAuthenticator
 import stapel.network.RequestContext
 import stapel.network.SessionCredential
+import stapel.network.UnreachedReport
 import stapel.network.VerificationHandler
 import stapel.network.VerificationOutcome
 import stapel.network.WireBody
@@ -416,10 +417,12 @@ internal class Pipeline(
      * The server was not reached: said when the call gives up, not per attempt, or a platform without a network observer
      * would refuse the next attempt as offline. A kept connection that was closed or went silent says nothing about the network.
      */
-    private fun reportUnreached(outcome: WireOutcome) {
+    private suspend fun reportUnreached(outcome: WireOutcome) {
         if (outcome !is WireOutcome.Failure || outcome.error is TransportFailure.TlsRejected) return
         if (outcome.cause?.connectionReused == true) return
-        env.connectivity?.reportUnreachable()
+        val connectivity = env.connectivity ?: return
+        val later = currentCoroutineContext()[UnreachedReport]
+        if (later == null) connectivity.reportUnreachable() else later.hold(connectivity::reportUnreachable)
     }
 
     /** The cause of a failed attempt, by the operation's name: a URL, a header or a body is never logged. */

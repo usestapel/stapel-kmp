@@ -11,8 +11,8 @@ after one attempt: the failed attempt reported the device offline and the retry 
 "unreachable" once, when it gives up, and not at all when it only lost a kept connection.
 Which calls are repeated has not changed: a write is repeated only when it was provably not sent, which now includes a
 connection that broke before the request was written (inside the TLS handshake, say).
-On a desktop a call without a network used to end after one attempt as `Offline`. Now a device whose interfaces have no address of
-their own still answers `Offline` at once; otherwise (a network that swallows everything, or a VPN's address left behind) the call
+On a desktop a call without a network used to end after one attempt as `Offline`. Now a desktop whose interfaces have no address of
+their own still answers `Offline` at once (Android keeps its attempts: between Wi-Fi and mobile there is no address either); otherwise (a network that swallows everything, or a VPN's address left behind) the call
 makes all its attempts and ends as `Timeout` or `ConnectionFailed`: about 30 s with the default limits, not 10 s.
 OkHttp no longer sends a request a second time by itself when a 503 says `Retry-After: 0`; it did so for writes too. Such a 503 now
 arrives without `retryAfter`.

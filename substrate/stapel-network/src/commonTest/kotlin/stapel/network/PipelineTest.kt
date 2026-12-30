@@ -636,6 +636,18 @@ class PipelineTest {
         assertEquals(listOf("down"), connectivity.reports)
     }
 
+    @OptIn(stapel.result.InternalStapelApi::class)
+    @Test
+    fun aCallerThatMayRepeatTheCallIsAskedBeforeTheDeviceIsCalledOffline() = runTest {
+        val connectivity = ReportedConnectivity()
+        wire.fallback = { dropped(reused = false) }
+        val report = UnreachedReport()
+        kotlinx.coroutines.withContext(report) { transport(connectivity = connectivity).execute(requestOtp, OperationCall(body = OtpRequest("+1"))) }
+        assertEquals(emptyList(), connectivity.reports)
+        repeat(2) { report.tell() }
+        assertEquals(listOf("down"), connectivity.reports)
+    }
+
     @Test
     fun aWriteLostOnAKeptConnectionIsNotRepeatedAndSaysNothingAboutTheNetwork() = runTest {
         val connectivity = ReportedConnectivity()
