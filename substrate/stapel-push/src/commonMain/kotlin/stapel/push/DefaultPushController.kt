@@ -1161,7 +1161,7 @@ internal class DefaultPushController(
     }
 
     /**
-     * Applies [reading] to the state and returns the permission to act on, null = not known. A reading a newer
+     * Applies [read] to the state and returns the permission to act on, null = not known. A reading a newer
      * one has overtaken (it was slow, or its reader waited for [ops]) changes nothing: the newer one is returned.
      */
     private suspend fun settle(read: Reading): PushPermission? = readings.withLock {

@@ -13,6 +13,8 @@ Rules for every engineer and coding agent working in this repository.
 4. **Done = the gates passed on your modules**, with evidence:
    `./gradlew :<module>:stapelCheck` (macOS) or `stapelCheckFast` plus the
    iOS/Dokka step, and the ABI dump committed.
+   Before a push to `main` and in every release: `scripts/docs-changed.sh`, the
+   Dokka gate of the changed modules (CI's `docs` job; no hook runs it).
 5. **Public repository:** no client names, hosts, private paths or personal
    details in any file or commit message. English source, comments and
    commits; no "this used to be X" comments.
@@ -20,6 +22,8 @@ Rules for every engineer and coding agent working in this repository.
    (`git add <paths>` / `git commit --only -- <paths>`); never `add -A`, `.`,
    or a directory you share; never `--no-verify`; never reset, stash or check
    out what you did not write. Activate hooks once: `scripts/setup-hooks.sh`.
+   A push to `main` is refused while the last completed `ci` run there is red;
+   the push that repairs it carries `Ci-Repair: <run id>` in a commit message.
 7. **Versions:** only from `gradle/libs.versions.toml`; no repositories in
    module build files; no pre-release coordinates except through
    `gradle/prerelease-allowlist.txt`.

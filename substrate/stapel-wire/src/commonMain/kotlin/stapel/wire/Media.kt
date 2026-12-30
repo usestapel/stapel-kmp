@@ -82,10 +82,19 @@ public data class StoredMedia(val ref: String, val source: String)
  * @property detail what the platform said, for logs; never shown to a person.
  */
 public data class MediaSourceUnreadable(public val detail: String) : StapelError {
+    /** Always [Code]. */
     override val code: ErrorCode get() = Code
+
+    /** Null: no server was asked. */
     override val status: Int? get() = null
+
+    /** Empty: [detail] is for logs, not for a message. */
     override val params: ErrorParams get() = ErrorParams.Empty
+
+    /** Null: no server answered. */
     override val envelope: ErrorEnvelope? get() = null
+
+    /** [Remediation.FixInput]: the person picks another file. */
     override val remediation: Remediation get() = Remediation.FixInput
 
     /** The code. */

@@ -8,6 +8,8 @@
 #   scripts/ios-gate.sh --list             the steps
 #   scripts/ios-gate.sh --trailer          the Apple-Gate commit-message line, from the receipt of HEAD's tree
 #
+# It does not run Dokka: scripts/docs-changed.sh does, for the changed modules.
+#
 # A receipt, .gates/ios/<tree hash>.txt, is written only when every step ran and the working tree was clean,
 # at the same commit, both at the start and at the end of the run. A push to main needs it and the line --trailer prints in the pushed commit
 # (scripts/apple-proof.sh, docs/gates.md). A skipped step is named in the receipt and counted in that line.

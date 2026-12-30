@@ -28,7 +28,9 @@ never a moved tag.
 2. Version commit (alone): bump `VERSION_NAME`, prepend the CHANGELOG section,
    delete the consumed notes, `./gradlew exportKmpRegistry` (the registry
    carries the train; the brick `nav-manifest.json` files carry no version and
-   do not change). Run `scripts/ios-gate.sh` on that commit, add the line
+   do not change). Run `scripts/docs-changed.sh --base <last release tag>` (the
+   Dokka gate; before the first tag, `--base` the last commit with a green `ci`)
+   and `scripts/ios-gate.sh` on that commit, add the line
    `scripts/ios-gate.sh --trailer` prints to its message, push it to `main`; wait
    for a green `ci-ok` and `apple-gate`. `ci-ok`
    does not cover the Apple targets and the release workflow does not run their
