@@ -21,6 +21,11 @@ class TestReturnsTest {
             "@Test fun a(): Unit = runTest { f() }",
             "@Test fun a() = xs.forEach { runTest { f(it) } }",
             "@Test fun a() = runTest { runTest { f() } }",
+            "@Test fun a() = server.use { runTest { f() } }",
+            "@Test fun a() = with(x) { runTest { f() } }",
+            "@Test fun a(): TestResult { val r = runTest { f() }; return r }",
+            "@Test fun a() { TestScope(D()).runTest { f() }; return }",
+            "@Test fun a() = f(runTest { g() })",
             "@Test fun `a name`() { kotlinx.coroutines.test.runTest { f() } }",
         ).forEach { assertEquals(listOf(1), lines(it), it) }
     }
@@ -35,6 +40,9 @@ class TestReturnsTest {
             "@Test fun a(): TestResult { val x = f(); return runTest { g(x) } }",
             "@Test fun a() = scope.runTest { f() }",
             "@Test fun a() = TestScope(d).runTest { f() }",
+            "@Test fun a() = TestScope(StandardTestDispatcher(s(1))).runTest { f() }",
+            "@Test fun a() = TestScope(StandardTestDispatcher())\n    .runTest { f() }",
+            "@Test fun a(): TestResult { return TestScope(StandardTestDispatcher())\n    .runTest { f() } }",
             "// fun a() { runTest { } }\nval s = \"fun a() { runTest { } }\"",
             "@Test fun a() { f() }",
         ).forEach { assertEquals(emptyList(), lines(it), it) }
@@ -47,6 +55,17 @@ class TestReturnsTest {
         assertEquals(emptyList(), lines(returning + "@Test fun a() = rig { f() }"))
         assertEquals(listOf(2), lines(returning + "@Test fun a() { rig { f() } }"))
         assertEquals(listOf(3), lines(returning + "fun outer(b: B) = rig(b)\n@Test fun a() { outer { f() } }"))
+    }
+
+    @Test
+    fun `helpers of the companion and calls on this are followed`() {
+        val companion = "class A {\n%s\ncompanion object {\nprivate fun rig(b: B) = runTest { b() }\n}\n}\nclass C {\n@Test fun c() { rig { f() } }\n}"
+        val member = "class A {\n%s\nprivate fun rig(b: B) = runTest { b() }\n}"
+        assertEquals(listOf(2), lines(companion.format("@Test fun a() { rig { f() } }")))
+        assertEquals(emptyList(), lines(companion.format("@Test fun a() = rig { f() }")))
+        assertEquals(listOf(2), lines(member.format("@Test fun a() { this.rig { f() } }")))
+        assertEquals(listOf(2), lines(member.format("@Test fun a() { this@A.rig { f() } }")))
+        assertEquals(emptyList(), lines(member.format("@Test fun a() = this.rig { f() }")))
     }
 
     @Test

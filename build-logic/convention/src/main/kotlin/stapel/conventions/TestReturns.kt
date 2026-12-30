@@ -20,13 +20,14 @@ private val FUN = Regex("""\bfun\s+(?:<[^(]*>\s*)?(?:[\w.<>?]+\.)?($NAME)\s*(?=\
 /** The calls that start a test run. In the browser each returns a promise, and only a returned one is waited for. */
 private val RUNNER = Regex("""(?<![\w`])(?:runTest|runComposeUiTest|runSkikoComposeUiTest)\s*(?=[({])""")
 
-/** What may stand between the start of a returned expression and the runner: `kotlinx.coroutines.test.`, `TestScope().`. */
-private const val RECEIVER = """(?:[\w.]+(?:\([^(){}]*\))?\.)?"""
-private val EXPRESSION_START = Regex("""\s*$RECEIVER""")
-private val AFTER_RETURN = Regex("""\breturn\s+$RECEIVER$""")
+/** What may stand before a returned runner, arguments left out: nothing, `kotlinx.coroutines.test.`, `TestScope().`. */
+private val RECEIVER = Regex("""\s*(?:\w+\s*\.\s*)*""")
+private val RETURN = Regex("""\breturn\b(?=[ \t])""")
 
-/** An unqualified call: what a helper of the same class, file or package looks like. */
-private val CALL = Regex("""(?<![\w.`])($NAME)\s*(?:<[\w.<>?, ]*>\s*)?(?=[({])""")
+/** An unqualified call, or one on `this`: what a helper of the same class, file or package looks like. */
+private val CALL = Regex("""(?<![\w.`])(?:this(?:@\w+)?\s*\.\s*)?($NAME)\s*(?:<[\w.<>?, ]*>\s*)?(?=[({])""")
+
+private val COMPANION = Regex("""\bcompanion\s+object\b[^{}]*$""")
 
 /** A function of one file; [scope] is the block it is declared in (null: top level) and with it who can call it by name. */
 private class TestFunction(
@@ -63,8 +64,15 @@ private class TestFile(val path: String, text: String) {
             this, m.groupValues[1], m.range.first, body, expression, header.groupValues[1].trim() == "Unit",
             Regex("""\bprivate\b""").containsMatchIn(modifiers),
             code.substring(m.range.last + 2, afterParameters - 1).isNotBlank(),
-            blocks.filter { m.range.first in it }.minByOrNull { it.last - it.first },
+            scopeOf(m.range.first),
         )
+    }
+
+    /** The innermost block around [offset]; a companion's members are called by name from its whole class. */
+    private fun scopeOf(offset: Int): IntRange? {
+        val around = blocks.filter { offset in it }.sortedBy { it.last - it.first }
+        val inner = around.firstOrNull() ?: return null
+        return if (COMPANION.containsMatchIn(code.substring(0, inner.first))) around.getOrNull(1) else inner
     }
 }
 
@@ -88,6 +96,24 @@ private fun closing(code: String, open: Int): Int {
     }
     return code.length - 1
 }
+
+/** Whether [before] is only the receiver of the run that follows it, so the run is the value of the expression. */
+private fun isReceiver(before: String): Boolean {
+    val names = StringBuilder()
+    var k = 0
+    while (k < before.length) {
+        if (before[k] == '(') {
+            k = closing(before, k)
+            if (before[k] != ')') return false
+        } else {
+            names.append(before[k])
+        }
+        k++
+    }
+    return RECEIVER.matches(names)
+}
+
+private fun isReturned(before: String): Boolean = RETURN.findAll(before).lastOrNull()?.let { isReceiver(before.substring(it.range.last + 1)) } ?: false
 
 /** Where an expression body ends: a line break outside brackets that the next line does not continue. */
 private fun expressionEnd(code: String, from: Int): Int {
@@ -152,8 +178,8 @@ fun testReturnFindings(sources: Map<String, String>): Map<String, List<SourceFin
         val problem = when {
             f.returnsUnit -> "declares `: Unit`"
             f.expression && runs.size > 1 -> "starts ${runs.size} runs and can return only one"
-            f.expression -> if (EXPRESSION_START.matches(code.substring(f.body.first, runs.single().first))) null else "does not return the run itself"
-            runs.any { !AFTER_RETURN.containsMatchIn(code.substring(f.body.first, it.first)) } -> "drops the run it starts"
+            f.expression -> if (isReceiver(code.substring(f.body.first, runs.single().first))) null else "does not return the run itself"
+            runs.any { !isReturned(code.substring(f.body.first, it.first)) } -> "drops the run it starts"
             else -> null
         }
         problem?.let { f.file.path to SourceFinding("G-T2", f.file.line(f.start), "${f.name} $it") }
@@ -182,7 +208,8 @@ abstract class CheckTestsReturnTheirRun : StapelSourceGate() {
                 "checkTestsReturnTheirRun (${projectPath.get()}): in the browser runTest / runComposeUiTest return a promise, and a " +
                     "test that does not return it is green whatever its assertions say. Write `fun x() = runTest { … }`, for " +
                     "a helper too (no `: Unit`, no block body around it); for several cases put the loop inside the one " +
-                    "run, or write one test per case (docs/gates.md):\n" +
+                    "run, or write one test per case; for `server.use { runTest { … } }`, `with(x) { runTest { … } }` or " +
+                    "`val r = runTest { … }; return r` move the wrapper inside the run, return the run directly (docs/gates.md):\n" +
                     findings.flatMap { (path, hits) -> hits.map { "  $path:${it.line}: ${it.rule} ${it.what}" } }.joinToString("\n"),
             )
         }
