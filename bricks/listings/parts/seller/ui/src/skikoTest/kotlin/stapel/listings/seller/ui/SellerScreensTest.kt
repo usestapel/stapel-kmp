@@ -594,6 +594,14 @@ class SellerScreensTest {
     }
 
     @Test
+    fun theOneTermPickedIsTakenBackWhereItWasPicked() = runComposeUiTest {
+        val held = AttributeValue.Terms(listOf("a"), mapOf("a" to "Acorn"), "v", "Make")
+        compose(terms(mapOf("make" to held), TermSearch("make", terms = makes, loading = false)))
+        tap(SellerTestTags.option("make", "a"))
+        assertEquals<List<ComposeIntent>>(listOf(ComposeIntent.SetAnswer("make", null)), intents)
+    }
+
+    @Test
     fun severalTermsAreTakenUpToTheMostAndOneThatIsGoneStaysInSight() = runComposeUiTest {
         val held = AttributeValue.Terms(listOf("gone"), mapOf("gone" to "Old case"), "e", "Extra")
         val options = listOf(AttributeOption("x", "Case"), AttributeOption("y", "Charger"))

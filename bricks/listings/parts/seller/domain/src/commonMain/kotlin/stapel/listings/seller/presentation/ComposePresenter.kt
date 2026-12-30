@@ -35,6 +35,7 @@ import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.PublishResult
 import stapel.listings.seller.SellerDraft
 import stapel.listings.seller.SellerListings
+import stapel.listings.seller.ListingTermsSource
 import stapel.listings.seller.TermsQuery
 import stapel.listings.seller.attributes.AttributeKind
 import stapel.listings.seller.attributes.AttributeProblem
@@ -44,6 +45,7 @@ import stapel.listings.seller.attributes.ChainStep
 import stapel.listings.seller.attributes.TermChain
 import stapel.listings.seller.attributes.bare
 import stapel.listings.seller.attributes.sendable
+import stapel.listings.seller.attributes.readings
 import stapel.listings.seller.attributes.term
 import stapel.listings.seller.attributes.toWire
 import stapel.listings.seller.internal.known
@@ -143,7 +145,10 @@ public class ComposePresenter(
     private var suggested: Map<String, JsonObject> = emptyMap()
 
     /** What another make took away from the models, for the make to come back. */
-    private val chain = TermChain()
+    private var chain = TermChain()
+
+    /** What the terms on screen were asked under. */
+    private var openUnder: String? = null
 
     /**
      * The answers as the opened listing holds them, and the category it holds them in: under that form a field
@@ -379,7 +384,7 @@ public class ComposePresenter(
     private fun answer(slug: String, value: AttributeValue?) {
         val before = state.value.content.answers
         val after = if (value == null) before - slug else before + (slug to value)
-        val step = state.value.schema?.let { chain.follow(it, before, after, setOf(slug)) } ?: ChainStep(after, emptySet(), emptySet())
+        val step = state.value.schema?.let { chain.follow(it, before, after, setOf(slug)) } ?: ChainStep(after)
         val touched = step.cleared + step.returned + slug
         reduce {
             copy(
@@ -387,36 +392,71 @@ public class ComposePresenter(
                 clearedAnswers = clearedAnswers - touched + step.cleared, onlyAnswers = onlyAnswers - touched,
             )
         }
-        if (before[slug].term() != step.answers[slug].term()) answerOnly(slug)
+        reopenTerms()
+        for (changed in step.returned + slug) if (before[changed].term() != step.answers[changed].term()) lookBelow(changed)
     }
 
-    /** Below the field [slug] a vocabulary may leave one answer: then there is nothing to ask. */
-    private fun answerOnly(slug: String) {
+    /**
+     * Asks the vocabulary about the fields below [slug], which has another answer: where it leaves one term there is
+     * nothing to ask, and an answer given before that of [slug] has to belong under it.
+     */
+    private fun lookBelow(slug: String) {
         val source = seller.terms ?: return
         for (field in state.value.schema?.fields.orEmpty()) {
             val kind = field.kind as? AttributeKind.Terms ?: continue
             if (kind.parent != slug) continue
             val above = state.value.content.answers[slug].term()
-            launch(ONLY + field.slug) {
-                if (above == null || !kind.single) return@launch
-                val page = (source.terms(TermsQuery(kind.vocabulary, kind.level, parent = above, limit = 2)) as? StapelResult.Ok)?.value ?: return@launch
+            val held = state.value.content.answers[field.slug]?.takeUnless { it.blank }
+            launch(BELOW + field.slug) {
+                if (above == null) return@launch
+                val strange = if (held != null) strange(source, kind, held, above) else false
+                val only = if (held == null && kind.single) onlyTerm(source, kind, above) else null
                 val s = state.value
-                if (page.terms.size != 1 || (page.total ?: 1) > 1 || s.schema?.field(field.slug)?.kind != kind || s.content.answers[slug].term() != above) return@launch
-                if (s.content.answers[field.slug]?.blank == false || s.attributes[field.slug]?.visible == false) return@launch
-                answer(field.slug, kind.answer(page.terms) ?: return@launch)
-                reduce { copy(onlyAnswers = onlyAnswers + field.slug) }
-                changed()
+                if (s.schema?.field(field.slug)?.kind != kind || s.content.answers[slug].term() != above) return@launch
+                val now = s.content.answers[field.slug]?.takeUnless { it.blank }
+                if (strange && now != null && now.readings() == held.readings()) {
+                    answer(field.slug, null)
+                    chain.remember(field.slug, now)
+                    reduce { copy(clearedAnswers = clearedAnswers + field.slug) }
+                    changed()
+                } else if (only != null && now == null && s.attributes[field.slug]?.visible != false) {
+                    answer(field.slug, only)
+                    reduce { copy(onlyAnswers = onlyAnswers + field.slug) }
+                    changed()
+                }
             }
         }
     }
 
+    /** The answer the vocabulary leaves under [above] when it is the only one. */
+    private suspend fun onlyTerm(source: ListingTermsSource, kind: AttributeKind.Terms, above: String): AttributeValue? {
+        val page = (source.terms(TermsQuery(kind.vocabulary, kind.level, parent = above, limit = 2)) as? StapelResult.Ok)?.value ?: return null
+        return if (page.terms.size == 1 && (page.total ?: 1) <= 1) kind.answer(page.terms) else null
+    }
+
+    /** Whether the vocabulary says that a term of [held] is not under [above]; what it does not say for certain is left to the server. */
+    private suspend fun strange(source: ListingTermsSource, kind: AttributeKind.Terms, held: AttributeValue, above: String): Boolean = held.readings().any { code ->
+        val name = (held as? AttributeValue.Terms)?.labels?.get(code) ?: code
+        val page = (source.terms(TermsQuery(kind.vocabulary, kind.level, name, above, limit = LOOKED)) as? StapelResult.Ok)?.value ?: return false
+        page.terms.none { it.code == code } && page.total.let { if (it == null) page.terms.size < LOOKED else it <= page.terms.size }
+    }
+
     private fun termsOf(slug: String): AttributeKind.Terms? = state.value.schema?.field(slug)?.kind as? AttributeKind.Terms
 
-    private fun openTerms(slug: String) {
+    private fun openTerms(slug: String, text: String = "") {
         if (termsOf(slug) == null) return
-        reduce { copy(terms = TermSearch(slug)) }
+        openUnder = above(slug)
+        reduce { copy(terms = TermSearch(slug, text)) }
         findTerms()
     }
+
+    /** The terms on screen are those of what stands above their field: with another answer there they are read anew. */
+    private fun reopenTerms() {
+        state.value.terms?.let { if (above(it.slug) != openUnder) openTerms(it.slug, it.text) }
+    }
+
+    /** The term the answers of the field [slug] stand under, if any. */
+    private fun above(slug: String): String? = termsOf(slug)?.parent?.let { state.value.content.answers[it].term() }
 
     private fun closeTerms() {
         launch(TERMS) {}
@@ -431,7 +471,7 @@ public class ComposePresenter(
         reduce { copy(terms = asked.copy(loading = true, error = null)) }
         launch(TERMS) {
             delay(pause)
-            val query = TermsQuery(kind.vocabulary, kind.level, asked.text.trim(), kind.parent?.let { state.value.content.answers[it].term() }, asked.terms.size)
+            val query = TermsQuery(kind.vocabulary, kind.level, asked.text.trim(), above(asked.slug), asked.terms.size)
             when (val answer = source.terms(query)) {
                 is StapelResult.Err -> reduce { copy(terms = asked.copy(loading = false, error = ListingsError.of(answer.error)), unreadTerms = unreadTerms + asked.slug) }
                 is StapelResult.Ok -> {
@@ -899,7 +939,12 @@ public class ComposePresenter(
                 val candidate = answers + (field.slug to value)
                 if (schema.states(candidate)[field.slug]?.visible != true || schema.check(candidate).any { it.slug == field.slug }) continue
                 if (schema.retain(mapOf(field.slug to value)).kept.isEmpty()) continue
-                val step = chain.follow(schema, answers, candidate, setOf(field.slug))
+                val trial = chain.copy()
+                val step = trial.follow(schema, answers, candidate, setOf(field.slug))
+                // It adds: nothing of the seller's goes, and what was picked before stands only under what was named together with it.
+                val theirs = answers.filter { (slug, held) -> slug != field.slug && !held.blank && slug !in assistedAnswers && slug !in taken }
+                if (theirs.any { (slug, held) -> step.answers[slug] != held } || step.loose.any { offered[it].term() != answers[it].term() }) continue
+                chain = trial
                 answers = step.answers
                 taken += field.slug
                 taken -= step.cleared + step.returned
@@ -911,8 +956,7 @@ public class ComposePresenter(
                 clearedAnswers = clearedAnswers - answers.keys + cleared,
             )
         }
-        // The terms on screen may be those of another make by now.
-        state.value.terms?.let { open -> if (termsOf(open.slug)?.parent.let { it != null && it in state.value.assistedAnswers }) openTerms(open.slug) }
+        reopenTerms()
     }
 
     /** [block] as [who]; whatever it throws is a failure like any other, so that no save or publication is left open. */
@@ -941,7 +985,10 @@ public class ComposePresenter(
         const val FIELDS = "fields"
         const val TERMS = "terms"
         const val NAMES = "names"
-        const val ONLY = "only:"
+        const val BELOW = "below:"
+
+        /** How many terms of a name are looked through for one that is held. */
+        const val LOOKED = 50
         const val ASSIST = "assist"
         const val LOAD = "load"
         const val STEP = "step"

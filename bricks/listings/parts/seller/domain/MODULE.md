@@ -100,8 +100,12 @@ listings carries none of it.
   (250 ms), popular ones first when the source says so. What was found for another word can never be picked.
   - *The chain*: a model belongs to its make. Another make takes the model away, and whatever hangs on the model
     (`ComposeState.clearedAnswers` until answered again); the make put back brings them back while the category stays,
-    saved meanwhile or not. Without a make every model is offered, as the server allows. A vocabulary that leaves one
-    answer gives it (`ComposeState.onlyAnswers`); the seller may take it back.
+    saved meanwhile or not; what the seller took back stays away. Without a make every model is offered, as the server
+    allows: a model picked so stays when a make is given, and goes only when the vocabulary says that it is not one of
+    that make. A vocabulary that leaves one answer gives it (`ComposeState.onlyAnswers`); the seller may take it back.
+    Terms on screen are read anew when the answer above their field changes.
+  - *The assistant* only adds: it does not answer a field where that would take away what the seller picked below it. The
+    make of a model the seller picked is taken when the assistant names that very model with it.
   - *Names*: the server holds codes. What a term is called is kept with the draft (`draft_meta.stapel_compose.terms`), so
     one the vocabulary no longer has is still shown by its name; a term without a name is asked for it, and shown by its
     code when nobody knows one.

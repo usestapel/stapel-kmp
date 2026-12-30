@@ -11,11 +11,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import stapel.listings.api.model.FeatureDto
 import stapel.listings.api.model.ListingStatusEnum
@@ -54,8 +56,12 @@ private class Vocabulary(private val terms: Map<String, List<Triple<String, Stri
     var popular = 0
     var gate: CompletableDeferred<Unit>? = null
 
+    /** Holds an answer that goes on although nobody waits for it any more. */
+    var deaf: CompletableDeferred<Unit>? = null
+
     override suspend fun terms(query: TermsQuery): StapelResult<TermsPage, StapelError> {
         asked += query
+        deaf?.let { withContext(NonCancellable) { it.await() } }
         gate?.await()
         if (down) return StapelResult.Err(TransportFailure.Offline("terms"))
         val all = terms[query.level].orEmpty().filter { (_, label, parent) -> label.contains(query.text, ignoreCase = true) && (query.parent == null || parent == null || parent == query.parent) }
@@ -176,6 +182,25 @@ class TermsTest {
     }
 
     @Test
+    fun aNameIsNothingLeftToSave() = runTest {
+        val f = SellerFixture(this, form = PHONE, terms = phones())
+        f.forms.remove("12")
+        val features = mapOf("make" to feature("""{"type":"ref_select","value":["a"]}"""))
+        val meta = WireJson.parseToJsonElement("""{"stapel_compose":{"terms":{"make":{"a":"Acorn"}}}}""")
+        f.draft(7, category = "12", title = "Phone", features = features, meta = meta)
+        val p = compose(f, "7")
+        f.draft(7, category = "12", title = "Phones", features = features, meta = meta)
+        compose(f, "7")
+        send(p, ComposeIntent.SetTitle("Phone 1"))
+        rest()
+        send(p, ComposeIntent.KeepMine)
+        rest()
+        assertEquals("Phone 1", f.drafts.getValue(7).titleDraft)
+        send(p, ComposeIntent.Close)
+        assertNull(p.state.value.leaving)
+    }
+
+    @Test
     fun anotherMakeTakesTheModelAwayAndTheMakeBringsItBack() = runTest {
         val f = SellerFixture(this, form = PHONE, terms = phones())
         val p = compose(f)
@@ -225,7 +250,8 @@ class TermsTest {
                 assertTrue(step.cleared.none { it in step.answers }, "seed $seed")
                 answers = step.answers
                 val model = answers["model"].term()
-                if (model != null) assertEquals(answers["make"].term() ?: "-", model.substringBeforeLast('/'), "seed $seed: $answers")
+                // One picked under nothing stays, for the vocabulary to say whether it belongs.
+                if (model != null && !model.startsWith("-/")) assertEquals(answers["make"].term() ?: "-", model.substringBeforeLast('/'), "seed $seed: $answers")
             }
         }
     }
@@ -368,6 +394,154 @@ class TermsTest {
         rest()
         assertEquals(mapOf<String, String?>("make" to "m1"), codes(p))
         assertEquals(emptySet(), p.state.value.assistedAnswers)
+    }
+
+    @Test
+    fun theAssistantTakesNothingAwayFromTheSeller() = runTest {
+        fun answer(code: String) = fields("""[{"type":"ref_select","value":["$code"]}]""").single()
+        val picked = mapOf<String, String?>("model" to "a1", "memory" to "128")
+        for ((said, expected) in listOf(
+            // The make alone may be another one's; with the seller's own model beside it it is that model's.
+            mapOf("make" to answer("a")) to picked,
+            mapOf("make" to answer("b"), "model" to answer("b1")) to picked,
+            mapOf("make" to answer("a"), "model" to answer("a1")) to picked + ("make" to "a"),
+        )) {
+            val f = SellerFixture(this, form = PHONE, terms = phones(), assistant = { flowOf(AssistUpdate.Suggestion(answers = said)) })
+            val p = compose(f)
+            send(p, ComposeIntent.PickCategory("12", "Phones"))
+            pick(p, "model", "a1" to "One")
+            pick(p, "memory", "128" to "128")
+            send(p, ComposeIntent.AddPhotos(listOf(picture("a.jpg"))))
+            rest()
+            assertEquals(expected, codes(p))
+            assertEquals(emptySet(), p.state.value.clearedAnswers)
+            assertEquals(expected.keys - picked.keys, p.state.value.assistedAnswers)
+        }
+    }
+
+    @Test
+    fun theAssistantsSecondWordTakesNoMemoryTheSellerPickedUnderItsFirst() = runTest {
+        fun answer(code: String) = fields("""[{"type":"ref_select","value":["$code"]}]""").single()
+        var model = "a1"
+        val f = SellerFixture(this, form = PHONE, terms = phones(), assistant = { flowOf(AssistUpdate.Suggestion(answers = mapOf("make" to answer(model.take(1)), "model" to answer(model)))) })
+        val p = compose(f)
+        send(p, ComposeIntent.PickCategory("12", "Phones"), ComposeIntent.AddPhotos(listOf(picture("a.jpg"))))
+        rest()
+        pick(p, "memory", "128" to "128")
+        for (other in listOf("a2", "b1")) {
+            model = other
+            send(p, ComposeIntent.AssistAgain)
+            rest()
+            assertEquals(mapOf<String, String?>("make" to "a", "model" to "a1", "memory" to "128"), codes(p), other)
+        }
+    }
+
+    @Test
+    fun aModelPickedBeforeItsMakeStaysAndAnothersGoes() = runTest {
+        val terms = phones()
+        val f = SellerFixture(this, form = PHONE, terms = terms)
+        val p = compose(f)
+        send(p, ComposeIntent.PickCategory("12", "Phones"))
+        pick(p, "memory", "128" to "128")
+        pick(p, "model", "a1" to "One")
+        pick(p, "make", "a" to "Acorn")
+        val all = mapOf<String, String?>("make" to "a", "model" to "a1", "memory" to "128")
+        assertEquals(all to emptySet(), codes(p) to p.state.value.clearedAnswers)
+        // Without a make once more, and another one's: the model goes, and is back when that make is taken back.
+        send(p, ComposeIntent.SetAnswer("make", null), ComposeIntent.SetAnswer("memory", null))
+        pick(p, "model", "a1" to "One")
+        pick(p, "memory", "128" to "128")
+        pick(p, "make", "m1" to "Make 1")
+        assertEquals(mapOf<String, String?>("make" to "m1") to setOf("model", "memory"), codes(p) to p.state.value.clearedAnswers)
+        send(p, ComposeIntent.SetAnswer("make", null))
+        assertEquals(mapOf<String, String?>("model" to "a1", "memory" to "128"), codes(p))
+        // What cannot be asked stays; the server has the last word.
+        terms.down = true
+        pick(p, "make", "m1" to "Make 1")
+        assertEquals(mapOf<String, String?>("make" to "m1", "model" to "a1", "memory" to "128"), codes(p))
+    }
+
+    @Test
+    fun aMakeThatBringsItsModelBackLooksAtWhatWasPickedMeanwhile() = runTest {
+        for ((memory, stays) in listOf("256" to true, "128" to false)) {
+            val p = compose(SellerFixture(this, form = PHONE, terms = phones()))
+            send(p, ComposeIntent.PickCategory("12", "Phones"))
+            pick(p, "make", "a" to "Acorn")
+            pick(p, "model", "a2" to "Two")
+            pick(p, "make", "m1" to "Make 1")
+            pick(p, "memory", memory to memory)
+            pick(p, "make", "a" to "Acorn")
+            // The only memory of the model takes the place of one that is not that model's.
+            assertEquals(mapOf<String, String?>("make" to "a", "model" to "a2") + (if (stays) mapOf("memory" to memory) else emptyMap()), codes(p) - (if (stays) "" else "memory"))
+            assertEquals(!stays, codes(p)["memory"] != memory)
+        }
+    }
+
+    @Test
+    fun whatTheSellerTookBackStaysAway() = runTest {
+        val p = compose(SellerFixture(this, form = PHONE, terms = phones()))
+        send(p, ComposeIntent.PickCategory("12", "Phones"))
+        pick(p, "make", "a" to "Acorn")
+        pick(p, "model", "a1" to "One")
+        pick(p, "memory", "128" to "128")
+        pick(p, "make", "m1" to "Make 1")
+        pick(p, "make", "a" to "Acorn")
+        send(p, ComposeIntent.SetAnswer("memory", null))
+        pick(p, "make", "m1" to "Make 1")
+        pick(p, "make", "a" to "Acorn")
+        assertEquals(mapOf<String, String?>("make" to "a", "model" to "a1"), codes(p))
+    }
+
+    @Test
+    fun theOpenListFollowsWhatIsAnsweredAboveIt() = runTest {
+        val terms = phones()
+        val p = compose(SellerFixture(this, form = PHONE, terms = terms))
+        send(p, ComposeIntent.PickCategory("12", "Phones"))
+        val slow = CompletableDeferred<Unit>()
+        terms.gate = slow
+        pick(p, "make", "b" to "Birch")
+        terms.gate = null
+        send(p, ComposeIntent.OpenTerms("memory"))
+        send(p, ComposeIntent.FindTerms("2"))
+        rest()
+        assertEquals(listOf("128", "256", "32"), p.state.value.terms?.terms?.map { it.code })
+        // The only model of the make comes late: the memories are now that model's, for the same word.
+        slow.complete(Unit)
+        runCurrent()
+        assertEquals("2" to listOf("32"), p.state.value.terms?.text to p.state.value.terms?.terms?.map { it.code })
+    }
+
+    @Test
+    fun anOnlyAnswerThatComesLateIsNotPutUnderAnotherMake() = runTest {
+        val terms = phones()
+        val p = compose(SellerFixture(this, form = PHONE, terms = terms))
+        send(p, ComposeIntent.PickCategory("12", "Phones"))
+        val slow = CompletableDeferred<Unit>()
+        terms.deaf = slow
+        pick(p, "make", "b" to "Birch")
+        terms.deaf = null
+        pick(p, "make", "m1" to "Make 1")
+        slow.complete(Unit)
+        runCurrent()
+        assertEquals(mapOf<String, String?>("make" to "m1"), codes(p))
+    }
+
+    @Test
+    fun aTermThatComesTwiceIsShownOnce() = runTest {
+        val pages = ArrayDeque(listOf(listOf("a", "a", "b"), listOf("b", "c"), listOf("a", "c")))
+        val source = object : ListingTermsSource {
+            override suspend fun terms(query: TermsQuery) = StapelResult.Ok(TermsPage(pages.removeFirst().map { AttributeOption(it, it) }, 0, 10))
+            override suspend fun labels(vocabulary: String, level: String, codes: List<String>) = StapelResult.Ok(emptyMap<String, String>())
+        }
+        val p = compose(SellerFixture(this, form = PHONE, terms = source))
+        send(p, ComposeIntent.PickCategory("12", "Phones"))
+        send(p, ComposeIntent.OpenTerms("make"))
+        assertEquals(listOf("a", "b") to true, p.state.value.terms?.let { it.terms.map { t -> t.code } to it.more })
+        send(p, ComposeIntent.MoreTerms)
+        assertEquals(listOf("a", "b", "c") to true, p.state.value.terms?.let { it.terms.map { t -> t.code } to it.more })
+        // A page with nothing new is the end.
+        send(p, ComposeIntent.MoreTerms)
+        assertEquals(listOf("a", "b", "c") to false, p.state.value.terms?.let { it.terms.map { t -> t.code } to it.more })
     }
 
     @Test
