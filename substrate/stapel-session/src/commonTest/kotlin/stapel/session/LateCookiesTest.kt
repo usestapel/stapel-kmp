@@ -14,12 +14,14 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import stapel.network.SessionCaller
 import stapel.network.SessionMode
 import stapel.runtime.DeviceOnlyStore
 import stapel.testing.virtualTimeClock
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -51,6 +53,9 @@ class LateCookiesTest {
 
         /** The refresh cookie is out of the status call's reach, and the access cookie is gone. */
         var hidden = false
+
+        /** The server refuses every refresh. */
+        var refuses = false
 
         /** What happens right before a sign-out arrives. */
         var meanwhile: () -> Unit = {}
@@ -107,7 +112,7 @@ class LateCookiesTest {
                 override suspend fun refreshCookies(): RefreshOutcome {
                     if (!world.online) return RefreshOutcome.Transient("offline")
                     val sent = world.jar
-                    if (sent == null || world.alive[sent.sid] != sent.n) return RefreshOutcome.Rejected(SessionEnd.Revoked)
+                    if (world.refuses || sent == null || world.alive[sent.sid] != sent.n) return RefreshOutcome.Rejected(SessionEnd.Revoked)
                     val next = sent.copy(n = sent.n + 1)
                     world.alive[sent.sid] = next.n
                     world.wire?.await()
@@ -290,6 +295,64 @@ class LateCookiesTest {
             assertEquals(if (next == "b") "b" else null, page.account, next)
             assertEquals(if (next == "b") 0 else 1, page.revoked, next)
             assertTrue(world.marks.isEmpty(), next)
+        }
+    }
+
+    /** "The next person is coming" ends with nobody coming: an app whose open reads all ended for good would look dead. */
+    @Test
+    fun nobodyIsExpectedForEverAfterASessionEnded() = runTest {
+        val ends = mapOf<String, suspend World.(Page) -> Unit>(
+            "signed out" to { page -> page.signOut() },
+            "signed out offline, asked again" to { page ->
+                online = false
+                page.signOut()
+                page.manager.recheck()
+            },
+            "the server cannot end it" to { page ->
+                online = false
+                page.signOut()
+                online = true
+                page.manager.recheck()
+            },
+            "somebody else's cookies that cannot be renewed" to { page ->
+                signOut()
+                signedIn("b", "s2")
+                lapsed = true
+                refuses = true
+                page.manager.recheck()
+            },
+            "a refresh answered after the end" to { page ->
+                val answer = CompletableDeferred<Unit>()
+                wire = answer
+                val old = scope.launch { page.manager.refresh() }
+                scope.runCurrent()
+                page.signOut()
+                answer.complete(Unit)
+                old.join()
+            },
+            "signed out while the next one is announced" to { page ->
+                page.signOut()
+                signedIn("b", "s2")
+                val room = CompletableDeferred<Unit>()
+                page.manager.registerStartHook { room.await() }
+                val found = scope.launch { page.manager.recheck() }
+                scope.runCurrent()
+                assertTrue(page.manager.authenticator.isSucceeded(SessionCaller(1, "a")), "announced")
+                signOut()
+                page.manager.logout(null, revokeLater = false)
+                room.complete(Unit)
+                found.join()
+            },
+        )
+        for ((case, end) in ends) {
+            val world = World(this)
+            val page = Page(world, revokes = case != "the server cannot end it").open()
+            page.signIn("a", "s1")
+            val left = page.manager.authenticator.caller()!!
+            world.end(page)
+            runCurrent()
+            assertNull(page.manager.authenticator.caller(), case)
+            assertFalse(page.manager.authenticator.isSucceeded(left), case)
         }
     }
 

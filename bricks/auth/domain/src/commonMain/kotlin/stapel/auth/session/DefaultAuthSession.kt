@@ -251,8 +251,17 @@ internal class DefaultAuthSession(
         return SignInOutcome.Session(found, SignInKind.LoggedIn)
     }
 
+    /**
+     * Reads `me/` as whoever the browser's cookies are, over the transport without a session: no account is named, so nothing is
+     * refused and no session changes hands. Set by `authModule()`; without it the session's own client is asked.
+     */
+    internal var whoseCookies: (suspend () -> AuthUser?)? = null
+
     /** Who is signed in, for showing only: nothing is adopted or published. Null when nobody can say. */
     internal suspend fun signedInUser(): AuthUser? =
+        whoseCookies.takeIf { cookies }.let { if (it != null) it() else known() }
+
+    private suspend fun known(): AuthUser? =
         user.value?.takeUnless { it.isGuest } ?: (api.getMe() as? StapelResult.Ok)?.value?.toDomain()
 
     /**
@@ -415,13 +424,13 @@ private fun AuthUser.isOf(session: SessionState): Boolean = session.accountId().
 
 private fun SessionState.isLive(): Boolean = this is SessionState.Authenticated || this is SessionState.Anonymous
 
-private fun SessionState.generation(): Long? = when (this) {
+internal fun SessionState.generation(): Long? = when (this) {
     is SessionState.Authenticated -> generation
     is SessionState.Anonymous -> generation
     else -> null
 }
 
-private fun SessionState.accountId(): String? = when (this) {
+internal fun SessionState.accountId(): String? = when (this) {
     is SessionState.Authenticated -> accountId
     is SessionState.Anonymous -> accountId
     else -> null

@@ -55,6 +55,13 @@ public interface RequestAuthenticator {
     public suspend fun callerWhenReady(): SessionCaller? = caller()
 
     /**
+     * Whether another session follows the one of [left], or is about to be named: the browser's cookies are the next person's
+     * then, and what was begun under [left] is not sent, not even as nobody's. False after a plain sign-out. The default
+     * compares with [caller]; an implementation that ends one session before it names the next says so in between too.
+     */
+    public fun isSucceeded(left: SessionCaller): Boolean = caller().let { it != null && it.session != left.session }
+
+    /**
      * Emits when the session's account became another one or nobody, for what stays open as an account: a socket. Read
      * [caller] then, or the credential where there is no caller (a bearer session). Empty by default.
      */

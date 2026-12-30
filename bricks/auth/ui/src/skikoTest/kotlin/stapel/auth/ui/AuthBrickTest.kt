@@ -447,6 +447,8 @@ class AuthBrickTest {
     @Test
     fun continuingFromAlreadySignedInLeavesTheScreenForAMember() = runComposeUiTest {
         val status = FakeApiTransport().apply {
+            // Whose the cookies are is asked without the session.
+            on("auth_api_v1_me_retrieve") { FakeAnswer.Value(MEMBER) }
             on("jwt_status") {
                 FakeAnswer.Value(
                     JWTStatus(

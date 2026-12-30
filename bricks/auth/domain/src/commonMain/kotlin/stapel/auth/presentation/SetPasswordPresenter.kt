@@ -11,10 +11,11 @@ import stapel.auth.error.AuthError
 import stapel.auth.error.AuthErrorReason
 import stapel.auth.model.OtpChannel
 import stapel.auth.session.Completion
+import stapel.auth.session.accountId
+import stapel.auth.session.generation
 import stapel.mvi.Presenter
 import stapel.mvi.PresenterContext
 import stapel.result.StapelResult
-import stapel.session.SessionState
 import stapel.wire.CallAccount
 import stapel.wire.sameAccount
 
@@ -238,18 +239,6 @@ public class SetPasswordPresenter(private val auth: StapelAuth, context: Present
 
     private fun fail(error: AuthError) {
         reduce { SetPasswordState.LoadFailed(error) }
-    }
-
-    private fun SessionState.generation(): Long? = when (this) {
-        is SessionState.Authenticated -> generation
-        is SessionState.Anonymous -> generation
-        else -> null
-    }
-
-    private fun SessionState.accountId(): String? = when (this) {
-        is SessionState.Authenticated -> accountId
-        is SessionState.Anonymous -> accountId
-        else -> null
     }
 
     private fun OtpChannel.method(): PasswordOtpMethod = if (this == OtpChannel.Phone) PasswordOtpMethod.Phone else PasswordOtpMethod.Email

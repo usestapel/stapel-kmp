@@ -57,19 +57,23 @@ class AudioCredentialOriginTest {
         assertEquals(foreign.size, transport.requests.size)
     }
 
-    /** A recording asked for by one person is not fetched with the cookies of the next, nor of nobody. */
+    /** A recording asked for by one person is not fetched with the cookies of the next; after a plain sign-out it is, as nobody's. */
     @Test
-    fun aFileIsNotFetchedAfterItsSessionEnded() = runTest {
-        for (after in listOf(null, SessionCredential.Cookies(1, 2, "b"))) {
+    fun aFileIsNotFetchedWithTheNextPersonsCookies() = runTest {
+        for ((after, next) in listOf(null to true, SessionCredential.Cookies(1, 2, "b") to true, null to false)) {
             val session = object : RequestAuthenticator by Session {
                 override fun caller(): SessionCaller = SessionCaller(1, "a")
 
                 override suspend fun credential(): SessionCredential? = after
+
+                override fun isSucceeded(left: SessionCaller): Boolean = next
             }
+            if (!next) audio()
             val fetcher = HttpAudioFetcher(transport, AudioAuth(session, CredentialOrigins(setOf("https://api.example.test"))), AudioStorage.memory("d"), StandardTestDispatcher(testScheduler))
-            assertEquals(AudioFailure.Http(401), assertIs<FetchResult.Failed>(fetcher.fetch("https://api.example.test/v")).failure)
+            val result = fetcher.fetch("https://api.example.test/v")
+            if (next) assertEquals(AudioFailure.Http(401), assertIs<FetchResult.Failed>(result).failure) else assertIs<FetchResult.Fetched>(result)
         }
-        assertEquals(0, transport.requests.size)
+        assertEquals(listOf<String?>(null), sent())
     }
 
     /** Renewed cookies are sent by the browser; what stands for them in the session is no token. */

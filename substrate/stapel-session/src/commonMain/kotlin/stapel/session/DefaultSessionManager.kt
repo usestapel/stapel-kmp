@@ -183,6 +183,10 @@ internal class DefaultSessionManager(
     @Volatile
     private var named: Live? = null
 
+    /** Between the end of a session, or a sign-in over nobody, and the naming of the account that follows. */
+    @Volatile
+    private var following = false
+
     /** The session that ended last, for [announceOther]. Guarded by [lock]. */
     private var last: Live? = null
     private var generation = 0L
@@ -426,6 +430,7 @@ internal class DefaultSessionManager(
                     }
                 }
                 restoreStored()
+                following = false
                 val found = lock.withLock { current } ?: return
                 val from = live?.accountId
                 val to = found.accountId
@@ -648,6 +653,7 @@ internal class DefaultSessionManager(
             val announced = announceOther(finding, asked)
             lock.withLock {
                 if (epoch != asked || current != null || ending) return@withLock null
+                if (finding !is CookieFinding.Session) following = false
                 when (finding) {
                     is CookieFinding.Session -> name(finding.live(++generation)).also { renewedAt = deps.clock.now() }
                     CookieFinding.Nobody -> {
@@ -694,6 +700,7 @@ internal class DefaultSessionManager(
     /** Signed out while the start hooks ran: the account they were told of is not named, and what they opened for it closes. */
     private suspend fun endAnnounced() {
         discarding = false
+        following = false
         runHooks("logout", hooks.value) { it.onSessionEnd(SessionEnd.AccountChanged) }
     }
 
@@ -942,7 +949,7 @@ internal class DefaultSessionManager(
                 when (val found = identify(status)) {
                     is CookieFinding.Session -> switchAccount(live, found.named(status.accountId))
                     is CookieFinding.NoVerdict -> switchAccount(live, sessionOf(status, renewable = true))
-                    is CookieFinding.Refused, CookieFinding.Nobody, is CookieFinding.Left -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live)
+                    is CookieFinding.Refused, CookieFinding.Nobody, is CookieFinding.Left -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live, nobodyNext = true)
                 }
                 false
             }
@@ -983,6 +990,7 @@ internal class DefaultSessionManager(
         // Its unsent work is its own again.
         kept.entries.removeAll { sameAccount(it.value, next.accountId) }
         named = next
+        following = false
         mutableState.value = stateFor(next)
         return next
     }
@@ -1110,7 +1118,10 @@ internal class DefaultSessionManager(
         lock.withLock { teardownJob }?.join()
         lock.withLock {
             if (ended) left = (mutableState.value as? SessionState.Unauthenticated)?.erasure ?: left
-            if (current == null && !ending) mutableState.value = SessionState.Unauthenticated(SessionEnd.StorageLost, left)
+            if (current == null && !ending) {
+                following = false
+                mutableState.value = SessionState.Unauthenticated(SessionEnd.StorageLost, left)
+            }
         }
     }
 
@@ -1565,6 +1576,7 @@ internal class DefaultSessionManager(
         revokeLater: Boolean = false,
         keepVault: Boolean = false,
         unasked: Boolean = false,
+        nobodyNext: Boolean = false,
     ): Boolean {
         val finished = Job()
         val ended = lock.withLock {
@@ -1582,6 +1594,7 @@ internal class DefaultSessionManager(
                     endedGuest = live.kind == SessionKind.Anonymous && (member == null || !sameAccount(live.accountId, member))
                     current = null
                     last = live
+                    following = cause == SessionEnd.AccountChanged
                     epoch++
                     returnsAtEnd = returnsSeen.value
                     teardownJob = finished
@@ -1616,6 +1629,7 @@ internal class DefaultSessionManager(
             withContext(NonCancellable) {
                 lock.withLock {
                     ending = false
+                    if (nobodyNext || next?.refused == true) following = false
                     if (teardownJob === finished) teardownJob = null
                 }
                 finished.complete()
@@ -1629,7 +1643,10 @@ internal class DefaultSessionManager(
     }
 
     /** The account's session is named right after this: whoever keeps data by account makes room for it. */
-    private suspend fun announce(accountId: String?) = runHooks("start", starts.value) { it.beforeSession(accountId) }
+    private suspend fun announce(accountId: String?) {
+        following = true
+        runHooks("start", starts.value) { it.beforeSession(accountId) }
+    }
 
     /** Every hook starts at once; all of them share [SessionConfig.logoutHookTimeout], after which the rest are cancelled. */
     private suspend fun <H> runHooks(what: String, all: List<H>, call: suspend (H) -> Unit) {
@@ -1702,6 +1719,8 @@ internal class DefaultSessionManager(
             awaitReady()
             return shown()
         }
+
+        override fun isSucceeded(left: SessionCaller): Boolean = cookies && following || super.isSucceeded(left)
 
         private fun shown(): SessionCaller? = when (val now = mutableState.value) {
             is SessionState.Authenticated -> SessionCaller(since(now.generation), now.accountId)

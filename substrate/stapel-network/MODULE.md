@@ -117,7 +117,8 @@
   without the client. In every mode `callerWhenReady()` is asked before the first credential, and no attempt of a call begun
   under a session carries another one's: it sends nothing (`Unauthenticated`, no envelope). What is open to a visitor
   (`Optional`) and was not sent yet goes on as nobody's: with a bearer without a token, on every attempt; under cookies a read
-  only, without the header, and only while nobody else is named. A visitor's call, begun with nobody signed in, goes on after a
+  only, without the header, and only while nobody follows the person (`isSucceeded()`: the next account is signed in, or is
+  being named). A visitor's call, begun with nobody signed in, goes on after a
   sign-in. The same account signed in over its own session (a guest who became a member and kept the id) is the same session here:
   `SessionCaller.session` stays. Under `CallAccount`
   (every deferred write) the credential's `accountId` must be that account, in both modes and also for an `Optional`
@@ -133,7 +134,8 @@
   included: the browser attaches the cookies when it sends, and only the server sees whose they are then. **With a bearer** the
   mutations under `CallAccount` and those that are `AuthRequirement.Required`; its reads do not, the token names its owner. **Never**
   the `Optional` operations of `auth` made at once: every sign-in, the token refresh and "who is signed in" are among them,
-  and they are what changes the account. A sign-out goes under `CallAccount`, so it carries it. Without a known id nothing is sent. A call or a plug-in cannot set or change it: a header the app set itself is taken off,
+  and they are what changes the account. Whatever such an operation does **for the signed-in account** goes under `CallAccount`:
+  `stapel-auth` does so when it proves a contact, and a call of your own to one of them must too. A sign-out goes under `CallAccount`, so it carries it. Without a known id nothing is sent. A call or a plug-in cannot set or change it: a header the app set itself is taken off,
   on any call and on the bare transport too, with one warning a service and `HostHeaderRemoved` in `ExpectedAccountServices.states`.
   The mark stands over the service's other state until the process ends and changes nothing about what is sent. A `StapelTransport`
   you build yourself without the app's `ExpectedAccountServices` (`expectedAccount = get()`) logs the warning, but its mark is not in the
@@ -195,8 +197,11 @@
   the former account in `X-Stapel-Expected-Account`. Only a service that checks the header, and is
   sent it, refuses it: where the flag cannot be read or the service is on another origin than the page, and the host said
   nothing, that window is open; so it is for a first write whose service did not answer the version question within a second.
+- **What stays open** where a service does not check the header (stapel-core before 0.108.0) or is not sent it (another origin that
+  is not in `services`): everything a page does between the change of the browser's cookies and that page's next look at them is
+  carried out as the account of the new cookies, writes included. The next look is the person's return to the page, a refused request or a refresh.
 - **What no header is on**: pictures (`<img>`, Coil), sound and other downloads, links and navigation. The library ends a picture or
-  recording whose session is over by the time it is sent; cookies that change after that are not seen.
+  recording when another account follows by the time it is sent; after a plain sign-out it is asked for as nobody's. Cookies that change after that are not seen.
 - A service that does not check (stapel-core before 0.108.0, or one on another origin that is not in `services`) answers a read as
   whoever the cookies belong to. It is dropped with the partition when the session sees the change; answered while the session
   is asking (`settleIdentity()`: the person just came back), it is handed over after the verdict, 1 s later at most (`IdentityWatchTest`).
@@ -205,5 +210,5 @@
 - A cache in front of the API: answers to requests with this header are a person's. One that keeps public answers by header
   (`Vary`) keeps one per person for a signed-in page.
 - A custom `RequestAuthenticator` must name the account on its credentials (`SessionCredential.accountId`), or no deferred
-  write of a named account is ever sent; and answers `callerWhenReady()` if its accounts change, or a call is bound to the
+  write of a named account is ever sent; and answers `callerWhenReady()` and `isSucceeded()` if its accounts change, or a call is bound to the
   first credential it gets.

@@ -388,6 +388,31 @@ class RequestKeepsItsSessionTest {
         }
     }
 
+    /** The next person's cookies are there before their session is named: nothing of the former one's goes out with them. */
+    @Test
+    fun anOptionalReadThatWaitsEndsWhileTheNextPersonIsBeingNamed() = runTest {
+        for (here in listOf(true, false)) for (hook in listOf("end", "start")) {
+            val case = "signed in here=$here, in the $hook hooks"
+            val world = World(this, cookies = true).begun(Change.Direct).apply { open = true }
+            advanceTimeBy(15.minutes - 5.seconds)
+            val gate = world.hold(REFRESH)
+            val call = world.begin("GET", AuthRequirement.Optional)
+            runCurrent()
+            val room = CompletableDeferred<Unit>()
+            if (hook == "end") world.session.registerLogoutHook { room.await() } else world.session.registerStartHook { room.await() }
+            world.jar = "b"
+            backgroundScope.launch { if (here) world.session.adopt(world.pair("b"), SessionKind.Authenticated) else world.session.recheck() }
+            runCurrent()
+            gate.complete(LOST)
+            runCurrent()
+            assertEquals(emptyList(), world.notes, case)
+            ended(call, case)
+            room.complete(Unit)
+            runCurrent()
+            assertEquals("b", world.account, case)
+        }
+    }
+
     // ---- what the server refuses -------------------------------------------------------------------------------------
 
     /** The cookies became another person's after the last look and before the browser sent it: the server is told whose it is. */

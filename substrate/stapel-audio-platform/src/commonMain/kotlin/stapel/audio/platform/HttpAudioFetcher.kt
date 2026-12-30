@@ -106,8 +106,8 @@ public class HttpAudioFetcher(
         if (authenticator == null || target == null) return transport.send(request(url, null))
         val asked = authenticator.caller()
         val credential = authenticator.credential()
-        // The browser would fetch it with whoever's cookies there are now.
-        if (asked != null && credential?.session != asked.session) return WireOutcome.Response(401, emptyList(), ByteArray(0))
+        // The browser would fetch it with the next person's cookies. After a plain sign-out it goes on as nobody's.
+        if (asked != null && credential?.session != asked.session && (credential != null || authenticator.isSucceeded(asked))) return WireOutcome.Response(401, emptyList(), ByteArray(0))
         val token = (credential as? SessionCredential.Bearer)?.token
         val first = transport.send(request(target.url, token?.let(target::authorization)))
         if (first !is WireOutcome.Response || first.status != 401) return first
