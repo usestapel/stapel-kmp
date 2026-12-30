@@ -103,8 +103,19 @@
   `composerIdle` (in the send button's place while empty; when filled it replaces the built-in voice
   button), `attachment` (every attachment that is not `image`/`gif`/`audio`: video, documents), `onOpenImage` (a full-screen viewer), `systemText`
   (words for system markers), `systemLineAction` (from a marker, what tapping that system line does: the line
-  becomes a button in the accent colour; a marker it does not answer stays plain text; `SystemLinesTest`). Nothing is drawn for an empty slot; an attachment nobody renders is the
-  neutral "Attachment" line. Video is not here (the picture editor is, below).
+  becomes a button in the accent colour; a marker it does not answer stays plain text; `SystemLinesTest`). Nothing is drawn for an empty slot, except `attachment`: a file nobody
+  renders is a chip with its name and type. Video is not here (the picture editor is, below).
+- **"Attachment unavailable"** (`AttachmentsWithoutLinkTest`, story `thread.attachments_unavailable`), one wording for
+  every type, with the name when it is known. Said when the server withholds the link (`AttachmentResponse.isLinkWithheld`),
+  when it says the file is gone (`isFileGone`) and when a picture's or a recording's link answers 404 or 410. A picture
+  is then the same chip (`ChatTestTags.attachment(messageId, index)`): no request, no tap, not in the viewer; the message's
+  other pictures keep their index. A voice message says it in place of its length and its button is off. 404 and 410
+  are final: the address is not asked for again while the screen lives. The app's `attachment` slot is still called for
+  its types and checks `isUnavailable`; the library opens no video or document, so it never learns of a 404 of theirs.
+  Another link, coming with a later update, brings the usual view.
+- **A picture that did not load** for another reason (no network, 5xx, a refusal) says "Could not load" and "Try again"
+  (`ChatTestTags.pictureRetry`); in the viewer it says so without the button, opening it again asks again.
+- **A row of the list** has one accessible name: title, last message, unread count, time; the avatar and the badge add none.
 - **Sending pictures and voice are switches of the app:** `ChatBrick(sendPictures = false, sendVoice = false)`, both
   on by default, whatever is bound (`StapelBrick.axes`, `nav-manifest.json`). Off: no button, the presenter refuses
   the intent (`ThreadViewState.canAttach` / `canRecord` false) and the microphone is never asked for. What others
@@ -154,6 +165,10 @@
   `EditablePicture`, which is how stories keep the first frame effect-free). A file the device cannot
   decode skips the preview (a fresh pick is sent as it is). The caption is the composer's text: the preview
   has no caption field of its own.
+- **One conversation at a time** (`ConversationChangeTest`): `ThreadScreen` given the state of another conversation
+  starts anew. A recording under way is discarded without a word and nobody gets it: the composer that recorded is
+  gone, the new one is idle. An open preview closes, a hoisted one included, and a picture picked for the conversation before is dropped.
+  `ChatConversations` keys the whole thread by the conversation and the account.
 - **Voice messages** (`ChatAudio`, `LocalChatAudio`; `ChatBrick` binds the graph's `AudioRecorder` /
   `AudioPlayers` from stapel-audio-platform's `audioModule()`, `maxVoiceDuration`, `onOpenSettings`).
   The voice button (`ChatTestTags.MIC`, 42.5 dp, outside the pill at the end) shows while the composer
@@ -165,8 +180,11 @@
   `permissions.request(ChatVoicePermission)` (`chat.voice`, microphone, essential — asked on every press,
   never suppressed); already allowed starts at once under the finger; allowed through a prompt starts a
   locked recording (the prompt took the finger away; nothing is sent unseen); a refusal is the layer's own
-  step (open the settings through the layer, or not now) and nothing starts; misconfigured or restricted is
-  the "unavailable" line. The chat draws no permission line of its own then; its copy overrides the layer's
+  step (open the settings through the layer, or not now) and nothing starts. **No press ends in silence**
+  except after the person's own "not now": a refusal of the system prompt, settings that could not be opened (a
+  browser: where to allow the microphone by hand) and a microphone nobody can give are the line above the composer
+  (`ChatTestTags.VOICE_HINT`), for 8 s ("Hold to record" 4 s), longer when the system asks for more time, inside a
+  live region that is always there (`VOICE_NOTICE`). The layer's copy is overridden by the chat's
   under `stapel.permissions.chat.voice.<ask|denied_soft>.<title|rationale>` (`ChatPermissionKeys`, en + ru,
   in `ChatUiBundle`). While the thread's snackbar shows a message the layer's prompts are held
   (`Permissions.hold()`). **Without the layer** (the fallback, unchanged): down asks the recorder's
@@ -267,7 +285,8 @@
   already allowed records under the finger with no prompt and the recorder's API unused; the scenario's ask
   step then a grant starts a locked recording; a refusal shows the layer's refusal step, settings open
   through the layer, nothing starts and no chat line shows; the essential scenario shows its step on every
-  press; misconfigured says unavailable; `StapelPermissionsHost` draws the chat's own title and rationale.
+  press; misconfigured says unavailable; a refused or closed system prompt, unopenable settings and a recorder
+  that refuses are said; a press records after the page around the thread changed; `StapelPermissionsHost` draws the chat's own title and rationale.
 - **Tested:** the voice rules above (`VoiceTest` with fake recorder and players: no recorder or no
   `canRecord` → no button; press-release sends; a slide cancels and stays cancelled; a short slide still
   sends; right to left mirrors the cancel; lock then the button sends; lock then Cancel discards; too
@@ -300,7 +319,12 @@
   `chat.ui.ended.left|removed|other`) and its bubbles offer copy only. A send refused as room closed / write
   forbidden carries its reason under the bubble (`ChatTestTags.pendingReason`,
   `chat.ui.pending.room_closed|write_forbidden`, `error` colour), and so does every other refusal: the error
-  catalog's text for its code, or `chat.ui.pending.other` for a code nothing describes. A send waiting to be
+  catalog's text for its code, or `chat.ui.pending.other` for a code nothing describes. An attachment that is not the
+  sender's (`chat.ui.pending.attachment`) is numbered from 1, though the server's `index` is from 0, and asks for another
+  upload. A refused or waiting send with text offers "Copy text" (`ChatTestTags.PENDING_COPY`). That refusal offers "Choose
+  again" (`PENDING_CHOOSE_AGAIN`: the text back in the composer, and the picker unless the files are at hand), or "Upload
+  again" for a voice message; a message that could not be read or lost its recording offers no retry. A picture this
+  device cannot draw any more is a tile, "waiting to send" or "not sent" (story `thread.unsent_reopened`). A send waiting to be
   retried (`OutboxEntry.waitingToRetry`, story `thread.waiting`) is not an error: a muted marker
   (`ChatTestTags.pendingWaiting`), no sending clock, and `chat.ui.pending.waiting` in the meta colour under
   the bubble; tapping offers "Try again" (sends at once) and "Delete". `access_revoked` is terminal: the body is one empty state (`ChatTestTags.ENDED`,

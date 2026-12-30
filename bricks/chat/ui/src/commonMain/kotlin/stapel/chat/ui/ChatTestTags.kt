@@ -104,6 +104,12 @@ public object ChatTestTags {
     /** Refused or waiting send: retry now. */
     public const val PENDING_RETRY: String = "chat.pending.retry"
 
+    /** Send refused because of its attachment: take it back into the composer. */
+    public const val PENDING_CHOOSE_AGAIN: String = "chat.pending.choose_again"
+
+    /** Refused or waiting send: copy its text. */
+    public const val PENDING_COPY: String = "chat.pending.copy"
+
     /** Refused or waiting send: discard. */
     public const val PENDING_DISCARD: String = "chat.pending.discard"
 
@@ -145,6 +151,9 @@ public object ChatTestTags {
 
     /** The line about the voice button (too short, permission, unavailable). */
     public const val VOICE_HINT: String = "chat.composer.voice.hint"
+
+    /** The region above the composer the line about the voice button appears in; always there, so a screen reader hears it. */
+    public const val VOICE_NOTICE: String = "chat.composer.voice.notice"
 
     /** "Open settings" beside the permission explanation. */
     public const val VOICE_SETTINGS: String = "chat.composer.voice.settings"
@@ -194,6 +203,9 @@ public object ChatTestTags {
     /** Picture [index] of a message's bubble (the first one is [picture]). */
     public fun picture(messageId: String, index: Int): String = if (index == 0) picture(messageId) else "chat.picture.$messageId.$index"
 
+    /** "Try again" in the place of picture [index] that did not load. */
+    public fun pictureRetry(messageId: String, index: Int): String = "${picture(messageId, index)}.retry"
+
     /** A pending send's bubble. */
     public fun pending(clientMsgId: String): String = "chat.pending.$clientMsgId"
 
@@ -206,6 +218,9 @@ public object ChatTestTags {
     /** The line under a refused send (why) or a waiting one (that it will be retried). */
     public fun pendingReason(clientMsgId: String): String = "chat.pending.$clientMsgId.reason"
 
+    /** Attachment [index] of a message (among all of them) drawn as a chip: its name and type. */
+    public fun attachment(messageId: String, index: Int): String = "chat.attachment.$messageId.$index"
+
     /** A voice message's player (`m:<message id>#<index>`, `p:<client_msg_id>` pending, `draft`). */
     public fun voice(id: String): String = "chat.voice.$id"
 
@@ -217,6 +232,9 @@ public object ChatTestTags {
 
     /** A voice message's duration (elapsed while playing). */
     public fun voiceTime(id: String): String = "chat.voice.$id.time"
+
+    /** Why a voice message has nothing to play. */
+    public fun voiceReason(id: String): String = "chat.voice.$id.reason"
 
     /** A voice message's speed button. */
     public fun voiceSpeed(id: String): String = "chat.voice.$id.speed"

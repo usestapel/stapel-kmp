@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -44,6 +46,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -278,35 +282,58 @@ private fun DraftVoice(draft: RecordedAudio, modifier: Modifier) {
 internal const val DRAFT_VOICE_ID: String = "draft"
 
 /**
+ * Where [VoiceHintStrip] appears, [gap] above what follows. The region is there before the line is: a screen reader
+ * announces what changes inside a live region, not a region that arrives with its text. Empty, it takes no room.
+ */
+@Composable
+internal fun VoiceNotice(voice: ComposerVoice, gap: Dp) {
+    val empty = voice.state.hint == null
+    Box(
+        Modifier
+            .layout { measurable, constraints ->
+                // One pixel: a region without a size is not there for a screen reader.
+                val placeable = measurable.measure(if (empty) Constraints.fixed(1, 1) else constraints)
+                layout(if (empty) 0 else placeable.width, if (empty) 0 else placeable.height) { placeable.place(0, 0) }
+            }
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .testTag(ChatTestTags.VOICE_NOTICE)
+            .padding(bottom = if (empty) 0.dp else gap),
+    ) { VoiceHintStrip(voice) }
+}
+
+/**
  * The line about the voice button above the composer: "Hold to record", the microphone being
- * unavailable, or the permission explanation with "Open settings" when the app can open them. A short
- * hint leaves after a few seconds; the permission explanation stays a little longer.
+ * unavailable, or the permission explanation with "Open settings" when the app can open them. It leaves by itself after
+ * the time it takes to read, longer when the person asked the system for more time.
  */
 @Composable
 internal fun VoiceHintStrip(voice: ComposerVoice) {
     val hint = voice.state.hint ?: return
-    LaunchedEffect(voice.state, hint) {
-        delay(if (hint == VoiceHint.NeedsSettings) 8.seconds else 3.seconds)
-        if (voice.state.hint == hint) voice.state.hint = null
+    val byHand = voice.state.hintWords != null
+    val open = voice.onOpenSettings.takeIf { hint == VoiceHint.NeedsSettings && !byHand }
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(voice.state, voice.state.hintTurn) {
+        val usual = (if (hint == VoiceHint.TooShort) 4.seconds else 8.seconds).inWholeMilliseconds
+        delay(accessibility?.calculateRecommendedTimeoutMillis(usual, containsText = true, containsControls = open != null) ?: usual)
+        voice.state.clearHint()
     }
     val skin = chatSkin()
     val colors = StapelTheme.colors
     val openSettings = tracked(ChatUiEvents.VoiceSettingsOpened) {
-        voice.state.hint = null
+        voice.state.clearHint()
         voice.onOpenSettings?.invoke()
     }
     val text = stapelString(
-        when (hint) {
+        voice.state.hintWords ?: when (hint) {
             VoiceHint.TooShort -> ChatUiStrings.VoiceTooShort
             VoiceHint.NeedsSettings -> ChatUiStrings.VoicePermission
             VoiceHint.Unavailable -> ChatUiStrings.VoiceUnavailable
         },
     )
-    skin.Floating(RoundedCornerShape(20.dp), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.testTag(ChatTestTags.VOICE_HINT)) {
+    skin.Floating(RoundedCornerShape(20.dp), Modifier.fillMaxWidth().testTag(ChatTestTags.VOICE_HINT)) {
         Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             StapelText(text, Modifier.weight(1f).padding(vertical = 4.dp), style = StapelTheme.type.bodySmall, color = colors.text)
-            val open = voice.onOpenSettings
-            if (hint == VoiceHint.NeedsSettings && open != null) {
+            if (open != null) {
                 StapelText(
                     stapelString(ChatUiStrings.VoiceOpenSettings),
                     Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = openSettings).padding(horizontal = 10.dp, vertical = 6.dp).testTag(ChatTestTags.VOICE_SETTINGS),

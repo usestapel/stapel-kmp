@@ -162,6 +162,7 @@ internal class Fixture(
     sendPictures: Boolean = true,
     sendVoice: Boolean = true,
     session: RequestAuthenticator = Auth,
+    attachmentRetryLimit: kotlin.time.Duration = ChatConfig.DefaultAttachmentRetryLimit,
 ) {
     /** The session's state, which says that [viewer] may answer differently. */
     val viewerChanges = MutableSharedFlow<Unit>()
@@ -204,7 +205,7 @@ internal class Fixture(
     var workspace: String? = null
     val chat = StapelChat(
         ChatDependencies(ChatApiClient(HeldTransport(api, holds, stalled) { op, named, account -> sentBy += op to account; sentAs += op to (if (named != null) named.id else workspace) }), cache, realtime, scope.backgroundScope, clock, IdGenerator { "cid-${++nextId}" }, media, recordings, lifecycle = lifecycle, connectivity = connectivity),
-        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }, viewerChanges = viewerChanges, sendPictures = sendPictures, sendVoice = sendVoice),
+        ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }, workspace = { workspace }, viewerChanges = viewerChanges, sendPictures = sendPictures, sendVoice = sendVoice, attachmentRetryLimit = attachmentRetryLimit),
     )
 
     suspend fun signIn() {

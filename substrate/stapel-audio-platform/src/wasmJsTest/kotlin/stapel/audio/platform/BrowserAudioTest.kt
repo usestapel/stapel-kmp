@@ -19,6 +19,13 @@ import stapel.audio.PlaybackState
 import stapel.audio.RecordingOutcome
 import stapel.audio.RecordingState
 import stapel.audio.StartOutcome
+import stapel.audio.engine.FetchResult
+import stapel.network.CredentialOrigins
+import stapel.network.RefreshVerdict
+import stapel.network.RequestAuthenticator
+import stapel.network.WireOutcome
+import stapel.network.WireRequest
+import stapel.network.platformTransport
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import stapel.runtime.systemClock
@@ -27,6 +34,7 @@ import stapel.testing.SequentialIdGenerator
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -170,6 +178,41 @@ class BrowserAudioTest {
     }
 
     @Test
+    fun aRecordingBehindARedirectIsDownloadedWithTheBearerForItsOwnOriginOnly() = runTest {
+        // The Karma server's media route (gradle/karma.config.d/stapel.js), over the real browser transport.
+        val origin = pageOrigin()
+        val auth = AudioAuth(
+            object : RequestAuthenticator {
+                override suspend fun accessToken(): String = "t0ken"
+
+                override suspend fun refresh(failedToken: String?): RefreshVerdict = RefreshVerdict.SessionEnded
+            },
+            CredentialOrigins(setOf(origin), allowCleartext = true),
+        )
+        val storage = AudioStorage.memory("redirect-probe")
+        platformTransport().use { transport ->
+            val fetcher = HttpAudioFetcher(transport, auth, storage, Dispatchers.Default, baseUrl = origin)
+            suspend fun get(path: String): String =
+                assertIs<WireOutcome.Response>(transport.send(WireRequest("GET", origin + path, emptyList()))).body.decodeToString()
+
+            val fetched = assertIs<FetchResult.Fetched>(fetcher.fetch("/stapel-test/media/a-link/link"), "the redirect was followed")
+            assertTrue(fetched.handle.id.endsWith(".webm"), fetched.handle.id)
+            assertEquals(8, storage.length(fetched.handle))
+            assertTrue("Bearer t0ken" in get("/stapel-test/media/a-link/seen"))
+
+            // Another origin: reached by a redirect, and asked directly.
+            assertIs<FetchResult.Fetched>(fetcher.fetch("/stapel-test/media/a-away/away"))
+            val second = "http://localhost:" + Regex("\"http\":(\\d+)").find(get("/stapel-test/ports"))!!.groupValues[1]
+            assertIs<FetchResult.Fetched>(fetcher.fetch("$second/media/a-direct/file"))
+            for (case in listOf("a-away", "a-direct")) {
+                val seen = get("/stapel-test/media/$case/seen")
+                assertTrue("\"origin\":\"second\"" in seen, seen)
+                assertFalse("t0ken" in seen || "authorization\":\"" in seen, "$case: the bearer reached another origin: $seen")
+            }
+        }
+    }
+
+    @Test
     fun aMissingItemFailsToOpenWithoutThrowing() = runTest {
         val audio = PlatformAudio(PlatformContext(), FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), real)
         try {
@@ -191,6 +234,9 @@ class BrowserAudioTest {
         assertEquals("audio/mp4", mimeOfName("x.m4a"))
     }
 }
+
+@JsFun("() => window.location.origin")
+private external fun pageOrigin(): String
 
 /** What this browser can record and play, for the report: `isTypeSupported` / `canPlayType` per type. */
 @JsFun(

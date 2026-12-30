@@ -101,6 +101,9 @@ public object ChatUiEvents : EventCatalog("chat") {
     /** A failed send was tried again. */
     public val SendRetried: StapelEvent = event("chat.message.retried", "A send that failed was tried again")
 
+    /** A send refused because of its attachment was taken back into the composer. */
+    public val SendTakenBack: StapelEvent = event("chat.message.taken_back", "A send refused because of its attachment was taken back into the composer")
+
     /** A failed send was discarded. */
     public val SendDiscarded: StapelEvent = event("chat.message.discarded", "A send that failed was discarded")
 
@@ -140,6 +143,9 @@ public object ChatUiEvents : EventCatalog("chat") {
 
     /** A staged picture that failed to upload was retried. */
     public val StagedRetried: StapelEvent = event("chat.attachment.retried", "A staged picture that failed was retried")
+
+    /** A picture that did not load was asked for again. */
+    public val PhotoReloaded: StapelEvent = event("chat.photo.reloaded", "A picture that did not load was asked for again")
 
     /** A voice recording was started. */
     public val VoiceRecordStarted: StapelEvent = event(

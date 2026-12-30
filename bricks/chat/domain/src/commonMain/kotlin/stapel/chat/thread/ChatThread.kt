@@ -213,8 +213,21 @@ public class ChatThread internal constructor(
     internal suspend fun sendVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) =
         core.sendVoice(clientMsgId, voice, replyTo)
 
-    /** Sends a refused entry again, or one that is waiting to be retried, at once. */
+    /**
+     * Sends the refused entry [clientMsgId] with new content, under its id and in its place. A message the outbox no
+     * longer holds is sent as a new one.
+     */
+    public suspend fun resend(clientMsgId: String, body: String, replyTo: String? = null, attachments: List<JsonElement> = emptyList()): Unit =
+        core.resend(clientMsgId, body, replyTo, attachments)
+
+    /**
+     * Sends a refused entry again, or one that is waiting to be retried, at once; nothing for one that can only be
+     * refused again ([OutboxEntry.canRetry]: [resend] it).
+     */
     public suspend fun retry(clientMsgId: String): Unit = core.retry(clientMsgId)
+
+    internal suspend fun keepUploading(clientMsgId: String, body: String, replyTo: String?, names: List<JsonElement>): Unit =
+        core.keepUploading(clientMsgId, body, replyTo, names)
 
     /** Drops a pending or refused entry. */
     public suspend fun discard(clientMsgId: String): Unit = core.discard(clientMsgId)
@@ -370,7 +383,7 @@ internal class ThreadCore(
         if (!listening) {
             listening = true
             chat.outbox.listeners += outboxListener
-            outboxListener(chat.outbox.entries())
+            outboxListener(chat.outbox.shown(chat.outbox.entries()))
             chat.outbox.attach(outboxSender)
         }
         val cached = store()?.peek()?.data
@@ -574,6 +587,31 @@ internal class ThreadCore(
         chat.outbox.add(OutboxEntry(id, conversationId, body, replyTo, attachments, deps.clock.now(), accountId = writtenBy(), workspaceId = writtenIn()))
         flush()
         return id
+    }
+
+    suspend fun resend(clientMsgId: String, body: String, replyTo: String?, attachments: List<JsonElement>) {
+        val before = chat.outbox.entries().firstOrNull { it.clientMsgId == clientMsgId }
+        if (before == null) {
+            send(body, replyTo, attachments)
+            return
+        }
+        // The rest of the entry (its writer, its workspace, when it was written) stays.
+        chat.outbox.rewrite(OutboxEntry(clientMsgId, conversationId, body, replyTo, attachments, before.createdAt, accountId = before.accountId, workspaceId = before.workspaceId))
+        flush()
+    }
+
+    /**
+     * Keeps a message whose pictures ([names]) are still uploading, under [clientMsgId]: what is left of it when the app is
+     * closed before they are stored. [resend] sends it; an entry with that id is written over.
+     */
+    suspend fun keepUploading(clientMsgId: String, body: String, replyTo: String?, names: List<JsonElement>) {
+        val before = chat.outbox.entries().firstOrNull { it.clientMsgId == clientMsgId }
+        chat.outbox.rewrite(
+            OutboxEntry(
+                clientMsgId, conversationId, body, replyTo, names, before?.createdAt ?: deps.clock.now(),
+                failure = OutboxEntry.UPLOAD_INTERRUPTED, accountId = writtenBy(), workspaceId = writtenIn(),
+            ),
+        )
     }
 
     /**

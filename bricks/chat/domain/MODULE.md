@@ -27,6 +27,11 @@ protocol; this file says how the client half keeps it.
   presenter offers nothing and refuses the intents whatever is bound and whatever the server takes; received pictures
   and voice are in the thread as before, and what already waits in the outbox still goes (`UploadsTest`, `VoiceTest`).
   They bound the composer: an app's own `ChatThread.send` / `sendVoice` call is the app's decision.
+  `attachmentRetryLimit` (3 minutes; `chatModule(attachmentRetryLimit = …)`) ends the retries of a send whose attachment
+  the server cannot check (invariant 5); `Duration.INFINITE` = never.
+- **A file that is gone:** `AttachmentResponse.isFileGone` (`meta_reason` `unknown_ref`); `isUnavailable` is either case.
+- **An attachment without a link:** `AttachmentResponse.isLinkWithheld` is true when the server names a file but may not
+  give its link (`meta_reason` `not_authorized`): show its name, load nothing. The link may come with a later update.
 - **First load failed:** `ThreadState.conversation` is the row the conversation list holds (null without one) while
   `shown` stays false; the thread's own row replaces it (`ConsumerDefectsTest`).
 - **Pictures** (`ChatUploads`): the chat never depends on the media brick. `chatModule()` hands the thread
@@ -56,7 +61,8 @@ protocol; this file says how the client half keeps it.
   once and every 4 s; `active: false` goes out when any of the three ends, and before the socket is closed. A
   server with `viewing_lease_s` 0 gets none, and a change of it is followed while the thread is shown.
 - **Drafts** (`DirectThreadTest`): the composer's text and quote are kept per conversation in memory for the
-  signed-in account, beyond the life of a presenter; a staged picture is not. A presenter belongs to the
+  signed-in account, beyond the life of a presenter. Pictures staged and not sent are dropped with their
+  presenter, their uploads stopped: coming back finds the text without them. A presenter belongs to the
   account it was created for: once another one signs in it writes no draft and sends nothing. It writes a draft
   only when it changed it, so a second screen of the same conversation erases nothing. An edit stays in the composer
   until the server took it, so a refused one can be corrected or sent again.
@@ -101,6 +107,14 @@ protocol; this file says how the client half keeps it.
    pending and sends nothing until it does, then shows and sends the stored entries; another account
    never sees them (`ThreadTest.aStoredOutboxReadBeforeTheAccountIsKnownIsShownAndSentOnceItIs`,
    `anotherAccountNeverSeesTheOutboxOfThePreviousOne`).
+   **An update of the app keeps it** (`StoredOutboxTest`): the outbox is stored under a mark of its own that never changes
+   (`OUTBOX_MARK`), so a new contract drops the cached server data and not what was never sent. Entries are read one by
+   one; one that cannot be read is kept as not sent (`OutboxEntry.UNREADABLE`) with its text, and never goes by itself.
+   **An attachment that is not the sender's** (`error.403.chat_attachment_not_owned`): `retry` does not send the refused
+   reference again. A voice message is uploaded anew first; any other (`OutboxEntry.needsNewAttachment`) is taken back
+   into the composer by `ThreadIntent.ChooseAgain`, which uploads anew the files `ThreadViewState.sentPictures` still
+   holds, and the next send replaces the entry under its id (`ChatThread.resend`). A send belongs to the chat, not to the
+   screen: leaving right after it loses nothing.
    In an app with workspaces the outbox is still one per account (a `local` cache entry), so a move between
    workspaces keeps what is unsent and its recordings. An entry carries the workspace it was written in
    (`OutboxEntry.workspaceId`) and is uploaded and posted as that one, whichever is active: nothing waits for its
@@ -142,6 +156,12 @@ protocol; this file says how the client half keeps it.
    retries with `failure`, and so does an error of the app's own (`TransportFailure.Unexpected`, as a call on the bare
    transport inside a delivery answers) or an unreadable file (`MediaSourceUnreadable`): waiting would not cure it
    (`AccountChangeTest`, `VoiceTest`).
+   **The one limit** (`AttachmentRetryTest`): `error.503.chat_attachment_unavailable` is the server's answer to a passing
+   fault and to a wrong setup alike, and the messages behind it wait. Once an entry has waited
+   `ChatConfig.attachmentRetryLimit` for that answer it is marked failed and the queue goes on; `ChatThread.retry` sends
+   it again with the same `client_msg_id` and the whole time. The time is the sum of the pauses between two such answers,
+   none counted longer than planned and none in which the device was offline, kept in `OutboxEntry.unavailableMs`: a
+   restart goes on from the sum, and neither hours offline nor hours with the app closed use it up. Each entry has its own.
 6. **Markers** move forward only, the other person's too: a conversation row read late never takes one back; over the socket (`read`/`delivered`) when it is open, REST otherwise.
 7. **Activity**: others' states are shown until their `ttl_s` lapses (no "stopped" event); the viewer's
    own are ignored; the viewer's same state is re-sent no faster than its ttl.
@@ -284,7 +304,11 @@ failed upload keeps the draft, a refusal is not retried, a removed picture leave
 
 `AttachAndSend` stages pictures and queues a send (`ThreadViewState.sendQueued`): it goes as soon as every
 staged picture is stored, with the composer's text and reply target as they are then (the picture preview's
-"Send"). A failed upload, a removed picture, starting an edit or a manual send drops the queued send; the
+"Send"). The message is in the outbox from that moment under the id it will be sent by, and is shown as a row
+only once its screen is gone: leaving hands the running upload over to the chat, which sends the message to the
+conversation it was written in, once, and keeps no draft of it. When the upload fails then, or the app was closed
+during it, the row is failed with `OutboxEntry.UPLOAD_INTERRUPTED` (`needsNewAttachment`). When another account signs in
+meanwhile nothing is sent, and its owner finds the row so (`SendStaysInItsConversationTest`). On the screen, a failed upload, a removed picture, starting an edit or a manual send drops the queued send; the
 draft stays. `ReplaceUpload` puts an edited picture in place of a staged one (`ChatUploads.replace`:
 `MediaUploaderQueue` keeps the id and the place, restarts the upload and drops the replaced upload's late
 progress; the interface default removes and re-adds at the end). An edited picture carries its pristine pick
@@ -335,4 +359,4 @@ staged yet (sent as given, `List<JsonElement>`). A voice entry restored after a 
 uploads (its recording is in the recorder's storage; on the web both survive a reload with
 `cacheIndexedDbModule()`), but its presenter-side `localVoices` is gone: the
 committed bubble then waits for the server's waveform. A restored outbox entry has no local picture (it is not persisted): its bubble shows
-a neutral box until the server's picture.
+a tile with its state until the server's picture.

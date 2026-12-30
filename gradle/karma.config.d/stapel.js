@@ -102,6 +102,12 @@ config.beforeMiddleware = (config.beforeMiddleware || []).concat(["stapelEcho"])
 //   POST login   -> sets the httpOnly `stapel_test_jwt` and the readable `stapel_test_hint`, answers 200
 //   GET  me      -> 200 with the cookie value when `stapel_test_jwt` came, else 401
 //   POST logout  -> clears both cookies
+// Media download (`/stapel-test/media/<case>/*`; a test picks its own <case>, so parallel tests stay apart):
+//   GET link  -> 302 with a relative Location to `file`
+//   GET away  -> 302 to `/media/<case>/file` on the second origin
+//   GET file  -> 200 audio/webm without CORS headers (the second origin's has them)
+//   GET seen  -> what `file` received, on both origins: [{origin, method, authorization, cookie, asked}], where
+//                `asked` is a preflight's Access-Control-Request-Headers
 // WebSocket server, by path:
 //   /ws/echo?protocol=1|0  -> first frame: JSON of the handshake (cookie, protocol, origin); then echoes text;
 //                             a text `close:<code>:<reason>` closes with that code. `protocol=1` selects
@@ -122,7 +128,26 @@ config.beforeMiddleware = (config.beforeMiddleware || []).concat(["stapelEcho"])
   }
   const ports = { http: 0, ws: 0 };
 
+  const mediaSeen = {};
+  const mediaBytes = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
+  function recordMedia(where, name, req) {
+    (mediaSeen[name] = mediaSeen[name] || []).push({
+      origin: where,
+      method: req.method,
+      authorization: req.headers.authorization || null,
+      cookie: req.headers.cookie || null,
+      asked: req.headers["access-control-request-headers"] || null,
+    });
+  }
+  function sendMedia(res) {
+    res.setHeader("Content-Type", "audio/webm");
+    res.setHeader("Cache-Control", "no-store");
+    res.end(mediaBytes);
+  }
+
   const second = http.createServer((req, res) => {
+    const media = /^\/media\/([^/?]+)\/file/.exec(req.url || "");
+    if (media) recordMedia("second", media[1], req);
     const origin = req.headers.origin || "";
     if (origin) {
       res.setHeader("Access-Control-Allow-Origin", origin);
@@ -135,6 +160,7 @@ config.beforeMiddleware = (config.beforeMiddleware || []).concat(["stapelEcho"])
       res.statusCode = 204;
       return res.end();
     }
+    if (media) return sendMedia(res);
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
@@ -232,6 +258,22 @@ config.beforeMiddleware = (config.beforeMiddleware || []).concat(["stapelEcho"])
         res.setHeader("Content-Type", "application/json");
         res.setHeader("Cache-Control", "no-store");
         return res.end(JSON.stringify(ports));
+      }
+      const media = /^\/stapel-test\/media\/([^/?]+)\/(link|away|file|seen)$/.exec(req.url);
+      if (media && media[2] === "file") {
+        recordMedia("page", media[1], req);
+        return sendMedia(res);
+      }
+      if (media && media[2] === "seen") {
+        res.setHeader("Content-Type", "application/json");
+        res.setHeader("Cache-Control", "no-store");
+        return res.end(JSON.stringify(mediaSeen[media[1]] || []));
+      }
+      if (media) {
+        res.statusCode = 302;
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Location", media[2] === "link" ? "/stapel-test/media/" + media[1] + "/file" : "http://localhost:" + ports.http + "/media/" + media[1] + "/file");
+        return res.end();
       }
       if (req.url.indexOf("/stapel-test/session/") !== 0) return next();
       res.setHeader("Content-Type", "application/json");

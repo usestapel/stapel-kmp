@@ -332,7 +332,7 @@ class VoiceTest {
         val players = FakePlayers(
             failing = mapOf(
                 "https://cdn.test/v1.m4a" to AudioFailure.Unsupported("m4a on the desktop"),
-                "https://cdn.test/v2.m4a" to AudioFailure.Http(404),
+                "https://cdn.test/v2.m4a" to AudioFailure.Http(503),
             ),
         )
         screen(ChatAudio(players = players), twoVoices())

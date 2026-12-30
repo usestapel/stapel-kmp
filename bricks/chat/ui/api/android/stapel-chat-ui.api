@@ -292,6 +292,8 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field MENU_REPLY Ljava/lang/String;
 	public static final field MIC Ljava/lang/String;
 	public static final field NEW_MESSAGE Ljava/lang/String;
+	public static final field PENDING_CHOOSE_AGAIN Ljava/lang/String;
+	public static final field PENDING_COPY Ljava/lang/String;
 	public static final field PENDING_DISCARD Ljava/lang/String;
 	public static final field PENDING_MENU Ljava/lang/String;
 	public static final field PENDING_RETRY Ljava/lang/String;
@@ -316,7 +318,9 @@ public final class stapel/chat/ui/ChatTestTags {
 	public static final field VOICE_DRAFT Ljava/lang/String;
 	public static final field VOICE_DRAFT_DISCARD Ljava/lang/String;
 	public static final field VOICE_HINT Ljava/lang/String;
+	public static final field VOICE_NOTICE Ljava/lang/String;
 	public static final field VOICE_SETTINGS Ljava/lang/String;
+	public final fun attachment (Ljava/lang/String;I)Ljava/lang/String;
 	public final fun author (Ljava/lang/String;)Ljava/lang/String;
 	public final fun bubble (Ljava/lang/String;)Ljava/lang/String;
 	public final fun menuAction (Ljava/lang/String;)Ljava/lang/String;
@@ -328,6 +332,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public final fun person (Ljava/lang/String;)Ljava/lang/String;
 	public final fun picture (Ljava/lang/String;)Ljava/lang/String;
 	public final fun picture (Ljava/lang/String;I)Ljava/lang/String;
+	public final fun pictureRetry (Ljava/lang/String;I)Ljava/lang/String;
 	public final fun quote (Ljava/lang/String;)Ljava/lang/String;
 	public final fun row (Ljava/lang/String;)Ljava/lang/String;
 	public final fun staged (J)Ljava/lang/String;
@@ -338,6 +343,7 @@ public final class stapel/chat/ui/ChatTestTags {
 	public final fun systemLine (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voice (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voicePlay (Ljava/lang/String;)Ljava/lang/String;
+	public final fun voiceReason (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voiceSpeed (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voiceTime (Ljava/lang/String;)Ljava/lang/String;
 	public final fun voiceWave (Ljava/lang/String;)Ljava/lang/String;
@@ -385,6 +391,7 @@ public final class stapel/chat/ui/ChatUiEvents : stapel/runtime/EventCatalog {
 	public final fun getPeopleRetried ()Lstapel/runtime/StapelEvent;
 	public final fun getPersonChosen ()Lstapel/runtime/StapelEvent;
 	public final fun getPhotoOpened ()Lstapel/runtime/StapelEvent;
+	public final fun getPhotoReloaded ()Lstapel/runtime/StapelEvent;
 	public final fun getPicturesArrived ()Lstapel/runtime/StapelEvent;
 	public final fun getQuoteTapped ()Lstapel/runtime/StapelEvent;
 	public final fun getReconnected ()Lstapel/runtime/StapelEvent;
@@ -392,6 +399,7 @@ public final class stapel/chat/ui/ChatUiEvents : stapel/runtime/EventCatalog {
 	public final fun getReplyStarted ()Lstapel/runtime/StapelEvent;
 	public final fun getSendDiscarded ()Lstapel/runtime/StapelEvent;
 	public final fun getSendRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getSendTakenBack ()Lstapel/runtime/StapelEvent;
 	public final fun getStagedOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getStagedRemoved ()Lstapel/runtime/StapelEvent;
 	public final fun getStagedRetried ()Lstapel/runtime/StapelEvent;
@@ -421,6 +429,14 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getAttachRemove-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachRetry-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getAttachUploading-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachmentFailed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachmentFile-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachmentGif-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachmentLocation-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachmentPhoto-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachmentRetry-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachmentUnavailable-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getAttachmentVideo-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBack-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBodyCounter-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getBodyTooLong-GpgQ0-4 ()Ljava/lang/String;
@@ -436,9 +452,15 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getEndedLeft-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEndedOther-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEndedRemoved-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedAnAttachment-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedAttachment-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFailedOther-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedRecording-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedRecordingGone-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFailedRefused-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFailedRoomClosed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedUnreadable-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getFailedUpload-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFailedWriteForbidden-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getHidden-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLatest-GpgQ0-4 ()Ljava/lang/String;
@@ -449,8 +471,11 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getMenuReply-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMessageNotFound-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getMonths ()Ljava/util/List;
+	public final fun getPendingChooseAgain-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPendingCopy-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPendingDiscard-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPendingRetry-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPendingUploadAgain-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPendingWaiting-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPeopleEmpty-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPeopleNoPermission-GpgQ0-4 ()Ljava/lang/String;
@@ -484,6 +509,7 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getVoiceFailed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoiceLock-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoiceMessage-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceNotAllowed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoiceOpenSettings-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoicePause-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoicePermission-GpgQ0-4 ()Ljava/lang/String;
@@ -492,6 +518,7 @@ public final class stapel/chat/ui/ChatUiStrings {
 	public final fun getVoiceRecording-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoiceRetry-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoiceSend-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getVoiceSettingsByHand-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoiceSlideToCancel-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoiceSpeed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getVoiceTooShort-GpgQ0-4 ()Ljava/lang/String;
@@ -585,8 +612,8 @@ public final class stapel/chat/ui/VoiceRecordingKt {
 public final class stapel/chat/ui/di/ChatBrick : stapel/app/di/StapelBrick {
 	public static final field $stable I
 	public fun <init> ()V
-	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/chat/ui/ChatPeople;Lstapel/chat/ui/ChatThreadSlots;Lstapel/realtime/RealtimeConfig;ILstapel/chat/ui/ChatScreens;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getAxes ()Ljava/util/List;
 	public fun getErrorCatalogs ()Ljava/util/List;
 	public fun getKey ()Ljava/lang/String;

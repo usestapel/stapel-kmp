@@ -80,6 +80,7 @@ class HttpAudioFetcherTest {
         assertEquals("http://10.0.2.2:18791/chat/api/v1/conversations/c1/messages/m1/attachments/0", request.url)
         assertEquals("Bearer t1", request.header("Authorization"))
         assertEquals("audio/*, */*;q=0.1", request.header("Accept"), "a redirect-only link route must not answer 406")
+        assertTrue(request.browserFollowsRedirects, "a page cannot follow a redirect by hand")
     }
 
     @Test

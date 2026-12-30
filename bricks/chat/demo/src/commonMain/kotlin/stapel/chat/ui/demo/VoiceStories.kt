@@ -182,7 +182,7 @@ internal val voiceStories: List<Story> = listOf(
         val players = remember {
             OpenedPlayers(
                 listOf(
-                    PlaybackState.Failed(AudioSource.Url(url(3)), AudioFailure.Http(404)),
+                    PlaybackState.Failed(AudioSource.Url(url(3)), AudioFailure.Http(503)),
                     PlaybackState.Idle,
                     PlaybackState.Failed(AudioSource.Url(url(1)), AudioFailure.Unsupported("m4a")),
                 ),

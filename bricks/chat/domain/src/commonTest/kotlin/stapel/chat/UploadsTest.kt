@@ -1,12 +1,19 @@
 package stapel.chat
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import stapel.chat.api.model.SendMessageRequest
 import stapel.chat.presentation.ThreadIntent
@@ -38,6 +45,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -70,6 +78,106 @@ class UploadsTest {
         fx.api.on(Ops.ACTIVITY) { FakeAnswer.Failure(TransportFailure.Offline()) }
         val factory = uploader?.let { u -> ChatUploadsFactory { scope -> MediaUploaderQueue(u, scope, { stapel.wire.CallAccount("u1") }) } }
         return fx to ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope), factory)
+    }
+
+    private fun keysOf(call: stapel.wire.OperationCall<*>) =
+        (call.body as SendMessageRequest).attachments.orEmpty().map { (it as JsonObject).getValue("key").jsonPrimitive.content }
+
+    private fun notOwned() = refusal("error.403.chat_attachment_not_owned", 403)
+
+    @Test
+    fun aRefusedPictureIsUploadedAnewAndTheMessageGoesUnderItsOldId() = runTest {
+        val uploader = ScriptedUploader()
+        val (fx, presenter) = open(uploader)
+        fx.api.on(Ops.SEND) { notOwned() }
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.ComposerChanged("look"))
+        presenter.dispatch(ThreadIntent.Attach(listOf(picked("a.jpg"))))
+        uploader.answer("a.jpg").complete(stored("refused"))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        val refused = presenter.state.value.thread.pending.single()
+        assertTrue(refused.needsNewAttachment)
+
+        presenter.dispatch(ThreadIntent.Retry(refused.clientMsgId))
+        runCurrent()
+        assertEquals(listOf(listOf("image/refused")), fx.calls(Ops.SEND).map { keysOf(it) }, "a plain retry sends nothing")
+
+        presenter.dispatch(ThreadIntent.ComposerChanged("a new thought"))
+        presenter.dispatch(ThreadIntent.ChooseAgain(refused.clientMsgId))
+        presenter.dispatch(ThreadIntent.ChooseAgain(refused.clientMsgId))
+        runCurrent()
+        assertEquals("look\na new thought", presenter.state.value.composer, "what was being written is kept")
+        assertEquals(listOf("a.jpg", "a.jpg"), uploader.calls, "its file is still at hand and goes up anew, once")
+        assertEquals(refused, presenter.state.value.thread.pending.single(), "it stays until the person sends")
+        uploader.answer("a.jpg").complete(stored("fresh"))
+        runCurrent()
+        fx.api.on(Ops.SEND) { call -> FakeAnswer.Value(rest(2, sender = ME, clientMsgId = (call.body as SendMessageRequest).clientMsgId)) }
+        presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertEquals(listOf(listOf("image/refused"), listOf("image/fresh")), fx.calls(Ops.SEND).map { keysOf(it) })
+        assertEquals(setOf<String?>(refused.clientMsgId), fx.calls(Ops.SEND).map { (it.body as SendMessageRequest).clientMsgId }.toSet())
+        assertEquals(emptyList(), presenter.state.value.thread.pending)
+        assertNull(presenter.state.value.resending)
+    }
+
+    @Test
+    fun aRefusedPictureWhoseFileIsGoneGivesItsTextBackAndIsReplacedByAnother() = runTest {
+        val uploader = ScriptedUploader()
+        val (fx, presenter) = open(uploader)
+        fx.api.on(Ops.SEND) { notOwned() }
+        fx.signIn()
+        runCurrent()
+        val old = JsonObject(mapOf("key" to JsonPrimitive("image/old"), "type" to JsonPrimitive("image")))
+        val thread = fx.chat.thread(CONV)
+        val id = thread.send("look", attachments = listOf(old))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        runCurrent()
+        assertEquals("look", presenter.state.value.composer)
+        assertEquals(id, presenter.state.value.resending)
+        assertEquals(emptyList(), presenter.state.value.staged)
+        // Emptied, the composer writes a message of its own; the refused one stays.
+        presenter.dispatch(ThreadIntent.ComposerChanged(""))
+        presenter.dispatch(ThreadIntent.ComposerChanged("something else"))
+        presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertEquals(2, presenter.state.value.thread.pending.size)
+        presenter.dispatch(ThreadIntent.ChooseAgain(id))
+        presenter.dispatch(ThreadIntent.Attach(listOf(picked("b.jpg"))))
+        uploader.answer("b.jpg").complete(stored("b"))
+        runCurrent()
+        presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertEquals(listOf("image/b"), keysOf(fx.calls(Ops.SEND).last()))
+        assertEquals(1, fx.calls(Ops.SEND).count { "image/old" in keysOf(it) })
+        thread.close()
+    }
+
+    @Test
+    fun aMessageSentRightBeforeLeavingIsNotLost() = runTest {
+        val (fx, _) = open(null)
+        fx.signIn()
+        runCurrent()
+        val screen = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext[Job]))
+        val leaving = ThreadPresenter(fx.chat, CONV, PresenterContext(screen))
+        runCurrent()
+        val stored = fx.hold(Ops.SEND)
+        leaving.dispatch(ThreadIntent.ComposerChanged("bye"))
+        runCurrent()
+        // The screen goes in the same moment the message is written to the outbox.
+        val watch = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            leaving.state.first { it.composer.isEmpty() }
+            screen.cancel()
+        }
+        leaving.dispatch(ThreadIntent.Send)
+        runCurrent()
+        watch.join()
+        stored.complete(Unit)
+        runCurrent()
+        assertEquals(listOf<String?>("bye"), fx.calls(Ops.SEND).map { (it.body as SendMessageRequest).body })
     }
 
     @Test
