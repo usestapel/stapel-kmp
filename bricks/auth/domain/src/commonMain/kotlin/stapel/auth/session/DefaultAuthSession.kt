@@ -267,10 +267,14 @@ internal class DefaultAuthSession(
         return StapelResult.Ok(names.mapNotNull { (kind, name) -> name?.takeIf(String::isNotBlank)?.let { SignInIdentifier(kind, it) } }.toSet())
     }
 
+    /** Somebody may be signed in: no server, or no storage, has said so or denied it. A guest's pair would replace theirs. */
+    private fun SessionState.unsaid() =
+        this == SessionState.Undetermined || (this as? SessionState.Unauthenticated)?.erasure == Erasure.Unknown
+
     override suspend fun ensureGuest(): StapelResult<AuthUser, AuthError> {
         val settled = sessions.awaitReady()
-        val current = if (settled == SessionState.Undetermined) sessions.recheck() else settled
-        if (current == SessionState.Undetermined) return StapelResult.Err(AuthError.of(TransportFailure.ConnectionFailed("the session is undetermined")))
+        val current = if (settled.unsaid()) sessions.recheck() else settled
+        if (current.unsaid()) return StapelResult.Err(AuthError.of(TransportFailure.ConnectionFailed("the session is undetermined")))
         if (current is SessionState.Authenticated || current is SessionState.Anonymous) {
             return user.value?.let { StapelResult.Ok(it) } ?: refreshUser()
         }

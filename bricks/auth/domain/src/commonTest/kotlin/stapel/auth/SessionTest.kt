@@ -25,7 +25,12 @@ import stapel.result.TransportFailure
 import stapel.session.RefreshOutcome
 import stapel.session.SessionEnd
 import stapel.session.SignInIdentifier
+import stapel.session.SessionKind
 import stapel.session.TokenPair
+import stapel.session.vault.InMemoryTokenVault
+import stapel.session.vault.StoredSession
+import stapel.session.vault.TokenVault
+import stapel.session.vault.VaultRead
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import kotlin.test.Test
@@ -117,6 +122,30 @@ class SessionTest {
         assertIs<SessionChange.Merged>(merged)
         assertEquals("guest-2", merged.fromGuestId)
         assertEquals("acct-9", merged.into.id)
+    }
+
+    /** A host asks for a guest at every start: the member whose sign-in cannot be read now keeps it. */
+    @Test
+    fun noGuestTakesThePlaceOfASignInThatCannotBeRead() = runTest {
+        var locked = true
+        val vault = object : TokenVault by InMemoryTokenVault() {
+            var record = StoredSession(TokenPair(jwt("u1"), "r-u1"), SessionKind.Authenticated)
+
+            override suspend fun read(): VaultRead = if (locked) VaultRead.Unreadable("locked") else VaultRead.Present(record)
+
+            override suspend fun write(session: StoredSession) {
+                record = session
+            }
+        }
+        val f = Fixture(this, vault = vault).start()
+        f.transport.on(Ops.ANONYMOUS) { FakeAnswer.Value(session("guest-1", AuthResponseStatus.Registered, guest = true)) }
+        f.transport.on(Ops.ME) { FakeAnswer.Value(user("u1")) }
+        assertIs<StapelResult.Err<*>>(f.auth.session.ensureGuest())
+        assertEquals(0, f.calls(Ops.ANONYMOUS))
+        assertEquals("r-u1", vault.record.tokens.refreshToken)
+        locked = false
+        assertEquals("u1", (f.auth.session.ensureGuest() as StapelResult.Ok).value.id)
+        assertEquals(0, f.calls(Ops.ANONYMOUS))
     }
 
     @Test

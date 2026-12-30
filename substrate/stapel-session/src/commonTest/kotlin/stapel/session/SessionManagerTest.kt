@@ -254,6 +254,16 @@ class SessionManagerTest {
         assertEquals("access-B", h.manager.accessToken())
     }
 
+    /** The clock was set back after the marker was written: the start waits for the window, not until then. */
+    @Test
+    fun aMarkerFromTheFutureDoesNotHoldTheStart() = runTest {
+        val h = Harness(this, config = Bearer.copy(rotationHandoffWindow = 3.seconds))
+        h.vault.record = StoredSession(pair("A"), SessionKind.Authenticated, rotationStartedAt = h.clock.now() + 3600.seconds)
+        h.manager.restore()
+        assertEquals(3_000, testScheduler.currentTime)
+        assertEquals("access-A", h.manager.accessToken())
+    }
+
     @Test
     fun oldMarkerMeansInterruptedRotationAndIsMeasuredWhenRevoked() = runTest {
         val h = Harness(this, answer = { RefreshOutcome.Rejected(SessionEnd.Revoked) })

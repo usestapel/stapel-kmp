@@ -77,6 +77,8 @@ internal class Live(
     val generation: Long,
     /** False once the refresh cookie was refused while the access cookie is still valid: no proactive refresh. */
     val renewable: Boolean = true,
+    /** The server's id of the session, when the token names it. */
+    val sessionId: String? = null,
 ) {
     val credential: SessionCredential
         get() = tokens?.let { SessionCredential.Bearer(it.accessToken, generation, accountId) }
@@ -84,7 +86,7 @@ internal class Live(
 
     /** This session on its access cookie alone, until [expiry]. */
     fun accessOnly(expiry: Instant?): Live =
-        Live(kind, tokens, accountId, expiry, issuedAt, rotation, generation, renewable = false)
+        Live(kind, tokens, accountId, expiry, issuedAt, rotation, generation, renewable = false, sessionId = sessionId)
 
     companion object {
         /** A live session from an issued [pair]; [keepTokens] is false for a cookie session. [known]: the account so far. */
@@ -96,6 +98,7 @@ internal class Live(
             issuedAt = jwtIssuedAt(pair.accessToken),
             rotation = rotation,
             generation = generation,
+            sessionId = jwtSessionId(pair.accessToken),
         )
     }
 }
@@ -114,16 +117,17 @@ private sealed interface CookieFinding {
         val accessExpiry: Instant?,
         val issuedAt: Instant?,
         val renewable: Boolean,
+        val sessionId: String?,
     ) : CookieFinding {
         fun live(generation: Long) =
-            Live(kind, null, accountId, accessExpiry, issuedAt, rotation = 1, generation = generation, renewable = renewable)
+            Live(kind, null, accountId, accessExpiry, issuedAt, rotation = 1, generation = generation, renewable = renewable, sessionId = sessionId)
     }
 
     /** The server's definite "nobody". */
     data object Nobody : CookieFinding
 
-    /** Signed out of here (rule 18), and the server has not cleared the cookies. */
-    data object Left : CookieFinding
+    /** Signed out of here (rule 18), and the server has not cleared the cookies. [marked]: the next load knows it too. */
+    class Left(val marked: Boolean) : CookieFinding
 
     /** [repeatable] false: the server answered, and asking again changes nothing. */
     class NoVerdict(val repeatable: Boolean) : CookieFinding
@@ -172,6 +176,9 @@ internal class DefaultSessionManager(
     /** The session [inflight] rotates; a refresh for another session never joins it. */
     private var inflightSession: Live? = null
     private var ending = false
+
+    /** The refresh a sign-out has waited for in vain. Guarded by [lock]. */
+    private var waitedOut: Job? = null
 
     /** Sessions the person is signing out of ([signingOut]), once per caller. Guarded by [lock]. */
     private val departing = mutableListOf<Long>()
@@ -222,6 +229,13 @@ internal class DefaultSessionManager(
     /** The last session that ended as a sign-out: a refresh answered after its end is revoked too. Guarded by [lock]. */
     private var signedOutOf = 0L
 
+    /** Cookies: when a refresh last set those of the current session, and the session that got them after its farewell. Guarded by [lock]. */
+    private var renewedAt: Instant? = null
+    private var renewedLeaving = 0L
+
+    /** The [epoch] in which another tab was seen to sign in: the cookies are its session's. Guarded by [lock]. */
+    private var signInElsewhere = -1L
+
     /** Rule 19; [revoking] is the one job that works them off. Guarded by [lock]. */
     private val unrevoked = mutableListOf<Unrevoked>()
     private var revoking: Job? = null
@@ -249,10 +263,8 @@ internal class DefaultSessionManager(
         restoreLock.withLock {
             if (restored) return
             restored = true
-            journal.catchUp()
-            watchTabs()
+            watch()
             if (cookies) {
-                watchReturns()
                 checkLock.withLock {
                     attempt(force = false)
                     keepAsking()
@@ -260,6 +272,18 @@ internal class DefaultSessionManager(
                 return
             }
             restoreStored()
+        }
+    }
+
+    private fun watch() {
+        journal.catchUp()
+        watchTabs()
+        if (cookies) {
+            watchReturns()
+        } else {
+            // Rule 18: what could not be read while the device was locked.
+            val returns = deps.lifecycle?.returns ?: return
+            deps.scope.launch(start = CoroutineStart.UNDISPATCHED) { returns.collect { readMarkAgain() } }
         }
     }
 
@@ -272,7 +296,8 @@ internal class DefaultSessionManager(
         }
         val marker = (read as? VaultRead.Present)?.session?.rotationStartedAt
         if (marker != null) {
-            val age = deps.clock.now() - marker
+            // Never longer than the window: the clock may have been set back since.
+            val age = (deps.clock.now() - marker).coerceAtLeast(Duration.ZERO)
             if (age < config.rotationHandoffWindow) {
                 // Another process may still be persisting its rotation: wait it out once.
                 delay(config.rotationHandoffWindow - age)
@@ -315,11 +340,16 @@ internal class DefaultSessionManager(
         val live = lock.withLock { current.takeUnless { leaving } }
         // Without a session yet: a start that is still asking may find one, and a sign-out is about that one too.
         val news = journal.news(keep = live == null)
+        val signIn = news.any { it.out == null }
         val signedOut = live != null && news.any { it.signsOut(live.accountId) }
         if (live != null && signedOut && (cookies || goneFromVault(live))) {
-            teardown(SessionEnd.OtherTab, explicit = false, expected = null, session = live.generation, keepVault = true)
+            val ended = teardown(SessionEnd.OtherTab, explicit = false, expected = null, session = live.generation, keepVault = true)
+            val renewed = cookies && lock.withLock { renewedAt?.let { deps.clock.now() - it < WORD_OF_ANOTHER_TAB } == true }
+            // Before this tab knew, a refresh of its own may have set the cookies the sign-out had cleared.
+            if (ended && renewed && !signIn) followAnswer(live, live.accountId)
         }
-        if (news.any { it.out == null }) if (cookies) askNow() else takeFromVault(anew = signedOut)
+        if (signIn) lock.withLock { signInElsewhere = epoch }
+        if (signIn) if (cookies) askNow() else takeFromVault(anew = signedOut)
     }
 
     /** Whether the pair of [live] was deleted, replaced by another account's, or marked, by what another tab did. */
@@ -397,11 +427,18 @@ internal class DefaultSessionManager(
     private suspend fun finishSignOut(asked: Long): CookieFinding? {
         val mark = marks.read() ?: return CookieFinding.NoVerdict(repeatable = true)
         if (mark.isEmpty) return null
-        when (val status = askStatus()) {
+        // A sign-in made meanwhile, here or in another tab, took the mark away.
+        return endCookies(mark, { cookieMark(it) in mark }) { lock.withLock { epoch } == asked && marks.read()?.isEmpty == false }
+    }
+
+    /** The server's sign-out of the cookies, unless they are of an account that is not one of [ours] by now: then null. */
+    private suspend fun endCookies(mark: SignOutMark, ours: (String) -> Boolean, stands: suspend () -> Boolean): CookieFinding? {
+        val status = askStatus()
+        when (status) {
             is CookieStatus.Unknown -> return CookieFinding.NoVerdict(status.repeatable)
             is CookieStatus.Live -> {
                 val account = status.accountId ?: (identify(status) as? CookieFinding.Session)?.accountId
-                if (account != null && cookieMark(account) !in mark) {
+                if (account != null && !ours(account)) {
                     marks.remove()
                     return null
                 }
@@ -409,13 +446,65 @@ internal class DefaultSessionManager(
             // The refresh cookie may be out of the status call's reach.
             CookieStatus.SignedOut, null -> Unit
         }
-        // A sign-in made meanwhile, here or in another tab, took the mark away.
-        val stands = suspend { lock.withLock { epoch } == asked && marks.read()?.isEmpty == false }
-        return when (gate.pass(stands) { askRevoke(null) }) {
+        return when (gate.pass(stands, late = false) { askRevoke(null) }) {
             null -> CookieFinding.NoVerdict(repeatable = true)
             RevokeOutcome.Revoked -> CookieFinding.Nobody.also { marks.remove() }
             RevokeOutcome.NoAnswer -> CookieFinding.NoVerdict(repeatable = true)
-            RevokeOutcome.Refused, RevokeOutcome.Unsupported -> CookieFinding.Left
+            RevokeOutcome.Refused -> CookieFinding.Left(marked = !mark.isEmpty)
+            RevokeOutcome.Unsupported -> leftOrNew(mark, status)
+        }
+    }
+
+    /**
+     * Nobody can end the session of the cookies. A sign-in made elsewhere (a redirect, a link in a mail) is not kept out for
+     * ever: another session of the account than the one the mark names is signed in, and where the token names none the mark
+     * holds for this load only.
+     */
+    private suspend fun leftOrNew(mark: SignOutMark, status: CookieStatus?): CookieFinding? {
+        if (status == CookieStatus.SignedOut || mark.isEmpty) return CookieFinding.Left(marked = !mark.isEmpty)
+        val found = when (val outcome = askRefresh { refresher.refreshCookies() }) {
+            is RefreshOutcome.Rotated -> sessionOf(outcome.tokens)
+            is RefreshOutcome.Transient -> return CookieFinding.NoVerdict(outcome.repeatable)
+            is RefreshOutcome.Rejected ->
+                if (status is CookieStatus.Live && status.accessValid) sessionOf(status, renewable = false)
+                else return CookieFinding.Nobody.also { marks.remove() }
+        }
+        val other = found.accountId != null && cookieMark(found.accountId) !in mark
+        val named = found.sessionId?.takeUnless { sessionMark(null) in mark }?.let { sessionMark(it) in mark }
+        if (named == true && !other) return CookieFinding.Left(marked = true)
+        marks.remove()
+        return if (named == null && !other) CookieFinding.Left(marked = false) else null
+    }
+
+    /**
+     * The person has signed out, and a refresh of [left]'s session answered since has set its cookies again. A server that knows a
+     * session by its newest token only did not end it: the sign-out is made once more. The mark comes first, for a page
+     * closed meanwhile. Under [checkLock].
+     */
+    private suspend fun signOutAgain(left: Live) {
+        val account = left.accountId
+        var asked = 0L
+        var marked = false
+        // Not beside a sign-in: it takes the mark away, and this one would stay after it.
+        val due = adoptLock.withLock {
+            val out = lock.withLock {
+                asked = epoch
+                current == null && signInElsewhere != epoch && (mutableState.value as? SessionState.Unauthenticated)?.cause in SIGN_OUTS
+            }
+            // Somebody signed in in another tab: what the cookies say goes, and is asked by [heedTabs].
+            (out && journal.news(keep = true).none { it.out == null }).also { if (it) marked = account != null && marks.add(cookieMarks(left)) }
+        }
+        if (!due) return
+        val finding = if (marked) {
+            finishSignOut(asked)
+        } else {
+            endCookies(SignOutMark(emptyList()), { account == null || sameAccount(it, account) }) { lock.withLock { epoch == asked && current == null } }
+        }
+        if (finding == null || finding == CookieFinding.Nobody) return
+        lock.withLock {
+            val now = mutableState.value as? SessionState.Unauthenticated ?: return
+            if (epoch != asked || now.erasure != Erasure.Done) return
+            mutableState.value = SessionState.Unauthenticated(now.cause, if (marks.read()?.isEmpty == false) Erasure.Pending else Erasure.Failed)
         }
     }
 
@@ -452,7 +541,7 @@ internal class DefaultSessionManager(
             deps.connectivity?.status?.first { it != NetworkStatus.Offline }
             if (lock.withLock { next !in unrevoked }) continue
             val outcome = askRevoke(next.pair)
-            val over = outcome == RevokeOutcome.Revoked || outcome == RevokeOutcome.Unsupported || ++next.tries >= REVOKE_TRIES
+            val over = outcome != RevokeOutcome.NoAnswer || ++next.tries >= REVOKE_TRIES
             if (over) lock.withLock { unrevoked -= next }
         }
     }
@@ -491,13 +580,15 @@ internal class DefaultSessionManager(
         val found = adoptLock.withLock { lock.withLock {
             if (epoch != asked || current != null || ending) return@withLock null
             when (finding) {
-                is CookieFinding.Session -> name(finding.live(++generation))
+                is CookieFinding.Session -> name(finding.live(++generation)).also { renewedAt = deps.clock.now() }
                 CookieFinding.Nobody -> {
                     if (!mutableState.value.settled) mutableState.value = SessionState.Unauthenticated(null)
                     null
                 }
-                CookieFinding.Left -> {
-                    if (!mutableState.value.settled) mutableState.value = SessionState.Unauthenticated(null, Erasure.Pending)
+                is CookieFinding.Left -> {
+                    if (!mutableState.value.settled) {
+                        mutableState.value = SessionState.Unauthenticated(null, if (finding.marked) Erasure.Pending else Erasure.Failed)
+                    }
                     null
                 }
                 is CookieFinding.Refused -> {
@@ -526,7 +617,11 @@ internal class DefaultSessionManager(
      * then: unless [late] is of the same account, the server says whose they are now, before anything goes on under them.
      */
     private suspend fun overtaken(late: CookieFinding) {
-        val live = lock.withLock { current } ?: return
+        val live = lock.withLock { current }
+        if (live == null) {
+            if (late is CookieFinding.Session) followAnswer(late.live(generation = 0), late.accountId)
+            return
+        }
         if (late is CookieFinding.Session && late.accountId != null && !live.differsFrom(late.accountId)) return
         followCookies(live)
     }
@@ -597,10 +692,11 @@ internal class DefaultSessionManager(
         accessExpiry = pair.accessExpiry,
         issuedAt = jwtIssuedAt(pair.accessToken),
         renewable = true,
+        sessionId = jwtSessionId(pair.accessToken),
     )
 
     private fun sessionOf(status: CookieStatus.Live, renewable: Boolean) =
-        CookieFinding.Session(status.kind, status.accountId, status.accessExpiresAt, issuedAt = null, renewable = renewable)
+        CookieFinding.Session(status.kind, status.accountId, status.accessExpiresAt, issuedAt = null, renewable = renewable, sessionId = null)
 
     private suspend fun askRefresh(call: suspend () -> RefreshOutcome): RefreshOutcome {
         val outcome = try {
@@ -761,7 +857,7 @@ internal class DefaultSessionManager(
                 when (val found = identify(status)) {
                     is CookieFinding.Session -> switchAccount(live, found.named(status.accountId))
                     is CookieFinding.NoVerdict -> switchAccount(live, sessionOf(status, renewable = true))
-                    is CookieFinding.Refused, CookieFinding.Nobody, CookieFinding.Left -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live)
+                    is CookieFinding.Refused, CookieFinding.Nobody, is CookieFinding.Left -> if (!lock.withLock { leaving }) teardown(SessionEnd.AccountChanged, explicit = false, expected = live)
                 }
                 false
             }
@@ -773,7 +869,7 @@ internal class DefaultSessionManager(
 
     /** This finding, of account [other] when the answer it came from named none. */
     private fun CookieFinding.Session.named(other: String?) =
-        if (accountId != null) this else CookieFinding.Session(kind, other, accessExpiry, issuedAt, renewable)
+        if (accountId != null) this else CookieFinding.Session(kind, other, accessExpiry, issuedAt, renewable, sessionId)
 
     private fun Live.differsFrom(other: String?): Boolean = accountId != null && other != null && !sameAccount(accountId, other)
 
@@ -851,7 +947,12 @@ internal class DefaultSessionManager(
 
     override suspend fun adopt(tokens: TokenPair, kind: SessionKind) {
         // A start that is still reading what was stored ends first: this sign-in is made over the session it finds.
-        gate.holding(restoreLock) { restored = true }
+        gate.holding(restoreLock) {
+            if (!restored) {
+                restored = true
+                watch()
+            }
+        }
         // Once begun it is carried through: the screen that asked for it may close with the account it was opened for.
         gate.holding(adoptLock) { withContext(NonCancellable) { signIn(tokens, kind) } }
     }
@@ -996,11 +1097,19 @@ internal class DefaultSessionManager(
         return gate.needing { job.await() }
     }
 
-    /** A refresh was answered after a sign-in took its session's place, and set the cookies of [account] again: whose are they now? */
-    private fun followAnswer(account: String?) {
+    /**
+     * A refresh of [left] was answered when that session had ended, and set the cookies of [answered] (null: of nobody it
+     * names). After a sign-in the server says whose they are now; after a sign-out it is made once more.
+     */
+    private fun followAnswer(left: Live, answered: String?) {
         deps.scope.launch {
+            lock.withLock { teardownJob }?.join()
             checkLock.withLock {
-                lock.withLock { current }?.takeIf { account == null || it.differsFrom(account) }?.let { followCookies(it) }
+                val live = adoptLock.withLock { lock.withLock { current } }
+                when {
+                    live == null -> signOutAgain(left)
+                    answered == null || live.differsFrom(answered) -> followCookies(live)
+                }
             }
         }
     }
@@ -1032,7 +1141,7 @@ internal class DefaultSessionManager(
                         }
                         if (session.differsFrom(found.accountId)) {
                             // The waiters' requests belong to the account whose session just ended.
-                            if (!switchAccount(session, found)) followAnswer(found.accountId)
+                            if (!switchAccount(session, found)) followAnswer(session, found.accountId)
                             return RefreshVerdict.SessionEnded
                         }
                     }
@@ -1048,6 +1157,10 @@ internal class DefaultSessionManager(
                             if (!session.leftBehind) next.tokens?.let { persist(StoredSession(it, next.kind)) }
                             current = next
                             rotationInterrupted = false
+                            if (pair == null) {
+                                renewedAt = deps.clock.now()
+                                if (farewellDone == session.generation && !leaving) renewedLeaving = session.generation
+                            }
                             // The session learnt whose it is.
                             if (session.accountId == null && next.accountId != null) mutableState.value = stateFor(next)
                             true
@@ -1058,7 +1171,7 @@ internal class DefaultSessionManager(
                         if (pair != null && lock.withLock { signedOutOf == session.generation }) {
                             repeatLater(outcome.tokens, session.accountId, session.generation)
                         }
-                        if (pair == null) followAnswer(next.accountId)
+                        if (pair == null) followAnswer(next, next.accountId)
                         return RefreshVerdict.SessionEnded
                     }
                     mutableEvents.tryEmit(SessionEvent.Refreshed)
@@ -1153,13 +1266,27 @@ internal class DefaultSessionManager(
         journal.tell(signedOut = null)
     }
 
-    override suspend fun <T> signingIn(block: suspend () -> T): T = if (cookies) gate.signIn(block) else block()
+    override suspend fun <T> signingIn(block: suspend () -> T): T {
+        if (!cookies) return block()
+        var begun = false
+        try {
+            return gate.signIn {
+                begun = true
+                block()
+            }
+        } catch (e: CancellationException) {
+            // Its request may have been answered, and have set the cookies of an account nobody here was told of.
+            if (begun) deps.scope.launch { askNow() }
+            throw e
+        }
+    }
 
     override suspend fun <T> signingOut(generation: Long, block: suspend () -> T): T {
         awaitReady()
         lock.withLock { departing += generation }
         try {
             withContext(NonCancellable) { mark(generation) }
+            if (cookies) settleRefresh()
             // Ended by itself while the person was asked. Before the requests: the account may be back while they run.
             settleEnded(generation)
             return block()
@@ -1175,7 +1302,7 @@ internal class DefaultSessionManager(
     /** Rule 18, the first step of a sign-out: whatever happens from here on, the next start does not sign in with this credential. */
     private suspend fun mark(session: Long) = lock.withLock {
         val live = current?.takeIf { it.generation == session && markedSession != session } ?: return@withLock
-        val credentials = if (cookies) listOfNotNull(live.accountId?.let(::cookieMark)) else vaulted
+        val credentials = if (cookies) cookieMarks(live) else vaulted
         if (credentials.isNotEmpty() && marks.add(credentials)) markedSession = session
     }
 
@@ -1193,6 +1320,12 @@ internal class DefaultSessionManager(
 
     /** How a mark names the cookies of [accountId]; ids are compared without regard to letter case. */
     private fun cookieMark(accountId: String): String = "cookies:${accountId.lowercase()}"
+
+    /** How a mark names one session of an account, or that its id was not known; it is in no mark alone. */
+    private fun sessionMark(sessionId: String?): String = "session:${sessionId.orEmpty()}"
+
+    private fun cookieMarks(live: Live): List<String> =
+        live.accountId?.let { listOf(cookieMark(it), sessionMark(live.sessionId)) }.orEmpty()
 
     private fun markFailed(e: Throwable) = deps.logger.warn(TAG, e) { "the sign-out mark store failed" }
 
@@ -1258,10 +1391,18 @@ internal class DefaultSessionManager(
                     }
                 }
                 if (finished == null) deps.logger.warn(TAG) { "farewell hooks cut off after ${config.farewellTimeout}" }
+                // The server's sign-out comes next, and is to name the newest pair.
+                settleRefresh()
             }
         } finally {
             withContext(NonCancellable) { lock.withLock { leaving = false } }
         }
+    }
+
+    /** Waits, once and for a bounded time, for the refresh on the wire: the server may know the session by its newest token only. */
+    private suspend fun settleRefresh() {
+        val running = lock.withLock { inflight?.takeIf { it !== waitedOut } } ?: return
+        gate.needing { withTimeoutOrNull(REFRESH_PATIENCE) { running.join() } } ?: lock.withLock { waitedOut = running }
     }
 
     override suspend fun sessionLost(cause: SessionEnd): Boolean {
@@ -1344,6 +1485,8 @@ internal class DefaultSessionManager(
             }
         }
         if (revokeLater) lateRevoke(ended)
+        // The last refresh was answered beside the server's sign-out: its cookies may be the ones that are left.
+        if (cookies && end == SessionEnd.Logout && lock.withLock { renewedLeaving == ended.generation }) followAnswer(ended, ended.accountId)
         deps.logger.info(TAG) { "session ended: $end (explicit=$explicit)" }
         return true
     }
@@ -1552,7 +1695,8 @@ internal class DefaultSessionManager(
             marks.remove()
             return Erasure.Done
         }
-        val marked = ended.accountId != null && marks.add(listOf(cookieMark(ended.accountId)))
+        val names = cookieMarks(ended)
+        val marked = names.isNotEmpty() && marks.add(names)
         return if (marked) Erasure.Pending else Erasure.Failed
     }
 
@@ -1568,6 +1712,15 @@ private const val SIGN_IN_REFUSED =
 
 /** Events closer than this are one return of the person (a tab shown reports its visibility and its focus). */
 private val SAME_RETURN = 300.milliseconds
+
+/** The ends that are a person's sign-out. */
+private val SIGN_OUTS = listOf(SessionEnd.Logout, SessionEnd.OtherTab)
+
+/** How long after the server's answer the other tabs may learn of a sign-out: its hooks run in between. */
+private val WORD_OF_ANOTHER_TAB = 30.seconds
+
+/** How long a sign-out waits for a refresh on the wire. */
+private val REFRESH_PATIENCE = 5.seconds
 
 /** How long a sign-in waits for the word whose the cookies are. */
 private val IDENTITY_PATIENCE = 3.seconds

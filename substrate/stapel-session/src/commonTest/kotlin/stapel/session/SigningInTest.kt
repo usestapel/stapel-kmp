@@ -36,6 +36,7 @@ class SigningInTest {
         val sent = mutableListOf<String>()
         var revoked = 0
         var answers = true
+        var asked = 0
 
         /** What the answer to a refresh waits for. */
         var wire: CompletableDeferred<Unit>? = null
@@ -55,9 +56,10 @@ class SigningInTest {
                     return account?.let { RefreshOutcome.Rotated(pair(it)) } ?: RefreshOutcome.Rejected(SessionEnd.Expired)
                 }
 
-                override suspend fun cookieStatus(): CookieStatus = when {
-                    !answers -> CookieStatus.Unknown("503")
-                    else -> jar?.let { CookieStatus.Live(it, SessionKind.Authenticated, accessValid = true, accessExpiresAt = clock.now() + 5.minutes) }
+                override suspend fun cookieStatus(): CookieStatus {
+                    asked++
+                    if (!answers) return CookieStatus.Unknown("503")
+                    return jar?.let { CookieStatus.Live(it, SessionKind.Authenticated, accessValid = true, accessExpiresAt = clock.now() + 5.minutes) }
                         ?: CookieStatus.SignedOut
                 }
 
@@ -151,6 +153,23 @@ class SigningInTest {
         assertEquals("a", b.account, "the app goes on under a's cookies")
     }
 
+    /** Nothing holds back for an [SessionManager.adopt] alone: the refresh answered after it is followed too. */
+    @Test
+    fun aRefreshAnsweredAfterAnAdoptAloneIsFollowed() = runTest {
+        val b = Browser(this).live("a")
+        val wire = CompletableDeferred<Unit>()
+        b.wire = wire
+        val old = async { b.manager.refresh() }
+        runCurrent()
+        b.signIn("b")
+        assertEquals("b", b.account)
+        b.wire = null
+        wire.complete(Unit)
+        assertEquals<RefreshVerdict>(RefreshVerdict.SessionEnded, old.await())
+        runCurrent()
+        assertEquals("a" to "a", b.jar to b.account, "never b's screens under a's cookies")
+    }
+
     /** However a sign-in fails, the session before it is what it was, and what waited for it refreshes once. */
     @Test
     fun aSignInThatFailsLetsOneRefreshGo() = runTest {
@@ -177,6 +196,76 @@ class SigningInTest {
             assertEquals(before, b.manager.state.value, failure)
             assertEquals(emptyList(), b.ended, failure)
         }
+    }
+
+    /** Its request was answered, and set b's cookies, but nobody was left to take the answer: the page does not go on as a. */
+    @Test
+    fun aSignInCancelledAfterItsAnswerIsFoundInTheCookies() = runTest {
+        for (before in listOf("a", null)) {
+            val b = Browser(this)
+            if (before != null) b.live(before) else b.manager.restore()
+            val signIn = launch {
+                b.manager.signingIn {
+                    b.jar = "b"
+                    awaitCancellation()
+                }
+            }
+            runCurrent()
+            assertEquals(before, b.account)
+            signIn.cancel()
+            runCurrent()
+            assertEquals("b" to "b", b.jar to b.account, "before: $before")
+        }
+        // Cancelled while it still waited: nothing was sent, nothing is asked.
+        val b = Browser(this).live("a")
+        b.wire = CompletableDeferred()
+        backgroundScope.launch { b.manager.refresh() }
+        runCurrent()
+        val waiting = launch { b.manager.signingIn { error("not reached") } }
+        runCurrent()
+        val asked = b.asked
+        waiting.cancel()
+        runCurrent()
+        assertEquals(asked, b.asked)
+    }
+
+    /** Offline signed out, loaded again, and a sign-in that takes longer than a call is held back: the old sign-out is not made then. */
+    @Test
+    fun aHeldSignOutIsNotMadeUnderASlowSignIn() = runTest {
+        val b = Browser(this).live("a")
+        b.manager.logout(assertIs<SessionState.Authenticated>(b.manager.state.value).generation, revokeLater = true)
+        val answered = CompletableDeferred<Unit>()
+        val signIn = launch {
+            b.manager.signingIn {
+                b.jar = "a"
+                answered.await()
+                b.signIn("a")
+            }
+        }
+        runCurrent()
+        launch { b.manager.recheck() }
+        advanceTimeBy(40.seconds)
+        assertEquals(0, b.revoked)
+        answered.complete(Unit)
+        signIn.join()
+        advanceTimeBy(1.minutes)
+        assertEquals(0, b.revoked)
+        assertEquals("a" to "a", b.jar to b.account)
+    }
+
+    /** What the sign-in itself waits for opens the way for a refresh, not for a sign-out: that one is given up at once. */
+    @Test
+    fun aHeldSignOutIsNotLetGoByWhatTheSignInNeeds() = runTest {
+        for (late in listOf(true, false)) {
+            val gate = SignInGate()
+            gate.signIn {
+                val held = async { gate.pass(late = late) { "made" } }
+                runCurrent()
+                assertEquals(false, held.isCompleted)
+                assertEquals("made".takeIf { late }, gate.needing { held.await() })
+            }
+        }
+        assertEquals(0L, currentTime)
     }
 
     @Test

@@ -74,6 +74,8 @@ including `adopt`, runs inside `sessions.signingIn { }`; `StapelAuth`'s sign-ins
 - It waits up to 5 s for a refresh on the wire. A refresh that comes up during it is held back until it ends, 10 s at most, and
   goes once for all who wait. A failed or cancelled sign-in leaves the session as it was. With bearer tokens nothing waits.
 - When a wait runs out, a status call after the late answer says whose the cookies are, and the app follows them.
+- A sign-in cancelled after its block began is followed by a look at the cookies: its answer may have set them, untold.
+- A server's sign-out that is still owed is not made beside a sign-in, however long that takes; it is asked for again later.
 - **Limit: one tab.** A refresh sent by another tab is not waited for. When it is answered last, its account's cookies stay, and this
   tab finds that out when the person or the network comes back (rule 15) or by `recheck()`.
 
@@ -101,7 +103,14 @@ sign-out is noted first, in a store of its own: `SessionDependencies.signOutMark
 
 - **Under cookies** only the server can clear the credential. An offline sign-out leaves the cookies, so the mark (a fingerprint
   of the account id) stays, `erasure` is `Pending`, and a load asks for the server's sign-out before anything else: `Undetermined`
-  until a server answers, then signed out. Cookies that are another account's by then remove the mark.
+  until a server answers, then signed out. Cookies that are another account's by then remove the mark. A 408, 429 or 5xx is no answer.
+- **A refresh beside a sign-out** (cookies, `LateCookiesTest`). A server that knows a session by its newest token only answers "ok" to a
+  sign-out sent with the one before, and the refresh's answer then sets live cookies. So `signingOut`, and `farewell` after its hooks (with bearer tokens too), wait up to
+  5 s for a refresh on the wire, for the same one once. When one is answered after that, or after the server's answer, and nobody has signed in since, the person's sign-out is
+  marked and sent once more. A tab ended by another's sign-out does the same when its cookies were renewed less than 30 s before.
+- **A refresher without `revoke`** (cookies) cannot end anything. The mark also names the session (the `sid` claim): that one stays out at every
+  load, another session of the account, begun by a redirect or a link in a mail, is let in. Where the claim is missing the mark holds
+  for one load, and `erasure` is `Failed`.
 - **The server's sign-out is repeated** after `logout(generation, revokeLater = true)`: `TokenRefresher.revoke`, up to 5 times,
   not while offline, one at a time, until the account signs in again. The pair is in memory for it, or was found under its mark;
   it is never kept on the device for this, and no reader gets it.
@@ -109,7 +118,7 @@ sign-out is noted first, in a store of its own: `SessionDependencies.signOutMark
 Limits:
 - Vault and mark store both fail: the next start signs the person in (`Erasure.Failed`).
 - The mark exists and cannot be read: nobody is signed in (`StorageLost`, `Erasure.Unknown`), and nothing is deleted: not the pair,
-  not the cache, not what was not sent. `recheck()` and the next start read the mark again. A mark that is damaged for good
+  not the cache, not what was not sent. `recheck()`, the app's return to the front and the next start read again. A mark that is damaged for good
   stays so until somebody signs in, which replaces the pair and removes the mark.
 - The app is killed while offline after a clean sign-out: the server's session lives until it expires. Its token is nowhere.
 - Cookies, the same account signed in again meanwhile by another front end that knows no marks: signed out once more. The same
@@ -117,6 +126,8 @@ Limits:
 - Cookies, a sign-out of a session that names no account, or before anybody was found: nothing to mark, `Failed`.
 - Cookies: an open page that was signed out of offline does not repeat the call by itself (a late answer would clear the cookies
   of a new sign-in); the next load or `recheck()` does. A sign-in in another tab during that one call can lose its cookies.
+- Cookies: a page closed while a refresh is on the wire, right after a sign-out the server has answered: the browser may still take the
+  answer's cookies, and nothing was marked. The next load signs the person in.
 - A process that dies between `farewell()` and `logout()` starts signed out.
 - Killed while the vault holds an older pair than the server knows (a refresh on the wire, or refreshed pairs the vault refused):
   the next start is signed out, but has only that older pair to revoke with, and the server's session may live until it expires.
@@ -129,6 +140,8 @@ tabs; a return to the tab reads the entry too, so a tab that slept needs neither
   account came after its own session began. The order of the entry says so, no server is asked: offline there is no answer, and
   online the question would repeat the sign-out call. Under bearer tokens the vault must also have lost the pair, or hold it marked.
 - **A sign-in** makes the others look: `recheck()` with cookies; with bearer tokens the pair in a vault the tabs share is taken.
+- **A session without an account id follows no other tab**: a sign-out names an account, and nothing says it is this one's. The next
+  refused request or look at the cookies ends it.
 - Not told: sign-outs of a front end that does not write the entry (the server's 401 or 4401 ends those), and tabs with a bearer
   vault each, which are sessions of their own.
 

@@ -52,6 +52,10 @@ public fun jwtAccountId(token: String): String? {
     return claim.content.takeIf { it.isNotEmpty() }
 }
 
+/** The `sid` claim of a JWT: the server's id of the session, the same in every token it is renewed with. Null when absent. */
+internal fun jwtSessionId(token: String): String? =
+    (jwtPayload(token)?.get("sid") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
+
 /** The `is_anonymous` claim of a JWT (a guest's token), read without verification; false when absent. */
 internal fun jwtIsAnonymous(token: String): Boolean =
     (jwtPayload(token)?.get("is_anonymous") as? JsonPrimitive)?.takeIf { !it.isString }?.content == "true"

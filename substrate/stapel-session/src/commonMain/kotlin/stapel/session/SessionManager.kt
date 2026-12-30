@@ -97,7 +97,9 @@ import kotlin.time.Duration.Companion.seconds
  *    [restore] repeats the server's sign-out before anybody is signed in; until a server answers the state is
  *    [SessionState.Undetermined].
  *    A mark that is there and cannot be read says nothing: nobody is signed in, nothing is deleted ([Erasure.Unknown]), and
- *    [recheck] and the next start read it again.
+ *    [recheck], the app's return to the front and the next start read it again.
+ *    With cookies a refresh answered beside the sign-out would leave them live: [signingOut] and [farewell] wait up to 5 s for one on the wire, and
+ *    when one is answered later the sign-out is marked and made once more.
  * 19. A sign-out the server did not hear of ([logout] with `revokeLater`) is repeated by [TokenRefresher.revoke] when the
  *    network is back: a few times, from the memory of this run, or once a start finds the pair under its mark. The pair is no
  *    session meanwhile. The account's next sign-in cancels it. With cookies only a start or [recheck] repeats it: a page
@@ -109,7 +111,8 @@ import kotlin.time.Duration.Companion.seconds
  *    A sign-in makes the other tabs look: [recheck] with cookies; with bearer tokens they take the pair of a vault they share.
  * 21. With cookies the answer to a refresh sets them, whoever is signed in by then. So a sign-in ([signingIn]) waits up to 5 s
  *    for a refresh on the wire, and a refresh that comes up during it is held back until it ends, 10 s at most. When either
- *    runs out, the server is asked whose the cookies are after the late answer, until it says so, and the app follows them. One page only: a
+ *    runs out, the server is asked whose the cookies are after the late answer, until it says so, and the app follows them; also when
+ *    a sign-in is cancelled after its block began. A server's sign-out that is still owed is never made beside a sign-in. One page only: a
  *    refresh of another tab is not waited for, rule 15 finds what it set.
  */
 public interface SessionManager {

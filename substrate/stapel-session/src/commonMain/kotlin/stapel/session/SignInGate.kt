@@ -38,12 +38,18 @@ internal class SignInGate {
         }
     }
 
-    /** Runs [call], held back while a sign-in is under way. Null when it no longer [stands] by then: it was not made. */
-    suspend fun <T : Any> pass(stands: suspend () -> Boolean = { true }, call: suspend () -> T): T? {
+    /**
+     * Runs [call], held back while a sign-in is under way. Null when it was not made: it no longer [stands] by then, or it is one
+     * that must not go beside a sign-in that takes too long ([late] false: it would end the new session).
+     */
+    suspend fun <T : Any> pass(stands: suspend () -> Boolean = { true }, late: Boolean = true, call: suspend () -> T): T? {
         // Not the result of the timeout: it may run out right after the call was counted.
         var counted = false
         try {
-            if (!inside()) withTimeoutOrNull(HELD_BACK) { enter().also { counted = true } }
+            if (!inside()) {
+                withTimeoutOrNull(HELD_BACK) { counted = enter(late) }
+                if (!counted && !late) return null
+            }
             if (!counted) traffic.update { it.copy(calls = it.calls + 1) }.also { counted = true }
             return if (stands()) call() else null
         } finally {
@@ -71,11 +77,12 @@ internal class SignInGate {
         }
     }
 
-    /** Counts the call in the same step that sees the way open. */
-    private suspend fun enter() {
+    /** Counts the call in the same step that sees the way open; false: open for what the sign-in waits for, and this is not [late]. */
+    private suspend fun enter(late: Boolean): Boolean {
         while (true) {
             val seen = traffic.first { it.open }
-            if (traffic.compareAndSet(seen, seen.copy(calls = seen.calls + 1))) return
+            if (!late && seen.signIns > 0) return false
+            if (traffic.compareAndSet(seen, seen.copy(calls = seen.calls + 1))) return true
         }
     }
 

@@ -39,6 +39,7 @@ import stapel.network.SessionMode
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.result.TransportFailure
+import stapel.runtime.DeviceOnlyStore
 import stapel.session.CookieStatus
 import stapel.session.Erasure
 import stapel.session.SessionConfig
@@ -74,12 +75,12 @@ private val NOBODY = FakeAnswer.Value(JWTStatus(authenticated = false, message =
 /** The library over the browser's cookies: the real refresher and session manager on a scripted transport. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CookieAuthTest {
-    private class Web(scope: TestScope, config: AuthConfig = AuthConfig()) {
+    private class Web(scope: TestScope, config: AuthConfig = AuthConfig(), marks: DeviceOnlyStore? = null) {
         val clock = scope.virtualTimeClock()
         val transport = FakeApiTransport()
         val api = AuthApiClient(transport)
         val sessions = SessionManager(
-            SessionDependencies(InMemoryTokenVault(), scope.backgroundScope, clock),
+            SessionDependencies(InMemoryTokenVault(), scope.backgroundScope, clock, signOutMarks = marks),
             AuthTokenRefresher(api),
             SessionConfig(mode = SessionMode.HttpOnlyCookies),
         )
@@ -130,6 +131,37 @@ class CookieAuthTest {
             w.transport.on(STATUS) { answer }
             assertIs<CookieStatus.Unknown>(refresher.cookieStatus())
         }
+    }
+
+    /** 503 to a sign-out, and to its repeat after a reload: nobody is signed in, and it is made once the server can. */
+    @Test
+    fun aSignOutAnswered503IsFinishedByALaterLoad() = runTest {
+        val marks = mutableMapOf<String, String>()
+        val store = object : DeviceOnlyStore {
+            override suspend fun read(key: String): String? = marks[key]
+
+            override suspend fun write(key: String, value: String?) {
+                if (value == null) marks -= key else marks[key] = value
+            }
+        }
+        val w = Web(this, marks = store)
+        w.cookiesOf("u1")
+        w.auth.session.restore()
+        runCurrent()
+        w.transport.on(Ops.LOGOUT) { refusal("error.503.unavailable", 503) }
+        assertEquals(LogoutResult.NotErased, w.auth.session.logout())
+
+        val next = Web(this, marks = store)
+        next.cookiesOf("u1")
+        next.transport.on(Ops.LOGOUT) { refusal("error.503.unavailable", 503) }
+        next.auth.session.restore()
+        runCurrent()
+        assertEquals<AuthState>(AuthState.Undetermined, next.auth.session.state.value)
+        next.transport.on(Ops.LOGOUT) { FakeAnswer.Value(LogoutResponse("ok")) }
+        advanceTimeBy(3.seconds)
+        assertIs<AuthState.SignedOut>(next.auth.session.state.value)
+        assertEquals(2, next.calls(Ops.LOGOUT))
+        assertTrue(marks.isEmpty())
     }
 
     @Test

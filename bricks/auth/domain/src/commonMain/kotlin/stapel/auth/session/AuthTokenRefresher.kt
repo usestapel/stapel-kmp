@@ -63,12 +63,16 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
     /**
      * `POST /logout/` over the bare transport. With [ended] its refresh token is in the body and nothing else names a session:
      * the server ends the session of that token (the access token issued with it included) and no other of the account. With
-     * null it ends the session of the request's cookies and clears them.
+     * null it ends the session of the request's cookies and clears them. A 408, 429 or 5xx is no verdict.
      */
     override suspend fun revoke(ended: TokenPair?): RevokeOutcome =
         when (val answer = refreshApi.logout(ended?.let { LogoutRequest(refreshToken = it.refreshToken) })) {
             is StapelResult.Ok -> RevokeOutcome.Revoked
-            is StapelResult.Err -> if (answered(answer.error) != null) RevokeOutcome.Refused else RevokeOutcome.NoAnswer
+            is StapelResult.Err -> when (answered(answer.error)?.status) {
+                408, 429 -> RevokeOutcome.NoAnswer
+                in 400..499 -> RevokeOutcome.Refused
+                else -> RevokeOutcome.NoAnswer
+            }
         }
 
     /**

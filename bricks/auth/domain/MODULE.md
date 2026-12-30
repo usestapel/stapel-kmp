@@ -43,7 +43,7 @@
   with `LocalOnly`, and neither that account's cookies nor its device registration is touched (`CookieAuthTest`) (`SessionTest`; on the wire: stapel-notifications-e2e E-1/E-4).
 - Cookie sessions (the web). `AuthTokenRefresher.cookieStatus()` is the one place that asks whose session the browser
   holds (`GET /jwt/status/`); another endpoint replaces it there. `AuthState.Undetermined` (no verdict yet) is never
-  signed out: `ensureGuest()` mints nothing in it, `recheck()` asks at once. It is asked again by itself after no answer, 408,
+  signed out: `ensureGuest()` mints nothing in it (nor while a stored sign-in cannot be read, `Erasure.Unknown`), `recheck()` asks at once. It is asked again by itself after no answer, 408,
   429 and 5xx; after any other answer (and a 200 this client cannot read) five times, then once per return of the
   person or the network, and by `recheck()`.
   A refresh answered `error.403.refresh_origin_unproven` ends the session as `Expired`, unsent work kept; any other 403,

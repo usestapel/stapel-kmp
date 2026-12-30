@@ -4,6 +4,8 @@ package stapel.session
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -12,6 +14,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import stapel.network.SessionMode
+import stapel.runtime.AppLifecycle
+import stapel.runtime.AppPhase
 import stapel.runtime.DeviceOnlyStore
 import stapel.runtime.NetworkStatus
 import stapel.session.vault.StoredSession
@@ -92,13 +96,14 @@ class SignOutMarkTest {
         store: DeviceOnlyStore? = device.store,
         mode: SessionMode = SessionMode.BearerTokens,
         cookies: Browser? = null,
+        lifecycle: AppLifecycle? = null,
     ) {
         val revoked = mutableListOf<String?>()
         var revoke: suspend () -> RevokeOutcome = { RevokeOutcome.Revoked }
         var refreshGate: CompletableDeferred<Unit>? = null
         val events = mutableListOf<SessionEvent>()
         val manager = SessionManager(
-            SessionDependencies(device.vault, scope.backgroundScope, scope.virtualTimeClock(), network, signOutMarks = store),
+            SessionDependencies(device.vault, scope.backgroundScope, scope.virtualTimeClock(), network, lifecycle = lifecycle, signOutMarks = store),
             object : TokenRefresher {
                 override suspend fun refresh(current: TokenPair): RefreshOutcome {
                     refreshGate?.await()
@@ -145,6 +150,11 @@ class SignOutMarkTest {
             assertNull(manager.currentTokens(), message)
             assertNull(manager.authenticator.credential(), message)
         }
+    }
+
+    private class Front : AppLifecycle {
+        override val phase = MutableStateFlow(AppPhase.Foreground)
+        override val returns = MutableSharedFlow<Unit>()
     }
 
     private suspend fun TestScope.started(device: Device, network: FakeConnectivity = FakeConnectivity(), store: DeviceOnlyStore? = device.store) =
@@ -221,6 +231,27 @@ class SignOutMarkTest {
             } else {
                 assertEquals("a", after.account, case)
             }
+        }
+    }
+
+    /** The device was locked at the start and is not when the person opens the app. */
+    @Test
+    fun whatCouldNotBeReadIsReadWhenTheAppIsBackInFront() = runTest {
+        for (signedOut in listOf(true, false)) {
+            val first = Device(StoredSession(tokens("a"), SessionKind.Authenticated)).apply { failClear = true }
+            if (signedOut) started(first).manager.logout()
+            val front = Front()
+            val run = Run(this, first.afterRestart().apply { failMarkRead = true }, lifecycle = front)
+            run.manager.restore()
+            front.returns.emit(Unit)
+            runCurrent()
+            run.assertNobody(SessionState.Unauthenticated(SessionEnd.StorageLost, Erasure.Unknown))
+            run.device.failMarkRead = false
+            front.returns.emit(Unit)
+            runCurrent()
+            assertEquals("a".takeUnless { signedOut }, run.account)
+            assertEquals(signedOut, run.device.record == null)
+            assertEquals(if (signedOut) emptyList() else listOf<SessionEvent>(SessionEvent.Discovered("a")), run.events)
         }
     }
 
@@ -434,6 +465,16 @@ class SignOutMarkTest {
         run.manager.logout()
         advanceTimeBy(60.minutes)
         assertEquals(10, run.revoked.size)
+    }
+
+    /** The server's definite "no" is not asked for again. */
+    @Test
+    fun aRefusedRepeatIsTheLast() = runTest {
+        val run = started(Device(StoredSession(tokens("a"), SessionKind.Authenticated)))
+        run.revoke = { RevokeOutcome.Refused }
+        run.manager.logout(run.generation, revokeLater = true)
+        advanceTimeBy(60.minutes)
+        assertEquals(1, run.revoked.size)
     }
 
     @Test

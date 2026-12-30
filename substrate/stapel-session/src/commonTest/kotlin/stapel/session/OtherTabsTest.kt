@@ -156,6 +156,8 @@ class OtherTabsTest {
             val case = "$mode online=$online"
             val browser = Browser(mode)
             val (here, other, third) = List(3) { tab(browser) }
+            // Longer ago than a refresh that could have crossed the sign-out.
+            advanceTimeBy(1.minutes)
             browser.online = online
             if (!online) listOf(here, other, third).forEach { it.network.set(NetworkStatus.Offline) }
             val asked = other.asked
@@ -173,6 +175,22 @@ class OtherTabsTest {
             // Ids and fingerprints only: no token and no account id.
             val line = Regex("[0-9a-f]+ (in|[0-9a-f]+:[0-9a-f]{8,16})")
             assertTrue(text.lines().drop(1).let { it.isNotEmpty() && it.all(line::matches) }, text)
+        }
+    }
+
+    /** A sign-in made before the start settled: the start then does nothing more, and the tab is told all the same. */
+    @Test
+    fun aTabThatBeganWithASignInIsToldToo() = runTest {
+        for (mode in modes) {
+            val browser = Browser(mode)
+            val here = tab(browser)
+            val other = Tab(this, browser)
+            other.signIn("a", n = 2)
+            other.manager.restore()
+            advanceTimeBy(1.minutes)
+            here.signOut()
+            runCurrent()
+            assertEquals(listOf(SessionEnd.OtherTab), other.ends, "$mode")
         }
     }
 

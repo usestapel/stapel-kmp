@@ -17,6 +17,9 @@ import stapel.auth.session.SignOutReason
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
 import stapel.network.SessionMode
+import stapel.result.ErrorCode
+import stapel.result.ErrorEnvelope
+import stapel.result.ErrorParams
 import stapel.result.TransportFailure
 import stapel.runtime.DeviceOnlyStore
 import stapel.runtime.NetworkStatus
@@ -25,6 +28,7 @@ import stapel.session.RevokeOutcome
 import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionManager
+import stapel.session.TokenPair
 import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.TokenVault
 import stapel.testing.FakeAnswer
@@ -114,14 +118,34 @@ class SignOutOutcomeTest {
         assertEquals(2, app.sent.size)
     }
 
+    /** A server that is down for a moment has not refused: the sign-out is made when it is back. */
+    @Test
+    fun aSignOutAnswered503IsMadeLater() = runTest {
+        val app = App(this, InMemoryTokenVault(), Marks(false))
+        app.auth.session.restore()
+        app.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
+        app.transport.on(Ops.LOGOUT) { refusal("error.503.unavailable", 503) }
+        assertEquals(LogoutResult.LocalOnly, app.auth.session.logout())
+        advanceTimeBy(3.seconds)
+        assertEquals(2, app.sent.size)
+        app.logout(up = true)
+        advanceTimeBy(10.minutes)
+        assertEquals(3, app.sent.size)
+    }
+
     @Test
     fun theAnswerToARepeatedSignOutIsClassified() = runTest {
         val transport = FakeApiTransport()
         val refresher = AuthTokenRefresher(AuthApiClient(transport))
         transport.on(Ops.LOGOUT) { FakeAnswer.Value(LogoutResponse("ok")) }
         assertEquals(RevokeOutcome.Revoked, refresher.revoke(null))
-        transport.on(Ops.LOGOUT) { refusal("error.500.internal", 500) }
-        assertEquals(RevokeOutcome.Refused, refresher.revoke(null))
+        for ((status, outcome) in listOf(400 to RevokeOutcome.Refused, 403 to RevokeOutcome.Refused) + listOf(408, 429, 500, 503).map { it to RevokeOutcome.NoAnswer }) {
+            transport.on(Ops.LOGOUT) { refusal("error.$status.x", status) }
+            for (ended in listOf(null, TokenPair("a", "r"))) assertEquals(outcome, refresher.revoke(ended), "$status")
+            val envelope = ErrorEnvelope(ErrorCode("error.$status.x"), status, ErrorParams.Empty)
+            transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.HttpStatus(envelope)) }
+            assertEquals(outcome, refresher.revoke(null), "$status from the transport")
+        }
         transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.Offline("down")) }
         assertEquals(RevokeOutcome.NoAnswer, refresher.revoke(null))
     }

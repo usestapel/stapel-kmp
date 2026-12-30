@@ -206,10 +206,10 @@ public enum class RevokeOutcome {
     /** The server ended the session. */
     Revoked,
 
-    /** The server answered, and did not. */
+    /** The server answered that it will not; asking again changes nothing. Not for a 408, 429 or 5xx: that is [NoAnswer]. */
     Refused,
 
-    /** No server answered. */
+    /** No verdict: nothing answered, or the server could not do it now. It is asked again. */
     NoAnswer,
 
     /** There is no such call. */

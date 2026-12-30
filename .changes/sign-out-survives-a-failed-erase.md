@@ -16,9 +16,18 @@ session: who signed out does not come back by a restart when the token vault cou
   Without it a failed erase is reported as `Erasure.Failed` and the next start may sign the person in. `sessionModule()` does it;
   a store of your own is bound as `SessionQualifiers.SignOutMarks`.
 - **If you have a `TokenVault` of your own**, `clear()` must throw when the record may still be there. Returning means it is gone.
-- **If you have a `TokenRefresher` of your own**, implement `revoke(ended)`. Without it a sign-out made offline is not repeated on
-  the server, and under cookies a page that was signed out of offline stays signed out until the next sign-in, cookies and all.
+- **If you have a `TokenRefresher` of your own**, implement `revoke(ended)`: `Refused` for a definite 4xx only, `NoAnswer` for no
+  answer, 408, 429 and 5xx. Without it a sign-out made offline is not repeated on the server. Under cookies the page then stays signed
+  out of that session, cookies and all, and a new one of the same account is let in; where the access token has no `sid` claim the
+  sign-out holds for one load only (`Erasure.Failed`).
 - **If your `SessionManager` wraps another by hand** (not with `by`), delegate `logout(generation, revokeLater)` and `signingIn(block)`.
+- **If it wraps one with `by` and overrides `logout()` or `logout(generation)`**, move what they do to
+  `logout(generation, revokeLater)`: `StapelAuth` calls that one now, and the compiler says nothing.
+- **If you send the server's sign-out yourself under cookies**, call `logout(generation, revokeLater = true)` when it failed. With
+  `logout()` the session counts as ended there, nothing is marked, and a reload signs the person in again.
+- **If you call `ensureGuest()` at every start**, it now answers an error while a stored sign-in cannot be read (`Erasure.Unknown`), as
+  it does while the session is `Undetermined`: a guest would take the member's place. A record that is damaged for good stays so
+  until somebody signs in, so offer the sign-in then.
 - **If you sign in with requests of your own** and call `SessionManager.adopt` with the answer, wrap both in
   `sessions.signingIn { … }`. `StapelAuth`'s sign-ins do. Without it a refresh of the former session may set its cookies again
   after yours; the app then follows the cookies, and the person has to sign in once more.
@@ -35,8 +44,13 @@ session: who signed out does not come back by a restart when the token vault cou
 - **Cookies: a sign-in and a refresh of the session before it are no longer on the wire together.** The sign-in waits for the refresh,
   5 s at most; a refresh that comes up meanwhile waits for the sign-in, 10 s at most, and goes once. Beyond that the server is asked
   whose the cookies are, now also when the session before was a live one.
+- **Cookies: a refresh answered beside a sign-out no longer signs the person in again.** The sign-out waits for a refresh on the wire,
+  5 s at most. When one is answered later still, the server's sign-out is sent once more, also in a tab that was signed out of
+  by another one; when that fails, the next load does it.
+- Cookies: a sign-in cancelled after its request was sent is followed by a look at whose the cookies are.
 - An unreadable vault at a start is no longer deleted (`StorageLost` with `Erasure.Unknown`): a next start that can read it is signed
-  in, and the account's cache and unsent work are kept. A sign-in replaces the record.
+  in, and the account's cache and unsent work are kept. It is read again when the app comes back to the front. A sign-in replaces the
+  record.
 - **Browser: a sign-out in one tab ends the session in all of them**, at once and without the server: sockets closed, screens gone,
   sign-in with "You signed out in another tab". A tab that slept or is offline learns when it is shown again. A sign-in makes the
   other tabs look who is signed in. A hand-built manager passes `SessionDependencies(otherTabs = platformOtherTabs())`.

@@ -188,8 +188,8 @@ public interface AuthSession {
 
     /**
      * Returns the current guest or user, or mints a guest session when there is none. While the session is
-     * [AuthState.Undetermined] it asks once more and fails as a connection problem: a guest never replaces a session
-     * that may exist.
+     * [AuthState.Undetermined], or its stored sign-in cannot be read ([Erasure.Unknown]), it looks once more and fails as a
+     * connection problem: a guest never replaces a session that may exist.
      */
     public suspend fun ensureGuest(): StapelResult<AuthUser, AuthError>
 }
