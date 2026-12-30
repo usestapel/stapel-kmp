@@ -380,6 +380,22 @@ class TwoFormsTest {
     }
 
     @Test
+    fun aSaveThatCameLateRightAfterTheSaveOfPublishingIsSaid() = runTest {
+        val f = SellerFixture(this, form = NOTE).apply { listing() }
+        val form = screen(f)
+        f.next(SellerOps.PATCH, Fate.Late)
+        send(form, ComposeIntent.SetTitle("v1"))
+        pass(1401)
+        val slow = f.transport.holdNext(SellerOps.PATCH)
+        send(form, ComposeIntent.SetTitle("v2"), ComposeIntent.Publish)
+        f.land()
+        slow.complete(Unit)
+        runCurrent()
+        assertEquals("v1" to 0, f.title() to f.published.size)
+        assertEquals(true to emptyList(), form.presenter.state.value.behind to form.effects.toList())
+    }
+
+    @Test
     fun aSaveThatCameLateWhileTheListingWasBeingPublishedIsSaid() = runTest {
         val f = SellerFixture(this, form = NOTE).apply { listing(ListingStatusEnum.Published) }
         val form = screen(f)
