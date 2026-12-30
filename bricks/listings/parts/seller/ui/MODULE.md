@@ -30,8 +30,8 @@ The seller's screens, a part of the `listings` brick, built on the public API of
   (`SellerTestTags.BEHIND`). A number is read as it is typed, with a comma or a point and with spaces between thousands;
   anything else, "150.000" in a whole field included, stays in its field with
   the reason under it.
-- **A field answered from a vocabulary** opens its terms in a sheet on a phone, and in a list under the field, as wide as
-  the field, on anything wider; both have a search field. Nothing found is said, and nothing can be added that the
+- **A field answered from a vocabulary** opens its terms in a dialog of the skin (a sheet on a phone), with a search
+  field. Nothing found is said, and nothing can be added that the
   vocabulary has not (as on the web). Why its answer went, or why its list is not there, stands under the field.
 - A field's name, help, options and units go through the app's strings where the server
   names them by key. A listing off the board has "Done" in place of "Publish".

@@ -113,6 +113,11 @@ private val THOUSANDS = Regex("-?\\d+[.,]\\d{3,}")
 private const val SPACES = " \u00A0\u202F"
 private val SPACED = Regex("-?\\d{1,3}([$SPACES]\\d{3})+([.,]\\d*)?")
 
+/** What helps to answer [field], called [name]; null when that says no more than the name does. */
+@Composable
+internal fun helpOf(field: AttributeField, name: String): String? =
+    field.help?.let { ListingsLook.words(ListingText(it, field.translatable)) }?.takeIf { !it.trim().equals(name.trim(), ignoreCase = true) }
+
 /**
  * One field of a category's form.
  *
@@ -134,7 +139,7 @@ internal fun AttributeControl(
 ) {
     // The server names a field, its help and its options by translation keys unless it says they are words.
     val name = ListingsLook.words(ListingText(field.name, field.translatable))
-    val help = field.help?.let { ListingsLook.words(ListingText(it, field.translatable)) }
+    val help = helpOf(field, name)
     val label = if (state.required) "$name *" else name
     val hint = if (assisted && error == null) stapelString(SellerStrings.AssistMark) else help
     val tag = SellerTestTags.field(field.slug)

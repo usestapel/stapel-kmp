@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -73,6 +75,7 @@ import stapel.ui.LocalStapelImagePicker
 import stapel.ui.PickedImage
 import stapel.ui.StapelButton
 import stapel.ui.StapelImagePicker
+import stapel.ui.skin.LocalStapelBottomChromeInset
 
 private const val FORM = """[
   {"slug":"kind","name":"Condition","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,
@@ -154,6 +157,38 @@ class SellerScreensTest {
         show(ComposeState(loading = false, loadError = offline))
         assertTrue(exists(SellerTestTags.COMPOSE_ERROR))
         assertFalse(exists(SellerTestTags.NEXT))
+    }
+
+    @Test
+    fun theBarStandsAboveTheHostsFloatingChromeAndIsAsWideAsTheForm() = runComposeUiTest {
+        Stage(this, width = 1024.dp).show {
+            CompositionLocalProvider(LocalStapelBottomChromeInset provides 80.dp) {
+                ComposeListingScreen(form(ComposeStep.Photos), {}, ComposeSlots(), null)
+            }
+        }
+        waitForIdle()
+        val next = onNodeWithTag(SellerTestTags.NEXT).getUnclippedBoundsInRoot()
+        val step = onNodeWithTag(SellerTestTags.STEP).getUnclippedBoundsInRoot()
+        assertTrue(next.bottom <= 640.dp && next.bottom > 600.dp, "$next")
+        assertTrue(next.right - next.left <= 720.dp && abs((next.left - step.left).value) < 1f, "$next $step")
+    }
+
+    @Test
+    fun aDraftIsANewListingUntilItWasPublished() = runComposeUiTest {
+        val state = form(ComposeStep.Describe).copy(address = "7", draftId = 7, status = ListingStatus.Draft)
+        val show = compose(state)
+        assertTrue(shows("New listing") && !shows("Edit listing"))
+        show(state.copy(status = ListingStatus.Published))
+        assertTrue(shows("Edit listing"))
+    }
+
+    @Test
+    fun helpThatOnlyRepeatsTheNameIsNotShown() = runComposeUiTest {
+        val fields = AttributeSchema.parse(
+            Json.parseToJsonElement("""[{"slug":"a","name":"Colour","description":"colour ","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}},{"slug":"b","name":"Size","description":"As on the label","group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"x","label":"X"}]}}]""").jsonArray.map { it.jsonObject },
+        )
+        compose(form(ComposeStep.Details("Basics")).copy(fields = FieldsState.Ready(fields), attributes = fields.states(emptyMap())))
+        assertTrue(shows("As on the label") && !shows("colour "), texts())
     }
 
     @Test
@@ -534,7 +569,7 @@ class SellerScreensTest {
     }
 
     @Test
-    fun aTermIsPickedUnderItsFieldOnAWideWindow() = runComposeUiTest { pickATerm(Stage(this, width = 1024.dp)) }
+    fun aTermIsPickedInADialogOnAWideWindow() = runComposeUiTest { pickATerm(Stage(this, width = 1024.dp)) }
 
     private fun ComposeUiTest.pickATerm(stage: Stage) {
         val show = compose(terms(), stage = stage)

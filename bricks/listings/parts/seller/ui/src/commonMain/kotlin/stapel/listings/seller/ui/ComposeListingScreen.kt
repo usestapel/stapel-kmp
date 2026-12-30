@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -13,8 +16,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import stapel.i18n.CoreUiStrings
+import stapel.listings.model.ListingStatus
 import stapel.listings.model.ListingText
 import stapel.listings.seller.ComposeField
 import stapel.listings.seller.DraftIssue
@@ -59,6 +65,7 @@ import stapel.ui.TrackedAction
 import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.IconButtonSpec
+import stapel.ui.skin.LocalStapelBottomChromeInset
 import stapel.ui.skin.ProgressKind
 import stapel.ui.skin.TextFieldKind
 import stapel.ui.skin.ToggleKind
@@ -86,48 +93,51 @@ public fun ComposeListingScreen(
     val ready = state.offer != null && !state.loading && !state.signInRequired && state.loadError == null
     // The small copy of an edited photo is made after its editor has closed: that work is the form's, not the overlay's.
     val exports = rememberCoroutineScope()
-    StapelPage(
-        modifier.testTag(SellerTestTags.COMPOSE),
-        bottomBar = if (ready) ({ Bar(state, onIntent, placeless(state, slots)) }) else null,
-        measure = measure,
-        title = stapelString(if (state.address == null) SellerStrings.NewTitle else SellerStrings.EditTitle),
-        navigation = IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Close), { onIntent(ComposeIntent.Close) }, event = SellerUiEvents.ComposeClosed),
-    ) {
-        val loadError = state.loadError
-        Leaving(state, onIntent)
-        when {
-            state.signInRequired -> EmptyState(
-                stapelString(SellerStrings.NavCompose),
-                Modifier.fillMaxWidth(),
-                description = stapelString(SellerStrings.ComposeSignIn),
-                icon = StapelIconIds.LogIn,
-                action = onSignIn?.let { ButtonSpec(stapelString(ListingsStrings.SignIn), it, event = SellerUiEvents.SignInOpened.with("screen" to "compose")) },
-                testTag = SellerTestTags.COMPOSE_SIGN_IN,
-            )
-            // Asking again brings the same answer: there is nothing to retry.
-            loadError?.code == CoreErrorCodes.ContractDecode && state.address != null -> EmptyState(
-                stapelString(SellerStrings.ComposeUnreadable),
-                Modifier.fillMaxWidth(),
-                description = stapelString(SellerStrings.ComposeUnreadableText),
-                testTag = SellerTestTags.COMPOSE_ERROR,
-            )
-            loadError != null -> ErrorState(
-                loadError,
-                Modifier.fillMaxWidth(),
-                retry = TrackedAction({ onIntent(ComposeIntent.Retry) }, SellerUiEvents.LoadRetried.with("screen" to "compose", "part" to "first")),
-                testTag = SellerTestTags.COMPOSE_ERROR,
-            )
-            !ready -> StapelProgress(label = stapelString(CoreUiStrings.Loading))
-            else -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
-                if (state.behind) Behind(onIntent)
-                Progress(state)
-                Notices(state, onIntent)
-                // A step's fields are its own: the text of one never shows up in another's.
-                key(state.step) { Step(state, onIntent, slots, exports) }
-                Owed(state)
+    val chrome = LocalStapelBottomChromeInset.current
+    // The bar takes the room of the chrome under it, so the page does not take it again.
+    CompositionLocalProvider(LocalStapelBottomChromeInset provides if (ready) 0.dp else chrome) {
+        StapelPage(
+            modifier.testTag(SellerTestTags.COMPOSE),
+            bottomBar = if (ready) ({ Bar(state, onIntent, placeless(state, slots), measure, chrome) }) else null,
+            measure = measure,
+            title = stapelString(if (state.address == null || state.status == ListingStatus.Draft) SellerStrings.NewTitle else SellerStrings.EditTitle),
+            navigation = IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Close), { onIntent(ComposeIntent.Close) }, event = SellerUiEvents.ComposeClosed),
+        ) {
+            val loadError = state.loadError
+            Leaving(state, onIntent)
+            when {
+                state.signInRequired -> EmptyState(
+                    stapelString(SellerStrings.NavCompose),
+                    Modifier.fillMaxWidth(),
+                    description = stapelString(SellerStrings.ComposeSignIn),
+                    icon = StapelIconIds.LogIn,
+                    action = onSignIn?.let { ButtonSpec(stapelString(ListingsStrings.SignIn), it, event = SellerUiEvents.SignInOpened.with("screen" to "compose")) },
+                    testTag = SellerTestTags.COMPOSE_SIGN_IN,
+                )
+                // Asking again brings the same answer: there is nothing to retry.
+                loadError?.code == CoreErrorCodes.ContractDecode && state.address != null -> EmptyState(
+                    stapelString(SellerStrings.ComposeUnreadable),
+                    Modifier.fillMaxWidth(),
+                    description = stapelString(SellerStrings.ComposeUnreadableText),
+                    testTag = SellerTestTags.COMPOSE_ERROR,
+                )
+                loadError != null -> ErrorState(
+                    loadError,
+                    Modifier.fillMaxWidth(),
+                    retry = TrackedAction({ onIntent(ComposeIntent.Retry) }, SellerUiEvents.LoadRetried.with("screen" to "compose", "part" to "first")),
+                    testTag = SellerTestTags.COMPOSE_ERROR,
+                )
+                !ready -> StapelProgress(label = stapelString(CoreUiStrings.Loading))
+                else -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
+                    if (state.behind) Behind(onIntent)
+                    Progress(state)
+                    Notices(state, onIntent)
+                    // A step's fields are its own: the text of one never shows up in another's.
+                    key(state.step) { Step(state, onIntent, slots, exports) }
+                    Owed(state)
+                }
             }
-        }
-    }
+        }    }
 }
 
 /**
@@ -402,12 +412,16 @@ private fun Owed(state: ComposeState) {
     )
 }
 
-/** The bar under the form: where saving stands, back, and next or publish. */
+/** The bar under the form, as wide as the form and above the host's floating chrome: where saving stands, back, and next or publish. */
 @Composable
-private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit, placeless: Boolean) {
+private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit, placeless: Boolean, measure: PaneMeasure, chrome: Dp) {
     val first = state.steps.firstOrNull() == state.step
     val last = state.steps.lastOrNull() == state.step
-    Column(Modifier.fillMaxWidth().padding(StapelTheme.spacing.s3), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
+    val column = Modifier.fillMaxWidth().wrapContentWidth().then(measure.maxWidthDp?.let { Modifier.widthIn(max = it.dp) } ?: Modifier).fillMaxWidth()
+    Column(
+        column.padding(bottom = chrome).padding(horizontal = StapelTheme.layout.pageGutter, vertical = StapelTheme.spacing.s3),
+        verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
+    ) {
         val save = when (state.save) {
             SaveState.Idle -> null
             SaveState.Saving -> SellerStrings.Saving

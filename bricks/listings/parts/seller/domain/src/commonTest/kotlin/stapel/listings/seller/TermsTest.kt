@@ -157,6 +157,25 @@ class TermsTest {
     }
 
     @Test
+    fun aNameLearnedElsewhereIsNoNewerText() = runTest {
+        val f = SellerFixture(this, form = PHONE, terms = phones())
+        val features = mapOf("make" to feature("""{"type":"ref_select","value":["a"]}"""))
+        f.draft(7, category = "12", title = "Phone", features = features)
+        val first = compose(f, "7")
+        f.draft(7, category = "12", title = "Phone", features = features, meta = WireJson.parseToJsonElement("""{"stapel_compose":{"terms":{"make":{"a":"Acorn"}}}}"""))
+        compose(f, "7")
+        send(first, ComposeIntent.SetTitle("Phone 1"))
+        rest()
+        assertEquals("Phone 1" to false, f.drafts.getValue(7).titleDraft to first.state.value.behind)
+        // Another make is one.
+        f.draft(7, category = "12", title = "Phone", features = mapOf("make" to feature("""{"type":"ref_select","value":["b"]}""")))
+        compose(f, "7")
+        send(first, ComposeIntent.SetTitle("Phone 2"))
+        rest()
+        assertEquals("Phone" to true, f.drafts.getValue(7).titleDraft to first.state.value.behind)
+    }
+
+    @Test
     fun anotherMakeTakesTheModelAwayAndTheMakeBringsItBack() = runTest {
         val f = SellerFixture(this, form = PHONE, terms = phones())
         val p = compose(f)
