@@ -1,0 +1,73 @@
+package stapel.recorder
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+class StateMachineTest {
+    private val done = FinishedRecording("r", "a", emptyList(), 5.seconds, Instant.fromEpochMilliseconds(0), null, emptyList())
+    private val call = RecordingInterruption.Call
+    private val fail = RecorderFailure.Busy
+
+    private val idle = RecorderState.Idle
+    private val preparing = RecorderState.Preparing
+    private val recording = RecorderState.Recording(5.seconds)
+    private val paused = RecorderState.Paused(PausedBy.Person, 5.seconds)
+    private val interrupted = RecorderState.Interrupted(call, 5.seconds)
+    private val resumable = interrupted.copy(canResume = true)
+    private val finalizing = RecorderState.Finalizing(FinalizeReason.Stopped, 5.seconds)
+    private val full = RecorderState.Finalizing(FinalizeReason.DiskFull, 5.seconds)
+    private val ready = RecorderState.Ready(done)
+    private val failed = RecorderState.Failed(fail)
+
+    private val inputs = listOf(
+        RecorderInput.Start, RecorderInput.Prepared, RecorderInput.Progress(5.seconds), RecorderInput.Pause(PausedBy.Person),
+        RecorderInput.Resume, RecorderInput.Interrupt(call), RecorderInput.CanResume, RecorderInput.Stop, RecorderInput.DiskFull,
+        RecorderInput.Finalized(done), RecorderInput.Fail(fail), RecorderInput.Cancel, RecorderInput.Reset,
+    )
+
+    private fun running(vararg own: Pair<RecorderInput, RecorderState>): Map<RecorderInput, RecorderState> = mapOf(
+        RecorderInput.Stop to finalizing,
+        RecorderInput.DiskFull to full,
+        RecorderInput.Fail(fail) to failed,
+        RecorderInput.Cancel to idle,
+    ) + own
+
+    /** Every legal move; whatever a state does not list here is refused. */
+    private val table: Map<RecorderState, Map<RecorderInput, RecorderState>> = mapOf(
+        idle to mapOf(RecorderInput.Start to preparing),
+        preparing to mapOf(
+            RecorderInput.Prepared to RecorderState.Recording(Duration.ZERO),
+            RecorderInput.Fail(fail) to failed,
+            RecorderInput.Cancel to idle,
+        ),
+        recording to running(
+            RecorderInput.Progress(5.seconds) to recording,
+            RecorderInput.Pause(PausedBy.Person) to paused,
+            RecorderInput.Interrupt(call) to interrupted,
+        ),
+        paused to running(RecorderInput.Resume to recording, RecorderInput.Interrupt(call) to interrupted),
+        interrupted to running(RecorderInput.CanResume to resumable, RecorderInput.Interrupt(call) to interrupted),
+        resumable to running(
+            RecorderInput.CanResume to resumable,
+            RecorderInput.Interrupt(call) to interrupted,
+            RecorderInput.Resume to recording,
+        ),
+        finalizing to mapOf(RecorderInput.Finalized(done) to ready, RecorderInput.Fail(fail) to failed),
+        ready to mapOf(RecorderInput.Reset to idle),
+        failed to mapOf(RecorderInput.Reset to idle),
+    )
+
+    @Test
+    fun everyStateAndInputIsEitherNamedOrRefused() {
+        for ((state, legal) in table) {
+            for (input in inputs) {
+                val to = legal[input]
+                val expected = if (to == null) RecorderTransition.Refused(state, input) else RecorderTransition.Moved(to)
+                assertEquals(expected, reduceRecorder(state, input), "$state + $input")
+            }
+        }
+    }
+}
