@@ -27,7 +27,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -97,19 +102,20 @@ class BoardTest {
     private var material by mutableStateOf(false)
     private var locale by mutableStateOf("en")
     private var fontScale by mutableStateOf(1f)
+    private var width by mutableStateOf(360.dp)
     private val intents = mutableListOf<SearchIntent>()
     private val drafts = mutableListOf<FilterDraftIntent>()
 
     private fun ComposeUiTest.show(content: @Composable () -> Unit) = setContent {
         key(material, locale) {
             val strings = remember { StapelStrings { initialLocale = locale; register(CoreUiBundle); register(SearchUiBundle) } }
-            val layout = stapelLayout(StapelDefaultTokens, 360.dp, input = StapelInput.Touch, platformTouchFloor = 48.dp)
+            val layout = stapelLayout(StapelDefaultTokens, width, input = StapelInput.Touch, platformTouchFloor = 48.dp)
             CompositionLocalProvider(
                 LocalStapelErrorText provides ErrorTextResolver(searchErrorCatalogs()),
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
                 LocalStapelAnalytics provides recorder,
             ) {
-                val body: @Composable () -> Unit = { Box(Modifier.size(360.dp, 720.dp)) { content() } }
+                val body: @Composable () -> Unit = { Box(Modifier.size(width, 720.dp)) { content() } }
                 if (material) StapelMaterialTheme(mode = ThemeMode.Light, strings = strings, layout = layout, content = body)
                 else StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout, content = body)
             }
@@ -171,7 +177,7 @@ class BoardTest {
         val opened = mutableListOf<SearchQuery>()
         val set = board(state(SearchQuery(text = "lamp"))) { opened += it }
         eachVariant { variant ->
-            assertTrue(shows(if (locale == "ru") "Результаты по запросу «lamp»" else "Results for “lamp”"), variant)
+            assertFalse(exists(SearchTestTags.HEADING), "$variant: the field says the words already")
             assertTrue(shows(if (locale == "ru") "2 объявления" else "2 results"), variant)
             assertFalse(onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty(), variant)
         }
@@ -198,6 +204,8 @@ class BoardTest {
         assertEquals(SearchQuery(), (drafts.single() as FilterDraftIntent.Open).query)
         set(state(query))
         assertTrue(shows("Price: from 10") && shows("Brand: 2") && shows("Filters (3)"))
+        val order = listOf(SearchTestTags.FILTERS, SearchTestTags.quick("price"), SearchTestTags.quick("brand"), SearchTestTags.SORT, SearchTestTags.quick("size"))
+        assertEquals(order, order.sortedBy { onNodeWithTag(it).getUnclippedBoundsInRoot().left }, "what is picked comes first")
         onNode(hasContentDescription("Remove filter Brand: 2")).performScrollTo().performClick()
         waitForIdle()
         assertEquals(SearchIntent.Open(query.copy(filters = emptyMap())), intents.single())
@@ -312,6 +320,78 @@ class BoardTest {
         assertEquals(listOf("search.place.asked", "search.place.chosen", "search.place.chosen"), recorder.tracked.map { it.first })
     }
 
+    @Test
+    fun numbersAreGroupedOnceTheFieldIsLeftAndFiltersThatLeaveNothingAreAQuietButton() = runComposeUiTest {
+        var draft by mutableStateOf(FilterDraftState(SearchQuery(), SearchQuery(), facets, HitCount.Exact(5)))
+        val sent = mutableListOf<FilterDraftIntent>()
+        show { SearchBoard(state(), draft, {}, { sent += it }, {}, SearchCardSlot.Default, {}) }
+        assertTrue(shows("Show 5 results"))
+        fun written(tag: String) = onNode(hasSetTextAction() and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        val from = SearchTestTags.from("price")
+        onNode(hasSetTextAction() and (hasTestTag(from) or hasAnyAncestor(hasTestTag(from)))).performTextInput("20000")
+        waitForIdle()
+        assertEquals("20000", written(from), "nothing moves under the caret")
+        onNode(hasSetTextAction() and (hasTestTag(SearchTestTags.to("price")) or hasAnyAncestor(hasTestTag(SearchTestTags.to("price"))))).performClick()
+        waitForIdle()
+        assertEquals("20\u202F000", written(from))
+        assertEquals(FilterDraftIntent.Narrow("price", SearchRange("20000", null)), sent.last())
+        assertEquals(1, sent.size, "the spaces are no change of the search")
+        draft = draft.copy(count = HitCount.Exact(0))
+        waitForIdle()
+        assertTrue(shows("Nothing found"))
+        onNodeWithTag(SearchTestTags.APPLY).performClick()
+        assertEquals(FilterDraftIntent.Confirm, sent.last())
+    }
+
+    @Test
+    fun aWideWindowHasTheFiltersBesideTheResultsAndTheyApplyAsTheyAreTouched() = runComposeUiTest {
+        width = 1024.dp
+        val set = board(state())
+        assertTrue(exists(SearchTestTags.RAIL))
+        val first = onNodeWithTag(SearchTestTags.hit("1")).getUnclippedBoundsInRoot().top
+        assertFalse(exists(SearchTestTags.FILTERS) || exists(SearchTestTags.quick("brand")), "the row does not repeat them")
+        onNodeWithTag(SearchTestTags.GRID).performTouchInput { swipeUp(startY = 600f, endY = 300f, durationMillis = 1_000) }
+        waitForIdle()
+        tap(SearchTestTags.option("size", "s"))
+        val sized = SearchQuery(filters = mapOf("size" to listOf("s")))
+        assertEquals(SearchIntent.Open(sized), intents.single())
+        set(state(sized))
+        assertTrue(exists(SearchTestTags.applied("size", "s")), "what is picked is over the results too")
+        assertEquals(first, onNodeWithTag(SearchTestTags.hit("1")).getUnclippedBoundsInRoot().top, "and pushes nothing down")
+        onNodeWithTag(SearchTestTags.from("price")).performTextInput("1")
+        mainClock.advanceTimeBy(200)
+        onNodeWithTag(SearchTestTags.from("price")).performTextInput("0")
+        mainClock.advanceTimeBy(200)
+        assertEquals(1, intents.size, "nothing while the typing goes on")
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+        assertEquals(SearchIntent.Open(sized.copy(ranges = mapOf("price" to SearchRange("10", null)))), intents.last())
+        assertEquals(2, intents.size)
+        assertTrue(drafts.isEmpty())
+    }
+
+    @Test
+    fun theFiltersBesideTheResultsScrollWithThePage() = runComposeUiTest {
+        width = 1024.dp
+        val set = board(state(results = rows((1..60).map { "$it" })))
+        fun top(tag: String) = onNodeWithTag(tag).getUnclippedBoundsInRoot().top
+        val rail = top(SearchTestTags.RAIL)
+        val hit = top(SearchTestTags.hit("1"))
+        onNodeWithTag(SearchTestTags.GRID).performTouchInput { swipeUp(startY = 600f, endY = 500f, durationMillis = 1_000) }
+        waitForIdle()
+        assertTrue(top(SearchTestTags.RAIL) < rail)
+        assertEquals((hit - top(SearchTestTags.hit("1"))).value, (rail - top(SearchTestTags.RAIL)).value, 1f)
+        onNodeWithTag(SearchTestTags.GRID).performScrollToIndex(40)
+        repeat(12) { onNodeWithTag(SearchTestTags.GRID).performTouchInput { swipeDown() } }
+        waitForIdle()
+        assertEquals(rail.value, top(SearchTestTags.RAIL).value, 1f, "back at the top with the page")
+        // Two results are shorter than the filters: the page still goes on to the last of them.
+        set(state())
+        repeat(6) { onNodeWithTag(SearchTestTags.GRID).performTouchInput { swipeUp() } }
+        waitForIdle()
+        assertTrue(onNodeWithTag(SearchTestTags.RAIL).getUnclippedBoundsInRoot().bottom <= 720.dp)
+    }
+
     private fun ComposeUiTest.start(
         initial: SearchBoxState = SearchBoxState(), within: SearchQuery = SearchQuery(), recent: List<String> = emptyList(),
         boxes: MutableList<SearchBoxIntent> = mutableListOf(), searched: MutableList<SearchQuery> = mutableListOf(), onForget: () -> Unit = {},
@@ -350,9 +430,10 @@ class BoardTest {
         waitForIdle()
         assertEquals(SearchBoxIntent.Type("lamp"), boxes.last())
         val first = onNodeWithTag(SearchTestTags.START_TEXT).getUnclippedBoundsInRoot().top
-        set(SearchBoxState("lamp", suggestions = SearchSuggestions(listOf(section), listOf("lamp", "lamp shade"))))
+        set(SearchBoxState("lamp", suggestions = SearchSuggestions(listOf(section, section.copy(id = 9, count = 0), section.copy(id = 8, path = listOf("Home", "Garden", "Lamps"), count = 3), section.copy(id = 6, path = listOf("Home", "Kitchen", "Lamps"), count = 2)), listOf("lamp", "lamp shade"))))
         assertEquals(first, onNodeWithTag(SearchTestTags.START_TEXT).getUnclippedBoundsInRoot().top, "the offers push nothing")
-        assertTrue(shows("lamp shade") && shows("Sections") && shows("21 listings · Home"))
+        assertTrue(shows("lamp shade") && shows("Sections") && shows("21 listings · Home") && shows("3 listings · Garden") && shows("2 listings · Kitchen"))
+        assertFalse(exists(SearchTestTags.category(9)), "a section with nothing in it is no way on")
         tap(SearchTestTags.term(0))
         tap(SearchTestTags.category(7))
         tap(SearchTestTags.START_TEXT)

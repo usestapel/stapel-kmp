@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
@@ -97,6 +99,7 @@ internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) 
                     applyLabel(draft), { onDraft(FilterDraftIntent.Confirm) },
                     Modifier.weight(1f),
                     fillWidth = true,
+                    variant = if (!draft.counting && draft.count == HitCount.Exact(0)) ButtonVariant.Secondary else ButtonVariant.Primary,
                     testTag = SearchTestTags.APPLY,
                     event = SearchUiEvents.FiltersApplied.with("count" to picked.toString()),
                 )
@@ -110,6 +113,7 @@ internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) 
 /** The number belongs to the draft on screen, so while it is read again the button names none. */
 @Composable
 private fun applyLabel(draft: FilterDraftState): String = when (val count = draft.count.takeUnless { draft.counting }) {
+    HitCount.Exact(0) -> stapelString(SearchStrings.ShowNone)
     is HitCount.Exact -> stapelPlural(SearchStrings.ShowExact, count.value.toLong())
     is HitCount.AtLeast -> stapelPlural(SearchStrings.ShowAtLeast, count.value.toLong())
     else -> stapelString(SearchStrings.Show)
@@ -192,8 +196,10 @@ private fun Choice(item: FilterItem.Choice, onDraft: (FilterDraftIntent) -> Unit
 /** The two ends as typed: the draft holds them the right way round, the fields keep what the person wrote. */
 @Composable
 private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraftIntent) -> Unit) {
-    val from = rememberTextFieldState(item.range?.from.orEmpty())
-    val to = rememberTextFieldState(item.range?.to.orEmpty())
+    val axis = item.axis
+    fun written(number: String?) = number.orEmpty().filterNot { it.isWhitespace() }.let { groupedNumber(it, amount = axis.core || axis.currency != null || axis.unit != null) }
+    val from = rememberTextFieldState(written(item.range?.from))
+    val to = rememberTextFieldState(written(item.range?.to))
     val emit by rememberUpdatedState(onDraft)
     LaunchedEffect(item.slug) {
         snapshotFlow { SearchRange.typed(from.text.toString(), to.text.toString()) }.drop(1).collect { emit(FilterDraftIntent.Narrow(item.slug, it)) }
@@ -203,15 +209,21 @@ private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraf
     LaunchedEffect(edition) {
         if (followed != edition) {
             followed = edition
-            from.setTextAndPlaceCursorAtEnd(item.range?.from.orEmpty())
-            to.setTextAndPlaceCursorAtEnd(item.range?.to.orEmpty())
+            from.setTextAndPlaceCursorAtEnd(written(item.range?.from))
+            to.setTextAndPlaceCursorAtEnd(written(item.range?.to))
         }
     }
-    val axis = item.axis
     val min = axis.min
     val max = axis.max
     val unit = unitOf(axis.unit, axis.currency)
-    fun bound(value: Double) = groupedNumber(plainNumber(value), money = axis.currency != null)
+    fun bound(value: Double) = written(plainNumber(value))
+    // The thousands are set apart once the person leaves a field: while they type nothing moves under the caret.
+    fun Modifier.groupedAfter(field: TextFieldState) = onFocusChanged {
+        if (it.hasFocus) return@onFocusChanged
+        val now = field.text.toString()
+        val next = written(now)
+        if (next != now) field.setTextAndPlaceCursorAtEnd(next)
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
         SectionHeader(
             words(item.label),
@@ -222,11 +234,11 @@ private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraf
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {
             StapelTextField(
-                from, stapelString(SearchStrings.From), Modifier.weight(1f), TextFieldKind.Number,
+                from, stapelString(SearchStrings.From), Modifier.weight(1f).groupedAfter(from), TextFieldKind.Number,
                 suffix = unit, imeAction = ImeAction.Next, testTag = SearchTestTags.from(item.slug),
             )
             StapelTextField(
-                to, stapelString(SearchStrings.To), Modifier.weight(1f), TextFieldKind.Number,
+                to, stapelString(SearchStrings.To), Modifier.weight(1f).groupedAfter(to), TextFieldKind.Number,
                 suffix = unit, imeAction = ImeAction.Done, testTag = SearchTestTags.to(item.slug),
             )
         }

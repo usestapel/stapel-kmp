@@ -149,9 +149,6 @@ public object SearchStrings {
     /** The place when only its position is known. */
     public val Place: StringKey = StringKey("search.geo.chosen_place")
 
-    /** The heading of the results of a text; takes `text`. */
-    public val Heading: StringKey = StringKey("search.results.heading")
-
     /** The heading of the results of everything there is. */
     public val Everything: StringKey = StringKey("search.results.everything")
 
@@ -175,6 +172,9 @@ public object SearchStrings {
 
     /** What to do when what narrows the search leaves nothing. */
     public val Loosen: StringKey = StringKey("search.empty.loosen")
+
+    /** The button of filters that leave nothing. */
+    public val ShowNone: StringKey = StringKey("search.filters.show_none")
 
     /** Nothing was found around a place; takes `place`. */
     public val NothingAround: StringKey = StringKey("search.empty.around")
@@ -202,6 +202,9 @@ public object SearchStrings {
 
     /** Searches around the chosen place. */
     public val PlaceApply: StringKey = StringKey("search.place.apply")
+
+    /** Takes the chosen place for the search about to be typed. */
+    public val PlaceChoose: StringKey = StringKey("search.place.choose")
 
     /** Chooses the city the device is in. */
     public val PlaceHere: StringKey = StringKey("search.place.here")
@@ -285,7 +288,6 @@ private val EN: Map<String, String> = mapOf(
     "search.category.title" to "Category",
     "search.geo.chosen_place" to "A chosen place on the map",
     "search.range.price" to "Price",
-    "search.results.heading" to "Results for “{text}”",
     "search.results.everything" to "All listings",
     "search.results.reset_all" to "Reset all",
     "search.start.recent" to "Recent searches",
@@ -294,6 +296,7 @@ private val EN: Map<String, String> = mapOf(
     "search.start.text_in" to "Search for “{text}” in {category}",
     "search.start.text_everywhere" to "Search for “{text}” everywhere",
     "search.empty.loosen" to "Take off one of these:",
+    "search.filters.show_none" to "Nothing found",
     "search.empty.around" to "Nothing around here: {place}",
     "search.empty.typo" to "Check the spelling or use fewer words",
     "search.empty.clear_text" to "Clear the text",
@@ -303,6 +306,7 @@ private val EN: Map<String, String> = mapOf(
     "search.place.field" to "City or district",
     "search.geo.clear" to "Anywhere",
     "search.place.apply" to "Search here",
+    "search.place.choose" to "Choose this place",
     "search.place.here" to "My location",
     "search.place.locating" to "Finding your city…",
     "search.place.denied" to "The app may not use your location. Allow it in the settings or type a city above.",
@@ -378,7 +382,6 @@ private val RU: Map<String, String> = mapOf(
     "search.category.title" to "Категория",
     "search.geo.chosen_place" to "Выбранное место на карте",
     "search.range.price" to "Цена",
-    "search.results.heading" to "Результаты по запросу «{text}»",
     "search.results.everything" to "Все объявления",
     "search.results.reset_all" to "Сбросить всё",
     "search.start.recent" to "Недавние запросы",
@@ -387,6 +390,7 @@ private val RU: Map<String, String> = mapOf(
     "search.start.text_in" to "Искать «{text}» в разделе «{category}»",
     "search.start.text_everywhere" to "Искать «{text}» везде",
     "search.empty.loosen" to "Уберите одно из условий:",
+    "search.filters.show_none" to "Ничего не найдено",
     "search.empty.around" to "Рядом ничего нет: {place}",
     "search.empty.typo" to "Проверьте, нет ли опечатки, или сократите запрос",
     "search.empty.clear_text" to "Очистить запрос",
@@ -396,6 +400,7 @@ private val RU: Map<String, String> = mapOf(
     "search.place.field" to "Город или район",
     "search.geo.clear" to "Везде",
     "search.place.apply" to "Искать здесь",
+    "search.place.choose" to "Выбрать место",
     "search.place.here" to "Моё местоположение",
     "search.place.locating" to "Определяем город…",
     "search.place.denied" to "Доступ к геопозиции запрещён. Разрешите его в настройках или впишите город выше.",

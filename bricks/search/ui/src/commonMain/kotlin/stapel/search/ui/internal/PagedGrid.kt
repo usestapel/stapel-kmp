@@ -1,7 +1,11 @@
 package stapel.search.ui.internal
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -18,8 +22,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.distinctUntilChanged
+import stapel.search.ui.SearchTestTags
 import stapel.ui.StapelTheme
 
 /** Cells left below the last visible one when the next page is asked for. */
@@ -33,6 +40,8 @@ internal interface PagedGrid {
      * @param resetKey the grid goes back to its top when this changes.
      * @param head rows over the items that scroll with them.
      * @param contentPadding the room kept free around everything.
+     * @param rail what stands beside the rows and scrolls with them, null for nothing: a start padding of [contentPadding]
+     *   wide enough for it is the caller's to give.
      * @param canLoadMore whether [onLoadMore] is wanted; it is called when the end comes near.
      */
     @Composable
@@ -47,8 +56,12 @@ internal interface PagedGrid {
         footer: @Composable () -> Unit,
         head: LazyGridScope.() -> Unit,
         contentPadding: PaddingValues,
+        rail: Rail?,
         item: @Composable (T) -> Unit,
     )
+
+    /** What stands [start] away from the edge beside the rows, [width] wide, [top] under the edge while nothing is scrolled. */
+    class Rail(val start: Dp, val width: Dp, val top: Dp, val content: @Composable () -> Unit)
 
     /** Compose Foundation's lazy grid. */
     object Foundation : PagedGrid {
@@ -64,6 +77,7 @@ internal interface PagedGrid {
             footer: @Composable () -> Unit,
             head: LazyGridScope.() -> Unit,
             contentPadding: PaddingValues,
+            rail: Rail?,
             item: @Composable (T) -> Unit,
         ) {
             val grid = rememberLazyGridState()
@@ -82,17 +96,24 @@ internal interface PagedGrid {
                 }.distinctUntilChanged().collect { near -> if (near) loadMore() }
             }
             val gap = StapelTheme.spacing.s2
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minCell),
-                modifier = modifier,
-                state = grid,
-                contentPadding = contentPadding,
-                horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalArrangement = Arrangement.spacedBy(gap),
-            ) {
-                head()
-                items(items, key = key) { item(it) }
-                item(key = "stapel.search.footer", span = { GridItemSpan(maxLineSpan) }) { footer() }
+            val travel = rememberGridTravel()
+            Box(modifier) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minCell),
+                    modifier = Modifier.fillMaxSize().testTag(SearchTestTags.GRID),
+                    state = grid,
+                    contentPadding = contentPadding,
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    head()
+                    items(items, key = key) { item(it) }
+                    item(key = "stapel.search.footer", span = { GridItemSpan(maxLineSpan) }) { footer() }
+                    if (rail != null) item(key = RAIL_END, span = { GridItemSpan(maxLineSpan) }) {
+                        Spacer(Modifier.height(with(LocalDensity.current) { railFiller(grid, travel).toDp() }))
+                    }
+                }
+                if (rail != null) GridRail(grid, travel, rail.start, rail.width, rail.top, rail.content)
             }
         }
     }

@@ -178,6 +178,9 @@ public object SearchTestTags {
     /** Searches for the typed text without what the search is narrowed by. */
     public const val START_EVERYWHERE: String = "search.start.everywhere"
 
+    /** All the filters beside the results of a wide window. */
+    public const val RAIL: String = "search.rail"
+
     /** The choice of a place. */
     public const val PLACE_SHEET: String = "search.place"
 

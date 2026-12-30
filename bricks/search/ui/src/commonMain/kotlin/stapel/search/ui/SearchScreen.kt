@@ -295,10 +295,11 @@ private fun Rows(
                 resetKey = state.answered to content.data.first().id,
                 canLoadMore = state.results.canLoadMore,
                 onLoadMore = { onIntent(SearchIntent.LoadMore) },
-                modifier = Modifier.fillMaxWidth().weight(1f).testTag(SearchTestTags.GRID),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 footer = { Append(state.results.append, onIntent) },
                 head = {},
                 contentPadding = PaddingValues(),
+                rail = null,
             ) { hit -> card.Card(hit, onOpen?.let { open -> { open(hit) } }) }
         }
     }

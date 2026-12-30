@@ -28,6 +28,7 @@ import stapel.mvi.compose.rememberPresenter
 import stapel.runtime.Tracking
 import stapel.search.model.SearchArea
 import stapel.search.model.SearchQuery
+import stapel.search.model.SuggestedCategory
 import stapel.search.presentation.SearchBoxEffect
 import stapel.search.presentation.SearchBoxIntent
 import stapel.search.presentation.SearchBoxPresenter
@@ -119,7 +120,7 @@ public fun SearchStartContent(
                     .padding(top = spacing.s2, bottom = LocalStapelBottomChromeInset.current + spacing.s4),
                 verticalArrangement = Arrangement.spacedBy(spacing.s3),
             ) {
-                Row(Modifier.fillMaxWidth()) { PlaceChip(within.area, onArea) }
+                Row(Modifier.fillMaxWidth()) { PlaceChip(within.area, searches = false, onArea) }
                 val typed = field.text.toString().trim()
                 if (typed.isEmpty()) {
                     if (recent.isNotEmpty()) Recent(recent, onForget) { onSearch(within.withText(it)) }
@@ -171,12 +172,13 @@ private fun Typed(
             Line(term, StapelIconIds.Search, SearchTestTags.term(index), taken.with("kind" to "text")) { onIntent(SearchBoxIntent.Submit(term)) }
         }
     }
-    if (offers.categories.isNotEmpty()) {
+    // A category known to have nothing is no way on.
+    val categories = offers.categories.filter { it.count != 0 }
+    if (categories.isNotEmpty()) {
         Column(Modifier.fillMaxWidth()) {
             SectionHeader(stapelString(SearchStrings.Sections), size = SectionHeaderSize.Small)
-            for (offer in offers.categories) {
-                // Several categories may share a name; the path tells them apart.
-                val path = offer.path.dropLast(1).takeIf { it.isNotEmpty() }?.joinToString(" › ")
+            for (offer in categories) {
+                val path = offer.whereItIs(categories).takeIf { it.isNotEmpty() }?.joinToString(" › ")
                 val count = offer.count?.let { stapelPlural(SearchStrings.SectionCount, it.toLong()) }
                 Line(
                     offer.name, StapelIconIds.Apps, SearchTestTags.category(offer.id), taken.with("kind" to "category"),
@@ -185,6 +187,15 @@ private fun Typed(
             }
         }
     }
+}
+
+/** Where a category stands. Of several with one name only what tells them apart is said, not the beginning they share. */
+private fun SuggestedCategory.whereItIs(among: List<SuggestedCategory>): List<String> {
+    val above = path.dropLast(1)
+    val namesakes = among.filter { it.id != id && it.name == name }.map { it.path.dropLast(1) }
+    if (namesakes.isEmpty()) return above
+    val shared = above.indices.takeWhile { i -> namesakes.all { it.getOrNull(i) == above[i] } }.size
+    return above.drop(shared).ifEmpty { above }
 }
 
 /** One thing to search for. */

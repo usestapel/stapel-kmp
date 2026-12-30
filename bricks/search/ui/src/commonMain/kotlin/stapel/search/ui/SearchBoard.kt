@@ -2,6 +2,7 @@ package stapel.search.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -50,6 +50,8 @@ import stapel.search.presentation.SearchState
 import stapel.search.ui.internal.BackThroughSearches
 import stapel.search.ui.internal.BarLine
 import stapel.search.ui.internal.PagedGrid
+import stapel.search.ui.internal.RailGap
+import stapel.search.ui.internal.RailWidth
 import stapel.search.ui.internal.barLineTop
 import stapel.search.ui.internal.caption
 import stapel.search.ui.internal.placeCaption
@@ -74,6 +76,7 @@ import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import stapel.ui.skin.ListStatusKind
 import stapel.ui.skin.LocalStapelBottomChromeInset
+import stapel.ui.skin.LocalStapelTopChromeInset
 import stapel.ui.skin.ProgressKind
 import stapel.ui.skin.SkeletonShape
 import stapel.ui.stapelString
@@ -85,8 +88,8 @@ private const val QUICK = 3
 /** Cards drawn in the place of the results while they are read for the first time. */
 private const val WAITING = 8
 
-/** The line of the changing results: there whether they change or not, so nothing under it moves. */
-private val BusyLine = 4.dp
+/** The page has room for the filters beside the results: a tablet on its side, less a scroll bar. */
+private val RoomForRail = 1000.dp
 
 /**
  * The search page of an app that types on a page of its own ([SearchStart]): a button with the text, a row of the
@@ -94,6 +97,7 @@ private val BusyLine = 4.dp
  *
  * Unlike [SearchScreen] nothing is typed here. Every filter, place and order applied is one step for Back, which
  * undoes them one at a time before it leaves the page; the filters applied together from their sheet are one step.
+ * A page of a tablet on its side or wider has all the filters beside the results; they scroll with the page.
  *
  * @param onField opens the page to type on with the search as it stands.
  * @param measure how wide the page may grow.
@@ -113,12 +117,31 @@ public fun SearchBoard(
     measure: PaneMeasure = PaneMeasure.Wide,
     barStart: Dp? = null,
 ) {
-    BackThroughSearches(state.query, onIntent)
+    BoxWithConstraints(modifier.testTag(SearchTestTags.PAGE)) {
+        BoardOf(state, draft, onIntent, onDraft, onOpen, card, onField, measure, barStart, beside = maxWidth >= RoomForRail)
+    }
+}
+
+/** @param beside the filters stand beside the results: they apply as they are touched, and the row over the results is shorter. */
+@Composable
+private fun BoardOf(
+    state: SearchState,
+    draft: FilterDraftState,
+    onIntent: (SearchIntent) -> Unit,
+    onDraft: (FilterDraftIntent) -> Unit,
+    onOpen: ((SearchHit) -> Unit)?,
+    card: SearchCardSlot,
+    onField: (SearchQuery) -> Unit,
+    measure: PaneMeasure,
+    barStart: Dp?,
+    beside: Boolean,
+) {
+    BackThroughSearches(state.query, joined = beside, onIntent)
     var only by rememberSaveable { mutableStateOf<String?>(null) }
     val sheet = FilterSheets(state, onDraft) { only = it }
     val ready = state.results.content as? Resource.Ready
     val spacing = StapelTheme.spacing
-    StapelPage(modifier.testTag(SearchTestTags.PAGE), measure = measure, scrollable = false, edgeToEdge = true) {
+    StapelPage(measure = measure, scrollable = false, edgeToEdge = true) {
         // The page names itself: a bar has nothing to add to the field and the heading.
         if (barStart != null) StapelScreenTitle("") else StapelScreenTitle(stapelString(SearchStrings.Title))
         StapelPullToRefresh(
@@ -128,6 +151,7 @@ public fun SearchBoard(
             event = SearchUiEvents.Refreshed,
         ) {
             val hits = ready?.data.orEmpty()
+            val gutter = StapelTheme.layout.pageGutter
             PagedGrid.Foundation.Grid(
                 items = hits,
                 key = { it.id },
@@ -135,28 +159,26 @@ public fun SearchBoard(
                 resetKey = state.answered,
                 canLoadMore = state.results.canLoadMore && hits.isNotEmpty(),
                 onLoadMore = { onIntent(SearchIntent.LoadMore) },
-                modifier = Modifier.fillMaxSize().testTag(SearchTestTags.GRID),
+                modifier = Modifier.fillMaxSize(),
                 footer = { if (hits.isNotEmpty()) Append(state.results.append, onIntent) },
                 head = {
                     wide("field") {
-                        BarLine(barStart ?: 0.dp) {
+                        BarLine(if (beside) 0.dp else barStart ?: 0.dp) {
                             SearchFieldButton({ onField(state.query ?: SearchQuery()) }, text = state.query?.text.orEmpty())
                         }
                     }
-                    wide("quick") { QuickFilters(state, onIntent, sheet) }
+                    wide("quick") { QuickFilters(state, onIntent, sheet, beside) }
                     wide("heading") { Heading(state, onIntent) }
-                    if (rest(state).isNotEmpty()) wide("applied") { AppliedRest(state, onIntent) }
-                    wide("busy") {
-                        Box(Modifier.fillMaxWidth().height(BusyLine)) {
-                            if (state.outdated && hits.isNotEmpty()) StapelProgress(ProgressKind.Linear, Modifier.fillMaxWidth(), label = stapelString(CoreUiStrings.Loading))
-                        }
-                    }
+                    // Beside the filters the row over the results has them already: a first one picked there pushes nothing down.
+                    val rest = if (beside) emptyList() else rest(state, beside)
+                    if (rest.isNotEmpty()) wide("applied") { AppliedRest(rest, state, onIntent) }
                     body(state, onIntent)
                 },
                 contentPadding = PaddingValues(
-                    start = StapelTheme.layout.pageGutter, end = StapelTheme.layout.pageGutter,
+                    start = gutter + if (beside) RailWidth + RailGap else 0.dp, end = StapelTheme.layout.pageGutter,
                     top = barLineTop(shared = barStart != null), bottom = LocalStapelBottomChromeInset.current + spacing.s4,
                 ),
+                rail = if (!beside) null else PagedGrid.Rail(gutter, RailWidth, top = maxOf(LocalStapelTopChromeInset.current, spacing.s2)) { FilterRail(state, onIntent) },
             ) { hit -> card.Card(hit, onOpen?.let { open -> { open(hit) } }) }
         }
     }
@@ -225,8 +247,8 @@ internal fun quickItems(state: SearchState): List<FilterItem> {
 }
 
 /** What the search is narrowed by and the row over the results does not show. */
-private fun rest(state: SearchState): List<ActiveFilter> {
-    val shown = quickItems(state).map { it.slug }.toSet()
+private fun rest(state: SearchState, beside: Boolean): List<ActiveFilter> {
+    val shown = if (beside) emptySet() else quickItems(state).map { it.slug }.toSet()
     return state.active.filter {
         when (it) {
             is ActiveFilter.Category -> true
@@ -238,7 +260,7 @@ private fun rest(state: SearchState): List<ActiveFilter> {
 }
 
 @Composable
-private fun QuickFilters(state: SearchState, onIntent: (SearchIntent) -> Unit, sheet: FilterSheets) {
+private fun QuickFilters(state: SearchState, onIntent: (SearchIntent) -> Unit, sheet: FilterSheets, beside: Boolean) {
     var sorting by remember { mutableStateOf(false) }
     val query = state.query
     val filters = query?.filterCount ?: 0
@@ -246,7 +268,7 @@ private fun QuickFilters(state: SearchState, onIntent: (SearchIntent) -> Unit, s
         Modifier.fillMaxWidth().scrollsSideways(),
         horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2), verticalAlignment = Alignment.CenterVertically,
     ) {
-        StapelChip(
+        if (!beside) StapelChip(
             if (filters == 0) stapelString(SearchStrings.Filters) else stapelString(SearchStrings.FiltersCounted, "count" to filters),
             selected = filters > 0,
             onClick = { sheet.open(null) },
@@ -255,11 +277,21 @@ private fun QuickFilters(state: SearchState, onIntent: (SearchIntent) -> Unit, s
             event = SearchUiEvents.FiltersOpened,
         )
         if (query != null) PlaceChip(query.area) { onIntent(SearchIntent.Open(query.around(it))) }
+        // What is picked stands before what may be: on a phone the end of the row is out of sight.
+        val (picked, free) = if (beside) emptyList<FilterItem>() to emptyList() else quickItems(state).partition { it.isPicked }
+        for (item in picked) QuickFilter(item, state, onIntent) { sheet.open(item.slug) }
         SortChip(state) { sorting = true }
-        for (item in quickItems(state)) QuickFilter(item, state, onIntent) { sheet.open(item.slug) }
+        for (item in free) QuickFilter(item, state, onIntent) { sheet.open(item.slug) }
+        if (beside) for (filter in rest(state, beside)) AppliedChip(filter, state.facets, onIntent)
     }
     if (sorting) SortSheet(state, onIntent) { sorting = false }
 }
+
+private val FilterItem.isPicked: Boolean
+    get() = when (this) {
+        is FilterItem.Choice -> options.any { it.selected }
+        is FilterItem.Between -> range != null
+    }
 
 /** One filter: its name while nothing is picked, what is picked with the button that takes it off afterwards. */
 @Composable
@@ -290,37 +322,46 @@ private fun QuickFilter(item: FilterItem, state: SearchState, onIntent: (SearchI
     )
 }
 
-/** What the results are of and how many there are. As tall while they are read as afterwards. */
+/**
+ * How many results there are and the way to take everything off, on one line; over it what they are of, unless the field over
+ * the results says it in the person's own words. As tall while they are read as afterwards.
+ */
 @Composable
 private fun Heading(state: SearchState, onIntent: (SearchIntent) -> Unit) {
     val query = state.query
     val names = LocalSearchCategoryNames.current
     val places = LocalSearchPlaces.current
-    val text = when {
-        query == null -> ""
-        query.text.isNotEmpty() -> stapelString(SearchStrings.Heading, "text" to query.text)
+    val title = when {
+        query == null || query.text.isNotEmpty() -> null
         query.category != null -> names.name(state.category?.path?.takeIf { state.answered?.category == query.category } ?: query.category!!).orEmpty()
         else -> stapelString(SearchStrings.Everything)
     }
     Column(Modifier.fillMaxWidth()) {
-        StapelText(
-            // An empty line is as tall as one with words.
-            text.ifEmpty { "\u00A0" }, Modifier.semantics { heading() }.testTag(SearchTestTags.HEADING),
-            style = StapelTheme.type.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = StapelTheme.layout.minTouchTarget),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Box(Modifier.weight(1f)) { if (!state.outdated && state.results.content is Resource.Ready) Counted(state.count) }
-            if (query != null && query.filterCount + (if (query.area == null) 0 else 1) > 1) {
-                StapelButton(
-                    stapelString(SearchStrings.ResetAll), {
-                        places?.remember(null)
-                        onIntent(SearchIntent.Open(query.unnarrowed()))
-                    },
-                    variant = ButtonVariant.Text, testTag = SearchTestTags.RESET_ALL, event = SearchUiEvents.FiltersCleared.with("from" to "results"),
-                )
+        if (title != null) {
+            StapelText(
+                // An empty line is as tall as one with words.
+                title.ifEmpty { "\u00A0" }, Modifier.semantics { heading() }.testTag(SearchTestTags.HEADING),
+                style = StapelTheme.type.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = StapelTheme.layout.minTouchTarget),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(Modifier.weight(1f).semantics { if (title == null) heading() }) { if (!state.outdated && state.results.content is Resource.Ready) Counted(state.count) }
+                if (query != null && query.filterCount + (if (query.area == null) 0 else 1) > 1) {
+                    StapelButton(
+                        stapelString(SearchStrings.ResetAll), {
+                            places?.remember(null)
+                            onIntent(SearchIntent.Open(query.unnarrowed()))
+                        },
+                        variant = ButtonVariant.Text, testTag = SearchTestTags.RESET_ALL, event = SearchUiEvents.FiltersCleared.with("from" to "results"),
+                    )
+                }
+            }
+            if (state.outdated && (state.results.content as? Resource.Ready)?.data?.isNotEmpty() == true) {
+                StapelProgress(ProgressKind.Linear, Modifier.fillMaxWidth().align(Alignment.BottomCenter), label = stapelString(CoreUiStrings.Loading))
             }
         }
     }
@@ -336,12 +377,12 @@ private fun SearchQuery.around(area: SearchArea?): SearchQuery =
 /** What the search is narrowed by beyond the row of quick filters, each with the button that takes it off. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AppliedRest(state: SearchState, onIntent: (SearchIntent) -> Unit) {
+private fun AppliedRest(rest: List<ActiveFilter>, state: SearchState, onIntent: (SearchIntent) -> Unit) {
     val name = stapelString(SearchStrings.FiltersApplied)
     FlowRow(
         Modifier.fillMaxWidth().semantics { contentDescription = name },
         horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
-    ) { rest(state).forEach { AppliedChip(it, state.facets, onIntent) } }
+    ) { rest.forEach { AppliedChip(it, state.facets, onIntent) } }
 }
 
 /** Nothing matches: the place is named first with the way to search everywhere, then whatever else narrows the search, each with

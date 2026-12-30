@@ -1,0 +1,99 @@
+package stapel.search.ui.internal
+
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * How far a lazy grid is scrolled, in pixels. The grid itself does not know: it is added up from how far the items that
+ * stay in sight moved, whoever moved them, and is exact again whenever the first item is in sight.
+ */
+@Stable
+internal class GridTravel(private var px: Int = 0) {
+    private var seen: Map<Any, Int> = emptyMap()
+    private var firstSeen = 0
+
+    /** The height of what stands beside the grid. */
+    var beside: Int by mutableIntStateOf(0)
+
+    /** The travel at [info]; asking twice about one layout changes nothing. */
+    fun at(info: LazyGridLayoutInfo): Int {
+        val items = info.visibleItemsInfo
+        if (items.isEmpty()) return px
+        val first = items.first()
+        val moved = items.firstNotNullOfOrNull { item -> seen[item.key]?.let { it - item.offset.y } }
+        px = when {
+            first.index == 0 -> -first.offset.y
+            moved != null -> (px + moved).coerceAtLeast(0)
+            // Nothing stayed in sight: far enough down for what stands beside to be gone, and it returns with the first item.
+            seen.isNotEmpty() && first.index > firstSeen -> maxOf(px, beside)
+            else -> px
+        }
+        firstSeen = first.index
+        seen = items.associate { it.key to it.offset.y }
+        return px
+    }
+
+    companion object {
+        val Saver = Saver<GridTravel, Int>({ it.px }, { GridTravel(it) })
+    }
+}
+
+@Composable
+internal fun rememberGridTravel(): GridTravel = rememberSaveable(saver = GridTravel.Saver) { GridTravel() }
+
+/** The key of the last row, which makes a short grid as long as what stands beside it. */
+internal const val RAIL_END = "stapel.search.rail.end"
+
+/** A column at the start of [grid] that scrolls with it: it has no scroll of its own, and a wheel or a finger on it turns the page. */
+@Composable
+internal fun GridRail(grid: LazyGridState, travel: GridTravel, start: Dp, width: Dp, top: Dp, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .scrollable(grid, Orientation.Vertical, reverseDirection = true)
+            .layout { measurable, constraints ->
+                val rail = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity))
+                layout(rail.width + start.roundToPx(), constraints.maxHeight) { rail.place(start.roundToPx(), top.roundToPx() - travel.at(grid.layoutInfo)) }
+            }
+            .width(width)
+            .onSizeChanged { travel.beside = it.height }
+            // Read before the results it narrows.
+            .semantics { isTraversalGroup = true; traversalIndex = -1f },
+    ) { content() }
+}
+
+/** The height the last row needs so the page ends no sooner than the rail does. */
+@Composable
+internal fun railFiller(grid: LazyGridState, travel: GridTravel): Int {
+    var height by remember { mutableIntStateOf(0) }
+    val info = grid.layoutInfo
+    val end = info.visibleItemsInfo.lastOrNull { it.key == RAIL_END }
+    if (end != null) height = (travel.beside - travel.at(info) - end.offset.y).coerceAtLeast(0)
+    return height
+}
+
+/** How wide the rail is. */
+internal val RailWidth = 280.dp
+
+/** Between the rail and the results. */
+internal val RailGap = 24.dp

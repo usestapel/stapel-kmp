@@ -37,7 +37,7 @@ internal fun caption(filter: ActiveFilter, facets: SearchFacets): String = when 
         if (feature == null) words(filter.label) else pair(words(feature), words(filter.label))
     }
     is ActiveFilter.Between -> {
-        val range = range(filter.range, money = filter.currency != null) + unitOf(filter.unit, filter.currency)?.let { "\u00A0$it" }.orEmpty()
+        val range = range(filter.range, amount = filter.currency != null || filter.unit != null || facets.axes.any { it.core && it.slug == facets.slugOf(filter.slug) }) + unitOf(filter.unit, filter.currency)?.let { "\u00A0$it" }.orEmpty()
         filter.label?.let { pair(words(it), range) } ?: range
     }
     is ActiveFilter.Place -> placeCaption(filter.area)
@@ -64,9 +64,9 @@ internal fun placeCaption(area: SearchArea): String {
 private fun pair(name: String, value: String) = stapelString(SearchStrings.FilterPair, "name" to name, "value" to value)
 
 @Composable
-private fun range(range: SearchRange, money: Boolean): String {
-    val from = range.from?.let { groupedNumber(it, money) }
-    val to = range.to?.let { groupedNumber(it, money) }
+private fun range(range: SearchRange, amount: Boolean): String {
+    val from = range.from?.let { groupedNumber(it, amount) }
+    val to = range.to?.let { groupedNumber(it, amount) }
     return when {
         from != null && to != null -> stapelString(SearchStrings.RangeBetween, "from" to from, "to" to to)
         from != null -> stapelString(SearchStrings.RangeFrom, "from" to from)
@@ -89,9 +89,9 @@ internal fun groupedAmount(amount: String): String {
     return if (cents == null) grouped else "$grouped.$cents"
 }
 
-/** A number of a range as people write it. Four digits stay together unless they are money: they may be a year. */
-internal fun groupedNumber(number: String, money: Boolean): String =
-    if (money || number.substringBefore('.').length > YEAR_DIGITS) groupedAmount(number) else number
+/** A number of a range as people write it. Four digits stay together unless they are an [amount], of money or of a unit: they may be a year. */
+internal fun groupedNumber(number: String, amount: Boolean): String =
+    if (amount || number.substringBefore('.').length > YEAR_DIGITS) groupedAmount(number) else number
 
 private const val YEAR_DIGITS = 4
 

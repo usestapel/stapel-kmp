@@ -68,10 +68,11 @@ private val SheetOnly = Untracked("a change inside the sheet; searching there re
  * A place in force is always written on it. Without [LocalSearchPlaces] nothing can be chosen, and only a place in force is shown.
  *
  * @param area the place in force, null for everywhere.
+ * @param searches whether choosing a place searches there at once.
  * @param onArea takes the next place; the host is told to remember it.
  */
 @Composable
-internal fun PlaceChip(area: SearchArea?, onArea: (SearchArea?) -> Unit) {
+internal fun PlaceChip(area: SearchArea?, searches: Boolean = true, onArea: (SearchArea?) -> Unit) {
     val places = LocalSearchPlaces.current
     if (area == null && places == null) return
     var opened by rememberSaveable { mutableIntStateOf(0) }
@@ -100,7 +101,7 @@ internal fun PlaceChip(area: SearchArea?, onArea: (SearchArea?) -> Unit) {
     if (open && places != null) {
         val current by produceState<PlaceChoice?>(null, area) { value = (area as? SearchArea.Around)?.let { places.choiceOf(it) } }
         // A sheet over a place waits for its name, so the field does not fill itself under the person's hands.
-        if (area !is SearchArea.Around || current != null) PlaceSheet(places, current, opened, ::take) { open = false }
+        if (area !is SearchArea.Around || current != null) PlaceSheet(places, current, opened, searches, ::take) { open = false }
     }
 }
 
@@ -109,14 +110,14 @@ private suspend fun SearchPlaces.choiceOf(area: SearchArea.Around): PlaceChoice 
 
 /** The choice of a place: a city or a district by its name, the one the device is in, and how far around it. */
 @Composable
-private fun PlaceSheet(places: SearchPlaces, current: PlaceChoice?, opened: Int, onTake: (PlaceChoice?) -> Unit, onDismiss: () -> Unit) {
+private fun PlaceSheet(places: SearchPlaces, current: PlaceChoice?, opened: Int, searches: Boolean, onTake: (PlaceChoice?) -> Unit, onDismiss: () -> Unit) {
     val presenter = rememberPresenter<SearchPlacePresenter>(places, current, opened)
     val state by presenter.collectState()
-    PlaceSheetContent(state, presenter::dispatch, onTake, onDismiss)
+    PlaceSheetContent(state, presenter::dispatch, onTake, onDismiss, searches)
 }
 
 @Composable
-internal fun PlaceSheetContent(state: SearchPlaceState, onIntent: (SearchPlaceIntent) -> Unit, onTake: (PlaceChoice?) -> Unit, onDismiss: () -> Unit) {
+internal fun PlaceSheetContent(state: SearchPlaceState, onIntent: (SearchPlaceIntent) -> Unit, onTake: (PlaceChoice?) -> Unit, onDismiss: () -> Unit, searches: Boolean = true) {
     val field = rememberTextFieldState(state.input)
     val focus = LocalFocusManager.current
     FollowInput(field, state.input, state.inputEdition) { onIntent(SearchPlaceIntent.Type(it)) }
@@ -136,7 +137,7 @@ internal fun PlaceSheetContent(state: SearchPlaceState, onIntent: (SearchPlaceIn
                     testTag = SearchTestTags.PLACE_EVERYWHERE, event = SearchUiEvents.PlaceChosen.with("place" to "everywhere"),
                 )
                 StapelButton(
-                    stapelString(SearchStrings.PlaceApply), { state.choice?.let(onTake) }, Modifier.weight(1f), fillWidth = true, enabled = state.choice != null,
+                    stapelString(if (searches) SearchStrings.PlaceApply else SearchStrings.PlaceChoose), { state.choice?.let(onTake) }, Modifier.weight(1f), fillWidth = true, enabled = state.choice != null,
                     testTag = SearchTestTags.PLACE_APPLY, event = SearchUiEvents.PlaceChosen.with("place" to "around", "km" to plainNumber(state.radiusKm)),
                 )
             }

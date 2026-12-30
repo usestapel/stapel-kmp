@@ -186,8 +186,8 @@ private val stories: List<Story> = listOf(
     story("results.empty", "Nothing found", ru) { Screen(state(narrowed, hits = emptyList(), count = HitCount.Exact(0))) },
     story("results.offline", "Offline", ru) { Screen(SearchState(SearchQuery(), results = PagingState(Resource.Failed(offline)))) },
     story("results.append_failed", "The next page failed", wide) { Screen(state(hits = sample().take(2), append = AppendStatus.Failed(offline), count = HitCount.Exact(48))) },
-    story("board.ready", "Results under a button that opens the page to type on", ru, wide) { Board(state(SearchQuery(text = "lamp"))) },
-    story("board.narrowed", "The same, narrowed", ru, wide) { Board(state(narrowed)) },
+    story("board.ready", "Results under a button that opens the page to type on", ru, wide, desktop) { Board(state(SearchQuery(text = "lamp"))) },
+    story("board.narrowed", "The same, narrowed", ru, wide, desktop) { Board(state(narrowed)) },
     story("board.loading", "The same, being read") { Board(SearchState(SearchQuery(text = "lamp"))) },
     story("board.empty", "The same, nothing found around a place", ru) {
         Board(state(narrowed.withArea(SearchArea.Around(55.0, 37.0, 25.0)), hits = emptyList(), count = HitCount.Exact(0)))
