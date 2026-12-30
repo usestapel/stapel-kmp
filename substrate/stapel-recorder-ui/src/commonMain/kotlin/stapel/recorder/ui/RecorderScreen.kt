@@ -172,7 +172,7 @@ public fun RecorderScreen(
                 description = if (availability == SourceAvailability.NotBuiltYet) text("unavailable.body") else null,
                 icon = microphone,
                 action = around,
-                size = StatusSize.Page,
+                size = StatusSize.Full,
                 testTag = RecorderTags.UNAVAILABLE,
             )
             else -> when (state) {
@@ -181,7 +181,7 @@ public fun RecorderScreen(
                     description = if (availability == SourceAvailability.NeedsPermission) text("idle.permission") else null,
                     icon = microphone,
                     action = button("record", RecorderIntent.Record, RecorderTags.RECORD),
-                    size = StatusSize.Page,
+                    size = StatusSize.Full,
                 )
                 RecorderState.Preparing -> StapelProgress(label = text("preparing"))
                 is RecorderState.Recording -> Running(
@@ -206,7 +206,7 @@ public fun RecorderScreen(
                     description = clock(state.recording.duration),
                     icon = microphone,
                     action = button("done", RecorderIntent.Done, RecorderTags.DONE),
-                    size = StatusSize.Page,
+                    size = StatusSize.Full,
                 )
                 is RecorderState.Failed -> EmptyState(
                     title = text("failed.title"),
@@ -214,7 +214,7 @@ public fun RecorderScreen(
                     icon = microphone,
                     action = button("back", RecorderIntent.Done, RecorderTags.DONE),
                     secondaryAction = around,
-                    size = StatusSize.Page,
+                    size = StatusSize.Full,
                 )
             }
         }
