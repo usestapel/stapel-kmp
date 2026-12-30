@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -60,8 +61,13 @@ internal interface PagedGrid {
         item: @Composable (T) -> Unit,
     )
 
-    /** What stands [start] away from the edge beside the rows, [width] wide, [top] under the edge while nothing is scrolled. */
-    class Rail(val start: Dp, val width: Dp, val top: Dp, val content: @Composable () -> Unit)
+    /**
+     * What stands [start] away from the edge beside the rows, [width] wide, [top] under the edge while nothing is scrolled.
+     *
+     * @property first drawn over the first row, which only keeps its room: the keyboard and a screen reader come to it
+     *   before what stands beside, and to the rows after that.
+     */
+    class Rail(val start: Dp, val width: Dp, val top: Dp, val first: @Composable () -> Unit, val content: @Composable () -> Unit)
 
     /** Compose Foundation's lazy grid. */
     object Foundation : PagedGrid {
@@ -97,8 +103,9 @@ internal interface PagedGrid {
             }
             val gap = StapelTheme.spacing.s2
             val travel = rememberGridTravel()
-            Box(modifier) {
-                // Placed first, so the keyboard and a screen reader come to it before the results and leave it for them.
+            Box(if (rail == null) modifier else modifier.clipToBounds()) {
+                // Placed in the order the keyboard and a screen reader go: the first row, what stands beside, the results.
+                if (rail != null) GridFirst(grid, travel, contentPadding, rail.first)
                 if (rail != null) GridRail(grid, travel, rail.start, rail.width, rail.top, rail.content)
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minCell),

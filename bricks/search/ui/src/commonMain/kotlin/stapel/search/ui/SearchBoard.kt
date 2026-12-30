@@ -54,6 +54,7 @@ import stapel.search.presentation.SearchIntent
 import stapel.search.presentation.SearchState
 import stapel.search.ui.internal.BackThroughSearches
 import stapel.search.ui.internal.BarLine
+import stapel.search.ui.internal.BarLineRoom
 import stapel.search.ui.internal.PagedGrid
 import stapel.search.ui.internal.RailGap
 import stapel.search.ui.internal.RailTyping
@@ -167,6 +168,11 @@ private fun BoardOf(
             val hits = ready?.data.orEmpty()
             val named = LocalSearchCategoryNames.current !== SearchCategoryNames.None
             val gutter = StapelTheme.layout.pageGutter
+            val field = @Composable {
+                BarLine(if (beside) 0.dp else barStart ?: 0.dp) {
+                    SearchFieldButton({ onField(steps.query() ?: SearchQuery()) }, text = state.query?.text.orEmpty())
+                }
+            }
             PagedGrid.Foundation.Grid(
                 items = hits,
                 key = { it.id },
@@ -177,11 +183,7 @@ private fun BoardOf(
                 modifier = Modifier.fillMaxSize(),
                 footer = { if (hits.isNotEmpty()) Append(state.results.append, onIntent) },
                 head = {
-                    wide("field") {
-                        BarLine(if (beside) 0.dp else barStart ?: 0.dp) {
-                            SearchFieldButton({ onField(steps.query() ?: SearchQuery()) }, text = state.query?.text.orEmpty())
-                        }
-                    }
+                    wide("field") { if (beside) BarLineRoom() else field() }
                     wide("quick") { QuickFilters(state, steps, sheet, beside) }
                     wide("heading") { Heading(state, steps) }
                     if (!beside && named) {
@@ -197,7 +199,7 @@ private fun BoardOf(
                     start = gutter + if (beside) RailWidth + RailGap else 0.dp, end = StapelTheme.layout.pageGutter,
                     top = barLineTop(shared = barStart != null), bottom = LocalStapelBottomChromeInset.current + spacing.s4,
                 ),
-                rail = if (!beside) null else PagedGrid.Rail(gutter, RailWidth, top = maxOf(LocalStapelTopChromeInset.current, spacing.s2)) { FilterRail(state, typing, onIntent) },
+                rail = if (!beside) null else PagedGrid.Rail(gutter, RailWidth, top = maxOf(LocalStapelTopChromeInset.current, spacing.s2), first = field) { FilterRail(state, typing, onIntent) },
             ) { hit -> card.Card(hit, onOpen?.let { open -> { open(hit) } }) }
         }
     }

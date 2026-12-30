@@ -257,7 +257,7 @@ class RailTest {
     }
 
     @Test
-    fun theKeyboardComesToTheFiltersBeforeTheResultsAndLeavesThemForThese() = runComposeUiTest {
+    fun theKeyboardComesToTheFieldThenTheFiltersThenTheRowThenTheResults() = runComposeUiTest {
         state = found(SearchQuery(), count = 60)
         show { Board() }
         val order = mutableListOf<String>()
@@ -271,8 +271,25 @@ class RailTest {
         val price = order.indexOf(fromPrice)
         val option = order.indexOf(SearchTestTags.option("size", "s"))
         val field = order.indexOf(SearchTestTags.FIELD_BUTTON)
+        val row = order.indexOf(SearchTestTags.SORT)
         val hit = order.indexOf(SearchTestTags.hit("1"))
-        assertTrue(price in 0 until option && option < field && field < hit, order.joinToString(" "))
+        assertTrue(field in 0 until price && price < option && option < row && row < hit, order.joinToString(" "))
+    }
+
+    @Test
+    fun theFieldBesideTheFiltersScrollsAwayWithTheResults() = runComposeUiTest {
+        state = found(SearchQuery(), count = 60)
+        show { Board() }
+        fun top(tag: String) = onNodeWithTag(tag).getUnclippedBoundsInRoot().top.value
+        val field = top(SearchTestTags.FIELD_BUTTON)
+        val row = top(SearchTestTags.SORT)
+        assertTrue(field < row, "over the row, in the room kept for it")
+        // The finger starts on the field itself.
+        onNodeWithTag(SearchTestTags.FIELD_BUTTON).performTouchInput { swipeUp(startY = centerY, endY = centerY - 40f, durationMillis = 1_000) }
+        waitForIdle()
+        val moved = field - top(SearchTestTags.FIELD_BUTTON)
+        assertTrue(moved > 5f, "$moved")
+        assertEquals(moved, row - top(SearchTestTags.SORT), 1f)
     }
 
     @Test
@@ -386,6 +403,87 @@ class RailTest {
         show("ru") { Board() }
         assertTrue(shows("36\u202F000\u00A0₽"))
         assertFalse(shows("от 36"))
+    }
+
+    @Test
+    fun aFieldBeingRetypedStaysThoughTheNumberHasCountedValues() = runComposeUiTest {
+        val counted = SearchFacets(listOf(FacetGroup("km", label = SearchText("KM", false), counts = mapOf("100" to 3), order = 2)), listOf(price, RangeAxis("km", SearchText("KM", false), order = 2)))
+        val from = SearchTestTags.from("km")
+        state = found(SearchQuery(category = "8", ranges = mapOf("km" to SearchRange("50000"))), counted)
+        show { Board() }
+        field(from).performTextReplacement("")
+        // Longer than the pause after which the search without it is on screen.
+        pass(2_000)
+        assertEquals(SearchQuery(category = "8"), state.query)
+        field(from).performTextInput("70")
+        pass(1_000)
+        assertEquals(mapOf("km" to SearchRange("70")), state.query!!.ranges)
+        state = found(SearchQuery(category = "9"), counted)
+        waitForIdle()
+        onNodeWithTag(from).assertDoesNotExist()
+    }
+
+    @Test
+    fun typingGoesOnWhileAFailedSearchIsReadAgain() = runComposeUiTest {
+        val failed = PagingState<SearchHit>(Resource.Failed(SearchError.of(TransportFailure.Offline("test"))))
+        state = SearchState(SearchQuery(text = "x"), SearchQuery(), failed, facets = cars)
+        show { Board() }
+        field(fromPrice).performTextInput("5")
+        pass(1_000)
+        state = state.copy(results = PagingState(Resource.Loading))
+        waitForIdle()
+        field(fromPrice).performTextInput("00")
+        pass(1_000)
+        assertEquals("500", state.query!!.ranges["price"]!!.from)
+        // Only an address is known: its filters have no names to draw.
+        state = SearchState(SearchQuery(ranges = typedYear), results = PagingState(Resource.Loading))
+        waitForIdle()
+        onNodeWithTag(fromYear).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNumberStillWaitingIsDroppedByAReset() = runComposeUiTest {
+        state = found(SearchQuery(filters = mapOf("size" to listOf("s")), ranges = typedPrice))
+        show { Board() }
+        field(fromPrice).performTextReplacement("700")
+        mainClock.advanceTimeBy(200)
+        tap(SearchTestTags.RESET_ALL)
+        pass(3_000)
+        assertEquals(SearchQuery(), state.query)
+        assertEquals(1, opened.size)
+        assertEquals("", written(fromPrice))
+    }
+
+    @Test
+    fun aNumberStillWaitingDoesNotFollowToAnotherCategory() = runComposeUiTest {
+        state = found(used)
+        show { Board() }
+        field(fromYear).performTextInput("2015")
+        mainClock.advanceTimeBy(200)
+        state = found(SearchQuery(category = "8/48"))
+        pass(3_000)
+        assertEquals(SearchQuery(category = "8/48"), state.query)
+        assertTrue(opened.isEmpty())
+        assertEquals("", written(fromYear))
+    }
+
+    @Test
+    fun backDropsTheNumberStillWaiting() = runComposeUiTest {
+        state = found(SearchQuery())
+        show {
+            val dispatcher = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher
+            remember { back.also(dispatcher::addInput) }
+            Board()
+        }
+        waitForIdle()
+        tap(SearchTestTags.option("size", "s"))
+        pass(1_000)
+        field(fromPrice).performTextInput("500")
+        mainClock.advanceTimeBy(200)
+        pressBack()
+        pass(3_000)
+        assertEquals(SearchQuery(), state.query)
+        assertEquals("", written(fromPrice))
     }
 
     private val back = DirectNavigationEventInput()

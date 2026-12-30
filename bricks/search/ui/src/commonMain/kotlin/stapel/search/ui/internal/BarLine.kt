@@ -1,6 +1,7 @@
 package stapel.search.ui.internal
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,12 @@ private fun lineHeight(): Dp = maxOf(StapelTheme.layout.minTouchTarget, FieldHei
 internal fun barLineTop(shared: Boolean): Dp {
     val inset = LocalStapelTopChromeInset.current
     return if (shared) (inset - lineHeight() - LineMargin).coerceAtLeast(0.dp) else inset
+}
+
+/** The room of a [BarLine] drawn elsewhere. */
+@Composable
+internal fun BarLineRoom() {
+    Spacer(Modifier.height(lineHeight()))
 }
 
 /** A field in the line of the bar over the page, [start] away from its edge: the room of the bar's back button. */

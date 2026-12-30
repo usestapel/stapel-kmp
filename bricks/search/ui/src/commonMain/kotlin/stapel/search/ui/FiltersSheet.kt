@@ -131,14 +131,21 @@ public fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> 
     FilterPanel(draft, onDraft, only = null, sections = false, modifier = modifier)
 }
 
-/** [FilterPanel] of the one filter [only], or of all of them; one alone is named by what is around it. */
+/** [FilterPanel] of the one filter [only] of [items], or of all of them; one alone is named by what is around it. */
 @Composable
-internal fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, only: String?, sections: Boolean, modifier: Modifier) {
+internal fun FilterPanel(
+    draft: FilterDraftState,
+    onDraft: (FilterDraftIntent) -> Unit,
+    only: String?,
+    sections: Boolean,
+    modifier: Modifier,
+    items: List<FilterItem> = draft.items,
+) {
     if (draft.describing) {
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { StapelProgress(label = stapelString(CoreUiStrings.Loading)) }
         return
     }
-    val items = draft.items.filter { only == null || it.slug == only }
+    val shown = items.filter { only == null || it.slug == only }
     val error = draft.error
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
         if (error != null) {
@@ -148,11 +155,11 @@ internal fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -
                 retry = TrackedAction({ onDraft(FilterDraftIntent.Retry) }, SearchUiEvents.LoadRetried.with("part" to "filters")),
                 testTag = SearchTestTags.FILTERS_ERROR,
             )
-        } else if (items.isEmpty() && only != SECTION) {
+        } else if (shown.isEmpty() && only != SECTION) {
             EmptyState(stapelString(SearchStrings.NoFilters))
         }
         if (sections && (only == null || only == SECTION)) Sections(draft, onDraft, named = only == null)
-        for (item in items) {
+        for (item in shown) {
             key(item is FilterItem.Between, item.slug) {
                 when (item) {
                     is FilterItem.Choice -> Choice(item, onDraft)

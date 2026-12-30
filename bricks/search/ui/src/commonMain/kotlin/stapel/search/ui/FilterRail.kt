@@ -16,12 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.delay
 import stapel.result.state.Resource
+import stapel.search.facet.FilterItem
 import stapel.search.facet.choose
 import stapel.search.facet.enter
+import stapel.search.facet.panel
 import stapel.search.facet.steps
 import stapel.search.facet.toggle
 import stapel.search.model.SearchFacets
 import stapel.search.model.SearchQuery
+import stapel.search.model.SearchRange
 import stapel.search.presentation.FilterDraftIntent
 import stapel.search.presentation.FilterDraftState
 import stapel.search.presentation.SearchIntent
@@ -49,8 +52,7 @@ internal fun FilterRail(state: SearchState, typing: RailTyping, onIntent: (Searc
     var written by remember { mutableStateOf(ranges()) }
     var edition by remember { mutableIntStateOf(0) }
     LaunchedEffect(query) {
-        // A number typed in one category says nothing about another.
-        if (query.category != category) typing.drop()
+        if (query.category != category) typing.leaveCategory()
         category = query.category
         val searched = ranges()
         if (searched != written) {
@@ -69,9 +71,10 @@ internal fun FilterRail(state: SearchState, typing: RailTyping, onIntent: (Searc
         if (next != null && next != now.query) send(SearchIntent.Open(next))
     }
     val offered = typing.over(state) ?: query
-    val panel = FilterDraftState(query, offered, state.facets, state.count, describing = state.results.content is Resource.Loading, edition = edition)
+    val panel = FilterDraftState(query, offered, state.facets, state.count, describing = state.results.content is Resource.Loading && !state.facets.describeAny, edition = edition)
+    val items = state.facets.panelKeeping(offered, typing.touched)
     // A search that failed says so beside this; what it could be narrowed by is not known.
-    val unknown = state.results.content is Resource.Failed && panel.items.isEmpty() && state.facets.steps(query).isEmpty
+    val unknown = state.results.content is Resource.Failed && items.isEmpty() && state.facets.steps(query).isEmpty
     Column(Modifier.fillMaxWidth().testTag(SearchTestTags.RAIL), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         if (unknown) return@Column
         SectionHeader(stapelString(SearchStrings.Filters))
@@ -92,6 +95,18 @@ internal fun FilterRail(state: SearchState, typing: RailTyping, onIntent: (Searc
             only = null,
             sections = true,
             modifier = Modifier,
+            items = items,
         )
     }
+}
+
+/** Whether there is a filter to draw. The ones in the address alone have no names yet. */
+private val SearchFacets.describeAny: Boolean get() = groups.isNotEmpty() || axes.isNotEmpty() || sections.isNotEmpty()
+
+/** The controls over [query], with the ranges of [kept] in their places though the search has none: beside counted values a range is drawn only while it narrows. */
+private fun SearchFacets.panelKeeping(query: SearchQuery, kept: Set<String>): List<FilterItem> {
+    val emptied = kept - query.ranges.keys.map(::slugOf).toSet()
+    if (emptied.isEmpty()) return panel(query)
+    return panel(query.copy(ranges = query.ranges + emptied.associateWith { SearchRange("0") }))
+        .map { if (it is FilterItem.Between && it.slug in emptied) FilterItem.Between(it.axis, null) else it }
 }

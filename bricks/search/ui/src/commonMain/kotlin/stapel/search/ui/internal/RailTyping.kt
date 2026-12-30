@@ -19,12 +19,23 @@ internal class RailTyping {
     var waiting: Map<String, SearchRange> by mutableStateOf(emptyMap())
         private set
 
+    /** The ranges typed over in this category: a field stays while it is emptied for another number. */
+    var touched: Set<String> by mutableStateOf(emptySet())
+        private set
+
     fun type(slug: String, range: SearchRange) {
+        touched = touched + slug
         waiting = waiting + (slug to range)
     }
 
     fun drop() {
         waiting = emptyMap()
+    }
+
+    /** The search went to another category: a number typed in one says nothing about another. */
+    fun leaveCategory() {
+        drop()
+        touched = emptySet()
     }
 
     /** The search of [state] narrowed by what waits. */

@@ -3,6 +3,9 @@ package stapel.search.ui.internal
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
@@ -113,6 +116,23 @@ internal fun GridRail(grid: LazyGridState, travel: GridTravel, start: Dp, width:
             .onSizeChanged { travel.beside = it.height }
             // Read before the results it narrows.
             .semantics { isTraversalGroup = true; traversalIndex = -1f },
+    ) { content() }
+}
+
+/** The first row of [grid], drawn over the room it keeps there and scrolled with it. */
+@Composable
+internal fun GridFirst(grid: LazyGridState, travel: GridTravel, padding: PaddingValues, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .zIndex(1f)
+            .layout { measurable, constraints ->
+                val start = padding.calculateStartPadding(layoutDirection).roundToPx()
+                val end = padding.calculateEndPadding(layoutDirection).roundToPx()
+                val row = measurable.measure(Constraints.fixedWidth((constraints.maxWidth - start - end).coerceAtLeast(0)))
+                layout(row.width, row.height) { row.placeRelative(start, padding.calculateTopPadding().roundToPx() - travel.at(grid.layoutInfo)) }
+            }
+            .scrollable(grid, Orientation.Vertical, reverseDirection = true)
+            .semantics { isTraversalGroup = true; traversalIndex = -2f },
     ) { content() }
 }
 
