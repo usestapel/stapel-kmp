@@ -452,7 +452,8 @@ private fun Heading(state: SearchState, steps: BoardSteps) {
         }
         Box(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = StapelTheme.layout.minTouchTarget),
+                // As tall without the button as with it: the results stay where they are when it appears.
+                Modifier.fillMaxWidth().heightIn(min = maxOf(StapelTheme.layout.minTouchTarget, StapelTheme.layout.controlHeight)),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Box(Modifier.weight(1f).semantics { if (title == null) heading() }) { if (!state.outdated && state.results.content is Resource.Ready) Counted(state.count) }

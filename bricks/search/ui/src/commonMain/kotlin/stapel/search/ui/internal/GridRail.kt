@@ -3,6 +3,7 @@ package stapel.search.ui.internal
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -15,15 +16,25 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import stapel.ui.StapelTheme
 
 /**
  * How far a lazy grid is scrolled, in pixels. The grid itself does not know: it is added up from how far the items that
@@ -66,17 +77,37 @@ internal fun rememberGridTravel(): GridTravel = rememberSaveable(saver = GridTra
 /** The key of the last row, which makes a short grid as long as what stands beside it. */
 internal const val RAIL_END = "stapel.search.rail.end"
 
+/** Over this much the rail fades out under the bar. */
+private val Fade = 12.dp
+
+/** Cuts above and below only: the ring of a focused field reaches over the sides. */
+private val Below = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val side = with(density) { RailGap.toPx() }
+        return Outline.Rectangle(Rect(-side, 0f, size.width + side, size.height))
+    }
+}
+
 /** A column at the start of [grid] that scrolls with it: it has no scroll of its own, and a wheel or a finger on it turns the page. */
 @Composable
 internal fun GridRail(grid: LazyGridState, travel: GridTravel, start: Dp, width: Dp, top: Dp, content: @Composable () -> Unit) {
+    val page = StapelTheme.colors.surface
     Box(
         Modifier
             // The grid is as wide as the page and would take the presses.
             .zIndex(1f)
+            // It ends under the bar: what is scrolled past is neither seen nor pressed around the bar's button.
+            .padding(top = top)
+            .clip(Below)
+            .drawWithContent {
+                drawContent()
+                val fade = minOf(travel.at(grid.layoutInfo).toFloat(), Fade.toPx())
+                if (fade > 0f) drawRect(Brush.verticalGradient(listOf(page, page.copy(alpha = 0f)), endY = fade), size = Size(size.width, fade))
+            }
             .scrollable(grid, Orientation.Vertical, reverseDirection = true)
             .layout { measurable, constraints ->
                 val rail = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity))
-                layout(rail.width + start.roundToPx(), constraints.maxHeight) { rail.place(start.roundToPx(), top.roundToPx() - travel.at(grid.layoutInfo)) }
+                layout(rail.width + start.roundToPx(), constraints.maxHeight) { rail.place(start.roundToPx(), -travel.at(grid.layoutInfo)) }
             }
             .width(width)
             .onSizeChanged { travel.beside = it.height }

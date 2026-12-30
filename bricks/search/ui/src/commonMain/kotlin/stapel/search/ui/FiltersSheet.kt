@@ -309,7 +309,7 @@ private fun Between(item: FilterItem.Between, edition: Int, onDraft: (FilterDraf
             words(item.label),
             size = SectionHeaderSize.Small,
             description = if (min == null || max == null) null else {
-                stapelString(SearchStrings.Bounds, "min" to bound(min), "max" to bound(max)) + unit?.let { "\u00A0$it" }.orEmpty()
+                (if (min == max) bound(min) else stapelString(SearchStrings.Bounds, "min" to bound(min), "max" to bound(max))) + unit?.let { "\u00A0$it" }.orEmpty()
             },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2)) {

@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -29,7 +31,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.DirectNavigationEventInput
@@ -67,6 +71,7 @@ import stapel.ui.StapelInput
 import stapel.ui.StapelText
 import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
+import stapel.ui.skin.LocalStapelTopChromeInset
 import stapel.ui.stapelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,6 +91,8 @@ class RailTest {
     private val typedPrice = mapOf("price" to SearchRange("500"))
 
     private var width by mutableStateOf(1024.dp)
+    private var input by mutableStateOf(StapelInput.Touch)
+    private var bar by mutableStateOf(0.dp)
     private var state by mutableStateOf(SearchState())
     private val opened = mutableListOf<SearchQuery>()
     private val drafts = mutableListOf<FilterDraftIntent>()
@@ -100,14 +107,14 @@ class RailTest {
     private fun ComposeUiTest.show(locale: String = "en", content: @Composable () -> Unit) = setContent {
         val strings = remember { StapelStrings { initialLocale = locale; register(CoreUiBundle); register(SearchUiBundle) } }
         CompositionLocalProvider(LocalStapelErrorText provides ErrorTextResolver(searchErrorCatalogs())) {
-            val layout = stapelLayout(StapelDefaultTokens, width, input = StapelInput.Touch, platformTouchFloor = 48.dp)
+            val layout = stapelLayout(StapelDefaultTokens, width, input = input, platformTouchFloor = 48.dp)
             StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = layout) { Box(Modifier.size(width, 720.dp)) { content() } }
         }
     }
 
     @Composable
     private fun Board(named: Boolean = true, onField: (SearchQuery) -> Unit = {}) {
-        CompositionLocalProvider(LocalSearchCategoryNames provides if (named) names else SearchCategoryNames.None) {
+        CompositionLocalProvider(LocalStapelTopChromeInset provides bar, LocalSearchCategoryNames provides if (named) names else SearchCategoryNames.None) {
             SearchBoard(state, FilterDraftState(), ::take, { drafts += it }, {}, SearchCardSlot.Default, onField)
         }
     }
@@ -343,6 +350,42 @@ class RailTest {
         field(fromPrice).performTextReplacement("1.500.000")
         pass(1_000)
         assertEquals("1500000", state.query!!.ranges["price"]!!.from)
+    }
+
+    @Test
+    fun theResultsStayWhereTheyAreWhenThereIsSomethingToReset() = runComposeUiTest {
+        for (by in StapelInput.entries) {
+            input = by
+            state = found(SearchQuery(filters = mapOf("size" to listOf("s"))))
+            if (by == StapelInput.entries.first()) show { Board() }
+            waitForIdle()
+            val before = onNodeWithTag(SearchTestTags.hit("1")).getUnclippedBoundsInRoot().top
+            onNodeWithTag(SearchTestTags.RESET_ALL).assertDoesNotExist()
+            state = found(SearchQuery(filters = mapOf("size" to listOf("s")), ranges = typedPrice))
+            waitForIdle()
+            onNodeWithTag(SearchTestTags.RESET_ALL).assertExists()
+            assertEquals(before, onNodeWithTag(SearchTestTags.hit("1")).getUnclippedBoundsInRoot().top, "$by")
+        }
+    }
+
+    @Test
+    fun theFiltersGoOutOfSightUnderTheBar() = runComposeUiTest {
+        bar = 64.dp
+        state = found(SearchQuery(), count = 60)
+        show { Board() }
+        val start = onNodeWithTag(SearchTestTags.RAIL).getUnclippedBoundsInRoot().top
+        onNodeWithTag(SearchTestTags.GRID).performTouchInput { swipeUp(startY = 600f, endY = 500f, durationMillis = 1_000) }
+        waitForIdle()
+        assertTrue(onNodeWithTag(SearchTestTags.RAIL).getUnclippedBoundsInRoot().top < start)
+        assertEquals(start.value, onNodeWithTag(SearchTestTags.RAIL).getBoundsInRoot().top.value, 1f)
+    }
+
+    @Test
+    fun oneValueIsNoRange() = runComposeUiTest {
+        state = found(SearchQuery(), cars.copy(axes = listOf(price.copy(min = 36_000.0, max = 36_000.0, currency = "RUB"))))
+        show("ru") { Board() }
+        assertTrue(shows("36\u202F000\u00A0₽"))
+        assertFalse(shows("от 36"))
     }
 
     private val back = DirectNavigationEventInput()
