@@ -224,11 +224,19 @@ public object SellerStrings {
     /** The server did not take the value. */
     public val ProblemRefused: StringKey = StringKey("listings.compose.problem.refused")
 
-    /** Opens the options of a field. */
+    /** An example in an empty field: `{example}`. */
     public val Example: StringKey = StringKey("listings.compose.example")
+
+    /** Opens the long help of a field. */
     public val HelpMore: StringKey = StringKey("listings.compose.help_more")
+
+    /** Closes it again. */
     public val HelpLess: StringKey = StringKey("listings.compose.help_less")
+
+    /** Takes back the one answer of a list. */
     public val ClearAnswer: StringKey = StringKey("listings.compose.clear_answer")
+
+    /** Opens the options of a field. */
     public val Choose: StringKey = StringKey("listings.compose.choose")
 
     /** The field that looks for a term of a vocabulary. */
