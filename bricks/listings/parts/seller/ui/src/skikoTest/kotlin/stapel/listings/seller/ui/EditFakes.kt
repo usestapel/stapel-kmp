@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.CompletableDeferred

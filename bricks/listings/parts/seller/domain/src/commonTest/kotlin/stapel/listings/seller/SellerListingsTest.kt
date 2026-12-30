@@ -20,7 +20,6 @@ import stapel.listings.api.model.PatchedListingDraft
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.model.ListingPrice
 import stapel.listings.model.ListingStatus
-import stapel.listings.refusal
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeSchema
 import stapel.listings.seller.attributes.AttributeValue

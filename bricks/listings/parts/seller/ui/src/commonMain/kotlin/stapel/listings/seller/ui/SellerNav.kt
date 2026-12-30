@@ -1,8 +1,7 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import androidx.compose.runtime.Composable
 import kotlinx.serialization.Serializable
-import stapel.listings.ui.LISTINGS_UI_ARTIFACT
 import stapel.listings.ui.ListingsNavIds
 import stapel.navigation.DestinationId
 import stapel.navigation.NavIcons
@@ -14,6 +13,9 @@ import stapel.navigation.Surface
 import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.ScreenScope
 import stapel.navigation.compose.navContribution
+
+/** This library's Maven coordinate, the `artifact` of its manifest. */
+public const val LISTINGS_SELLER_UI_ARTIFACT: String = "io.github.usestapel:stapel-listings-seller-ui"
 
 /** Ids of what the seller's side contributes to navigation; equal to the web pair's manifest ids. */
 public object SellerNavIds {
@@ -59,7 +61,7 @@ public fun listingsSellerNavContribution(
     version: String,
     compose: @Composable ScreenScope.(ComposeListingRoute) -> Unit,
     mine: @Composable ScreenScope.(MyListingsRoute) -> Unit,
-): NavContribution = navContribution(LISTINGS_UI_ARTIFACT, version) {
+): NavContribution = navContribution(LISTINGS_SELLER_UI_ARTIFACT, version) {
     destination<ComposeListingRoute>(
         id = SellerNavIds.Compose.value,
         path = "/new",

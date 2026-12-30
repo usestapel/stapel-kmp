@@ -306,6 +306,18 @@
       "released": false,
       "wasmJs": true
     },
+    "stapel-listings-seller": {
+      "version": "0.0.1",
+      "family": "brick-domain",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-listings-seller-ui": {
+      "version": "0.0.1",
+      "family": "brick-ui",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-listings-ui": {
       "version": "0.0.1",
       "family": "brick-ui",
@@ -718,6 +730,31 @@
       "requires": {
         "listings.detail": [],
         "listings.favorites": []
+      },
+      "parts": {
+        "seller": {
+          "part": "seller",
+          "domain": "stapel-listings-seller",
+          "ui": "stapel-listings-seller-ui",
+          "descriptor": {
+            "class": "stapel.listings.seller.ui.di.ListingsSellerBrick",
+            "call": "stapel.listings.seller.ui.di.ListingsSellerBrick()",
+            "present": true
+          },
+          "entries": [
+            "listings.compose",
+            "listings.mine"
+          ],
+          "embeds": [],
+          "presentation": {
+            "listings.compose": "screen",
+            "listings.mine": "screen"
+          },
+          "requires": {
+            "listings.compose": [],
+            "listings.mine": []
+          }
+        }
       }
     },
     "profiles": {

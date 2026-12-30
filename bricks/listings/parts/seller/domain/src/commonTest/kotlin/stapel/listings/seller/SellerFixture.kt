@@ -11,12 +11,8 @@ import kotlinx.serialization.json.JsonObject
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
 import stapel.image.ImageSource
-import stapel.listings.DAY
-import stapel.listings.Fixture
-import stapel.listings.GatedTransport
 import stapel.listings.StapelListings
 import stapel.listings.api.ListingsApiClient
-import stapel.listings.api.ListingsOperations
 import stapel.listings.api.model.AvailableTransitions
 import stapel.listings.api.model.FeatureDto
 import stapel.listings.api.model.FeatureValidationResult
@@ -33,7 +29,6 @@ import stapel.listings.api.model.PaginatedMyListingCardList
 import stapel.listings.api.model.PatchedListingDraft
 import stapel.listings.api.model.PublishResponse
 import stapel.listings.api.model.ValidationBatchResult
-import stapel.listings.refusal
 import stapel.listings.seller.attributes.fields
 import stapel.mvi.PresenterContext
 import stapel.result.StapelError
@@ -56,15 +51,15 @@ import stapel.wire.getOrNull
 
 /** Operation ids of the seller's side. */
 internal object SellerOps {
-    val CREATE: String = ListingsOperations.createListings.id
-    val PATCH: String = ListingsOperations.patchListings.id
-    val DRAFT: String = ListingsOperations.getListingsDraft.id
-    val VALIDATE: String = ListingsOperations.getListingsValidateDraft.id
-    val PUBLISH: String = ListingsOperations.listingsPublish.id
-    val MOVE: String = ListingsOperations.listingsTransition.id
-    val DELETE: String = ListingsOperations.deleteListings.id
-    val MINE: String = ListingsOperations.listListingsMyListings.id
-    val COUNTERS: String = ListingsOperations.getListingsMyCounters.id
+    val CREATE: String = "listings_api_v1_listings_create"
+    val PATCH: String = "listings_api_v1_listings_partial_update"
+    val DRAFT: String = "listings_api_v1_listings_draft_retrieve"
+    val VALIDATE: String = "listings_api_v1_listings_validate_draft_retrieve"
+    val PUBLISH: String = "listings_api_v1_listings_publish_create"
+    val MOVE: String = "listings_api_v1_listings_transition_create"
+    val DELETE: String = "listings_api_v1_listings_destroy"
+    val MINE: String = "listings_api_v1_listings_my_listings_list"
+    val COUNTERS: String = "listings_api_v1_listings_my_counters_retrieve"
 }
 
 internal val silence: FakeAnswer = FakeAnswer.Failure(TransportFailure.Offline("test"))
@@ -130,7 +125,7 @@ internal fun picture(name: String): ListingPicture = ListingPicture(ImageSource(
 /** The seller's side over a scripted server that keeps drafts the way the contract says. */
 internal class SellerFixture(
     private val scope: TestScope,
-    session: SessionState = Fixture.member(1),
+    session: SessionState = member(1),
     config: SellerConfig = SellerConfig(place = FieldRule.Off),
     capabilities: SellerCapabilitiesSource = SellerCapabilitiesSource.Open,
     assistant: ListingAssistant? = null,
@@ -244,7 +239,7 @@ internal class SellerFixture(
 
     private fun answers(operationId: String, carryOut: (OperationCall<*>) -> FakeAnswer) = fake.on(operationId) { call ->
         val fate = fates[operationId]?.removeFirstOrNull() ?: Fate.Ok
-        if (operationId == SellerOps.PATCH && fate in setOf(Fate.Lost, Fate.Missed, Fate.Late)) unheard += Fixture.id(call) to published.size
+        if (operationId == SellerOps.PATCH && fate in setOf(Fate.Lost, Fate.Missed, Fate.Late)) unheard += idOf(call) to published.size
         when (fate) {
             Fate.Ok -> carryOut(call)
             Fate.Lost -> silence.also { carryOut(call) }
@@ -296,18 +291,18 @@ internal class SellerFixture(
             createHeard.removeFirstOrNull() ?: FakeAnswer.Value(made)
         }
         restorePatch()
-        answers(SellerOps.DRAFT) { call -> draftHeard(++draftReads) ?: drafts[Fixture.id(call)]?.let { FakeAnswer.Value(it) } ?: refusal("error.404.not_found", 404) }
+        answers(SellerOps.DRAFT) { call -> draftHeard(++draftReads) ?: drafts[idOf(call)]?.let { FakeAnswer.Value(it) } ?: refusal("error.404.not_found", 404) }
         fake.on(SellerOps.VALIDATE) { FakeAnswer.Value(ValidationBatchResult(verdict.isEmpty(), verdict)) }
         restorePublish()
         fake.on(SellerOps.MOVE) { call ->
-            val id = Fixture.id(call)
+            val id = idOf(call)
             val to = (call.body as ListingTransitionRequest).to
             val held = drafts[id] ?: return@on refusal("error.404.not_found", 404)
             if (held.status == to) return@on refusal("error.409.invalid_listing_transition", 409)
             drafts[id] = held.copy(status = to, updatedAt = now())
             FakeAnswer.Value(ListingActionResponse(true, to.wire))
         }
-        fake.on(SellerOps.DELETE) { call -> if (drafts.remove(Fixture.id(call)) != null) FakeAnswer.Value(Unit) else refusal("error.404.not_found", 404) }
+        fake.on(SellerOps.DELETE) { call -> if (drafts.remove(idOf(call)) != null) FakeAnswer.Value(Unit) else refusal("error.404.not_found", 404) }
         fake.on(SellerOps.MINE) { call ->
             val wanted = call.query.filter { it.first == "status" }.mapNotNull { it.second }.flatMap { it.split(",") }.toSet()
             val rows = drafts.values.filter { it.status.wire in wanted }.sortedByDescending { it.id }.map { it.card() }
@@ -329,7 +324,7 @@ internal class SellerFixture(
     /** Puts the server's own answer to a publication back after a test replaced it. */
     fun restorePublish() {
         answers(SellerOps.PUBLISH) { call ->
-            val id = Fixture.id(call)
+            val id = idOf(call)
             val held = drafts[id] ?: return@answers refusal("error.404.not_found", 404)
             if (held.status == ListingStatusEnum.Paused || held.status == ListingStatusEnum.Sold) return@answers refusal("error.409.invalid_listing_transition", 409)
             if (placeRequired && (held.latDraft == null || held.lonDraft == null)) {
@@ -350,7 +345,7 @@ internal class SellerFixture(
     fun restorePatch() {
         answers(SellerOps.PATCH) { call ->
             val body = call.body as PatchedListingDraft
-            val id = Fixture.id(call)
+            val id = idOf(call)
             val held = drafts[id] ?: return@answers refusal("error.404.not_found", 404)
             val meta = JsonObject((held.draftMeta as? JsonObject).orEmpty() + (body.draftMeta.getOrNull() as? JsonObject).orEmpty())
             val next = held.copy(

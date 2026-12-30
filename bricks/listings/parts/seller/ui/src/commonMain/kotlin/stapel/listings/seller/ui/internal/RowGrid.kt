@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller.internal
+package stapel.listings.seller.ui.internal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.grid.GridCells

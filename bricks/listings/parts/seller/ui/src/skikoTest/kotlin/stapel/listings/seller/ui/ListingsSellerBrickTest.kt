@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import org.koin.dsl.module
 import stapel.app.di.StapelBrick
@@ -6,7 +6,7 @@ import stapel.app.di.stapelApp
 import stapel.listings.seller.SellerConfig
 import stapel.listings.seller.SellerListings
 import stapel.listings.ui.di.ListingsBrick
-import stapel.listings.ui.di.seller.ListingsSellerBrick
+import stapel.listings.seller.ui.di.ListingsSellerBrick
 import stapel.navigation.Surface
 import stapel.navigation.resolveNav
 import stapel.runtime.PlatformContext

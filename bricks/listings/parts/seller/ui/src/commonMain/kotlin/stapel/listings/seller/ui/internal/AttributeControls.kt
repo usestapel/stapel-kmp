@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller.internal
+package stapel.listings.seller.ui.internal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,8 +28,8 @@ import stapel.listings.seller.attributes.AttributeState
 import stapel.listings.seller.attributes.AttributeValue
 import stapel.listings.ui.ListingsLook
 import stapel.listings.ui.ListingsStrings
-import stapel.listings.ui.seller.SellerStrings
-import stapel.listings.ui.seller.SellerTestTags
+import stapel.listings.seller.ui.SellerStrings
+import stapel.listings.seller.ui.SellerTestTags
 import stapel.runtime.Untracked
 import stapel.ui.SectionHeader
 import stapel.ui.SectionHeaderSize

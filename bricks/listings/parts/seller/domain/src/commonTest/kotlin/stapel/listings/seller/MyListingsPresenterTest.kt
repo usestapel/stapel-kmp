@@ -10,11 +10,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import stapel.listings.Fixture
 import stapel.listings.api.model.ListingStatusEnum
 import stapel.listings.error.ListingsErrorReason
 import stapel.listings.model.ListingStatus
-import stapel.listings.refusal
 import stapel.listings.seller.presentation.MyListingsIntent
 import stapel.listings.seller.presentation.MyListingsPresenter
 import stapel.result.StapelResult
@@ -136,7 +134,7 @@ class MyListingsPresenterTest {
         val p = mine(f)
         assertTrue(p.state.value.signInRequired)
         assertEquals(0, f.fake.calls.size)
-        f.sessions.value = Fixture.member(2)
+        f.sessions.value = member(2)
         runCurrent()
         assertEquals(false to listOf(2), p.state.value.signInRequired to p.ids)
         assertEquals("u2", f.transport.madeFor.last { it.first == SellerOps.MINE }.second)

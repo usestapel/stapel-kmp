@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +26,7 @@ import stapel.listings.seller.presentation.MyListingsIntent
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.ui.ListingsLook
 import stapel.listings.ui.ListingsStrings
-import stapel.listings.ui.seller.internal.RowGrid
+import stapel.listings.seller.ui.internal.RowGrid
 import stapel.mvi.paging.AppendStatus
 import stapel.result.state.Resource
 import stapel.ui.EmptyState

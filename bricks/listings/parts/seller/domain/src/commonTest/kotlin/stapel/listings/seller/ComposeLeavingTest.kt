@@ -17,7 +17,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import stapel.listings.Fixture
 import stapel.listings.model.ListingStatus
 import stapel.listings.seller.presentation.AssistState
 import stapel.listings.seller.presentation.ComposeEffect
@@ -247,7 +246,7 @@ class ComposeLeavingTest {
         fill(p)
         val held = f.transport.holdNext(SellerOps.CREATE)
         send(p, ComposeIntent.Publish)
-        f.sessions.value = Fixture.member(2)
+        f.sessions.value = member(2)
         runCurrent()
         held.complete(Unit)
         runCurrent()

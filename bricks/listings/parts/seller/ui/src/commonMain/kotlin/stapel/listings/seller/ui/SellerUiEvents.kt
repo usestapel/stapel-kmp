@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import stapel.runtime.EventCatalog
 import stapel.runtime.StapelEvent

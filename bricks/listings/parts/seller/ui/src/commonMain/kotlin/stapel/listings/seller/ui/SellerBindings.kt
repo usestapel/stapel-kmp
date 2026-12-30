@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -72,7 +72,7 @@ public fun ScreenScope.ComposeListingPage(
                 ComposeEffect.Closed -> closed()
             }
         }
-        LocalSellerScreens.current.Compose(state, presenter::dispatch, slots, onSignInRequired)
+        LocalListingsSellerScreens.current.Compose(state, presenter::dispatch, slots, onSignInRequired)
     }
 }
 
@@ -91,7 +91,7 @@ public fun ScreenScope.MyListingsPage(
     ProvideSellerPresenters(seller) {
         val presenter = rememberPresenter<MyListingsPresenter>()
         val state by presenter.collectState()
-        LocalSellerScreens.current.Mine(
+        LocalListingsSellerScreens.current.Mine(
             state, presenter::dispatch,
             onOpen = { navigator.navigate(ListingRoute.of(it.id)) },
             onEdit = { navigator.navigate(ComposeListingRoute.of(it.id)) },

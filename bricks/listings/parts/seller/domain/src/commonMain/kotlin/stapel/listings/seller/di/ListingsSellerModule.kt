@@ -1,4 +1,4 @@
-package stapel.listings.di.seller
+package stapel.listings.seller.di
 
 import kotlinx.coroutines.CoroutineScope
 import org.koin.core.module.Module

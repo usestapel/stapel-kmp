@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import stapel.image.PixelSize
 import stapel.image.edit.ImageEdit
-import stapel.listings.Fixture
 import stapel.result.TransportFailure
 import stapel.session.SessionState
 import stapel.wire.MediaSourceUnreadable
@@ -123,7 +122,7 @@ class ListingPhotosTest {
         val f = SellerFixture(this, session = SessionState.Unauthenticated(null))
         val photos = f.photos(this)
         photos.add(listOf(picture("a.jpg")), max = 10)
-        f.sessions.value = Fixture.member(2)
+        f.sessions.value = member(2)
         runCurrent()
         val photo = photos.items.value.single()
         assertEquals(false, assertIs<PhotoPhase.Failed>(photo.phase).retryable)

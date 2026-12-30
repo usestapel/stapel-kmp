@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import stapel.i18n.CoreUiBundle
-import stapel.i18n.I18nBundle
 import stapel.i18n.StapelStrings
 import stapel.image.ImageRequest
 import stapel.listings.model.Listing
@@ -69,7 +68,7 @@ private object FlatImages : StapelImages {
 
 /** A window for the default screens: its size, skin, language and text size can change under them. */
 @OptIn(ExperimentalTestApi::class)
-internal class Stage(private val test: ComposeUiTest, private val width: Dp = 360.dp, private val height: Dp = 720.dp, private val input: StapelInput = StapelInput.Touch, private val bundle: I18nBundle = ListingsUiBundle) {
+internal class Stage(private val test: ComposeUiTest, private val width: Dp = 360.dp, private val height: Dp = 720.dp, private val input: StapelInput = StapelInput.Touch) {
     val recorder = Recorder()
     var material by mutableStateOf(false)
     var locale by mutableStateOf("en")
@@ -78,7 +77,7 @@ internal class Stage(private val test: ComposeUiTest, private val width: Dp = 36
 
     fun show(content: @Composable () -> Unit) = test.setContent {
         key(material, locale) {
-            val strings = remember { StapelStrings { initialLocale = locale; register(CoreUiBundle); register(ListingsUiBundle); register(bundle) } }
+            val strings = remember { StapelStrings { initialLocale = locale; register(CoreUiBundle); register(ListingsUiBundle) } }
             val layout = stapelLayout(StapelDefaultTokens, width, input = input, platformTouchFloor = 48.dp)
             CompositionLocalProvider(
                 LocalStapelErrorText provides ErrorTextResolver(listingsErrorCatalogs()),

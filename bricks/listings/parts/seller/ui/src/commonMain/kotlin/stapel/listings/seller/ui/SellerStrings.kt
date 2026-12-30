@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import stapel.i18n.I18nBundle
 import stapel.i18n.StringKey

@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -12,10 +12,10 @@ import stapel.listings.seller.presentation.MyListingsState
 
 /**
  * The seller's screen table: every screen as a stateless composable of its presenter's state and callbacks. A
- * project replaces one by delegation: `object MyScreens : SellerScreens by DefaultSellerScreens { … }`.
+ * project replaces one by delegation: `object MyScreens : ListingsSellerScreens by DefaultListingsSellerScreens { … }`.
  */
 @Stable
-public interface SellerScreens {
+public interface ListingsSellerScreens {
     /**
      * The form a listing is written in.
      *
@@ -45,7 +45,7 @@ public interface SellerScreens {
 }
 
 /** This library's screens. */
-public object DefaultSellerScreens : SellerScreens {
+public object DefaultListingsSellerScreens : ListingsSellerScreens {
     /** [ComposeListingScreen]. */
     @Composable
     override fun Compose(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots, onSignIn: (() -> Unit)?) {
@@ -67,4 +67,4 @@ public object DefaultSellerScreens : SellerScreens {
 }
 
 /** The screen table the seller's pages draw with; `di.ListingsSellerBrick` provides the one it was given. */
-public val LocalSellerScreens: ProvidableCompositionLocal<SellerScreens> = staticCompositionLocalOf { DefaultSellerScreens }
+public val LocalListingsSellerScreens: ProvidableCompositionLocal<ListingsSellerScreens> = staticCompositionLocalOf { DefaultListingsSellerScreens }

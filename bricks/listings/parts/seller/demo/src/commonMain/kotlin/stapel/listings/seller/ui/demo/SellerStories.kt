@@ -1,6 +1,7 @@
-package stapel.listings.ui.demo
+package stapel.listings.seller.ui.demo
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -29,16 +30,23 @@ import stapel.listings.seller.presentation.FieldsState
 import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.MyListingsState
 import stapel.listings.seller.presentation.SaveState
-import stapel.listings.ui.seller.ComposeListingScreen
-import stapel.listings.ui.seller.ComposeSlots
-import stapel.listings.ui.seller.MyListingsScreen
+import stapel.listings.seller.ui.ComposeListingScreen
+import stapel.listings.seller.ui.ComposeSlots
+import stapel.listings.seller.ui.MyListingsScreen
+import stapel.listings.seller.ui.SellerUiBundle
+import stapel.listings.ui.ListingsUiBundle
+import stapel.listings.ui.listingsErrorCatalogs
 import stapel.mvi.paging.AppendStatus
 import stapel.mvi.paging.PagingState
 import stapel.result.state.Freshness
 import stapel.result.state.Resource
+import stapel.result.text.ErrorTextResolver
 import stapel.runtime.Untracked
 import stapel.showcase.Story
+import stapel.showcase.StoryCatalog
+import stapel.showcase.StoryEnvironment
 import stapel.showcase.StoryScope
+import stapel.ui.LocalStapelErrorText
 import stapel.ui.StapelListItem
 import stapel.ui.skin.ListItemAccessory
 
@@ -127,8 +135,7 @@ private fun compose(id: String, title: String, vararg states: stapel.showcase.St
 
 private fun own(id: String, title: String, vararg states: stapel.showcase.StoryState, content: @Composable StoryScope.() -> Unit) = story(id, title, *states, screen = "Mine", content = content)
 
-/** The stories of the seller's screens. */
-internal val sellerStories: List<Story> = listOf(
+private val stories: List<Story> = listOf(
     compose("compose.photos", "Writing a listing: photos", ru) {
         Compose(
             form(ComposeStep.Photos).copy(
@@ -190,4 +197,19 @@ internal val sellerStories: List<Story> = listOf(
     },
     own("mine.offline", "My listings that could not be read") { Mine(MyListingsState(rows = PagingState(Resource.Failed(offline)))) },
     own("mine.signed_out", "My listings without a session", ru) { Mine(MyListingsState(signInRequired = true)) },
+)
+
+/** The stories of the seller's screens. */
+val storyCatalog: StoryCatalog = StoryCatalog(
+    id = "listings-seller",
+    title = "Listings: selling",
+    stories = stories,
+    environment = StoryEnvironment(
+        // What both sides say the same way is said by the listings library.
+        bundles = listOf(ListingsUiBundle, SellerUiBundle),
+        locales = listOf("en", "ru"),
+        provide = { content ->
+            CompositionLocalProvider(LocalStapelErrorText provides ErrorTextResolver(listingsErrorCatalogs())) { content() }
+        },
+    ),
 )

@@ -1,4 +1,4 @@
-package stapel.listings.ui.di.seller
+package stapel.listings.seller.ui.di
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,22 +8,22 @@ import stapel.app.di.BrickContext
 import stapel.app.di.StapelBrick
 import stapel.i18n.I18nBundle
 import stapel.image.edit.ImageEditRenderer
-import stapel.listings.di.seller.listingsSellerModule
+import stapel.listings.seller.di.listingsSellerModule
 import stapel.listings.model.ListingStatus
 import stapel.listings.seller.SellerConfig
 import stapel.listings.seller.SellerListings
 import stapel.listings.ui.ListingRoute
-import stapel.listings.ui.generated.StapelBuildInfo
-import stapel.listings.ui.seller.ComposeListingPage
-import stapel.listings.ui.seller.ComposeSlots
-import stapel.listings.ui.seller.DefaultSellerScreens
-import stapel.listings.ui.seller.LocalListingsImageEditRenderer
-import stapel.listings.ui.seller.LocalSellerScreens
-import stapel.listings.ui.seller.MyListingsPage
-import stapel.listings.ui.seller.SellerPresenterFactory
-import stapel.listings.ui.seller.SellerScreens
-import stapel.listings.ui.seller.SellerUiBundle
-import stapel.listings.ui.seller.listingsSellerNavContribution
+import stapel.listings.seller.ui.generated.StapelBuildInfo
+import stapel.listings.seller.ui.ComposeListingPage
+import stapel.listings.seller.ui.ComposeSlots
+import stapel.listings.seller.ui.DefaultListingsSellerScreens
+import stapel.listings.seller.ui.LocalListingsImageEditRenderer
+import stapel.listings.seller.ui.LocalListingsSellerScreens
+import stapel.listings.seller.ui.MyListingsPage
+import stapel.listings.seller.ui.SellerPresenterFactory
+import stapel.listings.seller.ui.ListingsSellerScreens
+import stapel.listings.seller.ui.SellerUiBundle
+import stapel.listings.seller.ui.listingsSellerNavContribution
 import stapel.mvi.compose.PresenterFactory
 import stapel.navigation.compose.NavContribution
 import stapel.navigation.compose.ScreenScope
@@ -40,14 +40,14 @@ import stapel.navigation.compose.ScreenScope
  * @param config the app's switches.
  * @param slots the app's parts of the form (category picker, place, contacts), in the scope of the page.
  * @param onPublished where to go once a listing is published; null puts the listing's page in the form's place.
- * @param screens the screen table (replace single screens by delegation to [DefaultSellerScreens]).
+ * @param screens the screen table (replace single screens by delegation to [DefaultListingsSellerScreens]).
  */
 public class ListingsSellerBrick(
     private val signIn: (ScreenScope.() -> Unit)? = null,
     private val config: SellerConfig = SellerConfig(),
     private val slots: @Composable ScreenScope.() -> ComposeSlots = { ComposeSlots() },
     private val onPublished: (ScreenScope.(id: Int, status: ListingStatus) -> Unit)? = null,
-    private val screens: SellerScreens = DefaultSellerScreens,
+    private val screens: ListingsSellerScreens = DefaultListingsSellerScreens,
 ) : StapelBrick {
     /** `listings-seller`: a part of the `listings` library with a descriptor of its own. */
     override val key: String = "listings-seller"
@@ -67,7 +67,7 @@ public class ListingsSellerBrick(
                 // Editing a photo needs the app's renderer; without one the form offers no editing.
                 val renderer = remember(context) { context.koin.getOrNull<ImageEditRenderer>() }
                 val published = onPublished
-                CompositionLocalProvider(LocalListingsImageEditRenderer provides renderer, LocalSellerScreens provides screens) {
+                CompositionLocalProvider(LocalListingsImageEditRenderer provides renderer, LocalListingsSellerScreens provides screens) {
                     ComposeListingPage(
                         remember(context) { seller() }, route, slots(),
                         onPublished = { id, status -> if (published != null) published(id, status) else navigator.replace(ListingRoute.of(id)) },
@@ -76,7 +76,7 @@ public class ListingsSellerBrick(
                 }
             },
             mine = {
-                CompositionLocalProvider(LocalSellerScreens provides screens) {
+                CompositionLocalProvider(LocalListingsSellerScreens provides screens) {
                     MyListingsPage(remember(context) { seller() }, onSignInRequired = signIn?.let { open -> { open(this) } })
                 }
             },

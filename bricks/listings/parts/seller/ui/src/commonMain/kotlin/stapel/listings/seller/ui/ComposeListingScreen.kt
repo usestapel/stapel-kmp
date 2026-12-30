@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller
+package stapel.listings.seller.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,11 +32,11 @@ import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.SaveState
 import stapel.listings.ui.ListingsLook
 import stapel.listings.ui.ListingsStrings
-import stapel.listings.ui.seller.internal.AttributeControl
-import stapel.listings.ui.seller.internal.ComposePhotos
-import stapel.listings.ui.seller.internal.FormOnly
-import stapel.listings.ui.seller.internal.boundField
-import stapel.listings.ui.seller.internal.plain
+import stapel.listings.seller.ui.internal.AttributeControl
+import stapel.listings.seller.ui.internal.ComposePhotos
+import stapel.listings.seller.ui.internal.FormOnly
+import stapel.listings.seller.ui.internal.boundField
+import stapel.listings.seller.ui.internal.plain
 import stapel.ui.EmptyState
 import stapel.result.CoreErrorCodes
 import stapel.ui.ErrorState

@@ -15,7 +15,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import stapel.listings.Fixture
 import stapel.listings.api.model.FeatureValidationResult
 import stapel.listings.api.model.FeatureValidationResultStatus
 import stapel.listings.api.model.ListingDraftRequest
@@ -23,7 +22,6 @@ import stapel.listings.api.model.ListingStatusEnum
 import stapel.listings.api.model.ModerationStatus
 import stapel.listings.api.model.PatchedListingDraft
 import stapel.listings.model.ListingStatus
-import stapel.listings.refusal
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeValue
 import stapel.listings.seller.attributes.FORM
@@ -97,7 +95,7 @@ class ComposePresenterTest {
         f.sessions.value = SessionState.Unauthenticated(null)
         runCurrent()
         assertTrue(p.state.value.signInRequired)
-        f.sessions.value = Fixture.member(2)
+        f.sessions.value = member(2)
         runCurrent()
         assertEquals(false, p.state.value.signInRequired)
         assertEquals(0, f.fake.calls.size)
@@ -779,7 +777,7 @@ class ComposePresenterTest {
         fill(p)
         rest()
         assertEquals(100, p.state.value.draftId)
-        f.sessions.value = Fixture.member(2)
+        f.sessions.value = member(2)
         runCurrent()
         val s = p.state.value
         assertEquals(null to "", s.draftId to s.content.title)

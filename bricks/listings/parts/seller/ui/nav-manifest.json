@@ -1,0 +1,36 @@
+{
+    "artifact": "io.github.usestapel:stapel-listings-seller-ui",
+    "destinations": [
+        {
+            "id": "listings.compose",
+            "labelKey": "listings.nav.compose",
+            "shortLabelKey": "listings.nav.compose.short",
+            "icon": "plus",
+            "path": "/new",
+            "level": "top",
+            "parentId": null,
+            "menuVisibleDefault": true,
+            "requiresAuth": true,
+            "surface": "member",
+            "order": 20,
+            "presentation": "screen",
+            "requires": []
+        },
+        {
+            "id": "listings.mine",
+            "labelKey": "listings.nav.mine",
+            "shortLabelKey": "listings.nav.mine.short",
+            "icon": "profile",
+            "path": "listings",
+            "level": "submenu",
+            "parentId": "account.root",
+            "menuVisibleDefault": true,
+            "requiresAuth": true,
+            "surface": "member",
+            "order": 10,
+            "presentation": "screen",
+            "requires": []
+        }
+    ],
+    "embeds": []
+}

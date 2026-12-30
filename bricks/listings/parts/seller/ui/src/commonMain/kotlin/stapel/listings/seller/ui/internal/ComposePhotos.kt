@@ -1,4 +1,4 @@
-package stapel.listings.ui.seller.internal
+package stapel.listings.seller.ui.internal
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,10 +45,10 @@ import stapel.listings.seller.PhotoPhase
 import stapel.listings.seller.presentation.ComposeIntent
 import stapel.listings.seller.presentation.ComposeState
 import stapel.listings.ui.ListingsLook
-import stapel.listings.ui.seller.LocalListingsImageEditRenderer
-import stapel.listings.ui.seller.SellerStrings
-import stapel.listings.ui.seller.SellerTestTags
-import stapel.listings.ui.seller.SellerUiEvents
+import stapel.listings.seller.ui.LocalListingsImageEditRenderer
+import stapel.listings.seller.ui.SellerStrings
+import stapel.listings.seller.ui.SellerTestTags
+import stapel.listings.seller.ui.SellerUiEvents
 import stapel.ui.LocalStapelImagePicker
 import stapel.ui.StapelAsyncImage
 import stapel.ui.StapelButton

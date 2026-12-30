@@ -33,7 +33,6 @@ import stapel.listings.ui.ListingScreen
 import stapel.listings.ui.ListingSlots
 import stapel.listings.ui.ListingsUiBundle
 import stapel.listings.ui.listingsErrorCatalogs
-import stapel.listings.ui.seller.SellerUiBundle
 import stapel.mvi.paging.AppendStatus
 import stapel.mvi.paging.PagingState
 import stapel.result.TransportFailure
@@ -63,21 +62,21 @@ import stapel.ui.skin.ButtonSpec
 import stapel.ui.skin.ButtonVariant
 import kotlin.time.Instant
 
-internal val ru = StoryState("ru", "Russian", locale = "ru")
-internal val wide = StoryState("wide", "Wide window", width = 1024.dp)
+private val ru = StoryState("ru", "Russian", locale = "ru")
+private val wide = StoryState("wide", "Wide window", width = 1024.dp)
 
 /** Wider than any measure but `PaneMeasure.Full` lets a page grow. */
 private val desktop = StoryState("desktop", "Desktop window", width = 1440.dp)
 
 /** A story in the window of a phone; with a [height], as tall as that, for what a phone shows only when scrolled. */
-internal fun story(id: String, title: String, vararg states: StoryState, screen: String = "Detail", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
+private fun story(id: String, title: String, vararg states: StoryState, screen: String = "Detail", height: Dp? = null, content: @Composable StoryScope.() -> Unit): Story = Story(
     id, title, "Listings", if (height == null) StoryKind.Screen else StoryKind.Composite,
     states = if (states.isEmpty()) emptyList() else listOf(StoryState.Default) + states,
     covers = setOf(StoryTarget.Screen(screen)), canvas = CanvasOptions(height = height),
 ) { SamplePictures { if (height == null) content() else Box(Modifier.fillMaxWidth().height(height - 32.dp)) { content() } } }
 
 private val day = Instant.parse("2026-03-04T09:00:00Z")
-internal val offline = ListingsError.of(TransportFailure.Offline("demo"))
+private val offline = ListingsError.of(TransportFailure.Offline("demo"))
 
 private fun words(vararg texts: String, path: Boolean = false) = ParameterValue.Words(texts.map { ListingText(it, isKey = false) }, path = path)
 
@@ -226,9 +225,9 @@ private val stories: List<Story> = listOf(
 val storyCatalog: StoryCatalog = StoryCatalog(
     id = "listings",
     title = "Listings",
-    stories = stories + sellerStories,
+    stories = stories,
     environment = StoryEnvironment(
-        bundles = listOf(ListingsUiBundle, SellerUiBundle),
+        bundles = listOf(ListingsUiBundle),
         locales = listOf("en", "ru"),
         provide = { content ->
             CompositionLocalProvider(LocalStapelErrorText provides ErrorTextResolver(listingsErrorCatalogs())) { content() }
