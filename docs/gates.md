@@ -14,6 +14,10 @@ rule and must fail) in `build-logic/convention/src/functionalTest`.
    request that does, and before every release. A green `ci-ok` says nothing
    about these checks.
 
+It does not run Dokka: run `scripts/docs-changed.sh` beside it, the `docs` job's
+check for the modules changed against `origin/main` (`--base <rev>` for another
+base, `--list` to see the tasks, other arguments go to Gradle).
+
 The gate writes a receipt, `.gates/ios/<tree hash>.txt` (git-ignored), only when
 every step ran and the tree was clean, at the same commit, both at the start and at
 the end of the run (it does not watch in between). It names each skipped step with
@@ -59,6 +63,14 @@ Two places check it, both through `scripts/apple-proof.sh`:
   requests (forks included) are not asked for a proof. It judges the pushed range
   only: a later push that changes nothing Apple-relevant is green even when the
   red one was never proven.
+
+**A red `main`.** On a push to `main` the same hook asks GitHub (`gh`, at most 5 s)
+for the last completed `ci` run on `main`, prints its verdict and refuses the push
+when it is red. The push that repairs it names the run in the message of one of its
+commits, `Ci-Repair: <run id>`; the line answers for that run only. When the verdict
+is not known (no `gh`, no network, no permission, a cancelled run, a late answer) the
+hook says so in one line and the push goes on. A run still going is not looked at.
+Rule: `scripts/ci-main.sh`.
 
 Apple-relevant is every path **except**: `*.md`, `docs/`, `.changes/`,
 `LICENSE`, `.editorconfig`, `.gitignore`, `.github/`, `.githooks/`, `scripts/`
@@ -113,6 +125,7 @@ another checkout.
 | `./gradlew stapelCheckFast` | jvm tests, Android host tests, `wasmJsBrowserTest` (headless Chrome, `CHROME_BIN`), every `check*` gate, `checkKotlinAbi`, `stapelGenerateCheck` | any OS (CI: Linux) |
 | `./gradlew stapelCheckWeb` | the browser part of `stapelCheckFast`: `wasmJsBrowserTest` and a web app's `checkWebSize` / `webSmoke`. CI runs `stapelCheckFast -x stapelCheckWeb` and `stapelCheckWeb` as two parallel jobs (`fast`, `fast-web`); their union is `stapelCheckFast` | any OS (CI: Linux) |
 | `./gradlew stapelCheck` | `stapelCheckFast` + `iosSimulatorArm64Test` + Dokka gate + staging publish | macOS |
+| `scripts/docs-changed.sh` | Dokka gate of the modules changed against `origin/main`; not in the hook, it takes minutes. Not seen: an unchanged module whose KDoc links to a declaration that moved | any OS |
 | `./gradlew -p build-logic check` | TestKit inversion tests of the gates | any OS |
 | `./gradlew publishAllPublicationsToStagingRepository && scripts/verify-artifacts.sh && ./gradlew -p consumer-smoke check` | staging repo, artifact layout, a separate build consuming by coordinates | any OS, all targets (CI: Linux); the consumer's iOS tests run only on macOS |
 | `./gradlew :<module>:stapelCheckFast` | the same for one module | |

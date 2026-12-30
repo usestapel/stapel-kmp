@@ -112,6 +112,16 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         echo "Branch contains $remote_name/$default_branch."
     fi
 
+    # ── ci on main ───────────────────────────────────────────────────────
+    # A red main is repaired before anything else lands on it. The rule, the
+    # Ci-Repair line and what "not known" means are scripts/ci-main.sh; there
+    # is no environment-variable escape hatch, by design.
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        if ! "$(git rev-parse --show-toplevel)/scripts/ci-main.sh" check "${2:-}" "$remote_sha" "$local_sha"; then
+            exit 1
+        fi
+    fi
+
     # A private client name must not leave this machine in a public tree or a
     # commit message (stapel-exposure-lint EXP001/EXP002; the list is
     # ~/.stapel/private-names, outside every repo). Push mode reads the
