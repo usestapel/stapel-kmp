@@ -34,11 +34,13 @@ import stapel.search.presentation.FilterDraftState
 import stapel.search.presentation.SearchBoxState
 import stapel.search.presentation.SearchState
 import stapel.search.ui.FilterPanel
+import stapel.search.ui.SearchBoard
 import stapel.search.ui.SearchBoxContent
 import stapel.search.ui.SearchCard
 import stapel.search.ui.SearchCardSlot
 import stapel.search.ui.SearchResults
 import stapel.search.ui.SearchScreen
+import stapel.search.ui.SearchStartContent
 import stapel.search.ui.SearchUiBundle
 import stapel.search.ui.searchErrorCatalogs
 import stapel.showcase.CanvasOptions
@@ -129,6 +131,11 @@ private fun StoryScope.Screen(state: SearchState, draft: FilterDraftState = clos
     SearchScreen(state, draft, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default, measure = measure)
 }
 
+@Composable
+private fun StoryScope.Board(state: SearchState) {
+    SearchBoard(state, closed, { event(it.toString()) }, { event(it.toString()) }, { event("open ${it.id}") }, SearchCardSlot.Default, { event("type") })
+}
+
 private val offers = SearchSuggestions(
     categories = listOf(
         SuggestedCategory(7, "Lamps", listOf("Home", "Lighting", "Lamps"), "1/3/7", "", 214),
@@ -179,6 +186,21 @@ private val stories: List<Story> = listOf(
     story("results.empty", "Nothing found", ru) { Screen(state(narrowed, hits = emptyList(), count = HitCount.Exact(0))) },
     story("results.offline", "Offline", ru) { Screen(SearchState(SearchQuery(), results = PagingState(Resource.Failed(offline)))) },
     story("results.append_failed", "The next page failed", wide) { Screen(state(hits = sample().take(2), append = AppendStatus.Failed(offline), count = HitCount.Exact(48))) },
+    story("board.ready", "Results under a button that opens the page to type on", ru, wide) { Board(state(SearchQuery(text = "lamp"))) },
+    story("board.narrowed", "The same, narrowed", ru, wide) { Board(state(narrowed)) },
+    story("board.loading", "The same, being read") { Board(SearchState(SearchQuery(text = "lamp"))) },
+    story("board.empty", "The same, nothing found around a place", ru) {
+        Board(state(narrowed.withArea(SearchArea.Around(55.0, 37.0, 25.0)), hits = emptyList(), count = HitCount.Exact(0)))
+    },
+    story("start.recent", "The page to type on, with recent searches", ru, wide, screen = null) {
+        SearchStartContent(
+            SearchBoxState(), SearchQuery(), { event(it.toString()) }, { event(it.toQueryString()) }, {},
+            recent = listOf("lamp", "garden bench"), onForget = { event("forget") },
+        )
+    },
+    story("start.suggestions", "The page to type on, suggestions", ru, wide, screen = null) {
+        SearchStartContent(SearchBoxState("lamp", 0, offers), SearchQuery(), { event(it.toString()) }, { event(it.toQueryString()) }, {})
+    },
     story("filters.sheet", "Filters", ru, wide, height = 844.dp) { Screen(state(), FilterDraftState(SearchQuery(), SearchQuery(), facets, HitCount.Exact(42))) },
     story("filters.changed", "Filters, some chosen", ru, height = 844.dp) {
         Screen(state(), FilterDraftState(SearchQuery(), narrowed, facets, HitCount.AtLeast(1000)))

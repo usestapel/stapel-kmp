@@ -1,8 +1,10 @@
 package stapel.search.ui.internal
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -29,6 +31,8 @@ internal interface PagedGrid {
      * Draws [items] in as many columns of at least [minCell] as fit, then [footer] across all of them.
      *
      * @param resetKey the grid goes back to its top when this changes.
+     * @param head rows over the items that scroll with them.
+     * @param contentPadding the room kept free around everything.
      * @param canLoadMore whether [onLoadMore] is wanted; it is called when the end comes near.
      */
     @Composable
@@ -41,6 +45,8 @@ internal interface PagedGrid {
         onLoadMore: () -> Unit,
         modifier: Modifier,
         footer: @Composable () -> Unit,
+        head: LazyGridScope.() -> Unit,
+        contentPadding: PaddingValues,
         item: @Composable (T) -> Unit,
     )
 
@@ -56,6 +62,8 @@ internal interface PagedGrid {
             onLoadMore: () -> Unit,
             modifier: Modifier,
             footer: @Composable () -> Unit,
+            head: LazyGridScope.() -> Unit,
+            contentPadding: PaddingValues,
             item: @Composable (T) -> Unit,
         ) {
             val grid = rememberLazyGridState()
@@ -78,9 +86,11 @@ internal interface PagedGrid {
                 columns = GridCells.Adaptive(minCell),
                 modifier = modifier,
                 state = grid,
+                contentPadding = contentPadding,
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) {
+                head()
                 items(items, key = key) { item(it) }
                 item(key = "stapel.search.footer", span = { GridItemSpan(maxLineSpan) }) { footer() }
             }

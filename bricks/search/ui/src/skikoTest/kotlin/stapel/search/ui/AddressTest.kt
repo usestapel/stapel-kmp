@@ -3,11 +3,13 @@ package stapel.search.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -20,6 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -48,7 +56,12 @@ import stapel.search.api.model.FacetLabels
 import stapel.search.api.model.FacetMeta
 import stapel.search.api.model.SearchItem
 import stapel.search.api.model.SearchResponse
+import stapel.search.model.SearchHit
 import stapel.search.model.SearchQuery
+import stapel.search.presentation.FilterDraftIntent
+import stapel.search.presentation.FilterDraftState
+import stapel.search.presentation.SearchIntent
+import stapel.search.presentation.SearchState
 import stapel.testing.FakeAnswer
 import stapel.testing.FakeApiTransport
 import stapel.tokens.StapelDefaultTokens
@@ -56,9 +69,6 @@ import stapel.tokens.ThemeMode
 import stapel.ui.StapelTheme
 import stapel.ui.skin.FoundationSkin
 import stapel.ui.stapelLayout
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 private const val QUERY = "search_api_v1_query_retrieve"
 private const val SUGGEST = "search_api_v1_suggest_retrieve"
@@ -85,7 +95,7 @@ class AddressTest {
     /** One row named after the text searched for. */
     private fun answer(text: String) = SearchResponse(
         items = listOf(SearchItem("row-$text", 0.0, false, "", null, card = JsonObject(mapOf("title" to JsonPrimitive("found $text"))))),
-        categoryResolved = null, facets = mapOf("size" to mapOf("s" to 1)),
+        categoryResolved = null, facets = mapOf("size" to mapOf("s" to 1, "m" to 1)),
         facetLabels = mapOf("size" to FacetLabels(label = "Size", labelTranslatable = false, urlKey = "", translatable = false, values = emptyMap(), vocabulary = null, order = null)),
         facetMeta = FacetMeta(false, 1, emptyList(), emptyList(), emptyList(), emptyList(), emptyMap(), "staged", "category", emptyList(), emptyList()),
         nextAnchor = null, prevAnchor = null, hasNext = false, hasPrev = false, count = 1, countIsLowerBound = false, exactTotal = true,
@@ -99,7 +109,18 @@ class AddressTest {
         ) { BasicText("the item") }
     }
 
-    private suspend fun ComposeUiTest.host(tab: DestinationId? = null) {
+    private val back = DirectNavigationEventInput()
+
+    /** The search page of an app that types on a page of its own. */
+    private object Boards : SearchScreens by DefaultSearchScreens {
+        @Composable
+        override fun Results(
+            state: SearchState, draft: FilterDraftState, onIntent: (SearchIntent) -> Unit, onDraft: (FilterDraftIntent) -> Unit,
+            onOpen: ((SearchHit) -> Unit)?, card: SearchCardSlot,
+        ) = SearchBoard(state, draft, onIntent, onDraft, onOpen, card, {})
+    }
+
+    private suspend fun ComposeUiTest.host(tab: DestinationId? = null, screens: SearchScreens = DefaultSearchScreens) {
         val results = searchNavContribution("0") { route ->
             page = this
             SearchPage(search, route, onOpen = null)
@@ -112,7 +133,9 @@ class AddressTest {
         val width = if (tab == null) 390.dp else 1000.dp
         setContent {
             val strings = remember { StapelStrings { initialLocale = "en"; register(CoreUiBundle); register(SearchUiBundle) } }
-            CompositionLocalProvider(LocalViewModelStoreOwner provides store) {
+            val dispatcher = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher
+            remember { back.also(dispatcher::addInput) }
+            CompositionLocalProvider(LocalViewModelStoreOwner provides store, LocalSearchScreens provides screens) {
                 StapelTheme(skin = FoundationSkin, mode = ThemeMode.Light, strings = strings, layout = stapelLayout(StapelDefaultTokens, width, platformTouchFloor = 48.dp)) {
                     navigator = rememberStapelNavigator(contributions, NavPolicy(home = tab ?: SearchNavIds.Results, signIn = null), auth, overrides = overrides)
                     Box(Modifier.size(width, 760.dp)) {
@@ -133,6 +156,8 @@ class AddressTest {
 
     private fun address() = (navigator.state.value.top?.route as? SearchRoute)?.address
 
+    private fun steps() = address()?.split('&')?.toSet()
+
     private fun queries() = transport.calls.count { it.first == QUERY }
 
     private suspend fun ComposeUiTest.searchFor(text: String) {
@@ -151,6 +176,49 @@ class AddressTest {
         awaitIdle()
         assertEquals(depth, navigator.state.value.visible.size, "the same page, not another on top of it")
         assertEquals(2, queries(), "its own address coming back is not searched for again")
+    }
+
+    private fun ComposeUiTest.pressBack() {
+        runOnIdle {
+            back.backStarted(NavigationEvent())
+            back.backCompleted()
+        }
+        waitForIdle()
+    }
+
+    @Test
+    fun backUndoesWhatWasAppliedOneStepAtATime() = runComposeUiTest {
+        host(screens = Boards)
+        val depth = navigator.state.value.visible.size
+        // Two filters at once are one step.
+        onNodeWithTag(SearchTestTags.FILTERS).performClick()
+        awaitUntil { onAllNodes(hasTestTag(SearchTestTags.option("size", "s"))).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag(SearchTestTags.option("size", "s")).performClick()
+        onNodeWithTag(SearchTestTags.option("size", "m")).performClick()
+        onNodeWithTag(SearchTestTags.APPLY).performClick()
+        awaitUntil { steps() == setOf("f.size=s", "f.size=m") }
+        onNodeWithTag(SearchTestTags.SORT).performClick()
+        waitForIdle()
+        onNode(hasText("Newest first") and hasClickAction()).performClick()
+        awaitUntil { steps() == setOf("f.size=s", "f.size=m", "sort=newest") }
+        shown("everything")
+        // Opening a result and coming back is no step.
+        navigator.navigate(ItemRoute)
+        awaitUntil { onAllNodes(hasText("the item")).fetchSemanticsNodes().isNotEmpty() }
+        pressBack()
+        awaitUntil { navigator.state.value.top?.route is SearchRoute }
+        shown("everything")
+        pressBack()
+        awaitUntil { steps() == setOf("f.size=s", "f.size=m") }
+        pressBack()
+        awaitUntil { address() == "" }
+        awaitIdle()
+        assertEquals(depth, navigator.state.value.visible.size, "all of it on one page")
+        navigator.navigate(ItemRoute)
+        navigator.navigate(SearchRoute.of(SearchQuery(text = "lamp")))
+        shown("lamp")
+        pressBack()
+        awaitUntil { navigator.state.value.top?.route == ItemRoute }
     }
 
     @Test

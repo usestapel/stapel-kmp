@@ -16,6 +16,10 @@ public final class stapel/search/ui/SearchBindingsKt {
 	public static final fun SearchPage (Lstapel/navigation/compose/ScreenScope;Lstapel/search/StapelSearch;Lstapel/search/ui/SearchRoute;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class stapel/search/ui/SearchBoardKt {
+	public static final fun SearchBoard-yO7VmSw (Lstapel/search/presentation/SearchState;Lstapel/search/presentation/FilterDraftState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lstapel/search/ui/SearchCardSlot;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lstapel/ui/PaneMeasure;Landroidx/compose/ui/unit/Dp;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class stapel/search/ui/SearchBoxKt {
 	public static final fun SearchBox (Landroidx/compose/ui/Modifier;Lstapel/search/model/SearchQuery;Lkotlin/jvm/functions/Function1;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun SearchBoxContent (Lstapel/search/presentation/SearchBoxState;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
@@ -41,6 +45,10 @@ public abstract interface class stapel/search/ui/SearchCategoryNames {
 
 public final class stapel/search/ui/SearchCategoryNames$Companion {
 	public final fun getNone ()Lstapel/search/ui/SearchCategoryNames;
+}
+
+public final class stapel/search/ui/SearchFieldButtonKt {
+	public static final fun SearchFieldButton (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class stapel/search/ui/SearchImages {
@@ -117,7 +125,13 @@ public final class stapel/search/ui/SearchScreensKt {
 	public static final fun getLocalSearchCategoryNames ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalSearchImages ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalSearchMeasure ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalSearchPlaces ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalSearchScreens ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class stapel/search/ui/SearchStartKt {
+	public static final fun SearchStart-yXrtU90 (Lstapel/search/model/SearchQuery;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lstapel/ui/PaneMeasure;Landroidx/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SearchStartContent-AB3OxVY (Lstapel/search/presentation/SearchBoxState;Lstapel/search/model/SearchQuery;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lstapel/ui/PaneMeasure;Landroidx/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class stapel/search/ui/SearchStrings {
@@ -129,10 +143,12 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getCategory-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getClear-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getClearAll-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getClearText-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getCountAtLeast-J4f0JxU ()Ljava/lang/String;
 	public final fun getCountExact-J4f0JxU ()Ljava/lang/String;
 	public final fun getDistance-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getEmpty-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getEverything-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getField-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFilterPair-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFilterRemove-GpgQ0-4 ()Ljava/lang/String;
@@ -141,15 +157,39 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getFiltersClose-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFiltersCounted-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFrom-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getHeading-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLookEverywhere-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLookFor-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLookForIn-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getLoosen-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getNoFilters-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getNothingAround-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getParentFirst-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlace-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceApply-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceAround-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceClose-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceDenied-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceEverywhere-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceField-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceHere-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceKm-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceLocating-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceNoCity-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceNothing-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceRadius-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceSwitchedOff-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceTimedOut-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceTitle-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlaceholder-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPromoted-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getRadius-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getRangeBetween-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getRangeFrom-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getRangeTo-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRecent-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getRecentClear-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getResetAll-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSectionCount-J4f0JxU ()Ljava/lang/String;
 	public final fun getSections-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getShow-GpgQ0-4 ()Ljava/lang/String;
@@ -167,6 +207,7 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getSuggestions-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTitle-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getTo-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getTypo-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getUntitled-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getWiden-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getWindowExceeded-GpgQ0-4 ()Ljava/lang/String;
@@ -189,16 +230,28 @@ public final class stapel/search/ui/SearchTestTags {
 	public static final field EMPTY Ljava/lang/String;
 	public static final field ERROR Ljava/lang/String;
 	public static final field FIELD Ljava/lang/String;
+	public static final field FIELD_BUTTON Ljava/lang/String;
 	public static final field FILTERS Ljava/lang/String;
 	public static final field FILTERS_ERROR Ljava/lang/String;
 	public static final field GRID Ljava/lang/String;
+	public static final field HEADING Ljava/lang/String;
 	public static final field INSTANCE Lstapel/search/ui/SearchTestTags;
 	public static final field PAGE Ljava/lang/String;
 	public static final field PLACE Ljava/lang/String;
+	public static final field PLACE_APPLY Ljava/lang/String;
+	public static final field PLACE_EVERYWHERE Ljava/lang/String;
+	public static final field PLACE_FIELD Ljava/lang/String;
+	public static final field PLACE_HERE Ljava/lang/String;
+	public static final field PLACE_SHEET Ljava/lang/String;
+	public static final field PLACE_TROUBLE Ljava/lang/String;
+	public static final field RESET_ALL Ljava/lang/String;
 	public static final field SHEET Ljava/lang/String;
 	public static final field SORT Ljava/lang/String;
 	public static final field SORT_SHEET Ljava/lang/String;
 	public static final field STALE Ljava/lang/String;
+	public static final field START Ljava/lang/String;
+	public static final field START_EVERYWHERE Ljava/lang/String;
+	public static final field START_TEXT Ljava/lang/String;
 	public static final field SUBMIT Ljava/lang/String;
 	public static final field SUGGESTIONS Ljava/lang/String;
 	public final fun applied (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -208,6 +261,10 @@ public final class stapel/search/ui/SearchTestTags {
 	public final fun from (Ljava/lang/String;)Ljava/lang/String;
 	public final fun hit (Ljava/lang/String;)Ljava/lang/String;
 	public final fun option (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun place (I)Ljava/lang/String;
+	public final fun quick (Ljava/lang/String;)Ljava/lang/String;
+	public final fun radius (Ljava/lang/String;)Ljava/lang/String;
+	public final fun recent (I)Ljava/lang/String;
 	public final fun term (I)Ljava/lang/String;
 	public final fun to (Ljava/lang/String;)Ljava/lang/String;
 }
@@ -216,11 +273,16 @@ public final class stapel/search/ui/SearchUiEvents : stapel/runtime/EventCatalog
 	public static final field $stable I
 	public static final field INSTANCE Lstapel/search/ui/SearchUiEvents;
 	public final fun getBoxSubmitted ()Lstapel/runtime/StapelEvent;
+	public final fun getFieldOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getFilterRemoved ()Lstapel/runtime/StapelEvent;
 	public final fun getFiltersApplied ()Lstapel/runtime/StapelEvent;
 	public final fun getFiltersCleared ()Lstapel/runtime/StapelEvent;
 	public final fun getFiltersOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getLoadRetried ()Lstapel/runtime/StapelEvent;
+	public final fun getPlaceAsked ()Lstapel/runtime/StapelEvent;
+	public final fun getPlaceChosen ()Lstapel/runtime/StapelEvent;
+	public final fun getRecentCleared ()Lstapel/runtime/StapelEvent;
+	public final fun getRecentTaken ()Lstapel/runtime/StapelEvent;
 	public final fun getRefreshed ()Lstapel/runtime/StapelEvent;
 	public final fun getResultOpened ()Lstapel/runtime/StapelEvent;
 	public final fun getSortChosen ()Lstapel/runtime/StapelEvent;

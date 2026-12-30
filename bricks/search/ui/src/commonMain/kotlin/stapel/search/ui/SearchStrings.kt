@@ -148,6 +148,87 @@ public object SearchStrings {
 
     /** The place when only its position is known. */
     public val Place: StringKey = StringKey("search.geo.chosen_place")
+
+    /** The heading of the results of a text; takes `text`. */
+    public val Heading: StringKey = StringKey("search.results.heading")
+
+    /** The heading of the results of everything there is. */
+    public val Everything: StringKey = StringKey("search.results.everything")
+
+    /** Takes off everything the search is narrowed by. */
+    public val ResetAll: StringKey = StringKey("search.results.reset_all")
+
+    /** What was searched for lately. */
+    public val Recent: StringKey = StringKey("search.start.recent")
+
+    /** Forgets the recent searches. */
+    public val RecentClear: StringKey = StringKey("search.start.recent_clear")
+
+    /** Searches for the typed text; takes `text`. */
+    public val LookFor: StringKey = StringKey("search.start.text")
+
+    /** Searches for the typed text in the category the search is in; takes `text` and `category`. */
+    public val LookForIn: StringKey = StringKey("search.start.text_in")
+
+    /** Searches for the typed text without what the search is narrowed by; takes `text`. */
+    public val LookEverywhere: StringKey = StringKey("search.start.text_everywhere")
+
+    /** What to do when what narrows the search leaves nothing. */
+    public val Loosen: StringKey = StringKey("search.empty.loosen")
+
+    /** Nothing was found around a place; takes `place`. */
+    public val NothingAround: StringKey = StringKey("search.empty.around")
+
+    /** What to do when a text alone finds nothing. */
+    public val Typo: StringKey = StringKey("search.empty.typo")
+
+    /** Searches without the text. */
+    public val ClearText: StringKey = StringKey("search.empty.clear_text")
+
+    /** A place with the distance around it; takes `place` and `km`. */
+    public val PlaceAround: StringKey = StringKey("search.geo.around")
+
+    /** The title of the choice of a place. */
+    public val PlaceTitle: StringKey = StringKey("search.place.title")
+
+    /** Closes the choice of a place. */
+    public val PlaceClose: StringKey = StringKey("search.place.dismiss")
+
+    /** The field for the name of a place. */
+    public val PlaceField: StringKey = StringKey("search.place.field")
+
+    /** No place: the search goes everywhere. */
+    public val PlaceEverywhere: StringKey = StringKey("search.geo.clear")
+
+    /** Searches around the chosen place. */
+    public val PlaceApply: StringKey = StringKey("search.place.apply")
+
+    /** Chooses the city the device is in. */
+    public val PlaceHere: StringKey = StringKey("search.place.here")
+
+    /** While the device is asked where it is. */
+    public val PlaceLocating: StringKey = StringKey("search.place.locating")
+
+    /** The device may not say where it is. */
+    public val PlaceDenied: StringKey = StringKey("search.place.denied")
+
+    /** The device's location is off. */
+    public val PlaceSwitchedOff: StringKey = StringKey("search.place.switched_off")
+
+    /** The device did not answer in time. */
+    public val PlaceTimedOut: StringKey = StringKey("search.place.timed_out")
+
+    /** No city is known where the device is. */
+    public val PlaceNoCity: StringKey = StringKey("search.place.no_city")
+
+    /** No place is called so. */
+    public val PlaceNothing: StringKey = StringKey("search.place.nothing")
+
+    /** How far around the place to search. */
+    public val PlaceRadius: StringKey = StringKey("search.place.radius")
+
+    /** A distance; takes `km`. */
+    public val PlaceKm: StringKey = StringKey("search.geo.radius_km_short")
 }
 
 private val EN: Map<String, String> = mapOf(
@@ -204,6 +285,33 @@ private val EN: Map<String, String> = mapOf(
     "search.category.title" to "Category",
     "search.geo.chosen_place" to "A chosen place on the map",
     "search.range.price" to "Price",
+    "search.results.heading" to "Results for “{text}”",
+    "search.results.everything" to "All listings",
+    "search.results.reset_all" to "Reset all",
+    "search.start.recent" to "Recent searches",
+    "search.start.recent_clear" to "Clear",
+    "search.start.text" to "Search for “{text}”",
+    "search.start.text_in" to "Search for “{text}” in {category}",
+    "search.start.text_everywhere" to "Search for “{text}” everywhere",
+    "search.empty.loosen" to "Take off one of these:",
+    "search.empty.around" to "Nothing around here: {place}",
+    "search.empty.typo" to "Check the spelling or use fewer words",
+    "search.empty.clear_text" to "Clear the text",
+    "search.geo.around" to "{place}, {km} km around",
+    "search.place.title" to "Where to search",
+    "search.place.dismiss" to "Close the choice of a place",
+    "search.place.field" to "City or district",
+    "search.geo.clear" to "Anywhere",
+    "search.place.apply" to "Search here",
+    "search.place.here" to "My location",
+    "search.place.locating" to "Finding your city…",
+    "search.place.denied" to "The app may not use your location. Allow it in the settings or type a city above.",
+    "search.place.switched_off" to "Location is switched off on this device. Switch it on or type a city above.",
+    "search.place.timed_out" to "The device took too long to answer. Try again or type a city above.",
+    "search.place.no_city" to "No city was found near you. Type it above.",
+    "search.place.nothing" to "No such place. Check the name.",
+    "search.place.radius" to "Distance around",
+    "search.geo.radius_km_short" to "{km} km",
 )
 
 private val RU: Map<String, String> = mapOf(
@@ -270,6 +378,33 @@ private val RU: Map<String, String> = mapOf(
     "search.category.title" to "Категория",
     "search.geo.chosen_place" to "Выбранное место на карте",
     "search.range.price" to "Цена",
+    "search.results.heading" to "Результаты по запросу «{text}»",
+    "search.results.everything" to "Все объявления",
+    "search.results.reset_all" to "Сбросить всё",
+    "search.start.recent" to "Недавние запросы",
+    "search.start.recent_clear" to "Очистить",
+    "search.start.text" to "Искать «{text}»",
+    "search.start.text_in" to "Искать «{text}» в разделе «{category}»",
+    "search.start.text_everywhere" to "Искать «{text}» везде",
+    "search.empty.loosen" to "Уберите одно из условий:",
+    "search.empty.around" to "Рядом ничего нет: {place}",
+    "search.empty.typo" to "Проверьте, нет ли опечатки, или сократите запрос",
+    "search.empty.clear_text" to "Очистить запрос",
+    "search.geo.around" to "{place}, {km} км",
+    "search.place.title" to "Где искать",
+    "search.place.dismiss" to "Закрыть выбор места",
+    "search.place.field" to "Город или район",
+    "search.geo.clear" to "Везде",
+    "search.place.apply" to "Искать здесь",
+    "search.place.here" to "Моё местоположение",
+    "search.place.locating" to "Определяем город…",
+    "search.place.denied" to "Доступ к геопозиции запрещён. Разрешите его в настройках или впишите город выше.",
+    "search.place.switched_off" to "Геопозиция на устройстве выключена. Включите её или впишите город выше.",
+    "search.place.timed_out" to "Устройство не ответило вовремя. Попробуйте ещё раз или впишите город выше.",
+    "search.place.no_city" to "Не удалось узнать ваш город. Впишите его выше.",
+    "search.place.nothing" to "Такого места не нашлось. Проверьте название.",
+    "search.place.radius" to "В радиусе",
+    "search.geo.radius_km_short" to "{km} км",
 )
 
 /** This library's copy in English and Russian. */

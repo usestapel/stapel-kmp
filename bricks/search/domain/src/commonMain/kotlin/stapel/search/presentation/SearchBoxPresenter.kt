@@ -62,12 +62,14 @@ public sealed interface SearchBoxEffect {
  * decide on. It reads no results itself. The field is empty again afterwards.
  *
  * @param within the search the text is added to: its document type, language, category.
+ * @param input what stands in the field at first.
  */
 public class SearchBoxPresenter(
     private val search: StapelSearch,
     context: PresenterContext,
     private val within: SearchQuery = SearchQuery(),
-) : Presenter<SearchBoxState, SearchBoxIntent, SearchBoxEffect>(SearchBoxState(), context) {
+    input: String = "",
+) : Presenter<SearchBoxState, SearchBoxIntent, SearchBoxEffect>(SearchBoxState(input = input), context) {
 
     override suspend fun handle(intent: SearchBoxIntent) {
         when (intent) {

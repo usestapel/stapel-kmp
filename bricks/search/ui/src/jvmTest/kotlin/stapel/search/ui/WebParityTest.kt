@@ -35,7 +35,13 @@ class WebParityTest {
     fun theCopyUsesTheWebKeyNamesAndIsCompleteInBothLocales() {
         val web = Json.parseToJsonElement(fixture("i18n-keys.json")).jsonArray.map { it.jsonPrimitive.content }.toSet()
         val ours = SearchUiBundle.locales.getValue("en")().keys
-        assertEquals(emptySet(), ours - web)
+        // The web types over its results and picks a place on a map: the page to type on, the heading over the results, the
+        // advice under none and the choice of a place by name are this library's.
+        val own = listOf("heading", "everything", "reset_all").map { "search.results.$it" } +
+            listOf("recent", "recent_clear", "text", "text_in", "text_everywhere").map { "search.start.$it" } +
+            listOf("loosen", "around", "typo", "clear_text").map { "search.empty.$it" } + "search.geo.around" +
+            listOf("title", "dismiss", "field", "apply", "here", "locating", "denied", "switched_off", "timed_out", "no_city", "nothing", "radius").map { "search.place.$it" }
+        assertEquals(own.toSet(), ours - web)
         assertEquals(emptyList(), SearchUiBundle.audit())
     }
 }

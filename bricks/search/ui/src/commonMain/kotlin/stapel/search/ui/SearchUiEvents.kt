@@ -11,6 +11,15 @@ public object SearchUiEvents : EventCatalog("search") {
     /** A search was started from a field outside the search page. */
     public val BoxSubmitted: StapelEvent = event("search.box.submitted", "A search was started from a field on another page")
 
+    /** The page to type a search on was asked for. */
+    public val FieldOpened: StapelEvent = event("search.field.opened", "The page to type a search on was opened from a field")
+
+    /** A recent search was started again. */
+    public val RecentTaken: StapelEvent = event("search.recent.taken", "A recent search was started again")
+
+    /** The recent searches were forgotten. */
+    public val RecentCleared: StapelEvent = event("search.recent.cleared", "The recent searches were forgotten")
+
     /** A result was opened. */
     public val ResultOpened: StapelEvent = event("search.result.opened", "A result was opened", "id" to "The document's key", "promoted" to "Whether it is a paid placement")
 
@@ -20,8 +29,14 @@ public object SearchUiEvents : EventCatalog("search") {
     /** The filters were applied. */
     public val FiltersApplied: StapelEvent = event("search.filters.applied", "The chosen filters were applied", "count" to "How many are set")
 
+    /** The place to search around was chosen. */
+    public val PlaceChosen: StapelEvent = event("search.place.chosen", "The place to search around was chosen", "place" to "everywhere or around", "km" to "How far around it")
+
+    /** The device was asked where it is. */
+    public val PlaceAsked: StapelEvent = event("search.place.asked", "The city the device is in was asked for")
+
     /** Every filter was taken off. */
-    public val FiltersCleared: StapelEvent = event("search.filters.cleared", "Every filter was taken off", "from" to "results, sheet or empty")
+    public val FiltersCleared: StapelEvent = event("search.filters.cleared", "Every filter was taken off", "from" to "results, sheet, rail or empty")
 
     /** One filter was taken off. */
     public val FilterRemoved: StapelEvent = event("search.filter.removed", "One filter was taken off", "filter" to "The feature, or place")
@@ -33,5 +48,5 @@ public object SearchUiEvents : EventCatalog("search") {
     public val Refreshed: StapelEvent = event("search.results.refreshed", "The results were read again")
 
     /** A failed read was started again. */
-    public val LoadRetried: StapelEvent = event("search.load.retried", "A failed search was started again", "part" to "first, refresh, next or filters")
+    public val LoadRetried: StapelEvent = event("search.load.retried", "A failed search was started again", "part" to "first, refresh, next, filters or places")
 }

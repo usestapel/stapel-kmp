@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import stapel.image.StapelImage
 import stapel.search.model.SearchHit
+import stapel.search.place.SearchPlaces
 import stapel.search.presentation.FilterDraftIntent
 import stapel.search.presentation.FilterDraftState
 import stapel.search.presentation.SearchIntent
@@ -75,6 +76,12 @@ public fun interface SearchCategoryNames {
 
 /** The category names of the subtree ([SearchCategoryNames.None] unless a host provides its own). */
 public val LocalSearchCategoryNames: ProvidableCompositionLocal<SearchCategoryNames> = staticCompositionLocalOf { SearchCategoryNames.None }
+
+/**
+ * The places of the subtree: what a searched point is called and where a person may choose one. Null (the default) offers
+ * none, and the chip of a place that came with a link says how far around it the search goes.
+ */
+public val LocalSearchPlaces: ProvidableCompositionLocal<SearchPlaces?> = staticCompositionLocalOf { null }
 
 /**
  * The screen table: every search screen as a stateless composable of its presenters' states and callbacks.
@@ -158,6 +165,54 @@ public object SearchTestTags {
 
     /** The search field. */
     public const val FIELD: String = "search.box"
+
+    /** The button that looks like the field and opens the page to type on. */
+    public const val FIELD_BUTTON: String = "search.field.open"
+
+    /** The page to type a search on. */
+    public const val START: String = "search.start"
+
+    /** Searches for the typed text as it is. */
+    public const val START_TEXT: String = "search.start.text"
+
+    /** Searches for the typed text without what the search is narrowed by. */
+    public const val START_EVERYWHERE: String = "search.start.everywhere"
+
+    /** The choice of a place. */
+    public const val PLACE_SHEET: String = "search.place"
+
+    /** The field for the name of a place. */
+    public const val PLACE_FIELD: String = "search.place.field"
+
+    /** Chooses the city the device is in. */
+    public const val PLACE_HERE: String = "search.place.here"
+
+    /** Why that city is not known. */
+    public const val PLACE_TROUBLE: String = "search.place.trouble"
+
+    /** Searches around the chosen place. */
+    public const val PLACE_APPLY: String = "search.place.apply"
+
+    /** Searches everywhere. */
+    public const val PLACE_EVERYWHERE: String = "search.place.everywhere"
+
+    /** The [index]th place found by its name. */
+    public fun place(index: Int): String = "search.place.found.$index"
+
+    /** The button of a distance of [km] kilometres. */
+    public fun radius(km: String): String = "search.place.radius.$km"
+
+    /** What the results are of. */
+    public const val HEADING: String = "search.results.heading"
+
+    /** Takes off everything the search is narrowed by. */
+    public const val RESET_ALL: String = "search.results.reset"
+
+    /** The [index]th recent search. */
+    public fun recent(index: Int): String = "search.start.recent.$index"
+
+    /** The button to one filter in the row over the results; [slug] is the feature. */
+    public fun quick(slug: String): String = "search.quick.$slug"
 
     /** The button of a [SearchBox] that searches for what is typed. */
     public const val SUBMIT: String = "search.box.submit"

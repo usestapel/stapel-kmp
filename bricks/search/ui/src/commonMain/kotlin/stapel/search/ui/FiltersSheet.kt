@@ -65,14 +65,19 @@ private const val FOLDED = 6
 
 private val DraftOnly = Untracked("a draft change; applying records")
 
-/** The filters over a draft: a sheet on a phone, a dialog elsewhere. Closing it leaves the search as it was. */
+/**
+ * The filters over a draft: a sheet on a phone, a dialog elsewhere. Closing it leaves the search as it was.
+ *
+ * @param only the one filter to show; null for all of them, and while the search has no such filter.
+ */
 @Composable
-internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit) {
+internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, only: String? = null) {
+    val alone = only?.let { slug -> draft.items.firstOrNull { it.slug == slug } }
     val picked = draft.draft.filterCount
     StapelDialog(
         onDismiss = { onDraft(FilterDraftIntent.Cancel) },
         dismissLabel = stapelString(SearchStrings.FiltersClose),
-        title = stapelString(SearchStrings.Filters),
+        title = alone?.let { words(it.label) } ?: stapelString(SearchStrings.Filters),
         testTag = SearchTestTags.SHEET,
         footer = {
             Row(
@@ -80,7 +85,7 @@ internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) 
                 horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (picked > 0) {
+                if (picked > 0 && alone == null) {
                     StapelButton(
                         stapelString(SearchStrings.Clear), { onDraft(FilterDraftIntent.Clear) },
                         variant = ButtonVariant.Text,
@@ -98,7 +103,7 @@ internal fun FiltersSheet(draft: FilterDraftState, onDraft: (FilterDraftIntent) 
             }
         },
     ) {
-        FilterPanel(draft, onDraft, Modifier.heightIn(max = PanelMaxHeight).verticalScroll(rememberScrollState()))
+        FilterPanel(draft, onDraft, only = alone?.slug, modifier = Modifier.heightIn(max = PanelMaxHeight).verticalScroll(rememberScrollState()))
     }
 }
 
@@ -113,11 +118,17 @@ private fun applyLabel(draft: FilterDraftState): String = when (val count = draf
 /** The controls of a filter draft, for a host that shows them in a place of its own. It does not scroll itself. */
 @Composable
 public fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, modifier: Modifier = Modifier) {
+    FilterPanel(draft, onDraft, only = null, modifier = modifier)
+}
+
+/** [FilterPanel] of the one filter [only], or of all of them; one alone is named by what is around it. */
+@Composable
+internal fun FilterPanel(draft: FilterDraftState, onDraft: (FilterDraftIntent) -> Unit, only: String?, modifier: Modifier) {
     if (draft.describing) {
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { StapelProgress(label = stapelString(CoreUiStrings.Loading)) }
         return
     }
-    val items = draft.items
+    val items = draft.items.filter { only == null || it.slug == only }
     val error = draft.error
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s4)) {
         if (error != null) {

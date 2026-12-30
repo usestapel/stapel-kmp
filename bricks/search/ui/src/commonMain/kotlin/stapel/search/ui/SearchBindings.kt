@@ -24,10 +24,13 @@ import stapel.navigation.compose.ScreenScope
 import stapel.search.StapelSearch
 import stapel.search.model.SearchHit
 import stapel.search.model.SearchQuery
+import stapel.search.place.PlaceChoice
+import stapel.search.place.SearchPlaces
 import stapel.search.presentation.FilterDraftEffect
 import stapel.search.presentation.FilterDraftPresenter
 import stapel.search.presentation.SearchBoxPresenter
 import stapel.search.presentation.SearchIntent
+import stapel.search.presentation.SearchPlacePresenter
 import stapel.search.presentation.SearchPresenter
 import stapel.search.ui.internal.BrickSeamsPresenter
 import stapel.search.ui.internal.Echoes
@@ -43,7 +46,8 @@ public class SearchPresenterFactory(private val search: StapelSearch, private va
     override fun <P : Presenter<*, *, *>> create(type: KClass<P>, context: PresenterContext, args: List<Any?>): P = when (type) {
         SearchPresenter::class -> SearchPresenter(search, context, args.firstOrNull() as SearchQuery?)
         FilterDraftPresenter::class -> FilterDraftPresenter(search, context)
-        SearchBoxPresenter::class -> SearchBoxPresenter(search, context, args.firstOrNull() as SearchQuery? ?: SearchQuery())
+        SearchBoxPresenter::class -> SearchBoxPresenter(search, context, args.firstOrNull() as SearchQuery? ?: SearchQuery(), args.getOrNull(1) as String? ?: "")
+        SearchPlacePresenter::class -> SearchPlacePresenter(args[0] as SearchPlaces, context, args.getOrNull(1) as PlaceChoice?)
         else -> next?.create(type, context, args) ?: error("SearchPresenterFactory cannot create ${type.simpleName}")
     } as P
 }

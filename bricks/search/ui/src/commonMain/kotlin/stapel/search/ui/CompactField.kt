@@ -37,7 +37,8 @@ import stapel.ui.StapelTheme
 import stapel.ui.stapelString
 import stapel.ui.stapelFocusRing
 
-private val FieldHeight = 44.dp
+/** One line, and as tall as a finger needs. */
+internal val FieldHeight = 44.dp
 
 /** The field of a compact [SearchBox]: a pill of one line, the button to the search at its start, the one that clears it at its end. */
 @Composable

@@ -56,7 +56,7 @@ class ShowcaseTest {
     }
 
     private val slots = ListingSlots(
-        trail = { id -> listOf(ListingCrumb("3", "Home"), ListingCrumb(id, "Lamps")) },
+        trail = { id -> listOf(ListingCrumb("3", "Home"), ListingCrumb("4", "Furniture and lighting"), ListingCrumb("5", "Lamps, bulbs and shades"), ListingCrumb(id, "Lamps")) },
         onCategory = { opened += it.id },
         seller = { Box(Modifier.fillMaxWidth().height(60.dp).testTag("seller")) },
         contact = { listOf(ButtonSpec("Write", {}, testTag = "write", event = Untracked("the test's"))) },
@@ -104,6 +104,18 @@ class ShowcaseTest {
         assertEquals(
             listOf("listings.share.pressed", "listings.favourite.toggled", "listings.category.opened"), stage.recorder.tracked.map { it.first },
         )
+    }
+
+    @Test
+    fun everyStepOfALongPathIsInSight() = runComposeUiTest {
+        val stage = page(listing())
+        val page = onNodeWithTag(ListingsTestTags.PRICE).getUnclippedBoundsInRoot().left
+        stage.eachVariant { variant ->
+            for (id in listOf("3", "4", "5", "12")) {
+                val step = onNodeWithTag(ListingsTestTags.crumb(id)).performScrollTo().getUnclippedBoundsInRoot()
+                assertTrue(step.left >= page && step.right <= 360.dp, "$variant $id $step")
+            }
+        }
     }
 
     @Test

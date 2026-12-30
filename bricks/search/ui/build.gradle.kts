@@ -22,6 +22,8 @@ kotlin {
             // Tests render every screen with both shipped skins; test classpaths are not dependency edges.
             implementation(projects.stapelUiMaterial3)
             implementation(projects.stapelTesting)
+            // The platform's Back, as a test presses it.
+            implementation(libs.androidx.navigationevent.compose)
         }
         jvmTest.dependencies {
             implementation(libs.kotlinx.coroutines.swing)

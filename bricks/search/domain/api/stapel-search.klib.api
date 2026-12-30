@@ -31,6 +31,14 @@ abstract interface stapel.search.api/SearchApi { // stapel.search.api/SearchApi|
     abstract suspend fun reindex(stapel.search.api.model/ReindexRequest): stapel.result/StapelResult<stapel.search.api.model/ReindexResponse, stapel.search.api.error/ReindexError> // stapel.search.api/SearchApi.reindex|reindex(stapel.search.api.model.ReindexRequest){}[0]
 }
 
+abstract interface stapel.search.place/SearchPlaces { // stapel.search.place/SearchPlaces|null[0]
+    abstract fun last(): stapel.search.place/PlaceChoice? // stapel.search.place/SearchPlaces.last|last(){}[0]
+    abstract fun remember(stapel.search.place/PlaceChoice?) // stapel.search.place/SearchPlaces.remember|remember(stapel.search.place.PlaceChoice?){}[0]
+    abstract suspend fun find(kotlin/String): stapel.result/StapelResult<kotlin.collections/List<stapel.search.place/SearchPlace>, stapel.result/StapelError> // stapel.search.place/SearchPlaces.find|find(kotlin.String){}[0]
+    abstract suspend fun here(): stapel.search.place/HereAnswer // stapel.search.place/SearchPlaces.here|here(){}[0]
+    abstract suspend fun nameOf(stapel.search.model/SearchArea.Around): kotlin/String? // stapel.search.place/SearchPlaces.nameOf|nameOf(stapel.search.model.SearchArea.Around){}[0]
+}
+
 sealed interface stapel.search.api.error/GetHealthError : stapel.search.api.error/SearchApiError // stapel.search.api.error/GetHealthError|null[0]
 
 sealed interface stapel.search.api.error/GetQueryError : stapel.search.api.error/SearchApiError // stapel.search.api.error/GetQueryError|null[0]
@@ -1495,6 +1503,45 @@ sealed interface stapel.search.model/SearchArea { // stapel.search.model/SearchA
     }
 }
 
+sealed interface stapel.search.place/HereAnswer { // stapel.search.place/HereAnswer|null[0]
+    final class Found : stapel.search.place/HereAnswer { // stapel.search.place/HereAnswer.Found|null[0]
+        constructor <init>(stapel.search.place/SearchPlace) // stapel.search.place/HereAnswer.Found.<init>|<init>(stapel.search.place.SearchPlace){}[0]
+
+        final val place // stapel.search.place/HereAnswer.Found.place|{}place[0]
+            final fun <get-place>(): stapel.search.place/SearchPlace // stapel.search.place/HereAnswer.Found.place.<get-place>|<get-place>(){}[0]
+
+        final fun component1(): stapel.search.place/SearchPlace // stapel.search.place/HereAnswer.Found.component1|component1(){}[0]
+        final fun copy(stapel.search.place/SearchPlace = ...): stapel.search.place/HereAnswer.Found // stapel.search.place/HereAnswer.Found.copy|copy(stapel.search.place.SearchPlace){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.place/HereAnswer.Found.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.place/HereAnswer.Found.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.place/HereAnswer.Found.toString|toString(){}[0]
+    }
+
+    final object Denied : stapel.search.place/HereAnswer { // stapel.search.place/HereAnswer.Denied|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.place/HereAnswer.Denied.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.place/HereAnswer.Denied.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.place/HereAnswer.Denied.toString|toString(){}[0]
+    }
+
+    final object NoCity : stapel.search.place/HereAnswer { // stapel.search.place/HereAnswer.NoCity|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.place/HereAnswer.NoCity.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.place/HereAnswer.NoCity.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.place/HereAnswer.NoCity.toString|toString(){}[0]
+    }
+
+    final object SwitchedOff : stapel.search.place/HereAnswer { // stapel.search.place/HereAnswer.SwitchedOff|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.place/HereAnswer.SwitchedOff.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.place/HereAnswer.SwitchedOff.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.place/HereAnswer.SwitchedOff.toString|toString(){}[0]
+    }
+
+    final object TimedOut : stapel.search.place/HereAnswer { // stapel.search.place/HereAnswer.TimedOut|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.place/HereAnswer.TimedOut.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.place/HereAnswer.TimedOut.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.place/HereAnswer.TimedOut.toString|toString(){}[0]
+    }
+}
+
 sealed interface stapel.search.presentation/FilterDraftEffect { // stapel.search.presentation/FilterDraftEffect|null[0]
     final class Applied : stapel.search.presentation/FilterDraftEffect { // stapel.search.presentation/FilterDraftEffect.Applied|null[0]
         constructor <init>(stapel.search.model/SearchQuery) // stapel.search.presentation/FilterDraftEffect.Applied.<init>|<init>(stapel.search.model.SearchQuery){}[0]
@@ -1772,6 +1819,59 @@ sealed interface stapel.search.presentation/SearchIntent { // stapel.search.pres
         final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchIntent.Retry.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchIntent.Retry.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // stapel.search.presentation/SearchIntent.Retry.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.search.presentation/SearchPlaceIntent { // stapel.search.presentation/SearchPlaceIntent|null[0]
+    final class Pick : stapel.search.presentation/SearchPlaceIntent { // stapel.search.presentation/SearchPlaceIntent.Pick|null[0]
+        constructor <init>(stapel.search.place/SearchPlace) // stapel.search.presentation/SearchPlaceIntent.Pick.<init>|<init>(stapel.search.place.SearchPlace){}[0]
+
+        final val place // stapel.search.presentation/SearchPlaceIntent.Pick.place|{}place[0]
+            final fun <get-place>(): stapel.search.place/SearchPlace // stapel.search.presentation/SearchPlaceIntent.Pick.place.<get-place>|<get-place>(){}[0]
+
+        final fun component1(): stapel.search.place/SearchPlace // stapel.search.presentation/SearchPlaceIntent.Pick.component1|component1(){}[0]
+        final fun copy(stapel.search.place/SearchPlace = ...): stapel.search.presentation/SearchPlaceIntent.Pick // stapel.search.presentation/SearchPlaceIntent.Pick.copy|copy(stapel.search.place.SearchPlace){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchPlaceIntent.Pick.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchPlaceIntent.Pick.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchPlaceIntent.Pick.toString|toString(){}[0]
+    }
+
+    final class Radius : stapel.search.presentation/SearchPlaceIntent { // stapel.search.presentation/SearchPlaceIntent.Radius|null[0]
+        constructor <init>(kotlin/Double) // stapel.search.presentation/SearchPlaceIntent.Radius.<init>|<init>(kotlin.Double){}[0]
+
+        final val km // stapel.search.presentation/SearchPlaceIntent.Radius.km|{}km[0]
+            final fun <get-km>(): kotlin/Double // stapel.search.presentation/SearchPlaceIntent.Radius.km.<get-km>|<get-km>(){}[0]
+
+        final fun component1(): kotlin/Double // stapel.search.presentation/SearchPlaceIntent.Radius.component1|component1(){}[0]
+        final fun copy(kotlin/Double = ...): stapel.search.presentation/SearchPlaceIntent.Radius // stapel.search.presentation/SearchPlaceIntent.Radius.copy|copy(kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchPlaceIntent.Radius.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchPlaceIntent.Radius.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchPlaceIntent.Radius.toString|toString(){}[0]
+    }
+
+    final class Type : stapel.search.presentation/SearchPlaceIntent { // stapel.search.presentation/SearchPlaceIntent.Type|null[0]
+        constructor <init>(kotlin/String) // stapel.search.presentation/SearchPlaceIntent.Type.<init>|<init>(kotlin.String){}[0]
+
+        final val text // stapel.search.presentation/SearchPlaceIntent.Type.text|{}text[0]
+            final fun <get-text>(): kotlin/String // stapel.search.presentation/SearchPlaceIntent.Type.text.<get-text>|<get-text>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.search.presentation/SearchPlaceIntent.Type.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.search.presentation/SearchPlaceIntent.Type // stapel.search.presentation/SearchPlaceIntent.Type.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchPlaceIntent.Type.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchPlaceIntent.Type.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchPlaceIntent.Type.toString|toString(){}[0]
+    }
+
+    final object Here : stapel.search.presentation/SearchPlaceIntent { // stapel.search.presentation/SearchPlaceIntent.Here|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchPlaceIntent.Here.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchPlaceIntent.Here.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchPlaceIntent.Here.toString|toString(){}[0]
+    }
+
+    final object Retry : stapel.search.presentation/SearchPlaceIntent { // stapel.search.presentation/SearchPlaceIntent.Retry|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchPlaceIntent.Retry.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchPlaceIntent.Retry.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.search.presentation/SearchPlaceIntent.Retry.toString|toString(){}[0]
     }
 }
 
@@ -3026,6 +3126,55 @@ final class stapel.search.model/SuggestedCategory { // stapel.search.model/Sugge
     final fun toString(): kotlin/String // stapel.search.model/SuggestedCategory.toString|toString(){}[0]
 }
 
+final class stapel.search.place/PlaceChoice { // stapel.search.place/PlaceChoice|null[0]
+    constructor <init>(stapel.search.place/SearchPlace, kotlin/Double = ...) // stapel.search.place/PlaceChoice.<init>|<init>(stapel.search.place.SearchPlace;kotlin.Double){}[0]
+
+    final val area // stapel.search.place/PlaceChoice.area|{}area[0]
+        final fun <get-area>(): stapel.search.model/SearchArea.Around // stapel.search.place/PlaceChoice.area.<get-area>|<get-area>(){}[0]
+    final val place // stapel.search.place/PlaceChoice.place|{}place[0]
+        final fun <get-place>(): stapel.search.place/SearchPlace // stapel.search.place/PlaceChoice.place.<get-place>|<get-place>(){}[0]
+    final val radiusKm // stapel.search.place/PlaceChoice.radiusKm|{}radiusKm[0]
+        final fun <get-radiusKm>(): kotlin/Double // stapel.search.place/PlaceChoice.radiusKm.<get-radiusKm>|<get-radiusKm>(){}[0]
+
+    final fun component1(): stapel.search.place/SearchPlace // stapel.search.place/PlaceChoice.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // stapel.search.place/PlaceChoice.component2|component2(){}[0]
+    final fun copy(stapel.search.place/SearchPlace = ..., kotlin/Double = ...): stapel.search.place/PlaceChoice // stapel.search.place/PlaceChoice.copy|copy(stapel.search.place.SearchPlace;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.place/PlaceChoice.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.search.place/PlaceChoice.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.search.place/PlaceChoice.toString|toString(){}[0]
+
+    final object Companion { // stapel.search.place/PlaceChoice.Companion|null[0]
+        final const val DEFAULT_RADIUS_KM // stapel.search.place/PlaceChoice.Companion.DEFAULT_RADIUS_KM|{}DEFAULT_RADIUS_KM[0]
+            final fun <get-DEFAULT_RADIUS_KM>(): kotlin/Double // stapel.search.place/PlaceChoice.Companion.DEFAULT_RADIUS_KM.<get-DEFAULT_RADIUS_KM>|<get-DEFAULT_RADIUS_KM>(){}[0]
+
+        final val RADIUSES // stapel.search.place/PlaceChoice.Companion.RADIUSES|{}RADIUSES[0]
+            final fun <get-RADIUSES>(): kotlin.collections/List<kotlin/Double> // stapel.search.place/PlaceChoice.Companion.RADIUSES.<get-RADIUSES>|<get-RADIUSES>(){}[0]
+    }
+}
+
+final class stapel.search.place/SearchPlace { // stapel.search.place/SearchPlace|null[0]
+    constructor <init>(kotlin/String, kotlin/Double, kotlin/Double, kotlin/String? = ...) // stapel.search.place/SearchPlace.<init>|<init>(kotlin.String;kotlin.Double;kotlin.Double;kotlin.String?){}[0]
+
+    final val detail // stapel.search.place/SearchPlace.detail|{}detail[0]
+        final fun <get-detail>(): kotlin/String? // stapel.search.place/SearchPlace.detail.<get-detail>|<get-detail>(){}[0]
+    final val lat // stapel.search.place/SearchPlace.lat|{}lat[0]
+        final fun <get-lat>(): kotlin/Double // stapel.search.place/SearchPlace.lat.<get-lat>|<get-lat>(){}[0]
+    final val lon // stapel.search.place/SearchPlace.lon|{}lon[0]
+        final fun <get-lon>(): kotlin/Double // stapel.search.place/SearchPlace.lon.<get-lon>|<get-lon>(){}[0]
+    final val name // stapel.search.place/SearchPlace.name|{}name[0]
+        final fun <get-name>(): kotlin/String // stapel.search.place/SearchPlace.name.<get-name>|<get-name>(){}[0]
+
+    final fun around(kotlin/Double): stapel.search.model/SearchArea.Around // stapel.search.place/SearchPlace.around|around(kotlin.Double){}[0]
+    final fun component1(): kotlin/String // stapel.search.place/SearchPlace.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // stapel.search.place/SearchPlace.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // stapel.search.place/SearchPlace.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // stapel.search.place/SearchPlace.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/String? = ...): stapel.search.place/SearchPlace // stapel.search.place/SearchPlace.copy|copy(kotlin.String;kotlin.Double;kotlin.Double;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.place/SearchPlace.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.search.place/SearchPlace.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.search.place/SearchPlace.toString|toString(){}[0]
+}
+
 final class stapel.search.presentation/FilterDraftPresenter : stapel.mvi/Presenter<stapel.search.presentation/FilterDraftState, stapel.search.presentation/FilterDraftIntent, stapel.search.presentation/FilterDraftEffect> { // stapel.search.presentation/FilterDraftPresenter|null[0]
     constructor <init>(stapel.search/StapelSearch, stapel.mvi/PresenterContext) // stapel.search.presentation/FilterDraftPresenter.<init>|<init>(stapel.search.StapelSearch;stapel.mvi.PresenterContext){}[0]
 }
@@ -3069,7 +3218,7 @@ final class stapel.search.presentation/FilterDraftState { // stapel.search.prese
 }
 
 final class stapel.search.presentation/SearchBoxPresenter : stapel.mvi/Presenter<stapel.search.presentation/SearchBoxState, stapel.search.presentation/SearchBoxIntent, stapel.search.presentation/SearchBoxEffect> { // stapel.search.presentation/SearchBoxPresenter|null[0]
-    constructor <init>(stapel.search/StapelSearch, stapel.mvi/PresenterContext, stapel.search.model/SearchQuery = ...) // stapel.search.presentation/SearchBoxPresenter.<init>|<init>(stapel.search.StapelSearch;stapel.mvi.PresenterContext;stapel.search.model.SearchQuery){}[0]
+    constructor <init>(stapel.search/StapelSearch, stapel.mvi/PresenterContext, stapel.search.model/SearchQuery = ..., kotlin/String = ...) // stapel.search.presentation/SearchBoxPresenter.<init>|<init>(stapel.search.StapelSearch;stapel.mvi.PresenterContext;stapel.search.model.SearchQuery;kotlin.String){}[0]
 }
 
 final class stapel.search.presentation/SearchBoxState { // stapel.search.presentation/SearchBoxState|null[0]
@@ -3089,6 +3238,52 @@ final class stapel.search.presentation/SearchBoxState { // stapel.search.present
     final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchBoxState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchBoxState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // stapel.search.presentation/SearchBoxState.toString|toString(){}[0]
+}
+
+final class stapel.search.presentation/SearchPlacePresenter : stapel.mvi/Presenter<stapel.search.presentation/SearchPlaceState, stapel.search.presentation/SearchPlaceIntent, kotlin/Nothing> { // stapel.search.presentation/SearchPlacePresenter|null[0]
+    constructor <init>(stapel.search.place/SearchPlaces, stapel.mvi/PresenterContext, stapel.search.place/PlaceChoice? = ...) // stapel.search.presentation/SearchPlacePresenter.<init>|<init>(stapel.search.place.SearchPlaces;stapel.mvi.PresenterContext;stapel.search.place.PlaceChoice?){}[0]
+}
+
+final class stapel.search.presentation/SearchPlaceState { // stapel.search.presentation/SearchPlaceState|null[0]
+    constructor <init>(kotlin/String = ..., kotlin/Int = ..., kotlin.collections/List<stapel.search.place/SearchPlace> = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.search.place/SearchPlace? = ..., kotlin/Double = ..., kotlin/Boolean = ..., stapel.search.place/HereAnswer? = ...) // stapel.search.presentation/SearchPlaceState.<init>|<init>(kotlin.String;kotlin.Int;kotlin.collections.List<stapel.search.place.SearchPlace>;kotlin.Boolean;kotlin.Boolean;stapel.result.StapelError?;stapel.search.place.SearchPlace?;kotlin.Double;kotlin.Boolean;stapel.search.place.HereAnswer?){}[0]
+
+    final val choice // stapel.search.presentation/SearchPlaceState.choice|{}choice[0]
+        final fun <get-choice>(): stapel.search.place/PlaceChoice? // stapel.search.presentation/SearchPlaceState.choice.<get-choice>|<get-choice>(){}[0]
+    final val error // stapel.search.presentation/SearchPlaceState.error|{}error[0]
+        final fun <get-error>(): stapel.result/StapelError? // stapel.search.presentation/SearchPlaceState.error.<get-error>|<get-error>(){}[0]
+    final val finding // stapel.search.presentation/SearchPlaceState.finding|{}finding[0]
+        final fun <get-finding>(): kotlin/Boolean // stapel.search.presentation/SearchPlaceState.finding.<get-finding>|<get-finding>(){}[0]
+    final val found // stapel.search.presentation/SearchPlaceState.found|{}found[0]
+        final fun <get-found>(): kotlin.collections/List<stapel.search.place/SearchPlace> // stapel.search.presentation/SearchPlaceState.found.<get-found>|<get-found>(){}[0]
+    final val input // stapel.search.presentation/SearchPlaceState.input|{}input[0]
+        final fun <get-input>(): kotlin/String // stapel.search.presentation/SearchPlaceState.input.<get-input>|<get-input>(){}[0]
+    final val inputEdition // stapel.search.presentation/SearchPlaceState.inputEdition|{}inputEdition[0]
+        final fun <get-inputEdition>(): kotlin/Int // stapel.search.presentation/SearchPlaceState.inputEdition.<get-inputEdition>|<get-inputEdition>(){}[0]
+    final val locating // stapel.search.presentation/SearchPlaceState.locating|{}locating[0]
+        final fun <get-locating>(): kotlin/Boolean // stapel.search.presentation/SearchPlaceState.locating.<get-locating>|<get-locating>(){}[0]
+    final val nothing // stapel.search.presentation/SearchPlaceState.nothing|{}nothing[0]
+        final fun <get-nothing>(): kotlin/Boolean // stapel.search.presentation/SearchPlaceState.nothing.<get-nothing>|<get-nothing>(){}[0]
+    final val place // stapel.search.presentation/SearchPlaceState.place|{}place[0]
+        final fun <get-place>(): stapel.search.place/SearchPlace? // stapel.search.presentation/SearchPlaceState.place.<get-place>|<get-place>(){}[0]
+    final val radiusKm // stapel.search.presentation/SearchPlaceState.radiusKm|{}radiusKm[0]
+        final fun <get-radiusKm>(): kotlin/Double // stapel.search.presentation/SearchPlaceState.radiusKm.<get-radiusKm>|<get-radiusKm>(){}[0]
+    final val trouble // stapel.search.presentation/SearchPlaceState.trouble|{}trouble[0]
+        final fun <get-trouble>(): stapel.search.place/HereAnswer? // stapel.search.presentation/SearchPlaceState.trouble.<get-trouble>|<get-trouble>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.search.presentation/SearchPlaceState.component1|component1(){}[0]
+    final fun component10(): stapel.search.place/HereAnswer? // stapel.search.presentation/SearchPlaceState.component10|component10(){}[0]
+    final fun component2(): kotlin/Int // stapel.search.presentation/SearchPlaceState.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<stapel.search.place/SearchPlace> // stapel.search.presentation/SearchPlaceState.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // stapel.search.presentation/SearchPlaceState.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // stapel.search.presentation/SearchPlaceState.component5|component5(){}[0]
+    final fun component6(): stapel.result/StapelError? // stapel.search.presentation/SearchPlaceState.component6|component6(){}[0]
+    final fun component7(): stapel.search.place/SearchPlace? // stapel.search.presentation/SearchPlaceState.component7|component7(){}[0]
+    final fun component8(): kotlin/Double // stapel.search.presentation/SearchPlaceState.component8|component8(){}[0]
+    final fun component9(): kotlin/Boolean // stapel.search.presentation/SearchPlaceState.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlin.collections/List<stapel.search.place/SearchPlace> = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., stapel.result/StapelError? = ..., stapel.search.place/SearchPlace? = ..., kotlin/Double = ..., kotlin/Boolean = ..., stapel.search.place/HereAnswer? = ...): stapel.search.presentation/SearchPlaceState // stapel.search.presentation/SearchPlaceState.copy|copy(kotlin.String;kotlin.Int;kotlin.collections.List<stapel.search.place.SearchPlace>;kotlin.Boolean;kotlin.Boolean;stapel.result.StapelError?;stapel.search.place.SearchPlace?;kotlin.Double;kotlin.Boolean;stapel.search.place.HereAnswer?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.search.presentation/SearchPlaceState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.search.presentation/SearchPlaceState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.search.presentation/SearchPlaceState.toString|toString(){}[0]
 }
 
 final class stapel.search.presentation/SearchPresenter : stapel.mvi/Presenter<stapel.search.presentation/SearchState, stapel.search.presentation/SearchIntent, kotlin/Nothing> { // stapel.search.presentation/SearchPresenter|null[0]

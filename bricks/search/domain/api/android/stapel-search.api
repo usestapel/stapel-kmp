@@ -2534,6 +2534,96 @@ public final class stapel/search/model/SuggestedCategory {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class stapel/search/place/HereAnswer {
+}
+
+public final class stapel/search/place/HereAnswer$Denied : stapel/search/place/HereAnswer {
+	public static final field INSTANCE Lstapel/search/place/HereAnswer$Denied;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/place/HereAnswer$Found : stapel/search/place/HereAnswer {
+	public fun <init> (Lstapel/search/place/SearchPlace;)V
+	public final fun component1 ()Lstapel/search/place/SearchPlace;
+	public final fun copy (Lstapel/search/place/SearchPlace;)Lstapel/search/place/HereAnswer$Found;
+	public static synthetic fun copy$default (Lstapel/search/place/HereAnswer$Found;Lstapel/search/place/SearchPlace;ILjava/lang/Object;)Lstapel/search/place/HereAnswer$Found;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlace ()Lstapel/search/place/SearchPlace;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/place/HereAnswer$NoCity : stapel/search/place/HereAnswer {
+	public static final field INSTANCE Lstapel/search/place/HereAnswer$NoCity;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/place/HereAnswer$SwitchedOff : stapel/search/place/HereAnswer {
+	public static final field INSTANCE Lstapel/search/place/HereAnswer$SwitchedOff;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/place/HereAnswer$TimedOut : stapel/search/place/HereAnswer {
+	public static final field INSTANCE Lstapel/search/place/HereAnswer$TimedOut;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/place/PlaceChoice {
+	public static final field Companion Lstapel/search/place/PlaceChoice$Companion;
+	public static final field DEFAULT_RADIUS_KM D
+	public fun <init> (Lstapel/search/place/SearchPlace;D)V
+	public synthetic fun <init> (Lstapel/search/place/SearchPlace;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/search/place/SearchPlace;
+	public final fun component2 ()D
+	public final fun copy (Lstapel/search/place/SearchPlace;D)Lstapel/search/place/PlaceChoice;
+	public static synthetic fun copy$default (Lstapel/search/place/PlaceChoice;Lstapel/search/place/SearchPlace;DILjava/lang/Object;)Lstapel/search/place/PlaceChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArea ()Lstapel/search/model/SearchArea$Around;
+	public final fun getPlace ()Lstapel/search/place/SearchPlace;
+	public final fun getRadiusKm ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/place/PlaceChoice$Companion {
+	public final fun getRADIUSES ()Ljava/util/List;
+}
+
+public final class stapel/search/place/SearchPlace {
+	public fun <init> (Ljava/lang/String;DDLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;DDLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun around (D)Lstapel/search/model/SearchArea$Around;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;DDLjava/lang/String;)Lstapel/search/place/SearchPlace;
+	public static synthetic fun copy$default (Lstapel/search/place/SearchPlace;Ljava/lang/String;DDLjava/lang/String;ILjava/lang/Object;)Lstapel/search/place/SearchPlace;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getLat ()D
+	public final fun getLon ()D
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/place/SearchPlaces {
+	public abstract fun find (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun here (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun last ()Lstapel/search/place/PlaceChoice;
+	public abstract fun nameOf (Lstapel/search/model/SearchArea$Around;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun remember (Lstapel/search/place/PlaceChoice;)V
+}
+
 public abstract interface class stapel/search/presentation/FilterDraftEffect {
 }
 
@@ -2728,8 +2818,8 @@ public final class stapel/search/presentation/SearchBoxIntent$Type : stapel/sear
 }
 
 public final class stapel/search/presentation/SearchBoxPresenter : stapel/mvi/Presenter {
-	public fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;Lstapel/search/model/SearchQuery;)V
-	public synthetic fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;Lstapel/search/model/SearchQuery;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;Lstapel/search/model/SearchQuery;Ljava/lang/String;)V
+	public synthetic fun <init> (Lstapel/search/StapelSearch;Lstapel/mvi/PresenterContext;Lstapel/search/model/SearchQuery;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -2852,6 +2942,94 @@ public final class stapel/search/presentation/SearchIntent$Type : stapel/search/
 	public static synthetic fun copy$default (Lstapel/search/presentation/SearchIntent$Type;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/SearchIntent$Type;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/search/presentation/SearchPlaceIntent {
+}
+
+public final class stapel/search/presentation/SearchPlaceIntent$Here : stapel/search/presentation/SearchPlaceIntent {
+	public static final field INSTANCE Lstapel/search/presentation/SearchPlaceIntent$Here;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchPlaceIntent$Pick : stapel/search/presentation/SearchPlaceIntent {
+	public fun <init> (Lstapel/search/place/SearchPlace;)V
+	public final fun component1 ()Lstapel/search/place/SearchPlace;
+	public final fun copy (Lstapel/search/place/SearchPlace;)Lstapel/search/presentation/SearchPlaceIntent$Pick;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchPlaceIntent$Pick;Lstapel/search/place/SearchPlace;ILjava/lang/Object;)Lstapel/search/presentation/SearchPlaceIntent$Pick;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlace ()Lstapel/search/place/SearchPlace;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchPlaceIntent$Radius : stapel/search/presentation/SearchPlaceIntent {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Lstapel/search/presentation/SearchPlaceIntent$Radius;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchPlaceIntent$Radius;DILjava/lang/Object;)Lstapel/search/presentation/SearchPlaceIntent$Radius;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKm ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchPlaceIntent$Retry : stapel/search/presentation/SearchPlaceIntent {
+	public static final field INSTANCE Lstapel/search/presentation/SearchPlaceIntent$Retry;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchPlaceIntent$Type : stapel/search/presentation/SearchPlaceIntent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/search/presentation/SearchPlaceIntent$Type;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchPlaceIntent$Type;Ljava/lang/String;ILjava/lang/Object;)Lstapel/search/presentation/SearchPlaceIntent$Type;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/search/presentation/SearchPlacePresenter : stapel/mvi/Presenter {
+	public fun <init> (Lstapel/search/place/SearchPlaces;Lstapel/mvi/PresenterContext;Lstapel/search/place/PlaceChoice;)V
+	public synthetic fun <init> (Lstapel/search/place/SearchPlaces;Lstapel/mvi/PresenterContext;Lstapel/search/place/PlaceChoice;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/search/presentation/SearchPlaceState {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;ILjava/util/List;ZZLstapel/result/StapelError;Lstapel/search/place/SearchPlace;DZLstapel/search/place/HereAnswer;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/util/List;ZZLstapel/result/StapelError;Lstapel/search/place/SearchPlace;DZLstapel/search/place/HereAnswer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Lstapel/search/place/HereAnswer;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Lstapel/result/StapelError;
+	public final fun component7 ()Lstapel/search/place/SearchPlace;
+	public final fun component8 ()D
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;ILjava/util/List;ZZLstapel/result/StapelError;Lstapel/search/place/SearchPlace;DZLstapel/search/place/HereAnswer;)Lstapel/search/presentation/SearchPlaceState;
+	public static synthetic fun copy$default (Lstapel/search/presentation/SearchPlaceState;Ljava/lang/String;ILjava/util/List;ZZLstapel/result/StapelError;Lstapel/search/place/SearchPlace;DZLstapel/search/place/HereAnswer;ILjava/lang/Object;)Lstapel/search/presentation/SearchPlaceState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChoice ()Lstapel/search/place/PlaceChoice;
+	public final fun getError ()Lstapel/result/StapelError;
+	public final fun getFinding ()Z
+	public final fun getFound ()Ljava/util/List;
+	public final fun getInput ()Ljava/lang/String;
+	public final fun getInputEdition ()I
+	public final fun getLocating ()Z
+	public final fun getNothing ()Z
+	public final fun getPlace ()Lstapel/search/place/SearchPlace;
+	public final fun getRadiusKm ()D
+	public final fun getTrouble ()Lstapel/search/place/HereAnswer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

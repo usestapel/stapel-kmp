@@ -2,12 +2,13 @@ package stapel.listings.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -271,30 +271,35 @@ private fun Facts(state: ListingState, listing: Listing, onIntent: (ListingInten
 
 private fun String.unbroken(): String = replace(' ', '\u00A0')
 
-/** The path as one quiet line that scrolls sideways; a step opens its category. */
+/** The path in quiet words, on as many lines as it needs; a step opens its category. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Path(trail: List<ListingCrumb>, onCategory: ((ListingCrumb) -> Unit)?) {
     if (trail.isEmpty()) return
     val style = StapelTheme.type.bodySmall
     val muted = StapelTheme.colors.textMuted
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
         trail.forEachIndexed { index, crumb ->
-            if (index > 0) StapelText(" › ", style = style, color = muted)
-            if (onCategory == null) {
-                StapelText(crumb.name, style = style, color = muted)
-            } else {
-                val interaction = remember { MutableInteractionSource() }
-                Box(
-                    Modifier
-                        .heightIn(min = StapelTheme.layout.minTouchTarget)
-                        .stapelFocusRing(interaction, StapelTheme.shapes.sm)
-                        .clickable(
-                            interactionSource = interaction, indication = null, role = Role.Button,
-                            onClick = tracked(ListingsUiEvents.CategoryOpened.with("id" to crumb.id)) { onCategory(crumb) },
-                        )
-                        .testTag(ListingsTestTags.crumb(crumb.id)),
-                    contentAlignment = Alignment.Center,
-                ) { StapelText(crumb.name, style = style, color = muted) }
+            // The mark stays with the step before it: no line starts with one.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onCategory == null) {
+                    StapelText(crumb.name, Modifier.weight(1f, fill = false), style = style, color = muted)
+                } else {
+                    val interaction = remember { MutableInteractionSource() }
+                    Box(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .heightIn(min = StapelTheme.layout.minTouchTarget)
+                            .stapelFocusRing(interaction, StapelTheme.shapes.sm)
+                            .clickable(
+                                interactionSource = interaction, indication = null, role = Role.Button,
+                                onClick = tracked(ListingsUiEvents.CategoryOpened.with("id" to crumb.id)) { onCategory(crumb) },
+                            )
+                            .testTag(ListingsTestTags.crumb(crumb.id)),
+                        contentAlignment = Alignment.Center,
+                    ) { StapelText(crumb.name, style = style, color = muted) }
+                }
+                if (index < trail.lastIndex) StapelText(" › ", style = style, color = muted)
             }
         }
     }

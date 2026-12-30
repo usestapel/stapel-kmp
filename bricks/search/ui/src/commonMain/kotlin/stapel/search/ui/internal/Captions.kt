@@ -40,13 +40,24 @@ internal fun caption(filter: ActiveFilter, facets: SearchFacets): String = when 
         val range = range(filter.range, money = filter.currency != null) + unitOf(filter.unit, filter.currency)?.let { "\u00A0$it" }.orEmpty()
         filter.label?.let { pair(words(it), range) } ?: range
     }
-    is ActiveFilter.Place -> (filter.area as? SearchArea.Around)?.radiusKm
-        ?.let { stapelString(SearchStrings.Radius, "km" to plainNumber(it)) }
-        ?: stapelString(SearchStrings.Place)
+    is ActiveFilter.Place -> placeCaption(filter.area)
     is ActiveFilter.Category -> pair(
         stapelString(SearchStrings.Category),
         LocalSearchCategoryNames.current.name(filter.resolved?.path ?: filter.category) ?: filter.resolved?.slugs?.lastOrNull() ?: filter.category,
     )
+}
+
+/** The place by its name with the distance around it, as far as they are known. */
+@Composable
+internal fun placeCaption(area: SearchArea): String {
+    val around = area as? SearchArea.Around ?: return stapelString(SearchStrings.Place)
+    val km = around.radiusKm?.let(::plainNumber)
+    val name = placeName(around)
+    return when {
+        name == null -> if (km == null) stapelString(SearchStrings.Place) else stapelString(SearchStrings.Radius, "km" to km)
+        km == null -> name
+        else -> stapelString(SearchStrings.PlaceAround, "place" to name, "km" to km)
+    }
 }
 
 @Composable

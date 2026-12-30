@@ -3,6 +3,7 @@ package stapel.search.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import stapel.search.error.SearchErrorReason
 import stapel.search.facet.ActiveFilter
 import stapel.search.model.HitCount
 import stapel.search.model.SearchArea
+import stapel.search.model.SearchFacets
 import stapel.search.model.SearchHit
 import stapel.search.model.SearchSorts
 import stapel.search.presentation.FilterDraftIntent
@@ -62,8 +64,8 @@ import stapel.ui.stapelString
 import stapel.ui.tracked
 
 /** Two columns on the narrowest phone. */
-private val PhoneCell = 150.dp
-private val WideCell = 208.dp
+internal val PhoneCell = 150.dp
+internal val WideCell = 208.dp
 
 /**
  * The search page (`search.results`, `/s`): the field with its suggestions over the results.
@@ -158,30 +160,40 @@ private fun Controls(state: SearchState, onIntent: (SearchIntent) -> Unit, onDra
             testTag = SearchTestTags.FILTERS,
             event = SearchUiEvents.FiltersOpened,
         )
-        StapelChip(
-            state.sort?.let { sortName(it) } ?: stapelString(SearchStrings.Sort),
-            kind = ChipKind.Choice,
-            onClick = { sorting = true },
-            leadingIcon = StapelIconIds.ChevronDown,
-            enabled = state.query != null,
-            testTag = SearchTestTags.SORT,
-            event = Untracked("opens the choice; the pick records"),
-        )
+        SortChip(state) { sorting = true }
     }
-    if (sorting) {
-        val sorts = SearchSorts.all.filter { it != SearchSorts.DISTANCE || state.query?.area is SearchArea.Around }
-        val names = sorts.associateWith { sortName(it) }
-        PickerSheet(
-            title = stapelString(SearchStrings.Sort),
-            options = sorts,
-            optionLabel = { names.getValue(it) },
-            selected = setOfNotNull(state.sort),
-            onSelect = tracked(SearchUiEvents.SortChosen, { mapOf("sort" to it.first()) }) { picked: Set<String> -> onIntent(SearchIntent.Sort(picked.first())) },
-            event = HandlerRecords,
-            onDismiss = { sorting = false },
-            testTag = SearchTestTags.SORT_SHEET,
-        )
-    }
+    if (sorting) SortSheet(state, onIntent) { sorting = false }
+}
+
+/** The button that opens the choice of the order. */
+@Composable
+internal fun SortChip(state: SearchState, onOpen: () -> Unit) {
+    StapelChip(
+        state.sort?.let { sortName(it) } ?: stapelString(SearchStrings.Sort),
+        kind = ChipKind.Choice,
+        onClick = onOpen,
+        leadingIcon = StapelIconIds.ChevronDown,
+        enabled = state.query != null,
+        testTag = SearchTestTags.SORT,
+        event = Untracked("opens the choice; the pick records"),
+    )
+}
+
+/** The choice of the order; by distance only from a point. */
+@Composable
+internal fun SortSheet(state: SearchState, onIntent: (SearchIntent) -> Unit, onDismiss: () -> Unit) {
+    val sorts = SearchSorts.all.filter { it != SearchSorts.DISTANCE || state.query?.area is SearchArea.Around }
+    val names = sorts.associateWith { sortName(it) }
+    PickerSheet(
+        title = stapelString(SearchStrings.Sort),
+        options = sorts,
+        optionLabel = { names.getValue(it) },
+        selected = setOfNotNull(state.sort),
+        onSelect = tracked(SearchUiEvents.SortChosen, { mapOf("sort" to it.first()) }) { picked: Set<String> -> onIntent(SearchIntent.Sort(picked.first())) },
+        event = HandlerRecords,
+        onDismiss = onDismiss,
+        testTag = SearchTestTags.SORT_SHEET,
+    )
 }
 
 /** What the search is narrowed by, each with the button that takes it off. */
@@ -194,21 +206,7 @@ private fun Applied(state: SearchState, active: List<ActiveFilter>, onIntent: (S
         horizontalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s2),
     ) {
         for (filter in active) {
-            val caption = caption(filter, state.facets)
-            val (tag, feature) = when (filter) {
-                is ActiveFilter.Value -> SearchTestTags.applied(filter.slug, filter.value) to filter.slug
-                is ActiveFilter.Between -> SearchTestTags.appliedRange(filter.slug) to filter.slug
-                is ActiveFilter.Place -> SearchTestTags.PLACE to "place"
-                is ActiveFilter.Category -> SearchTestTags.CATEGORY to "category"
-            }
-            StapelChip(
-                caption,
-                kind = ChipKind.Input,
-                leadingIcon = if (filter is ActiveFilter.Place) StapelIconIds.MapPin else null,
-                onRemove = tracked(SearchUiEvents.FilterRemoved.with("filter" to feature)) { onIntent(SearchIntent.Remove(filter)) },
-                removeLabel = stapelString(SearchStrings.FilterRemove, "filter" to caption),
-                testTag = tag,
-            )
+            AppliedChip(filter, state.facets, onIntent)
         }
         val count = state.query?.filterCount ?: 0
         if (count > 1) {
@@ -222,10 +220,40 @@ private fun Applied(state: SearchState, active: List<ActiveFilter>, onIntent: (S
     }
 }
 
+/**
+ * One narrowing with the button that takes it off.
+ *
+ * @param tags false where the same narrowing is on screen already under its tag.
+ */
+@Composable
+internal fun AppliedChip(filter: ActiveFilter, facets: SearchFacets, onIntent: (SearchIntent) -> Unit, tags: Boolean = true) {
+    val caption = caption(filter, facets)
+    val (tag, feature) = when (filter) {
+        is ActiveFilter.Value -> SearchTestTags.applied(filter.slug, filter.value) to filter.slug
+        is ActiveFilter.Between -> SearchTestTags.appliedRange(filter.slug) to filter.slug
+        is ActiveFilter.Place -> SearchTestTags.PLACE to "place"
+        is ActiveFilter.Category -> SearchTestTags.CATEGORY to "category"
+    }
+    StapelChip(
+        caption,
+        kind = ChipKind.Input,
+        leadingIcon = if (filter is ActiveFilter.Place) StapelIconIds.MapPin else null,
+        onRemove = tracked(SearchUiEvents.FilterRemoved.with("filter" to feature)) { onIntent(SearchIntent.Remove(filter)) },
+        removeLabel = stapelString(SearchStrings.FilterRemove, "filter" to caption),
+        testTag = tag.takeIf { tags },
+    )
+}
+
 @Composable
 private fun Count(state: SearchState) {
     if (state.outdated || state.results.items.isEmpty()) return
-    val text = when (val count = state.count) {
+    Counted(state.count)
+}
+
+/** How many match; nothing when the server cannot say. */
+@Composable
+internal fun Counted(found: HitCount) {
+    val text = when (val count = found) {
         is HitCount.Exact -> stapelPlural(SearchStrings.CountExact, count.value.toLong())
         is HitCount.AtLeast -> stapelPlural(SearchStrings.CountAtLeast, count.value.toLong())
         HitCount.Unknown -> return
@@ -269,6 +297,8 @@ private fun Rows(
                 onLoadMore = { onIntent(SearchIntent.LoadMore) },
                 modifier = Modifier.fillMaxWidth().weight(1f).testTag(SearchTestTags.GRID),
                 footer = { Append(state.results.append, onIntent) },
+                head = {},
+                contentPadding = PaddingValues(),
             ) { hit -> card.Card(hit, onOpen?.let { open -> { open(hit) } }) }
         }
     }
@@ -276,7 +306,7 @@ private fun Rows(
 
 /** The row after the last result. */
 @Composable
-private fun Append(append: AppendStatus, onIntent: (SearchIntent) -> Unit) {
+internal fun Append(append: AppendStatus, onIntent: (SearchIntent) -> Unit) {
     when (append) {
         AppendStatus.Idle -> Unit
         AppendStatus.Loading -> StapelListStatus(ListStatusKind.Appending, stapelString(CoreUiStrings.LoadingMore), testTag = SearchTestTags.APPEND)
