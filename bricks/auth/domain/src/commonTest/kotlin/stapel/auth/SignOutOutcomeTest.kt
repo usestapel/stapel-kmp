@@ -203,12 +203,12 @@ class SignOutOutcomeTest {
         app.auth.session.restore()
         app.auth.sessionImpl.adopt(session("u1", AuthResponseStatus.LoggedIn))
         val envelope = ErrorEnvelope(ErrorCode("error.429.rate_limited"), 429, ErrorParams.Empty)
-        app.transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.RateLimited(10.minutes, envelope)) }
+        app.transport.on(Ops.LOGOUT) { FakeAnswer.Failure(TransportFailure.RateLimited(4.minutes, envelope)) }
         assertEquals(LogoutResult.LocalOnly, app.auth.session.logout())
         advanceTimeBy(3.seconds)
         assertEquals(2, app.sent.size, "the first repeat learns the wait")
         app.logout(up = true)
-        advanceTimeBy(9.minutes)
+        advanceTimeBy(3.minutes)
         assertEquals(2, app.sent.size)
         advanceTimeBy(2.minutes)
         assertEquals(3, app.sent.size)

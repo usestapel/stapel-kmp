@@ -59,6 +59,7 @@ import stapel.wire.sameAccount
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -290,8 +291,7 @@ internal class DefaultSessionManager(
         restoreLock.withLock {
             if (restored) return
             restored = true
-            if (!watching) watch()
-            watching = true
+            watch()
             try {
                 if (cookies) {
                     checkLock.withLock {
@@ -309,7 +309,10 @@ internal class DefaultSessionManager(
         }
     }
 
+    /** Once: a start cancelled on the way is followed by another, or by a sign-in. Under [restoreLock]. */
     private fun watch() {
+        if (watching) return
+        watching = true
         journal.catchUp()
         watchTabs()
         if (cookies) {
@@ -534,7 +537,11 @@ internal class DefaultSessionManager(
             val now = (renewed as? RefreshOutcome.Rotated)?.let { sessionOf(it.tokens).accountId } ?: when (val again = askStatus()) {
                 is CookieStatus.Unknown -> return CookieFinding.NoVerdict(again.repeatable)
                 is CookieStatus.Live -> again.accountId
-                CookieStatus.SignedOut, null -> null
+                CookieStatus.SignedOut, null -> {
+                    // Nothing is left to end, and a call that names nobody would end a sign-in made since in another tab.
+                    if (renewed is RefreshOutcome.Rejected && !renewed.unasked) return CookieFinding.Nobody.also { marks.remove() }
+                    null
+                }
             }
             if (now != null && !ours(now)) return othersCookies()
             // Without a refresh the server would know nobody again.
@@ -663,7 +670,7 @@ internal class DefaultSessionManager(
         while (true) {
             val next = lock.withLock { unrevoked.firstOrNull().also { if (it == null) revoking = null } } ?: return
             // What the server asked for is not cut short by a network that returns.
-            next.retryAfter?.let { delay(it) }
+            next.retryAfter?.let { delay(it.coerceAtMost(LONGEST_WAIT)) }
             pauseOrWake(next.tries)
             deps.connectivity?.status?.first { it != NetworkStatus.Offline }
             if (lock.withLock { next !in unrevoked }) continue
@@ -2010,6 +2017,9 @@ private val RETRY_BACKOFF = listOf(2.seconds, 5.seconds, 15.seconds, 30.seconds,
 
 /** How often the server's sign-out is repeated (rule 19); the pauses are [RETRY_BACKOFF]. */
 private const val REVOKE_TRIES = 5
+
+/** The longest the server can hold such a repeat back, and those waiting behind it. */
+private val LONGEST_WAIT = 5.minutes
 
 /** Pairs a failing vault refused that are remembered beside the last it took. */
 private const val REFUSED_KEPT = 6

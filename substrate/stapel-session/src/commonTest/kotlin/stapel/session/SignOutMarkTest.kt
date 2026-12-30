@@ -30,6 +30,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -514,16 +515,28 @@ class SignOutMarkTest {
     @Test
     fun aRepeatWaitsAsLongAsTheServerAskedFor() = runTest {
         val run = started(Device(StoredSession(tokens("a"), SessionKind.Authenticated)))
-        run.revoke = { if (run.revoked.size == 1) RevokeOutcome.NoAnswer(10.minutes) else RevokeOutcome.Revoked }
+        run.revoke = { if (run.revoked.size == 1) RevokeOutcome.NoAnswer(4.minutes) else RevokeOutcome.Revoked }
         run.manager.logout(run.generation, revokeLater = true)
-        advanceTimeBy(5.minutes)
+        advanceTimeBy(2.minutes)
         assertEquals(1, run.revoked.size)
         run.network.set(NetworkStatus.Offline)
         run.network.set(NetworkStatus.Online())
-        advanceTimeBy(4.minutes)
+        advanceTimeBy(1.minutes)
         assertEquals(1, run.revoked.size)
         advanceTimeBy(3.minutes)
         assertEquals(2, run.revoked.size)
+    }
+
+    /** A wait without measure holds back neither this repeat for good nor the next person's behind it. */
+    @Test
+    fun aRepeatWaitsNoLongerThanItsBound() = runTest {
+        val run = started(Device(StoredSession(tokens("a"), SessionKind.Authenticated)))
+        run.revoke = { if (run.revoked.size == 1) RevokeOutcome.NoAnswer(365.days) else RevokeOutcome.Revoked }
+        run.manager.logout(run.generation, revokeLater = true)
+        run.manager.adopt(tokens("b"), SessionKind.Authenticated)
+        run.manager.logout(run.generation, revokeLater = true)
+        advanceTimeBy(7.minutes)
+        assertEquals(listOf<String?>("refresh-a-1", "refresh-a-1", "refresh-b-1"), run.revoked)
     }
 
     /** The server's definite "no" is not asked for again. */

@@ -219,7 +219,7 @@ public sealed interface RevokeOutcome {
 
     /** No verdict: nothing answered, or the server could not do it now. It is asked again. */
     public data class NoAnswer(
-        /** How long the server asked to wait (`Retry-After`); it is not asked again before. */
+        /** How long the server asked to wait (`Retry-After`); it is not asked again before, or before 5 minutes when it is longer. */
         val retryAfter: Duration? = null,
     ) : RevokeOutcome
 

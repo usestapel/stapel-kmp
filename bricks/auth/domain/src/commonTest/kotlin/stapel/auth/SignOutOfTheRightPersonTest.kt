@@ -62,6 +62,10 @@ class SignOutOfTheRightPersonTest {
         var refreshes = true
         val named = mutableListOf<String?>()
 
+        /** Runs when a status call has been answered "nobody", with how many were. */
+        var afterNobody: (Int) -> Unit = {}
+        private var nobody = 0
+
         override suspend fun send(request: WireRequest): WireOutcome {
             val path = request.url.substringBefore('?')
             val account = jar
@@ -70,7 +74,7 @@ class SignOutOfTheRightPersonTest {
                     lapsed = false
                     ok(WireJson.encodeToString(TokenPairResponse(refresh = "r", access = jwt(account))))
                 }
-                path.endsWith("/jwt/status/") -> if (statusAnswers) ok(status(account)) else refused(503, "error.503.unavailable")
+                path.endsWith("/jwt/status/") -> if (statusAnswers) ok(status(account)).also { if (account == null) afterNobody(++nobody) } else refused(503, "error.503.unavailable")
                 path.endsWith("/logout/") -> {
                     val name = request.header(ExpectedAccount.DEFAULT_HEADER)
                     named += name
@@ -128,11 +132,24 @@ class SignOutOfTheRightPersonTest {
         val page = signedIn(browser, marks)
         browser.lapsed = true
         assertEquals(LogoutResult.RevokedOnServer, page.auth.session.logout())
-        // What follows is the repeat for the refresh answered during the sign-out; it finds nobody.
         runCurrent()
-        assertEquals(listOf<String?>("a", "a"), browser.named.take(2))
+        // The third is the repeat for the refresh answered during the sign-out. It finds nobody, and no call goes without a name.
+        assertEquals(listOf<String?>("a", "a", "a"), browser.named)
         assertNull(browser.jar)
         assertNull(page.account)
+    }
+
+    /** Signed in in another tab right after the server had said that nobody was: that repeat ends nobody's session. */
+    @Test
+    fun theRepeatThatFindsNobodyDoesNotEndTheNextSignIn() = runTest {
+        val browser = Browser()
+        val page = signedIn(browser, Marks())
+        browser.lapsed = true
+        browser.afterNobody = { if (it == 2) browser.jar = "b" }
+        page.auth.session.logout()
+        runCurrent()
+        assertEquals(listOf<String?>("a", "a", "a"), browser.named)
+        assertEquals("b", browser.jar)
     }
 
     /** Nobody can say why it was refused: signed out here, and the next load ends the session on the server. */

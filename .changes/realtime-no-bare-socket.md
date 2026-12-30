@@ -17,7 +17,7 @@ realtime: a socket is never opened without the credential that is due; before, a
   server is current. **If a web app's API is on another origin, or its server does not report the check, the account is not
   named to it by itself**, and it cannot refuse cookies that another tab has changed. First the server checks the
   account and has `X-Stapel-Expected-Account` in its `Access-Control-Allow-Headers` (without it the browser refuses every
-  write), then set `NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("chat" to true)))`; sockets then carry
+  request that names the account), then set `NetworkConfig(expectedAccount = ExpectedAccount(services = mapOf("chat" to true)))`; sockets then carry
   `?expected_account=`. `ExpectedAccountServices.states` shows what is on.
 - If you subscribe yourself, handle `StreamState.Refused` with `RealtimeRefusal.Session`: it now also comes at once, without a
   handshake, while nobody is signed in. A cookie subscription made before the account was known opens by itself once it is, and one whose account signed out

@@ -3,14 +3,19 @@
 package stapel.session
 
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import stapel.runtime.AppLifecycle
+import stapel.runtime.AppPhase
 import stapel.runtime.DeviceOnlyStore
 import stapel.session.vault.StoredSession
 import stapel.session.vault.TokenVault
+import stapel.session.vault.VaultRead
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -28,8 +33,8 @@ class VaultTimeoutTest {
         override suspend fun clear() = if (slowClear) withTimeout(1.seconds) { awaitCancellation() } else stored.clear()
     }
 
-    private fun TestScope.manager(vault: TokenVault, marks: DeviceOnlyStore? = null) = SessionManager(
-        SessionDependencies(vault, backgroundScope, FakeClock(), signOutMarks = marks),
+    private fun TestScope.manager(vault: TokenVault, marks: DeviceOnlyStore? = null, lifecycle: AppLifecycle? = null) = SessionManager(
+        SessionDependencies(vault, backgroundScope, FakeClock(), lifecycle = lifecycle, signOutMarks = marks),
         ScriptedRefresher { RefreshOutcome.Rotated(pair("A2")) },
         Bearer,
     )
@@ -79,5 +84,32 @@ class VaultTimeoutTest {
         vault.slowClear = false
         manager.restore()
         assertEquals<SessionState>(SessionState.Unauthenticated(null, Erasure.Done), manager.state.value, "the next start is one")
+    }
+
+    /** Whatever follows a cancelled start, another one or a sign-in, listens for the person's return once. */
+    @Test
+    fun aCancelledStartIsNotListenedToTwice() = runTest {
+        for (next in listOf("start", "sign-in")) {
+            var slow = true
+            val stored = RecordingVault()
+            val vault = object : TokenVault by stored {
+                override suspend fun read(): VaultRead = if (slow) awaitCancellation() else stored.read()
+            }
+            val back = MutableSharedFlow<Unit>()
+            val lifecycle = object : AppLifecycle {
+                override val phase = MutableStateFlow(AppPhase.Foreground)
+                override val returns = back
+            }
+            val manager = manager(vault, lifecycle = lifecycle)
+            val starting = launch { manager.restore() }
+            runCurrent()
+            assertEquals(1, back.subscriptionCount.value, next)
+            starting.cancel()
+            starting.join()
+            slow = false
+            if (next == "start") manager.restore() else manager.adopt(pair("A"), SessionKind.Authenticated)
+            runCurrent()
+            assertEquals(1, back.subscriptionCount.value, next)
+        }
     }
 }

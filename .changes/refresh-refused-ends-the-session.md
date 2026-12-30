@@ -15,4 +15,4 @@ Session: when a question about the cookies is answered after a sign-in was made,
 
 Auth: ready for a server that answers a refresh with `error.403.refresh_origin_unproven` (this page may never renew its session): the session ends (`SignOutReason.Expired`), the sign-in screen says so, unsent work is kept, also when a start finds it. Every other 403, `error.403.forbidden` included, is what it was. A refusal is logged with its code and the page's origin.
 
-Auth UI: a member whose session ended without them (expired, revoked, disabled) sees the sign-in screen and its reason also in an app with a public start, which used to jump to its home screen without a word. Under cookies a sign-out made in another tab arrives as an expiry and cannot be told from one, so it opens the sign-in screen too.
+Auth UI: a member whose session ended without them (expired, revoked, disabled) sees the sign-in screen and its reason also in an app with a public start, which used to jump to its home screen without a word. A sign-out made in another tab counts as the person's own: an app with a public start shows its home screen.

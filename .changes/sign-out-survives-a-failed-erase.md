@@ -58,7 +58,7 @@ session: who signed out does not come back by a restart when the token vault cou
 - Cookies: where the status call and the refresh keep naming different accounts, one of them signed out here, the session is ended after three rounds instead of being asked about for ever.
 - **A sign-out begun is finished when its caller is gone** (the screen of `rememberSignOut` left on the way): it runs in the app's
   scope, and so do your farewell and logout hooks, no longer on the caller's dispatcher. Before, it stopped half-way.
-- A sign-out repeated on the server waits as long as a 429 asks for (`Retry-After`).
+- A sign-out repeated on the server waits as long as a 429 asks for (`Retry-After`), 5 minutes at most.
 - A `restore()` that is cancelled before it is done can be called again; before, the session stayed `Initializing` for good.
 - A time limit inside your `TokenRefresher` (`withTimeout`) counts as no answer. Before, it cancelled whoever waited for the refresh, or the start.
 - Cookies: a sign-in cancelled after its request was sent is followed by a look at whose the cookies are.
@@ -77,3 +77,5 @@ session: who signed out does not come back by a restart when the token vault cou
 - Android: the platform vault's `clear()` throws when its file could not be deleted; before, that was silent.
 - Audio, cookie sessions: a download repeated after a refresh no longer carries an `Authorization` header; it held the session's own
   counter, never a token.
+- **Known limit, browser:** the web build and another front end at the same address (a site of another framework that shares the
+  cookies) do not see each other's marks of an unfinished sign-out yet: signed out of one while offline, the other still shows the account.

@@ -69,7 +69,7 @@ public class AuthTokenRefresher(private val refreshApi: AuthApi) : TokenRefreshe
      * `POST /logout/` over the bare transport. With [ended] its refresh token is in the body and nothing else names a session:
      * the server ends the session of that token (the access token issued with it included) and no other of the account. With
      * null it ends the session of the request's cookies and clears them, and [accountId] goes along as the expected account: where the
-     * server says that they are not that account's, nothing was ended ([RevokeOutcome.OtherAccount]). A 408, 429 or 5xx is no verdict; the wait it asks for is passed on.
+     * server says that they are not that account's, nothing was ended ([RevokeOutcome.OtherAccount]). A 408, 429 or 5xx is no verdict; the wait a 429 asks for is passed on.
      */
     @OptIn(InternalStapelApi::class)
     override suspend fun revoke(ended: TokenPair?, accountId: String?): RevokeOutcome {
