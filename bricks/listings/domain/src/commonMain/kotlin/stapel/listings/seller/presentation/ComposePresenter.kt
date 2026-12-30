@@ -340,8 +340,19 @@ public class ComposePresenter(
         known.revision = seller.revision(id)
         saved = null
         savedAnswers = null
-        // The other form may have answered differently; a category without a form is answered nowhere.
-        if (state.value.fields != FieldsState.None) heldAnswers = null
+        val now = seller.told(id)
+        if (state.value.fields != FieldsState.None) {
+            heldAnswers = null
+            heldIn = now?.categoryId
+        } else if (now != null) {
+            // Without the category's form answers are never written: the form keeps those the listing still has for it.
+            heldAnswers = now.answers
+            heldIn = now.categoryId
+            reduce {
+                val left = if (now.categoryId == content.categoryId) now.answers else emptyMap()
+                copy(content = content.copy(answers = left), dropped = dropped + content.answers.keys.count { it !in left })
+            }
+        }
         reduce { copy(behind = false) }
         changed()
     }

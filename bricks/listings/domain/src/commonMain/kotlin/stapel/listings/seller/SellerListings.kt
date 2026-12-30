@@ -80,6 +80,9 @@ public class SellerListings(
     /** Tokens of drafts whose creation may have reached the server without an answer. */
     private val unanswered = HashSet<String>()
 
+    /** Those of [unanswered] whose creation was answered in a way this client cannot read: so may be the draft. */
+    private val unreadable = HashSet<String>()
+
     /** The drafts such a creation turned out to have made, by token: every later write of that form goes there. */
     private val found = HashMap<String, Int>()
     private val tokens = HashMap<Int, String>()
@@ -153,6 +156,9 @@ public class SellerListings(
 
     /** The draft made with [token], when this app knows of one. */
     internal fun madeWith(token: String?): Int? = found[token]
+
+    /** What the listing [id] says, as the server answered last; null when that is not known. */
+    internal fun told(id: Int): DraftContent? = told[id]
 
     private fun ListingCopy?.behind(id: Int): Boolean = this != null && revision != revision(id)
 
@@ -254,6 +260,7 @@ public class SellerListings(
         )
         // The draft of a form is one: a form that asks again, not having heard, comes back to it.
         if (answer is StapelResult.Ok && token != null) found[token] = answer.value.id
+        if (token != null && (answer as? StapelResult.Err)?.error.unreadable) unreadable += token
         // An answer, a refusal included, says whether there is a draft; silence, and an answer that cannot be read, leave it open.
         if (answer is StapelResult.Ok || !ListingsError.of((answer as StapelResult.Err).error).unanswered) token?.let { unanswered -= it }
         return answer.map { taken(it).also { draft -> fresh[draft.id] = draft } }.mapError { ListingsError.of(it) }
@@ -515,14 +522,16 @@ public class SellerListings(
             is StapelResult.Ok -> page.value.items
             is StapelResult.Err -> return StapelResult.Err(ListingsError.of(page.error))
         }
+        var hidden: ListingsError? = null
         for (row in rows) {
             when (val draft = api.getListingsDraft(row.id)) {
                 is StapelResult.Ok -> if (compose(draft.value.draftMeta)?.text(TOKEN) == token) return StapelResult.Ok(row.id)
-                // One this client cannot read was not made by it, and is no reason to lose the others.
-                is StapelResult.Err -> if ((draft.error as? TransportCarrier)?.failure !is TransportFailure.ContractViolation) return StapelResult.Err(ListingsError.of(draft.error))
+                // One this client cannot read is no reason to lose the others.
+                is StapelResult.Err -> if (draft.error.unreadable) hidden = ListingsError.of(draft.error) else return StapelResult.Err(ListingsError.of(draft.error))
             }
         }
-        return StapelResult.Ok(null)
+        // It may be the very draft looked for when its creation could not be read either: no other is made then.
+        return hidden?.takeIf { token in unreadable }?.let { StapelResult.Err(it) } ?: StapelResult.Ok(null)
     }
 
     /**
@@ -560,6 +569,8 @@ private const val NO_PRICE = "no_price"
 private const val CATEGORY_LABEL = "category_label"
 private val AMOUNT = Regex("\\d{1,10}(\\.\\d{1,2})?")
 private val COORDINATE = Regex("-?\\d{1,3}(\\.\\d{1,6})?")
+
+private val StapelError?.unreadable: Boolean get() = (this as? TransportCarrier)?.failure is TransportFailure.ContractViolation
 
 /** A decimal without the zeros one answer has and another has not. */
 private fun String.even(): String = if ('.' in this) trimEnd('0').trimEnd('.') else this

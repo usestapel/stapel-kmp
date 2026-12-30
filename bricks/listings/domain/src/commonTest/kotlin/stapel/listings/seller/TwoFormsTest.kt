@@ -28,6 +28,7 @@ import stapel.listings.seller.presentation.ComposeEffect
 import stapel.listings.seller.presentation.ComposeIntent
 import stapel.listings.seller.presentation.ComposePresenter
 import stapel.listings.seller.presentation.LeaveState
+import stapel.listings.seller.presentation.SaveState
 import stapel.mvi.PresenterContext
 import stapel.result.StapelResult
 import stapel.wire.Maybe
@@ -407,6 +408,40 @@ class TwoFormsTest {
             send(form, ComposeIntent.Publish)
             assertEquals(Triple(true, 0, emptyList()), Triple(form.presenter.state.value.behind, f.published.size, form.effects.toList()))
         }
+    }
+
+    @Test
+    fun keepingAFormWithoutItsCategorysFieldsKeepsNoAnswersOfAnother() = runTest {
+        val f = SellerFixture(this).apply { listing() }
+        val form = screen(f)
+        f.forms["13"] = NOTE
+        val other = screen(f)
+        send(other, ComposeIntent.PickCategory("13", "Other"), ComposeIntent.SetAnswer("note", AttributeValue.Text("b")))
+        pass(1401)
+        assertEquals("13" to setOf("note"), f.drafts.getValue(7).let { it.categoryId to it.featuresDraft?.keys })
+        send(form, ComposeIntent.SetTitle("mine"))
+        pass(1401)
+        send(form, ComposeIntent.KeepMine)
+        pass(1401)
+        assertEquals("12" to emptyMap(), f.drafts.getValue(7).let { it.categoryId to it.featuresDraft })
+    }
+
+    @Test
+    fun aCreationThatCannotBeReadIsNotRepeatedWhileItsDraftCannotBe() = runTest {
+        val f = SellerFixture(this, form = NOTE)
+        f.next(SellerOps.CREATE, Fate.Garbled)
+        f.next(SellerOps.DRAFT, *Array(50) { Fate.Garbled })
+        val form = screen(f, null)
+        for (n in 1..5) {
+            send(form, ComposeIntent.SetTitle("v$n"))
+            pass(1401)
+        }
+        assertEquals(1, f.drafts.size)
+        assertIs<SaveState.Failed>(form.presenter.state.value.save)
+        f.fates.clear()
+        send(form, ComposeIntent.SetTitle("v6"))
+        pass(1401)
+        assertEquals(1 to "v6", f.drafts.size to f.drafts.values.single().titleDraft)
     }
 
     @Test
