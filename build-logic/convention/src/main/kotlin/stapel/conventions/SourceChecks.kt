@@ -298,6 +298,7 @@ internal fun Project.registerSourceChecks(family: StapelFamily, names: StapelNam
         checks += "checkWasmReady"
     }
 
+    registerTestReturnCheck()
     pluginManager.withPlugin("lifecycle-base") {
         tasks.named("check").configure { dependsOn(checks) }
     }
