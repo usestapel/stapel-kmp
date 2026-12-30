@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package stapel.session
 
 import kotlinx.coroutines.CompletableDeferred
@@ -24,6 +26,10 @@ import kotlin.time.Duration.Companion.seconds
 )
 private external fun writeFromAnotherDocument(key: String, value: String)
 
+/** The event itself, before anything else in this page runs. */
+@JsFun("(key) => { window.dispatchEvent(new StorageEvent('storage', { key })); }")
+private external fun sayStored(key: String)
+
 @JsFun("() => localStorage.clear()")
 private external fun clearStorage()
 
@@ -47,5 +53,17 @@ class BrowserTabsTest {
         assertEquals("hello", tabs.read())
         tabs.write("back")
         assertEquals("back", platformOtherTabs("test.tabs.ns")!!.read())
+    }
+
+    /** A page that starts listens from the moment it says so, not a turn later. */
+    @Test
+    fun aWriteRightAfterTheCollectorBeganIsHeard() = runTest {
+        val tabs = platformOtherTabs("test.tabs.now")!!
+        var heard = 0
+        val job = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { tabs.changes.collect { heard++ } }
+        sayStored("test.tabs.now.tabs")
+        testScheduler.runCurrent()
+        assertEquals(1, heard)
+        job.cancel()
     }
 }

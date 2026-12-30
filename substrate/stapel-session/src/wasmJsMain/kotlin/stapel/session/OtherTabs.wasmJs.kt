@@ -1,10 +1,8 @@
 package stapel.session
 
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flow
 
 @JsFun("(k) => { try { return globalThis.localStorage.getItem(k); } catch (e) { return null; } }")
 private external fun tabsRead(key: String): String?
@@ -32,10 +30,16 @@ private external fun tabsRemove(remove: JsAny)
 public actual fun platformOtherTabs(namespace: String): OtherTabs? = object : OtherTabs {
     private val key = "$namespace.tabs"
 
-    override val changes: Flow<Unit> = callbackFlow {
-        val listener = tabsListen(key) { trySend(Unit) }
-        awaitClose { tabsRemove(listener) }
-    }.buffer(Channel.CONFLATED)
+    // Not a callbackFlow: that adds its listener a turn of the dispatcher after the collector began.
+    override val changes: Flow<Unit> = flow {
+        val heard = Channel<Unit>(Channel.CONFLATED)
+        val listener = tabsListen(key) { heard.trySend(Unit) }
+        try {
+            for (word in heard) emit(word)
+        } finally {
+            tabsRemove(listener)
+        }
+    }
 
     override fun read(): String? = tabsRead(key)
 

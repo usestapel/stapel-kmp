@@ -11,6 +11,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -300,6 +302,8 @@ internal class DefaultSessionManager(
                     }
                 } else {
                     restoreStored()
+                    // Signed out of in another tab while the vault was read: nobody was signed in here yet to heed it.
+                    deps.scope.launch { heedTabs() }
                 }
             } catch (e: CancellationException) {
                 // The next call starts anew, or everybody would wait for ever.
@@ -392,8 +396,18 @@ internal class DefaultSessionManager(
     /** Rule 20. The person's return counts: a tab that slept may have missed the word. */
     private fun watchTabs() {
         val tabs = deps.otherTabs ?: return
-        val words = listOfNotNull(tabs.changes, deps.lifecycle?.returns).merge()
-        deps.scope.launch(start = CoroutineStart.UNDISPATCHED) { words.collect { heedTabs() } }
+        val words = heardFromNow(listOfNotNull(tabs.changes, deps.lifecycle?.returns))
+        deps.scope.launch { words.collect { heedTabs() } }
+    }
+
+    /**
+     * What any of [sources] says from this call on; several words before the next look are one. `merge()` would begin to
+     * listen some turns of the dispatcher later, and a return in between would be lost: the start has already asked.
+     */
+    private fun heardFromNow(sources: List<Flow<Unit>>): Flow<Unit> {
+        val heard = Channel<Unit>(Channel.CONFLATED)
+        for (source in sources) deps.scope.launch(start = CoroutineStart.UNDISPATCHED) { source.collect { heard.trySend(Unit) } }
+        return heard.receiveAsFlow()
     }
 
     private suspend fun heedTabs() {
@@ -950,9 +964,9 @@ internal class DefaultSessionManager(
     private fun watchReturns() {
         // The network coming back counts: what was asked offline had no answer, and queued writes are about to go.
         val online = deps.connectivity?.status?.map { it != NetworkStatus.Offline }?.distinctUntilChanged()?.drop(1)?.filter { it }?.map { }
-        val returns = listOfNotNull(deps.lifecycle?.returns, online).ifEmpty { return }.merge()
+        val returns = heardFromNow(listOfNotNull(deps.lifecycle?.returns, online).ifEmpty { return })
         var last: Instant? = null
-        deps.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        deps.scope.launch {
             returns.filter {
                 val now = deps.clock.now()
                 val same = last?.let { now - it in Duration.ZERO..SAME_RETURN } ?: false

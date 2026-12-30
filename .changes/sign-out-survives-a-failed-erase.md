@@ -60,6 +60,8 @@ session: who signed out does not come back by a restart when the token vault cou
   scope, and so do your farewell and logout hooks, no longer on the caller's dispatcher. Before, it stopped half-way.
 - A sign-out repeated on the server waits as long as a 429 asks for (`Retry-After`), 5 minutes at most.
 - A `restore()` that is cancelled before it is done can be called again; before, the session stayed `Initializing` for good.
+- A change of the account is noticed also on a return to the app right after its start; the network's return and the word of
+  another tab likewise.
 - A time limit inside your `TokenRefresher` (`withTimeout`) counts as no answer. Before, it cancelled whoever waited for the refresh, or the start.
 - Cookies: a sign-in cancelled after its request was sent is followed by a look at whose the cookies are.
 - A vault that cannot be read at a start is no longer deleted (`StorageLost` with `Erasure.Unknown`), unless the record is lost for good

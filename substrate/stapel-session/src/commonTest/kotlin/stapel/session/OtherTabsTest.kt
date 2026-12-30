@@ -195,6 +195,31 @@ class OtherTabsTest {
         }
     }
 
+    /** The start has read the pair, and another tab signs out before the start is done: the word is not lost. */
+    @Test
+    fun aSignOutElsewhereWhileTheVaultIsReadIsHeeded() = runTest {
+        val browser = Browser(SessionMode.BearerTokens)
+        val here = tab(browser)
+        var listening = 0
+        val vault = object : TokenVault by browser.vault {
+            var first = true
+
+            override suspend fun read(): VaultRead = browser.vault.read().also {
+                if (first) {
+                    first = false
+                    listening = browser.writes.subscriptionCount.value
+                    here.signOut()
+                }
+            }
+        }
+        val other = Tab(this, browser, vault)
+        other.manager.restore()
+        runCurrent()
+        assertEquals(2, listening, "the starting tab listens before it reads")
+        assertEquals(null, other.account)
+        assertEquals(listOf(SessionEnd.OtherTab), other.ends)
+    }
+
     /** Out and in again elsewhere while this tab slept: it takes the new pair, and what it had begun goes on with that. */
     @Test
     fun aRequestGoesOnWhenItsPersonSignedInAnewInAnotherTab() = runTest {

@@ -126,6 +126,53 @@ class IdentityWatchTest {
     }
 
     @Test
+    fun aReturnIsHeardWhenTheSignInCameBeforeTheStart() = runTest {
+        val h = Harness(this)
+        h.manager.adopt(h.pair("a"), SessionKind.Authenticated)
+        h.manager.restore()
+        runCurrent()
+        h.calls.clear()
+        h.events.clear()
+        h.cookies = "b"
+        h.comeBack()
+        assertEquals("b", h.account)
+        assertEquals<List<SessionEvent>>(switched, h.events)
+    }
+
+    @Test
+    fun aReturnIsHeardAfterASignInWithoutAStart() = runTest {
+        val h = Harness(this)
+        h.manager.adopt(h.pair("a"), SessionKind.Authenticated)
+        runCurrent()
+        h.calls.clear()
+        h.events.clear()
+        h.cookies = "b"
+        h.comeBack()
+        assertEquals("b", h.account)
+        assertEquals<List<SessionEvent>>(switched, h.events)
+    }
+
+    /** The start has asked as a, b signs in in another tab, and the person is back before the dispatcher's next turn. */
+    @Test
+    fun aReturnWhileTheStartIsStillAskingIsLookedAtAfterIt() = runTest {
+        val h = Harness(this)
+        val plain = h.refresh
+        h.refresh = {
+            plain().also {
+                h.refresh = plain
+                h.cookies = "b"
+                h.lifecycle.set(AppPhase.Background)
+                h.lifecycle.set(AppPhase.Foreground)
+            }
+        }
+        h.manager.restore()
+        assertEquals("a", h.account, "what the start had asked")
+        runCurrent()
+        assertEquals("b", h.account)
+        assertEquals<List<SessionEvent>>(switched, h.events)
+    }
+
+    @Test
     fun comingBackAsTheSameAccountCostsOneStatusCall() = runTest {
         val h = Harness(this).signedIn()
         h.comeBack()
