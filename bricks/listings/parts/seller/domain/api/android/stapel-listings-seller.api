@@ -656,7 +656,7 @@ public final class stapel/listings/seller/attributes/AttributeGroup {
 	public static synthetic fun copy$default (Lstapel/listings/seller/attributes/AttributeGroup;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstapel/listings/seller/attributes/AttributeGroup;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFields ()Ljava/util/List;
-	public final fun getMayBeRequired ()Z
+	public final fun getMandatory ()Z
 	public final fun getName ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -1435,6 +1435,26 @@ public final class stapel/listings/seller/presentation/ComposePresenter : stapel
 	public synthetic fun handle (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class stapel/listings/seller/presentation/ComposeSection {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;ZLjava/util/List;I)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ZLjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()I
+	public final fun copy (Ljava/lang/String;Ljava/util/List;ZLjava/util/List;I)Lstapel/listings/seller/presentation/ComposeSection;
+	public static synthetic fun copy$default (Lstapel/listings/seller/presentation/ComposeSection;Ljava/lang/String;Ljava/util/List;ZLjava/util/List;IILjava/lang/Object;)Lstapel/listings/seller/presentation/ComposeSection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnswered ()I
+	public final fun getFields ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRequired ()Z
+	public final fun getUnsettled ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class stapel/listings/seller/presentation/ComposeState {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;ZZLstapel/listings/error/ListingsError;Lstapel/listings/seller/SellerOffer;Ljava/lang/Integer;Lstapel/listings/model/ListingStatus;Lstapel/listings/seller/DraftContent;ILjava/util/List;ILstapel/listings/seller/presentation/FieldsState;Ljava/util/Map;IZLjava/util/List;Lstapel/listings/seller/presentation/ComposeStep;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Ljava/util/List;Lstapel/listings/seller/presentation/ComposeBlock;Lstapel/listings/seller/presentation/SaveState;ZLstapel/listings/error/ListingsError;Lstapel/listings/seller/presentation/LeaveState;ZZLstapel/listings/seller/presentation/AssistState;ZLjava/util/Set;Ljava/util/Set;Lstapel/listings/seller/presentation/TermSearch;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;)V
@@ -1512,7 +1532,9 @@ public final class stapel/listings/seller/presentation/ComposeState {
 	public final fun getRefused ()Ljava/util/List;
 	public final fun getSave ()Lstapel/listings/seller/presentation/SaveState;
 	public final fun getSchema ()Lstapel/listings/seller/attributes/AttributeSchema;
+	public final fun getSections ()Ljava/util/List;
 	public final fun getSignInRequired ()Z
+	public final fun getSkippable ()Z
 	public final fun getStatus ()Lstapel/listings/model/ListingStatus;
 	public final fun getStep ()Lstapel/listings/seller/presentation/ComposeStep;
 	public final fun getSteps ()Ljava/util/List;

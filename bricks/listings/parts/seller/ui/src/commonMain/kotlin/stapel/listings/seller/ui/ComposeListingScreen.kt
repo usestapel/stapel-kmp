@@ -8,13 +8,29 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -27,19 +43,19 @@ import stapel.listings.seller.ComposeField
 import stapel.listings.seller.DraftIssue
 import stapel.listings.seller.FieldRule
 import stapel.listings.seller.ListingPlace
+import stapel.listings.seller.attributes.AttributeField
 import stapel.listings.seller.attributes.AttributeKind
 import stapel.listings.seller.attributes.AttributeProblem
 import stapel.listings.seller.attributes.AttributeState
 import stapel.listings.seller.presentation.AssistState
 import stapel.listings.seller.presentation.ComposeBlock
 import stapel.listings.seller.presentation.ComposeIntent
+import stapel.listings.seller.presentation.ComposeSection
 import stapel.listings.seller.presentation.ComposeState
 import stapel.listings.seller.presentation.ComposeStep
 import stapel.listings.seller.presentation.FieldsState
 import stapel.listings.seller.presentation.LeaveState
 import stapel.listings.seller.presentation.SaveState
-import stapel.listings.ui.ListingsLook
-import stapel.listings.ui.ListingsStrings
 import stapel.listings.seller.ui.internal.AttributeControl
 import stapel.listings.seller.ui.internal.ComposePhotos
 import stapel.listings.seller.ui.internal.FormOnly
@@ -48,8 +64,10 @@ import stapel.listings.seller.ui.internal.NumberLook
 import stapel.listings.seller.ui.internal.TermsControl
 import stapel.listings.seller.ui.internal.boundField
 import stapel.listings.seller.ui.internal.plain
-import stapel.ui.EmptyState
+import stapel.listings.ui.ListingsLook
+import stapel.listings.ui.ListingsStrings
 import stapel.result.CoreErrorCodes
+import stapel.ui.EmptyState
 import stapel.ui.ErrorState
 import stapel.ui.PaneMeasure
 import stapel.ui.SectionHeader
@@ -57,6 +75,8 @@ import stapel.ui.SectionHeaderSize
 import stapel.ui.StapelBanner
 import stapel.ui.StapelButton
 import stapel.ui.StapelIconIds
+import stapel.ui.StapelIconView
+import stapel.ui.StapelListItem
 import stapel.ui.StapelPage
 import stapel.ui.StapelProgress
 import stapel.ui.StapelText
@@ -96,12 +116,14 @@ public fun ComposeListingScreen(
     val ready = state.offer != null && !state.loading && !state.signInRequired && state.loadError == null
     // The small copy of an edited photo is made after its editor has closed: that work is the form's, not the overlay's.
     val exports = rememberCoroutineScope()
+    // How often the seller asked for the way on, or for what is missing: each time the first of it is brought into view.
+    var asked by rememberSaveable { mutableIntStateOf(0) }
     val chrome = LocalStapelBottomChromeInset.current
     // The bar takes the room of the chrome under it, so the page does not take it again.
     CompositionLocalProvider(LocalStapelBottomChromeInset provides if (ready) 0.dp else chrome) {
         StapelPage(
             modifier.testTag(SellerTestTags.COMPOSE),
-            bottomBar = if (ready) ({ Bar(state, onIntent, placeless(state, slots), measure, chrome) }) else null,
+            bottomBar = if (ready) ({ Bar(state, { asked++; onIntent(it) }, placeless(state, slots), measure, chrome) }) else null,
             measure = measure,
             title = stapelString(if (state.address == null || state.status == ListingStatus.Draft) SellerStrings.NewTitle else SellerStrings.EditTitle),
             navigation = IconButtonSpec(StapelIconIds.Close, stapelString(CoreUiStrings.Close), { onIntent(ComposeIntent.Close) }, event = SellerUiEvents.ComposeClosed),
@@ -136,8 +158,8 @@ public fun ComposeListingScreen(
                     Progress(state)
                     Notices(state, onIntent)
                     // A step's fields are its own: the text of one never shows up in another's.
-                    key(state.step) { Step(state, onIntent, slots, exports) }
-                    Owed(state)
+                    key(state.step) { Step(state, onIntent, slots, exports, asked) }
+                    Owed(state) { asked++ }
                 }
             }
         }    }
@@ -286,13 +308,13 @@ private fun Behind(onIntent: (ComposeIntent) -> Unit) {
 }
 
 @Composable
-private fun Step(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots, exports: CoroutineScope) {
+private fun Step(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots: ComposeSlots, exports: CoroutineScope, asked: Int) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
         when (val step = state.step) {
             ComposeStep.Photos -> ComposePhotos(state, errorOf(state, ComposeField.Photos), onIntent, exports)
             ComposeStep.Describe -> Describe(state, onIntent)
             ComposeStep.Category -> Category(state, onIntent, slots)
-            is ComposeStep.Details, ComposeStep.More -> Fields(state, step, onIntent)
+            is ComposeStep.Details, ComposeStep.More -> Fields(state, step, asked, onIntent)
             ComposeStep.Finish -> Finish(state, onIntent, slots)
         }
     }
@@ -340,10 +362,61 @@ private fun Category(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slo
     }
 }
 
+/** The fields of [step]; the first one that holds the seller up comes into view when they ask for the way on ([asked]), its section open. */
 @Composable
-private fun Fields(state: ComposeState, step: ComposeStep, onIntent: (ComposeIntent) -> Unit) {
-    for (field in state.fieldsOf(step)) {
-        key(field.slug) {
+private fun Fields(state: ComposeState, step: ComposeStep, asked: Int, onIntent: (ComposeIntent) -> Unit) {
+    val places = remember { mutableMapOf<String, BringIntoViewRequester>() }
+    val wrong = state.shown(step).firstNotNullOfOrNull { it.slug }
+    val sections = state.sections
+    // What is folded: a section opens by itself once something in it is owed, and stays as the seller left it.
+    val open = rememberSaveable(saver = OpenSections) { mutableStateMapOf<String, Boolean>() }
+    val first by rememberUpdatedState(wrong)
+    LaunchedEffect(asked, step in state.flagged, state.refused, state.unsent) {
+        val slug = first ?: return@LaunchedEffect
+        if (step == ComposeStep.More) state.schema?.field(slug)?.group?.let { open[it] = true }
+        // The section is laid out before anything in it can be scrolled to.
+        repeat(2) { withFrameNanos {} }
+        places[slug]?.bringIntoView()
+    }
+    if (step != ComposeStep.More) return state.fieldsOf(step).forEach { Field(state, it, places, onIntent) }
+    for (section in sections) {
+        key(section.name) {
+            val name = section.name
+            if (name != null && section.required) LaunchedEffect(Unit) { open[name] = true }
+            // Fields outside any section have no name to be folded under.
+            val unfolded = name == null || open[name] ?: section.required
+            if (name != null) SectionRow(section, name, unfolded) { open[name] = !unfolded }
+            if (unfolded) section.fields.forEach { Field(state, it, places, onIntent) }
+        }
+    }
+}
+
+/** A section of the step of the rest: what it is called, what is owed in it, how much of it is answered. */
+@Composable
+private fun SectionRow(section: ComposeSection, name: String, open: Boolean, onToggle: () -> Unit) {
+    val owed = section.unsettled.map { ListingsLook.words(ListingText(it.name, it.translatable)) }
+    val lines = listOfNotNull(
+        stapelString(SellerStrings.Owed, "fields" to owed.joinToString(", ")).takeIf { owed.isNotEmpty() },
+        stapelString(SellerStrings.SectionAnswered, "count" to section.answered).takeIf { section.answered > 0 },
+    )
+    StapelListItem(
+        name + if (section.required) " *" else "",
+        Modifier.fillMaxWidth().semantics { if (open) collapse { onToggle(); true } else expand { onToggle(); true } },
+        supporting = lines.joinToString("\n").ifEmpty { null },
+        trailing = { StapelIconView(StapelIconIds.ChevronDown, null, Modifier.rotate(if (open) 180f else 0f), size = 20.dp, tint = StapelTheme.colors.textMuted) },
+        onClick = onToggle, testTag = SellerTestTags.section(name), event = FormOnly,
+    )
+}
+
+private val OpenSections = listSaver<SnapshotStateMap<String, Boolean>, Pair<String, Boolean>>(
+    save = { it.toList() }, restore = { mutableStateMapOf<String, Boolean>().apply { putAll(it) } },
+)
+
+@Composable
+private fun Field(state: ComposeState, field: AttributeField, places: MutableMap<String, BringIntoViewRequester>, onIntent: (ComposeIntent) -> Unit) {
+    key(field.slug) {
+        val place = remember { places.getOrPut(field.slug) { BringIntoViewRequester() } }
+        Column(Modifier.fillMaxWidth().bringIntoViewRequester(place), verticalArrangement = Arrangement.spacedBy(StapelTheme.spacing.s3)) {
             val kind = field.kind
             if (kind is AttributeKind.Terms) {
                 TermsControl(state, field, kind, errorOf(state, ComposeField.Attribute, field.slug), onIntent)
@@ -407,13 +480,15 @@ private fun Finish(state: ComposeState, onIntent: (ComposeIntent) -> Unit, slots
 
 /** What the step on screen still owes, once the seller tried to leave it. */
 @Composable
-private fun Owed(state: ComposeState) {
+private fun Owed(state: ComposeState, onShow: () -> Unit) {
     val owed = state.shown(state.step)
     if (owed.isEmpty()) return
     val names = owed.map { partName(state, it) }.distinct().joinToString(", ")
     StapelBanner(
         StapelTone.Warning, stapelString(SellerStrings.Owed, "fields" to names),
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, testTag = SellerTestTags.OWED,
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        action = ButtonSpec(stapelString(SellerStrings.ShowOwed), onShow, ButtonVariant.Text, event = FormOnly).takeIf { owed.any { it.slug != null } },
+        testTag = SellerTestTags.OWED,
     )
 }
 
@@ -456,7 +531,7 @@ private fun Bar(state: ComposeState, onIntent: (ComposeIntent) -> Unit, placeles
                     enabled = !placeless, loading = state.publishing, fillWidth = true, testTag = SellerTestTags.PUBLISH, event = SellerUiEvents.ComposePublished.with("live" to state.live.toString()),
                 )
             } else {
-                StapelButton(stapelString(SellerStrings.Next), { onIntent(ComposeIntent.Next) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.NEXT, event = opened("next"))
+                StapelButton(stapelString(if (state.skippable) SellerStrings.Skip else SellerStrings.Next), { onIntent(ComposeIntent.Next) }, Modifier.weight(1f), fillWidth = true, testTag = SellerTestTags.NEXT, event = opened("next"))
             }
         }
     }

@@ -76,8 +76,8 @@ public data class AttributeIssue(val slug: String, val problem: AttributeProblem
  * @property fields its fields, in the form's order.
  */
 public data class AttributeGroup(val name: String?, val fields: List<AttributeField>) {
-    /** Whether an answer of this section may be owed. */
-    val mayBeRequired: Boolean get() = fields.any { it.mayBeRequired }
+    /** Whether a field of this section is owed whatever the other answers are. */
+    val mandatory: Boolean get() = fields.any { it.mandatory }
 }
 
 /**

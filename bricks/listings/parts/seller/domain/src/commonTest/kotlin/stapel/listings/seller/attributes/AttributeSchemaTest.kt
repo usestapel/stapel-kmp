@@ -51,9 +51,9 @@ class AttributeSchemaTest {
     }
 
     @Test
-    fun groupsKeepTheFormsOrderAndKnowWhetherAnAnswerMayBeOwed() {
+    fun groupsKeepTheFormsOrderAndKnowWhetherAnAnswerIsAlwaysOwed() {
         assertEquals(listOf("Basics", "Look"), schema.groups.map { it.name })
-        assertEquals(listOf(true, false), schema.groups.map { it.mayBeRequired })
+        assertEquals(listOf(true, false), schema.groups.map { it.mandatory })
     }
 
     @Test

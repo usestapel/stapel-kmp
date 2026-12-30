@@ -211,6 +211,9 @@ public final class stapel/listings/seller/ui/SellerStrings {
 	public final fun getSaveFailed-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSaved-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSaving-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSectionAnswered-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getShowOwed-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getSkip-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getStepCategory-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getStepDescribe-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getStepDetails-GpgQ0-4 ()Ljava/lang/String;
@@ -287,6 +290,7 @@ public final class stapel/listings/seller/ui/SellerTestTags {
 	public final fun row (I)Ljava/lang/String;
 	public final fun rowError (I)Ljava/lang/String;
 	public final fun rowMenu (I)Ljava/lang/String;
+	public final fun section (Ljava/lang/String;)Ljava/lang/String;
 	public final fun terms (Ljava/lang/String;)Ljava/lang/String;
 	public final fun termsError (Ljava/lang/String;)Ljava/lang/String;
 	public final fun termsFind (Ljava/lang/String;)Ljava/lang/String;

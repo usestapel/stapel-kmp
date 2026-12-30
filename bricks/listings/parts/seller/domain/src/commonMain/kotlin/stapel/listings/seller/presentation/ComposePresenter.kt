@@ -232,7 +232,11 @@ public class ComposePresenter(
             is ComposeIntent.MovePhoto -> photos?.move(intent.id, intent.by)
             ComposeIntent.Next -> next()
             ComposeIntent.Back -> back()
-            is ComposeIntent.GoTo -> if (intent.step in state.value.steps) go(intent.step)
+            is ComposeIntent.GoTo -> {
+                val s = state.value
+                val step = intent.step
+                if (step in s.steps) go(step) else if (step is ComposeStep.Details && s.sections.any { it.name == step.group }) go(ComposeStep.More)
+            }
             ComposeIntent.Publish -> publish()
             ComposeIntent.Retry -> retry()
             ComposeIntent.AssistOptOut -> {

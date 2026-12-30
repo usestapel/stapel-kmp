@@ -99,6 +99,25 @@ private fun form(step: ComposeStep, content: DraftContent = written) = ComposeSt
     photos = content.photos.mapIndexed { index, ref -> ComposePhoto(index.toLong(), ref = ref) },
 )
 
+private const val FAULTS = """[
+  {"slug":"condition","name":"Condition","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"used","label":"Used"}]}},
+  {"slug":"receipt","name":"Receipt kept","group":"Papers","config":{"type":"bool"}},
+  {"slug":"warranty","name":"Under warranty","group":"Papers","config":{"type":"bool"}},
+  {"slug":"frame","name":"Frame","group":"Wear","config":{"type":"select","maxSelected":1,"options":[{"value":"none","label":"No marks"},{"value":"some","label":"Scratches"},{"value":"dents","label":"Dents"}]},
+   "rules":[{"effect":"require","when":{"all":[{"feature":"condition","op":"in","values":["used"]}]}}]},
+  {"slug":"other","name":"Other wear","group":"Wear","config":{"type":"string"},"example":"a worn saddle"},
+  {"slug":"weight","name":"Weight","group":"Delivery","config":{"type":"int","postfix":"kg"}}
+]"""
+
+private val wear = AttributeSchema.parse(Json.parseToJsonElement(FAULTS).jsonArray.map { it.jsonObject })
+
+private fun faults(): ComposeState {
+    val answers = mapOf<String, AttributeValue>("condition" to AttributeValue.Choice(listOf("used")), "receipt" to AttributeValue.Flag(true), "warranty" to AttributeValue.Flag(false))
+    return form(ComposeStep.More, written.copy(answers = answers)).copy(
+        fields = FieldsState.Ready(wear), attributes = wear.states(answers), issues = listOf(DraftIssue(ComposeField.Attribute, AttributeProblem.Missing, "frame")),
+    )
+}
+
 private const val TERMS = """[
   {"slug":"maker","name":"Make","mandatory":true,"config":{"type":"ref_select","optionsRef":{"vocabulary":"bicycles","level":"Make"}}},
   {"slug":"model","name":"Model","mandatory":true,"config":{"type":"ref_select","optionsRef":{"vocabulary":"bicycles","level":"Model","parentFeature":"maker"}}},
@@ -197,7 +216,8 @@ private val stories: List<Story> = listOf(
             ),
         )
     },
-    compose("compose.more", "Writing a listing: the fields nothing is owed in", ru) { Compose(form(ComposeStep.More)) },
+    compose("compose.more", "Writing a listing: the sections nothing is owed in, folded", ru) { Compose(form(ComposeStep.More)) },
+    compose("compose.more_owed", "A section an answer made owed: marked and open, the others folded", ru, wide) { Compose(faults()) },
     compose("compose.terms", "The fields answered from a vocabulary: one cleared with its make, one list unread", ru, wide) {
         Compose(terms().copy(clearedAnswers = setOf("model"), unreadTerms = setOf("colour")))
     },

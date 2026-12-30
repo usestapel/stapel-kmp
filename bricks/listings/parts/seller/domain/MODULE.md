@@ -58,6 +58,11 @@ listings carries none of it.
   publishing), and each form knows which version it holds. A form behind another one writes nothing and publishes
   nothing; it keeps its text and asks (`ComposeState.behind`): `ComposeIntent.TakeNewer` reads the listing anew,
   `ComposeIntent.KeepMine` saves this form's text over it. Two forms of the same version that publish at once publish once.
+- **A section of the category's form is a step only when a field in it is always owed.** All others are one step,
+  `ComposeStep.More` (`ComposeState.sections`), whatever the answers make of them, so an answer never moves the steps. A
+  section that an answer given elsewhere makes owed says so there at once (`ComposeSection.required`, `unsettled`);
+  while nothing in the step is owed or answered it can be passed over (`ComposeState.skippable`). No step is kept with a
+  draft: it opens at its first one.
 - **Publishing saves first**, and waits: for photos on their way, for a photo that failed, for a form that could not
   be read, for what is owed. What the server refuses is marked on the part it names (`DraftIssue`), read from its
   verdict on the draft (the description on the description; a word about the answers as a whole names no field
@@ -215,6 +220,7 @@ narrower:
 | A make put back | the model stays cleared | the model is back |
 | A term's name | asked for each time | kept with the draft as well |
 | The form | one page | steps |
+| Sections that may be owed under a rule | a step each | in the step of the rest, folded, open once they are owed |
 | Where an assistant starts | the host's choice | only on a photo the seller adds, or when asked |
 
 ## Seams left to the app

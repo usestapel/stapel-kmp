@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -193,6 +195,75 @@ class SellerScreensTest {
         )
         compose(form(ComposeStep.Details("Basics")).copy(fields = FieldsState.Ready(fields), attributes = fields.states(emptyMap())))
         assertTrue(shows("As on the label") && !shows("colour."), texts())
+    }
+
+    private val rest = AttributeSchema.parse(
+        Json.parseToJsonElement(
+            """[{"slug":"kind","name":"Condition","mandatory":true,"group":"Basics","config":{"type":"select","maxSelected":1,"options":[{"value":"used","label":"Used"}]}},
+            ${(1..12).joinToString("") { """{"slug":"t$it","name":"Test $it","group":"Tests","config":{"type":"select","maxSelected":1,"options":[{"value":"ok","label":"Fine $it"}]}},""" }}
+            {"slug":"screen","name":"Screen","group":"Faults","config":{"type":"select","maxSelected":1,"options":[{"value":"ok","label":"No scratches"}]},
+             "rules":[{"effect":"require","when":{"all":[{"feature":"kind","op":"in","values":["used"]}]}}]}]""",
+        ).jsonArray.map { it.jsonObject },
+    )
+
+    private fun rest(vararg answers: Pair<String, String>): ComposeState {
+        val held = answers.associate { (slug, code) -> slug to AttributeValue.Choice(listOf(code)) }
+        val states = rest.states(held)
+        val owed = rest.fields.filter { states[it.slug]?.required == true && it.slug !in held }.map { DraftIssue(ComposeField.Attribute, AttributeProblem.Missing, it.slug) }
+        return form(ComposeStep.More, DraftContent(categoryId = "12", answers = held)).copy(fields = FieldsState.Ready(rest), attributes = states, issues = owed)
+    }
+
+    @Test
+    fun theRestIsFoldedSaysWhatItHoldsAndIsSkippedOrNot() = runComposeUiTest {
+        val stage = Stage(this)
+        val show = compose(rest(), stage = stage)
+        stage.eachVariant { variant -> assertTrue(exists(SellerTestTags.section("Tests")) && !exists(SellerTestTags.field("t1")) && !exists(SellerTestTags.option("t1", "ok")), variant) }
+        assertTrue(shows("Skip") && !shows("Next") && shows("Faults"), texts())
+        // An answer in a folded section is said on its row, and folding takes none back.
+        show(rest("t1" to "ok", "t2" to "ok"))
+        assertTrue(shows("Filled in: 2") && shows("Next") && !shows("Skip"), texts())
+        tap(SellerTestTags.section("Tests"))
+        assertTrue(exists(SellerTestTags.option("t1", "ok")))
+        tap(SellerTestTags.section("Tests"))
+        assertFalse(exists(SellerTestTags.option("t1", "ok")))
+        assertEquals(emptyList(), intents)
+        // An answer elsewhere makes a section owed: it is marked and open at once, and the step is not skipped any more.
+        show(rest("kind" to "used"))
+        assertTrue(shows("Faults *") && shows("Still needed: Screen") && shows("Next") && exists(SellerTestTags.option("screen", "ok")), texts())
+        assertFalse(exists(SellerTestTags.option("t1", "ok")))
+    }
+
+    @Test
+    fun whatIsMissingComesIntoViewWithItsSectionOpen() = runComposeUiTest {
+        val stage = Stage(this, height = 480.dp)
+        val state = rest("kind" to "used")
+        val show = compose(state, stage = stage)
+        tap(SellerTestTags.section("Tests"))
+        onNodeWithTag(SellerTestTags.section("Faults")).performScrollTo()
+        tap(SellerTestTags.section("Faults"))
+        assertFalse(exists(SellerTestTags.option("screen", "ok")))
+        onNodeWithTag(SellerTestTags.section("Tests")).performScrollTo()
+        // The way on is refused: the field is there to be answered.
+        tap(SellerTestTags.NEXT)
+        show(state.copy(flagged = setOf(ComposeStep.More)))
+        onNodeWithTag(SellerTestTags.option("screen", "ok")).assertIsDisplayed()
+        // Asked again after looking elsewhere, by the way on and by the notice.
+        for (ask in listOf({ tap(SellerTestTags.NEXT) }, { onNodeWithText("Show").performScrollTo().performClick(); waitForIdle() })) {
+            onNodeWithTag(SellerTestTags.section("Faults")).performScrollTo()
+            tap(SellerTestTags.section("Faults"))
+            onNodeWithTag(SellerTestTags.section("Tests")).performScrollTo()
+            assertFalse(exists(SellerTestTags.option("screen", "ok")))
+            ask()
+            onNodeWithTag(SellerTestTags.option("screen", "ok")).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun aRefusalOfTheServerOpensTheSectionItIsAbout() = runComposeUiTest {
+        val stage = Stage(this, height = 480.dp)
+        val show = compose(form(ComposeStep.Finish), stage = stage)
+        show(rest("t12" to "ok").copy(refused = listOf(DraftIssue(ComposeField.Attribute, AttributeProblem.Refused, "t12"))))
+        onNodeWithTag(SellerTestTags.option("t12", "ok")).assertIsDisplayed()
     }
 
     @Test
@@ -393,6 +464,8 @@ class SellerScreensTest {
         intents.clear()
         val used = state.content.copy(answers = mapOf("kind" to AttributeValue.Choice(listOf("used")), "colour" to AttributeValue.Choice(listOf("blue"))))
         show(form(ComposeStep.More, used))
+        assertFalse(exists(SellerTestTags.option("colour", "blue")))
+        tap(SellerTestTags.section("Look"))
         onNodeWithTag(SellerTestTags.option("colour", "red")).assertIsNotEnabled()
         tap(SellerTestTags.option("colour", "blue"))
         assertEquals(ComposeIntent.SetAnswer("colour", null), intents.single())
@@ -645,6 +718,7 @@ class SellerScreensTest {
     @Test
     fun theOneOptionPickedIsKeptWhenPressedAgainAndTakenBackByItsOwnButton() = runComposeUiTest {
         compose(form(ComposeStep.More, DraftContent(categoryId = "12", answers = mapOf("maker" to AttributeValue.Choice(listOf("b"))))))
+        tap(SellerTestTags.section("Look"))
         tap(SellerTestTags.field("maker"))
         tap(SellerTestTags.option("maker", "b"))
         assertEquals(emptyList(), intents)

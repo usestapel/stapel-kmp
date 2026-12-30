@@ -10,6 +10,8 @@ The seller's side holds to these rules: a listing keeps its own currency (the ap
 
 Fields answered from a vocabulary (`ref_select`, a whole number with `optionsRef`) are asked through `ListingTermsSource`, which the app wires as it wires `ListingFieldsSource`: terms by page and by word, a chain from make to model to what hangs on it, names kept with the draft. Without a source they are kept and not asked, as before.
 
+The steps of the form are few: a section with a field that is always owed is a step, all others are folded in `ComposeStep.More` (`ComposeState.sections`, `ComposeSection`), marked and open once an answer makes them owed; the step is skipped while nothing in it is owed or answered (`ComposeState.skippable`). What holds the seller up comes into view.
+
 In a list of one answer a press on what is picked only closes the list; the answer is taken back by a button of its own (`SellerStrings.ClearAnswer`), so what hangs on it is not lost by a second look.
 
 Amounts are written the way the reader's language writes them (`listings.decimal_point`: "1 500,50 ₽" in Russian), on cards, pages and in the fields while typing; a point, a comma and thousands set apart are all taken. `ListingsLook.price` is `@Composable` for that, and `ListingsLook.point()` gives the sign. A live listing is offered to be taken down, and archived only after that; the assistant's failure stays with the photos once the seller went on (`ComposeState.assistPassed`).

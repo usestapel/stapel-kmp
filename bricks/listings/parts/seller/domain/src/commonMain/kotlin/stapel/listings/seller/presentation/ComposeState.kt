@@ -10,6 +10,7 @@ import stapel.listings.seller.ListingPicture
 import stapel.listings.seller.ListingPlace
 import stapel.listings.seller.SellerOffer
 import stapel.listings.seller.attributes.AttributeField
+import stapel.listings.seller.attributes.AttributeGroup
 import stapel.listings.seller.attributes.AttributeKind
 import stapel.listings.seller.attributes.AttributeOption
 import stapel.listings.seller.attributes.AttributeSchema
@@ -28,13 +29,13 @@ public sealed interface ComposeStep {
     public data object Category : ComposeStep
 
     /**
-     * A section of the category's form in which an answer may be owed.
+     * A section of the category's form with a field that is always owed.
      *
      * @property group the section, as the fields name it.
      */
     public data class Details(val group: String?) : ComposeStep
 
-    /** Every section in which nothing is owed. */
+    /** All other sections ([ComposeState.sections]): owed only when an answer given elsewhere makes them so. */
     public data object More : ComposeStep
 
     /** The price, the place, how to reach the seller, and publishing. */
@@ -127,6 +128,23 @@ public data class TermSearch(
     val loading: Boolean = true,
     val more: Boolean = false,
     val error: ListingsError? = null,
+)
+
+/**
+ * A section of [ComposeStep.More]: nothing in it is owed from the start, an answer given elsewhere may change that.
+ *
+ * @property name what the section is called; null for the fields outside any.
+ * @property fields the fields it asks now.
+ * @property required an answer in it is owed now, given or not.
+ * @property unsettled its fields that hold the listing up: owed without an answer, or with one that is not taken.
+ * @property answered how many of its fields have an answer.
+ */
+public data class ComposeSection(
+    val name: String?,
+    val fields: List<AttributeField>,
+    val required: Boolean = false,
+    val unsettled: List<AttributeField> = emptyList(),
+    val answered: Int = 0,
 )
 
 /** Why a form that was asked to close is still there. */
@@ -263,12 +281,27 @@ public data class ComposeState(
     public fun fieldsOf(step: ComposeStep): List<AttributeField> {
         val groups = schema?.groups.orEmpty()
         val fields = when (step) {
-            is ComposeStep.Details -> groups.firstOrNull { it.name == step.group && it.mayBeRequired }?.fields.orEmpty()
-            ComposeStep.More -> groups.filter { !it.mayBeRequired }.flatMap { it.fields }
+            is ComposeStep.Details -> groups.firstOrNull { it.name == step.group && it.mandatory }?.fields.orEmpty()
+            ComposeStep.More -> groups.filter { !it.mandatory && it.asks(attributes) }.flatMap { it.fields }
             else -> emptyList()
         }
         return fields.filter { attributes[it.slug]?.visible != false }
     }
+
+    /** The sections of [ComposeStep.More], in the form's order. */
+    val sections: List<ComposeSection>
+        get() {
+            val wrong = (refused + unsent + issues).mapNotNullTo(HashSet()) { it.slug }
+            return fieldsOf(ComposeStep.More).groupBy { it.group }.map { (name, fields) ->
+                ComposeSection(
+                    name, fields, fields.any { attributes[it.slug]?.required == true }, fields.filter { it.slug in wrong },
+                    fields.count { content.answers[it.slug] != null },
+                )
+            }
+        }
+
+    /** Whether the step on screen can be passed over: nothing in it is owed, and nothing was written. */
+    val skippable: Boolean get() = step == ComposeStep.More && sections.none { it.required || it.unsettled.isNotEmpty() || it.answered > 0 }
 
     /** The step on which [issue] is settled. */
     public fun stepOf(issue: DraftIssue): ComposeStep = when (issue.field) {
@@ -417,7 +450,7 @@ public sealed interface ComposeIntent {
     public data object Back : ComposeIntent
 
     /**
-     * To a step of [ComposeState.steps].
+     * To a step of [ComposeState.steps]; a section without a step of its own is in [ComposeStep.More].
      *
      * @property step the step.
      */
@@ -465,14 +498,19 @@ public sealed interface ComposeEffect {
     public data object Closed : ComposeEffect
 }
 
-/** The steps [offer] and the category's form make, in order. */
+/** Whether there is anything to answer in the section. */
+private fun AttributeGroup.asks(states: Map<String, AttributeState>): Boolean = fields.any { it.kind != AttributeKind.Caption && states[it.slug]?.visible != false }
+
+/**
+ * The steps [offer] and the category's form make, in order. A section with a field that is always owed is a step; all others
+ * are one step together, whatever the answers make of them: the steps never move under the seller.
+ */
 internal fun stepsOf(offer: SellerOffer, schema: AttributeSchema?, states: Map<String, AttributeState>): List<ComposeStep> = buildList {
-    fun asks(field: AttributeField) = field.kind != AttributeKind.Caption && states[field.slug]?.visible != false
     if (offer.photos) add(ComposeStep.Photos)
     add(ComposeStep.Describe)
     add(ComposeStep.Category)
     val groups = schema?.groups.orEmpty()
-    groups.filter { it.mayBeRequired && it.fields.any(::asks) }.forEach { add(ComposeStep.Details(it.name)) }
-    if (groups.any { !it.mayBeRequired && it.fields.any(::asks) }) add(ComposeStep.More)
+    groups.filter { it.mandatory && it.asks(states) }.forEach { add(ComposeStep.Details(it.name)) }
+    if (groups.any { !it.mandatory && it.asks(states) }) add(ComposeStep.More)
     add(ComposeStep.Finish)
 }

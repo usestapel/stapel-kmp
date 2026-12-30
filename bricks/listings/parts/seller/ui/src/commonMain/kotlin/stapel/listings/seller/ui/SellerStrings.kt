@@ -48,6 +48,9 @@ public object SellerStrings {
     public val StepFinish: StringKey = StringKey("listings.compose.step.finish")
 
     /** To the next step. */
+    public val Skip: StringKey = StringKey("listings.compose.skip")
+    public val SectionAnswered: StringKey = StringKey("listings.compose.section_answered")
+    public val ShowOwed: StringKey = StringKey("listings.compose.show_owed")
     public val Next: StringKey = StringKey("listings.compose.next")
 
     /** What the step still owes; takes `fields`. */
@@ -359,6 +362,9 @@ private val EN: Map<String, String> = mapOf(
     "listings.compose.step.more" to "More details",
     "listings.compose.step.finish" to "Price and publishing",
     "listings.compose.next" to "Next",
+    "listings.compose.skip" to "Skip",
+    "listings.compose.section_answered" to "Filled in: {count}",
+    "listings.compose.show_owed" to "Show",
     "listings.compose.invalid_summary" to "Still needed: {fields}",
     "listings.compose.photos_hint" to "The first photo is the cover. Up to {max} photos.",
     "listings.compose.photo.add" to "Add photos",
@@ -474,9 +480,12 @@ private val RU: Map<String, String> = mapOf(
     "listings.compose.step.describe" to "Название и описание",
     "listings.compose.category" to "Категория",
     "listings.compose.details" to "Характеристики",
-    "listings.compose.step.more" to "Дополнительно",
+    "listings.compose.step.more" to "Ещё подробности",
     "listings.compose.step.finish" to "Цена и публикация",
     "listings.compose.next" to "Далее",
+    "listings.compose.skip" to "Пропустить",
+    "listings.compose.section_answered" to "Заполнено: {count}",
+    "listings.compose.show_owed" to "Показать",
     "listings.compose.invalid_summary" to "Осталось заполнить: {fields}",
     "listings.compose.photos_hint" to "Первое фото — обложка. До {max} фото.",
     "listings.compose.photo.add" to "Добавить фото",

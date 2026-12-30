@@ -194,6 +194,9 @@ public object SellerTestTags {
     /** The field [slug] of the category's form. */
     public fun field(slug: String): String = "listings.compose.field.$slug"
 
+    /** Folds and unfolds the section [name] of the step of the rest. */
+    public fun section(name: String): String = "listings.compose.section.$name"
+
     /** Shows and hides the long help of the field [slug]. */
     public fun help(slug: String): String = "listings.compose.help.$slug"
 
