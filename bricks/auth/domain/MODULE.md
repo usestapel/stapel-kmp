@@ -74,6 +74,11 @@
   `error.401.sign_in_required` (`AuthErrorReason.Unauthenticated`). A sign-in form never sends the field: absent,
   not false, so that an expired access is refreshed rather than read as signed out. Check
   `AuthCapabilities.currentAccountProof` first: a server without it ignores the field. There is no screen for this.
+  The proof is the account's that was signed in at `RequestCode`: the request, the resend and the check are made as it
+  (`CallAccount`) or not at all, and end as `Unauthenticated` once somebody else is signed in. With nobody signed in nothing is sent
+  (`ProofOfItsAccountTest`).
+- `AlreadySignedIn.user` in a browser is whoever the cookies are, read for showing only: the session does not change until the
+  person chooses. That takes `authModule()`; a `StapelAuth` built by hand asks through the session's client.
 - What a sign-in removed or released. `credentials_removed` and `contact_released_from_another_account` are sent once.
   They are on `SignInOutcome.Session` and are kept in `StapelAuth.removedCredentials` and `StapelAuth.releasedContact`
   until `acknowledge()`. Each account's unread notices are a `local` entry of its cache partition: back after a restart

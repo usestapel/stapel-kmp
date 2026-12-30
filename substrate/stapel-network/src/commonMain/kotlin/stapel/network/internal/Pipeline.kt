@@ -181,6 +181,8 @@ internal class Pipeline(
         var final: Final
         // The session the call was begun under, else the one of its first credential: no attempt carries another one's.
         var own = caller
+        // As [caller], for a call that did not know its session yet: a credential that travels by itself is still known as one.
+        var named = caller
         var carried = false
         if (made != null && spec.auth != AuthRequirement.None) authenticator.settleIdentity()
 
@@ -201,10 +203,13 @@ internal class Pipeline(
             }
             var sent: SessionCredential? = null
             if (spec.auth != AuthRequirement.None && target != null) {
-                own = own ?: authenticator.callerWhenReady()
+                if (own == null) {
+                    own = authenticator.callerWhenReady()
+                    named = authenticator.caller()
+                }
                 sent = authenticator.credential()
                 val over = own != null && (sent == null || sent.session != own.session)
-                if (over && !carried && made == null && goesUnnamed(spec, own.session, sent, caller)) {
+                if (over && !carried && made == null && goesUnnamed(spec, own, sent, named)) {
                     sent = null
                 } else if (over || made != null && (sent == null || !sameAccount(sent.accountId, made.id))) {
                     // The call's session is over (signed out, or signed in as someone else): it is never sent
@@ -370,13 +375,12 @@ internal class Pipeline(
     /**
      * Whether a call whose session is over, and that was never sent as it, goes out as nobody's. Only what is open to a
      * visitor. A bearer's then carries nothing. The browser attaches its cookies whatever is said here ([caller] answers), so
-     * there only a read does, and only while nobody else is named: it says nothing for the person.
+     * there only a read does, and only while nobody follows the person: it says nothing for them.
      */
-    private fun goesUnnamed(spec: OperationSpec<*, *, *>, own: Long?, sent: SessionCredential?, caller: SessionCaller?): Boolean {
+    private fun goesUnnamed(spec: OperationSpec<*, *, *>, own: SessionCaller, sent: SessionCredential?, caller: SessionCaller?): Boolean {
         if (spec.auth != AuthRequirement.Optional) return false
-        val now = authenticator.caller()
-        if (caller == null && now == null) return true
-        return spec.kind == OperationKind.Query && sent == null && (now == null || now.session == own)
+        if (caller == null && authenticator.caller() == null) return true
+        return spec.kind == OperationKind.Query && sent == null && !authenticator.isSucceeded(own)
     }
 
     /**

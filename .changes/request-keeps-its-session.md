@@ -1,11 +1,11 @@
 ---
 level: minor
-modules: [stapel-session, stapel-network, stapel-cache, stapel-audio-platform, stapel-image-compose]
+modules: [stapel-session, stapel-network, stapel-cache, stapel-audio-platform, stapel-image-compose, stapel-auth]
 ---
 A request belongs to the session it was begun under and ends with it.
 - No attempt of a request begun under a session is sent under another one: it ends as `TransportFailure.Unauthenticated`, reads
   and writes alike. What is open to a visitor goes on without the person: with bearer tokens it goes out without a credential,
-  in a cookie session a read does, unless somebody else is signed in by then. The same holds for a picture or a recording.
+  in a cookie session a read does, unless somebody else is signed in or being signed in by then. The same holds for a picture or a recording.
 - The same account is the same person: a guest who becomes a member and keeps the id, or an account signed in again over its own
   session, loses no request. A visitor's request goes on after the sign-in.
 - network: in a cookie session every request of a signed-in person names the account (`X-Stapel-Expected-Account`), reads and
@@ -14,7 +14,14 @@ A request belongs to the session it was begun under and ends with it.
   allow the header, now for reads too). `ExpectedAccount(services = mapOf("chat" to false))` and `expectedAccount = null` turn it off.
   Bearer tokens: nothing new is sent. A refusal (409 `error.409.account_mismatch`) asks who is signed in: the same account, the
   request is repeated once; anybody else or nobody, it ends.
-- network: `RequestAuthenticator.callerWhenReady()`, with a default. An authenticator of your own whose accounts change answers it.
+- network: `RequestAuthenticator.callerWhenReady()` and `isSucceeded()`, with defaults. An authenticator of your own whose accounts
+  change answers them.
+- auth: a contact proved for the current account (`RequestCode(proveForCurrentAccount = true)`) is proved as the account signed in
+  when the code was asked for, or not at all; with nobody signed in nothing is sent. "Already signed in as" names whoever the
+  browser's cookies are and changes no session.
+- Not covered: a service with stapel-core before 0.108.0, or on another origin and not in `ExpectedAccount.services`, does not
+  compare the account. There everything a page does between a change of the browser's cookies and its next look at them is carried
+  out as the account of the new cookies.
 - session: with cookies, a `SessionStartHook` also runs when another account is found after a session ended on this page. A page
   or an app started anew runs none: data kept for a person carries its account id, and is compared at the start.
 - What an app may notice, only for a request still under way when the person changed: it can end as `Unauthenticated`, which is not

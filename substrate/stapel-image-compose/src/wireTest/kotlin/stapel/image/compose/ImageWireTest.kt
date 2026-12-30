@@ -169,19 +169,22 @@ class ImageWireTest {
         }
     }
 
-    /** A picture asked for by one person is not fetched with the cookies of the next, nor of nobody. */
+    /** A picture asked for by one person is not fetched with the cookies of the next; after a plain sign-out it is, as nobody's. */
     @Test
-    fun aPictureIsNotFetchedAfterItsSessionEnded() = runTest(timeout = 60.seconds) {
+    fun aPictureIsNotFetchedWithTheNextPersonsCookies() = runTest(timeout = 60.seconds) {
         withServer { server ->
-            for (after in listOf(null, SessionCredential.Cookies(1, 2, "b"))) {
+            for ((after, next) in listOf(null to true, SessionCredential.Cookies(1, 2, "b") to true, null to false)) {
                 val session = object : RequestAuthenticator by Session() {
                     override fun caller(): SessionCaller = SessionCaller(1, "a")
 
                     override suspend fun credential(): SessionCredential? = after
+
+                    override fun isSucceeded(left: SessionCaller): Boolean = next
                 }
-                assertIs<ErrorResult>(loader(auth(session, server.api)).execute(request("${server.api}/img.png")))
+                val result = loader(auth(session, server.api)).execute(request("${server.api}/img.png"))
+                if (next) assertIs<ErrorResult>(result) else assertIs<SuccessResult>(result)
             }
-            assertEquals(emptyList(), server.seen().map { it.path })
+            assertEquals(listOf<String?>(null), server.seen().map { it.authorization })
         }
     }
 

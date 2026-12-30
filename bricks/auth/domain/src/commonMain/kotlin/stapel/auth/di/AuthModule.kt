@@ -8,6 +8,9 @@ import stapel.auth.AuthConfig
 import stapel.auth.StapelAuth
 import stapel.auth.api.AuthApi
 import stapel.auth.api.AuthApiClient
+import stapel.auth.api.AuthOperations
+import stapel.auth.internal.toDomain
+import stapel.auth.model.AuthUser
 import stapel.auth.model.SignInOutcome
 import stapel.auth.platform.AuthPlatform
 import stapel.auth.presentation.GuestPresenter
@@ -24,9 +27,11 @@ import stapel.auth.session.StepUpController
 import stapel.cache.ManagedStapelCache
 import stapel.cache.session.CacheSessionBinding
 import stapel.di.StapelQualifiers
+import stapel.di.requiresSession
 import stapel.mvi.PresenterContext
 import stapel.network.VerificationHandler
 import stapel.network.di.NetworkQualifiers
+import stapel.result.StapelResult
 import stapel.runtime.IdGenerator
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
@@ -36,8 +41,10 @@ import stapel.session.SignInIdentifiers
 import stapel.session.TokenRefresher
 import stapel.session.platformInstallationIdentity
 import stapel.wire.ApiTransport
+import stapel.wire.AuthRequirement
+import stapel.wire.OperationCall
+import stapel.wire.OperationSpec
 import kotlin.time.Clock
-import stapel.di.requiresSession
 
 /**
  * The auth library's Koin module. Binds:
@@ -79,7 +86,7 @@ public fun authModule(
             deviceId = { identity.deviceId() },
             stepUp = get(),
             clock = get<Clock>(),
-        )
+        ).also { it.sessionImpl.whoseCookies = signedInOver(get<ApiTransport>(NetworkQualifiers.Bare)) }
     }
     single<SignInIdentifiers> {
         val auth = get<StapelAuth>()
@@ -99,4 +106,14 @@ public fun authModule(
     factory { (ctx: PresenterContext) -> SessionsPresenter(get(), ctx) }
     factory { (ctx: PresenterContext) -> SetPasswordPresenter(get(), ctx) }
     factory { (ctx: PresenterContext, outcome: SignInOutcome) -> LoginChallengePresenter(get(), ctx, outcome) }
+}
+
+/** `me/` without a session: declared as needing one, it would not be sent over [bare]. */
+internal fun signedInOver(bare: ApiTransport): suspend () -> AuthUser? {
+    val me = AuthOperations.getMe
+    val open = OperationSpec(
+        id = me.id, module = me.module, method = me.method, path = me.path, kind = me.kind, auth = AuthRequirement.Optional,
+        bodyEncoding = me.bodyEncoding, body = me.body, responseKind = me.responseKind, success = me.success, errors = me.errors,
+    )
+    return { (bare.execute(open, OperationCall<Unit>()) as? StapelResult.Ok)?.value?.toDomain() }
 }

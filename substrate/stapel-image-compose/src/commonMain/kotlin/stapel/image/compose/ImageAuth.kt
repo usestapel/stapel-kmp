@@ -48,8 +48,8 @@ internal class BearerInterceptor(private val auth: ImageAuth) : Interceptor {
             ?: return chain.withRequest(request.withoutCredentials()).proceed()
         val asked = auth.authenticator.caller()
         val credential = auth.authenticator.credential()
-        if (asked != null && credential?.session != asked.session) {
-            // The browser would fetch it with whoever's cookies there are now.
+        if (asked != null && credential?.session != asked.session && (credential != null || auth.authenticator.isSucceeded(asked))) {
+            // The browser would fetch it with the next person's cookies. After a plain sign-out it goes on as nobody's.
             return ErrorResult(image = null, request = request, throwable = HttpException(NetworkResponse(code = 401)))
         }
         val token = (credential as? SessionCredential.Bearer)?.token

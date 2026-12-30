@@ -1,6 +1,7 @@
 package stapel.auth.presentation
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import stapel.auth.StapelAuth
 import stapel.auth.api.error.AuthApiError
 import stapel.auth.api.model.EmailAuthRequest
@@ -13,9 +14,13 @@ import stapel.auth.model.AuthUser
 import stapel.auth.model.OtpChannel
 import stapel.auth.model.OtpParameters
 import stapel.auth.model.SignInOutcome
+import stapel.auth.session.accountId
+import stapel.auth.session.generation
 import stapel.mvi.PresenterContext
 import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.session.SessionState
+import stapel.wire.CallAccount
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -185,7 +190,7 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
     override suspend fun handle(intent: OtpSignInIntent) {
         when (intent) {
             is OtpSignInIntent.RequestCode -> {
-                forCurrentAccount = intent.proveForCurrentAccount
+                prover = if (intent.proveForCurrentAccount) auth.sessionManager.awaitReady() else null
                 request(intent.channel, intent.identifier.trim())
             }
             OtpSignInIntent.Resend -> when (val s = state.value) {
@@ -225,8 +230,17 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
     /** The channel and identifier of the last code request, for the way back from a challenge. */
     private var lastRequest: Pair<OtpChannel, String>? = null
 
-    /** The purpose of the code now in flight ([OtpSignInIntent.RequestCode.proveForCurrentAccount]). */
-    private var forCurrentAccount = false
+    /** Whose contact the code in flight proves, as signed in when it was asked for; null: it signs in. */
+    private var prover: SessionState? = null
+    private val forCurrentAccount: Boolean get() = prover != null
+
+    /** [call] of a proof is made as the account that asked for it or not at all; a sign-in is nobody's. */
+    private suspend fun <T> asProver(call: suspend () -> T): T {
+        val asked = prover ?: return call()
+        // A cookie session may learn whose it is after the proof began.
+        val account = asked.accountId() ?: auth.sessionManager.state.value.takeIf { it.generation() == asked.generation() }?.accountId()
+        return withContext(CallAccount(account)) { call() }
+    }
 
     private fun whenSignedIn(action: suspend (OtpSignInState.AlreadySignedIn) -> Unit) {
         val held = (state.value as? OtpSignInState.AlreadySignedIn)?.takeIf { !it.busy } ?: return
@@ -259,9 +273,11 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
             val deviceId = auth.deviceIdSource()
             // Null, not false: an omitted field leaves the server to ask an expired access token to be refreshed.
             val proof = true.takeIf { forCurrentAccount }
-            val answer = when (channel) {
-                OtpChannel.Email -> auth.api.emailRequest(EmailAuthRequest(email = identifier, deviceId = deviceId, forCurrentAccount = proof))
-                OtpChannel.Phone -> auth.api.phoneRequest(PhoneAuthRequest(phone = identifier, deviceId = deviceId, forCurrentAccount = proof))
+            val answer = asProver {
+                when (channel) {
+                    OtpChannel.Email -> auth.api.emailRequest(EmailAuthRequest(email = identifier, deviceId = deviceId, forCurrentAccount = proof))
+                    OtpChannel.Phone -> auth.api.phoneRequest(PhoneAuthRequest(phone = identifier, deviceId = deviceId, forCurrentAccount = proof))
+                }
             }
             when (answer) {
                 is StapelResult.Ok -> {
@@ -295,23 +311,25 @@ public class OtpSignInPresenter(auth: StapelAuth, context: PresenterContext) :
         reduce { sent.copy(verifying = true, error = null) }
         launch(KEY_WORK) {
             val proof = true.takeIf { forCurrentAccount }
-            val answer = when (sent.channel) {
-                OtpChannel.Email -> auth.api.emailVerify(
-                    EmailAuthVerify(
-                        email = sent.identifier,
-                        code = code,
-                        attribution = auth.config.attribution(),
-                        forCurrentAccount = proof,
-                    ),
-                )
-                OtpChannel.Phone -> auth.api.phoneVerify(
-                    PhoneAuthVerify(
-                        phone = sent.identifier,
-                        code = code,
-                        attribution = auth.config.attribution(),
-                        forCurrentAccount = proof,
-                    ),
-                )
+            val answer = asProver {
+                when (sent.channel) {
+                    OtpChannel.Email -> auth.api.emailVerify(
+                        EmailAuthVerify(
+                            email = sent.identifier,
+                            code = code,
+                            attribution = auth.config.attribution(),
+                            forCurrentAccount = proof,
+                        ),
+                    )
+                    OtpChannel.Phone -> auth.api.phoneVerify(
+                        PhoneAuthVerify(
+                            phone = sent.identifier,
+                            code = code,
+                            attribution = auth.config.attribution(),
+                            forCurrentAccount = proof,
+                        ),
+                    )
+                }
             }
             when (answer) {
                 is StapelResult.Ok -> settle(auth.sessionImpl.complete(answer.value)) { error ->

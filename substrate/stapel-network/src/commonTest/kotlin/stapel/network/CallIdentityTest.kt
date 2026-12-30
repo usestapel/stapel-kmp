@@ -126,6 +126,39 @@ class CallIdentityTest {
         }
     }
 
+    /** Begun before the start had read who is signed in, and signed out before it could be sent. */
+    @Test
+    fun aWriteBegunBeforeItsSessionWasKnownEndsWithIt() = runTest {
+        val inner = Session("a").apply { signedOut = true }
+        val session = object : RequestAuthenticator by inner {
+            override suspend fun callerWhenReady(): SessionCaller? {
+                inner.signedOut = false
+                return inner.caller()
+            }
+
+            override suspend fun credential(): SessionCredential? = null.also { inner.signedOut = true }
+        }
+        assertIs<TransportFailure.Unauthenticated>(transport(session).execute(write(AuthRequirement.Optional), OperationCall()).failure())
+        assertTrue(wire.requests.isEmpty())
+    }
+
+    /** What is made as an account is never sent as nobody's, whatever a visitor may do. */
+    @Test
+    fun aCallMadeAsAnAccountEndsWithItsSessionAlsoWhenOpenToVisitors() = runTest {
+        for (cookies in listOf(true, false)) {
+            val session = Session("a", cookies).apply { gate = CompletableDeferred() }
+            val op = spec<Unit, Me>(auth = AuthRequirement.Optional, success = mapOf(200 to Me.serializer()))
+            val call = async { withContext(CallAccount("a")) { transport(object : RequestAuthenticator by session {
+                override suspend fun callerWhenReady(): SessionCaller = SessionCaller(session.session, session.account)
+            }).execute(op, OperationCall()) } }
+            runCurrent()
+            session.signedOut = true
+            session.gate?.complete(Unit)
+            assertIs<TransportFailure.Unauthenticated>(call.await().failure(), "cookies=$cookies")
+            assertTrue(wire.requests.isEmpty(), "cookies=$cookies")
+        }
+    }
+
     @Test
     fun aSignOutMeanwhileLeavesAnOptionalReadAnonymousAndSendsNoWrite() = runTest {
         for (query in listOf(true, false)) {
