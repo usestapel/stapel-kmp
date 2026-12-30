@@ -9,7 +9,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import stapel.result.StapelError
 import stapel.result.StapelResult
+import stapel.result.TransportFailure
 import stapel.result.state.Origin
 import stapel.result.state.Resource
 import stapel.wire.CacheScope
@@ -71,6 +73,91 @@ class StapelCacheTest {
         seen.forEach { assertEquals(listOf("L", "R:new"), it) }
         assertEquals(1, fetch.calls)
         jobs.forEach { it.cancel() }
+    }
+
+    private fun ended(): StapelResult<String, StapelError> = StapelResult.Err(TransportFailure.Unauthenticated(null))
+
+    /** What everybody shares is read for whoever is here: a read that ended with the last person's session is begun anew. */
+    @Test
+    fun aSharedEntryIsReadForTheNextPersonWhenItsReadEndedWithTheLastOnesSession() = runTest {
+        val cache = newCache(backgroundScope, clock)
+        cache.setAccount("a")
+        val spec = spec("categories", "roots", scope = CacheScope.App)
+        val fetch = FakeFetch(ended()).apply { gate = CompletableDeferred() }
+        val last = backgroundScope.launch { cache.observe(spec) { fetch.invoke() }.collect { } }
+        runCurrent()
+        cache.setAccount("b")
+        val seen = mutableListOf<String>()
+        backgroundScope.launch { cache.observe(spec) { StapelResult.Ok("new").also { fetch.calls++ } }.collect { seen += it.short() } }
+        runCurrent()
+        last.cancel()
+        assertEquals(1, fetch.calls)
+        fetch.gate!!.complete(Unit)
+        runCurrent()
+        assertEquals("R:new", seen.last())
+        assertFalse("F" in seen, "$seen")
+        assertEquals(2, fetch.calls)
+    }
+
+    /** The person changes during the second read too: it is not begun a third time. */
+    @Test
+    fun aSharedEntryIsBegunAnewOnceHoweverOftenThePersonChanges() = runTest {
+        val cache = newCache(backgroundScope, clock)
+        cache.setAccount("a")
+        var calls = 0
+        val seen = mutableListOf<String>()
+        backgroundScope.launch {
+            cache.observe(spec("categories", "roots", scope = CacheScope.App)) {
+                cache.setAccount("p${++calls}")
+                ended()
+            }.collect { seen += it.short() }
+        }
+        runCurrent()
+        assertEquals(2, calls)
+        assertEquals(listOf("L", "F"), seen)
+    }
+
+    /** Refused with nobody else come it is an answer, and with nobody watching there is nobody to read it for. */
+    @Test
+    fun aSharedEntryIsNotBegunAnewInTheSameSessionOrUnwatched() = runTest {
+        val cache = newCache(backgroundScope, clock)
+        cache.setAccount("a")
+        val spec = spec("categories", "roots", scope = CacheScope.App)
+        val fetch = FakeFetch(ended())
+        assertEquals(listOf("L", "F"), collect(cache, spec, fetch))
+        assertEquals(1, fetch.calls)
+        fetch.gate = CompletableDeferred()
+        val watching = backgroundScope.launch { cache.observe(spec) { fetch.invoke() }.collect { } }
+        runCurrent()
+        cache.setAccount("b")
+        watching.cancel()
+        runCurrent()
+        fetch.gate!!.complete(Unit)
+        runCurrent()
+        assertEquals(2, fetch.calls)
+    }
+
+    /** A person's own entry is read for that person only; the next one's watcher begins its own read. */
+    @Test
+    fun aPersonsOwnReadIsNeverBegunAnewForTheNextPerson() = runTest {
+        val cache = newCache(backgroundScope, clock)
+        cache.setAccount("a")
+        val spec = spec("profiles", "me")
+        val theirs = FakeFetch(ended()).apply { gate = CompletableDeferred() }
+        val screen = backgroundScope.launch { cache.observe(spec) { withContext(NonCancellable) { theirs.invoke() } }.collect { } }
+        runCurrent()
+        assertEquals(1, theirs.calls)
+        screen.cancel()
+        backgroundScope.launch { cache.setAccount("b") }
+        runCurrent()
+        val own = FakeFetch()
+        val seen = mutableListOf<String>()
+        backgroundScope.launch { cache.observe(spec) { own.invoke() }.collect { seen += it.short() } }
+        theirs.gate!!.complete(Unit)
+        advanceTimeBy(1.minutes)
+        assertEquals(1, theirs.calls)
+        assertEquals(1, own.calls)
+        assertEquals("R:new", seen.last())
     }
 
     @Test

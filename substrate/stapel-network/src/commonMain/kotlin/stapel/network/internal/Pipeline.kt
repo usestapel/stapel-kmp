@@ -198,8 +198,9 @@ internal class Pipeline(
             if (spec.auth != AuthRequirement.None) {
                 if (caller != null && sent == null && context.attempt == 1 && spec.kind == OperationKind.Query) {
                     // Nothing was sent and nobody is signed in any more: an optional read goes out anonymous. A write
-                    // does not: its request would still arrive as whoever the browser's cookies belong to now.
-                    bound = false
+                    // does not, nor a read once another session is there: its request would still arrive as whoever the
+                    // browser's cookies belong to now.
+                    bound = authenticator.caller() != null
                 }
                 val foreign = bound && sent?.session != boundSession
                 val lapsed = bound && sent == null

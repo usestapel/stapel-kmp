@@ -676,15 +676,18 @@ internal class DefaultSessionManager(
 
     override suspend fun accessToken(): String? = (credential() as? SessionCredential.Bearer)?.token
 
-    /** The credential for the next request, refreshing first when the access credential is about to expire. */
+    /**
+     * The credential for the next request, refreshing first when the access credential is about to expire. Null when the
+     * session it was asked in is over by the time the refresh ends, however that ended: another one's is not handed out.
+     */
     internal suspend fun credential(): SessionCredential? {
         awaitReady()
         val session = lock.withLock { current } ?: return null
         val credential = session.credential
         if (!needsProactiveRefresh(session)) return credential
         return when (refresh(credential.stamp, session = null, accessRefused = false)) {
-            is RefreshVerdict.Refreshed -> lock.withLock { current }?.credential
-            RefreshVerdict.Unavailable, is RefreshVerdict.Deferred -> credential
+            is RefreshVerdict.Refreshed, RefreshVerdict.Unavailable, is RefreshVerdict.Deferred ->
+                lock.withLock { current }?.takeIf { it.generation == session.generation }?.credential
             RefreshVerdict.SessionEnded, RefreshVerdict.NoSession -> null
         }
     }
