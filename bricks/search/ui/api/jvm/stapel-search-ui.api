@@ -157,7 +157,6 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getFiltersClose-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFiltersCounted-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getFrom-GpgQ0-4 ()Ljava/lang/String;
-	public final fun getHeading-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLookEverywhere-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLookFor-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getLookForIn-GpgQ0-4 ()Ljava/lang/String;
@@ -168,6 +167,7 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getPlace-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlaceApply-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlaceAround-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getPlaceChoose-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlaceClose-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlaceDenied-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getPlaceEverywhere-GpgQ0-4 ()Ljava/lang/String;
@@ -197,6 +197,7 @@ public final class stapel/search/ui/SearchStrings {
 	public final fun getShowAtLeast-J4f0JxU ()Ljava/lang/String;
 	public final fun getShowExact-J4f0JxU ()Ljava/lang/String;
 	public final fun getShowLess-GpgQ0-4 ()Ljava/lang/String;
+	public final fun getShowNone-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSort-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSortDistance-GpgQ0-4 ()Ljava/lang/String;
 	public final fun getSortNewest-GpgQ0-4 ()Ljava/lang/String;
@@ -244,6 +245,7 @@ public final class stapel/search/ui/SearchTestTags {
 	public static final field PLACE_HERE Ljava/lang/String;
 	public static final field PLACE_SHEET Ljava/lang/String;
 	public static final field PLACE_TROUBLE Ljava/lang/String;
+	public static final field RAIL Ljava/lang/String;
 	public static final field RESET_ALL Ljava/lang/String;
 	public static final field SHEET Ljava/lang/String;
 	public static final field SORT Ljava/lang/String;
