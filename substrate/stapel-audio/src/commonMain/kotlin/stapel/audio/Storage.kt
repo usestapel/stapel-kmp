@@ -4,14 +4,16 @@ import kotlinx.io.RawSource
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemPathSeparator
 import stapel.wire.ActiveAccount
 import stapel.wire.sameAccount
 
 /**
  * A stored recording or download, opaque to its holder: only the [AudioStorage] that made it reads it.
  * The [id] is what a caller persists (an outbox keeps it across restarts) and hands back to the same
- * storage later: an absolute file path for [AudioStorage.files] (Android, iOS, desktop), a file name in the
- * origin-private file system in a browser.
+ * storage later: the item's place below the directory for [AudioStorage.files] (Android, iOS, desktop), below the
+ * origin-private file system's root in a browser. It is not a path to open: the directory may be elsewhere after an
+ * update of the app. [AudioStorage.located] says where the item is now.
  *
  * @property id the storage's own name for the item.
  */
@@ -29,6 +31,13 @@ public interface AudioStorage {
     /** A handle for a new item named [name] (unique for the caller: `voice-<uuid>.m4a`); nothing is written yet. */
     public suspend fun create(name: String): AudioHandle
 
+    /**
+     * [handle] as this platform's engines open it, in this run of the app: with the absolute path as its id for [AudioStorage.files],
+     * [handle] itself where the storage has no paths. Null when it leads out of this storage. Ask each time and
+     * store the original: the path does not outlive an update of the app. A storage that wraps another one passes this on.
+     */
+    public suspend fun located(handle: AudioHandle): AudioHandle? = handle
+
     /** Replaces [handle]'s content with [bytes]; false when it could not be written. */
     public suspend fun write(handle: AudioHandle, bytes: ByteArray): Boolean
 
@@ -41,7 +50,7 @@ public interface AudioStorage {
      */
     public suspend fun opener(handle: AudioHandle): (() -> RawSource)?
 
-    /** Deletes [handle]; true when it is gone afterwards (also when it never existed). */
+    /** Deletes [handle]; true when it is gone afterwards (also when it never existed), false when it leads out of this storage. */
     public suspend fun delete(handle: AudioHandle): Boolean
 
     /** Deletes every item of this storage, those of its folders included (a download cache when the session ends). */
@@ -56,8 +65,10 @@ public interface AudioStorage {
     /** Holder of [files]. */
     public companion object {
         /**
-         * Files under [directory] (created on the first [create]); a handle is the absolute path, so any
-         * path-backed handle can be read or deleted through any instance. Android, iOS and the desktop JVM.
+         * Files under [directory] (created on the first [create]). A handle is the place below [directory], so it stays good
+         * when the directory moves with the app's container; one with an absolute path, as stored by earlier versions,
+         * finds the same item in the present [directory]. No handle reaches a file outside it. Android, iOS and the
+         * desktop JVM.
          */
         public fun files(directory: String): AudioStorage = FileAudioStorage(directory)
 
@@ -106,21 +117,30 @@ internal class MemoryAudioStorage(
     override fun folder(name: String): AudioStorage = MemoryAudioStorage("$namespace/$name", items)
 }
 
-/** [AudioStorage] over `kotlinx.io`'s system file system; blocking calls (callers run it on the I/O context). */
-internal class FileAudioStorage(private val directory: String) : AudioStorage {
+/**
+ * [AudioStorage] over `kotlinx.io`'s system file system; blocking calls (callers run it on the I/O context).
+ *
+ * An id is the item's place below [root], its [folder] included, so it outlives a move of [root]. Every call resolves
+ * it against the present [root] ([pathOf]).
+ */
+internal class FileAudioStorage(private val root: String, private val folder: List<String> = emptyList()) : AudioStorage {
+    private val rootSegments = segmentsOf(root)
+
     override suspend fun create(name: String): AudioHandle {
         try {
-            SystemFileSystem.createDirectories(Path(directory))
+            SystemFileSystem.createDirectories(at(folder))
         } catch (_: kotlinx.io.IOException) {
             // The write that follows reports the failure.
         }
-        return AudioHandle(Path(directory, name).toString())
+        return AudioHandle((folder + name).joinToString("/"))
     }
+
+    override suspend fun located(handle: AudioHandle): AudioHandle? = pathOf(handle)?.let { AudioHandle(it.toString()) }
 
     // Written beside and moved over: a crash mid-write never leaves a truncated item under the handle.
     override suspend fun write(handle: AudioHandle, bytes: ByteArray): Boolean {
-        val target = Path(handle.id)
-        val partial = Path(handle.id + ".part")
+        val target = pathOf(handle) ?: return false
+        val partial = Path("$target.part")
         return try {
             target.parent?.let { SystemFileSystem.createDirectories(it) }
             SystemFileSystem.sink(partial).buffered().use { it.write(bytes) }
@@ -132,14 +152,16 @@ internal class FileAudioStorage(private val directory: String) : AudioStorage {
         }
     }
 
-    override suspend fun length(handle: AudioHandle): Long = fileSize(handle.id)
+    override suspend fun length(handle: AudioHandle): Long = pathOf(handle)?.let { fileSize(it.toString()) } ?: -1
 
-    override suspend fun opener(handle: AudioHandle): (() -> RawSource)? =
-        if (fileSize(handle.id) < 0) null else ({ SystemFileSystem.source(Path(handle.id)) })
+    override suspend fun opener(handle: AudioHandle): (() -> RawSource)? {
+        val path = pathOf(handle) ?: return null
+        return if (fileSize(path.toString()) < 0) null else ({ SystemFileSystem.source(path) })
+    }
 
-    override suspend fun delete(handle: AudioHandle): Boolean = deleteQuietly(handle.id)
+    override suspend fun delete(handle: AudioHandle): Boolean = pathOf(handle)?.let { deleteQuietly(it.toString()) } ?: false
 
-    override suspend fun clear() = empty(Path(directory))
+    override suspend fun clear() = empty(at(folder))
 
     /** Each entry by itself: one that cannot be deleted stays, and keeps no other. */
     private fun empty(dir: Path) {
@@ -154,8 +176,41 @@ internal class FileAudioStorage(private val directory: String) : AudioStorage {
         }
     }
 
-    override fun folder(name: String): AudioStorage = FileAudioStorage(Path(directory, name).toString())
+    override fun folder(name: String): AudioStorage = FileAudioStorage(root, folder + name)
+
+    /** The file of [handle] below [root]; null for an id that leads out of it. */
+    private fun pathOf(handle: AudioHandle): Path? {
+        val id = segmentsOf(handle.id)
+        val place = when {
+            Path(handle.id).isAbsolute -> placeOfAbsolute(id)
+            // Below a relative root, ids with the root in front are stored on devices too.
+            !Path(root).isAbsolute && id.startsWith(rootSegments) && !isFile(id) -> id.drop(rootSegments.size)
+            else -> id
+        }
+        return if (place.isNullOrEmpty() || ".." in place) null else at(place)
+    }
+
+    /**
+     * Where the item of an absolute [id] is below [root]. Such ids are stored on devices, and the directory they name may
+     * have moved (iOS gives an app's container a new path on an update). Outside [root], what follows a directory of
+     * [root]'s own name is the place, folders included: an item of one folder is never taken for another's. With no such
+     * directory in the id it is the item of that file name directly in [root], and null when there is none.
+     */
+    private fun placeOfAbsolute(id: List<String>): List<String>? {
+        if (id.startsWith(rootSegments)) return id.drop(rootSegments.size)
+        val moved = id.dropLast(1).lastIndexOf(rootSegments.lastOrNull())
+        return if (moved >= 0) id.drop(moved + 1) else id.takeLast(1).takeIf(::isFile)
+    }
+
+    private fun isFile(place: List<String>): Boolean = fileSize(at(place).toString()) >= 0
+
+    private fun at(place: List<String>): Path = Path(root, *place.toTypedArray())
 }
+
+/** The names of [path], from the outermost. */
+private fun segmentsOf(path: String): List<String> = path.split('/', SystemPathSeparator).filter { it.isNotEmpty() && it != "." }
+
+private fun List<String>.startsWith(start: List<String>): Boolean = size >= start.size && subList(0, start.size) == start
 
 /**
  * Recordings kept apart by account: a new item is the one's that is signed in when it is made, and [clear] deletes that

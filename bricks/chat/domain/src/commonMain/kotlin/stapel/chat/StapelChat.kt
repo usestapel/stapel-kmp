@@ -23,6 +23,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
+import stapel.audio.RecordedAudio
 import stapel.cache.StapelCache
 import stapel.chat.api.ChatApi
 import stapel.chat.api.error.ChatApiError
@@ -137,8 +138,9 @@ public class ChatConfig(
  * @property media stores voice recordings before their message is sent ([MediaPurpose.Audio]; stapel-cdn's
  *   `cdnModule()` binds one); null = voice messages cannot be sent ([StapelChat.canSendVoice] false).
  * @property recordings where the outbox's voice recordings are read for upload and deleted: the recorder's
- *   own storage (stapel-audio-platform's `audioModule()` binds it). Null = files, a handle being the
- *   recording's absolute path (Android, iOS, the desktop JVM).
+ *   own storage (stapel-audio-platform's `audioModule()` binds it). Null = files, an entry holding the
+ *   recording's absolute path (Android, iOS, the desktop JVM): bind the storage, or a voice that waits while an
+ *   update moves the app's container is lost.
  * @property lifecycle whether the app is in front of the person: a thread on screen is announced as being
  *   viewed ([ChatThread.setViewing]) only in the foreground. Null = always in the foreground.
  * @property connectivity the device's reachability: when it comes back, waiting sends go at once. Null =
@@ -417,8 +419,16 @@ internal class ThreadRegistry(private val chat: StapelChat) {
 internal class Outbox(private val deps: ChatDependencies, private val attachmentRetryLimit: Duration) {
     val media: MediaUploader? get() = deps.media
 
-    /** Where voice recordings live; a file storage reads any absolute-path handle. */
-    val recordings: AudioStorage by lazy { deps.recordings ?: AudioStorage.files(".") }
+    /** Where the voice recording [handle] lives; with no storage bound an entry has its path ([voiceOf]). */
+    fun recordingsOf(handle: AudioHandle): AudioStorage =
+        deps.recordings ?: AudioStorage.files(handle.id.take(handle.id.lastIndexOfAny(charArrayOf('/', '\\')).coerceAtLeast(0)).ifEmpty { "." })
+
+    /** What an entry keeps of [audio]: with no storage bound, the path its own storage gives it now. */
+    suspend fun voiceOf(audio: RecordedAudio): OutboxVoice {
+        val voice = OutboxVoice.of(audio)
+        val place = if (deps.recordings == null) audio.storage.located(audio.handle) else null
+        return if (place == null) voice else voice.copy(recording = place.id)
+    }
 
     private val mutex = Mutex()
     private val flushing = Mutex()
@@ -451,7 +461,7 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
     /** Deletes the recordings of [accountId]'s entries; its entries themselves go with its cache partition. */
     suspend fun deleteRecordingsOf(accountId: String) {
         val gone = spoken.value.filterValues { sameAccount(it, accountId) }.keys
-        gone.forEach { recordings.delete(it) }
+        gone.forEach { recordingsOf(it).delete(it) }
         spoken.update { it - gone }
     }
 
@@ -646,7 +656,7 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
             list.filterNot { it.clientMsgId == clientMsgId }
         }
         uploading.value[clientMsgId]?.cancel()
-        gone?.voice?.let { recordings.delete(it.handle) }
+        gone?.voice?.let { recordingsOf(it.handle).delete(it.handle) }
     }
 
     /** Puts [entry] in place of the one with its id; false when that one has left the outbox. */
@@ -763,7 +773,7 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
             list.filterNot { it.conversationId == conversationId }
         }
         gone.forEach { uploading.value[it.clientMsgId]?.cancel() }
-        gone.forEach { entry -> entry.voice?.let { recordings.delete(it.handle) } }
+        gone.forEach { entry -> entry.voice?.let { recordingsOf(it.handle).delete(it.handle) } }
     }
 
     /**
@@ -892,7 +902,7 @@ private suspend fun Outbox.uploadVoice(entry: OutboxEntry): VoiceStep {
         markFailed(entry.clientMsgId, OutboxVoice.UNAVAILABLE)
         return VoiceStep.Refused
     }
-    val open = recordings.opener(voice.handle)
+    val open = recordingsOf(voice.handle).opener(voice.handle)
     if (open == null) {
         markFailed(entry.clientMsgId, OutboxVoice.FILE_MISSING)
         return VoiceStep.Refused

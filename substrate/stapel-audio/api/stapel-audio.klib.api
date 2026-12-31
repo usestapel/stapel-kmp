@@ -196,6 +196,7 @@ abstract interface stapel.audio/AudioStorage { // stapel.audio/AudioStorage|null
     abstract suspend fun length(stapel.audio/AudioHandle): kotlin/Long // stapel.audio/AudioStorage.length|length(stapel.audio.AudioHandle){}[0]
     abstract suspend fun opener(stapel.audio/AudioHandle): kotlin/Function0<kotlinx.io/RawSource>? // stapel.audio/AudioStorage.opener|opener(stapel.audio.AudioHandle){}[0]
     abstract suspend fun write(stapel.audio/AudioHandle, kotlin/ByteArray): kotlin/Boolean // stapel.audio/AudioStorage.write|write(stapel.audio.AudioHandle;kotlin.ByteArray){}[0]
+    open suspend fun located(stapel.audio/AudioHandle): stapel.audio/AudioHandle? // stapel.audio/AudioStorage.located|located(stapel.audio.AudioHandle){}[0]
 
     final object Companion { // stapel.audio/AudioStorage.Companion|null[0]
         final fun files(kotlin/String): stapel.audio/AudioStorage // stapel.audio/AudioStorage.Companion.files|files(kotlin.String){}[0]
@@ -615,6 +616,7 @@ final class stapel.audio/AccountAudioStorage : stapel.audio/AudioStorage { // st
     final suspend fun create(kotlin/String): stapel.audio/AudioHandle // stapel.audio/AccountAudioStorage.create|create(kotlin.String){}[0]
     final suspend fun delete(stapel.audio/AudioHandle): kotlin/Boolean // stapel.audio/AccountAudioStorage.delete|delete(stapel.audio.AudioHandle){}[0]
     final suspend fun length(stapel.audio/AudioHandle): kotlin/Long // stapel.audio/AccountAudioStorage.length|length(stapel.audio.AudioHandle){}[0]
+    final suspend fun located(stapel.audio/AudioHandle): stapel.audio/AudioHandle? // stapel.audio/AccountAudioStorage.located|located(stapel.audio.AudioHandle){}[0]
     final suspend fun opener(stapel.audio/AudioHandle): kotlin/Function0<kotlinx.io/RawSource>? // stapel.audio/AccountAudioStorage.opener|opener(stapel.audio.AudioHandle){}[0]
     final suspend fun write(stapel.audio/AudioHandle, kotlin/ByteArray): kotlin/Boolean // stapel.audio/AccountAudioStorage.write|write(stapel.audio.AudioHandle;kotlin.ByteArray){}[0]
 }

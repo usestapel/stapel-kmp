@@ -20,7 +20,8 @@
   The rules (too short, interruptions, one sounding player, bounded levels) are `stapel-audio`'s; this
   module only implements its engine SPI.
 - **Storage (`AudioStorages`):** Android, iOS and the desktop keep files (`AudioStorage.files`, a handle is
-  the absolute path): recordings in `noBackupFilesDir/stapel-audio`, `Application Support/stapel-audio`,
+  the place below the directory, an account's folder included; one with an absolute path, as earlier versions
+  stored, finds the same item after the directory moved): recordings in `noBackupFilesDir/stapel-audio`, `Application Support/stapel-audio`,
   `<tmp>/stapel-audio/recordings`; downloads in the cache directory. The browser keeps both in the
   origin-private file system (`navigator.storage.getDirectory()`, `stapel-audio/recordings`,
   `stapel-audio/downloads`; a handle is the path below the OPFS root, so it survives a reload), and in

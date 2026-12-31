@@ -17,7 +17,7 @@ public interface RecorderEngine {
     /** The format [start] writes. */
     public val format: AudioFileFormat
 
-    /** Opens the microphone and starts recording into [target] (an item of the recorder's storage). Null on success. */
+    /** Opens the microphone and starts recording into [target] (an item of the recorder's storage, as [stapel.audio.AudioStorage.located] gives it). Null on success. */
     public suspend fun start(target: AudioHandle): AudioFailure?
 
     /** The peak amplitude since the previous call (or since [start]), 0..1. */
@@ -47,7 +47,7 @@ public interface PlayerEngineFactory {
     /** Whether [PlayerEngine.setSpeed] can change the rate. */
     public val speedSupported: Boolean
 
-    /** Opens [handle] (an item of the players' storage), prepared and paused at 0. [events] may be called on any thread. */
+    /** Opens [handle] (as [stapel.audio.AudioStorage.located] gives it), prepared and paused at 0. [events] may be called on any thread. */
     public suspend fun open(handle: AudioHandle, events: PlayerEngineEvents): PlayerEngineOpen
 }
 
@@ -150,7 +150,7 @@ public fun interface AudioFetcher {
 public sealed interface FetchResult {
     /** The stored download. */
     public class Fetched(
-        /** Where it is. */
+        /** Where it is, as the player engine opens it ([stapel.audio.AudioStorage.located]). */
         public val handle: AudioHandle,
     ) : FetchResult
 

@@ -55,7 +55,6 @@ import stapel.chat.model.ChatMessage
 import stapel.chat.model.SendRefusal
 import stapel.chat.model.ThreadAccess
 import stapel.chat.model.OutboxEntry
-import stapel.chat.model.OutboxVoice
 import stapel.audio.RecordedAudio
 import stapel.cache.BoundEntry
 import stapel.chat.model.toChatMessage
@@ -210,8 +209,8 @@ public class ChatThread internal constructor(
      */
     public suspend fun sendVoice(audio: RecordedAudio, replyTo: String? = null): String = core.sendVoice(audio, replyTo)
 
-    internal suspend fun storeVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) =
-        core.storeVoice(clientMsgId, voice, replyTo)
+    internal suspend fun storeVoice(clientMsgId: String, audio: RecordedAudio, replyTo: String?) =
+        core.storeVoice(clientMsgId, audio, replyTo)
 
     /** Keeps a message in the outbox, in the place of [clientMsgId] when that one is held; [flush] sends it. */
     internal suspend fun store(clientMsgId: String?, body: String, replyTo: String?, attachments: List<JsonElement>) {
@@ -633,12 +632,13 @@ internal class ThreadCore(
      */
     suspend fun sendVoice(audio: RecordedAudio, replyTo: String? = null): String {
         val id = deps.ids.uuid()
-        storeVoice(id, OutboxVoice.of(audio), replyTo)
+        storeVoice(id, audio, replyTo)
         flush()
         return id
     }
 
-    suspend fun storeVoice(clientMsgId: String, voice: OutboxVoice, replyTo: String?) {
+    suspend fun storeVoice(clientMsgId: String, audio: RecordedAudio, replyTo: String?) {
+        val voice = chat.outbox.voiceOf(audio)
         chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice, accountId = writtenBy(), workspaceId = writtenIn()))
     }
 

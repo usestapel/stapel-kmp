@@ -190,10 +190,11 @@ class AndroidAudioTest {
             stapel.runtime.IdGenerator { "id" }, dispatchers,
         )
         try {
-            val path = File(app.cacheDir, "received.m4a").apply { writeBytes(ByteArray(16)) }.path
+            val stored = runBlocking { audio.storage.create("received.m4a").also { audio.storage.write(it, ByteArray(16)) } }
+            val path = File(audioDirectories(PlatformContext(app)).recordings, stored.id).path
             ShadowMediaPlayer.addMediaInfo(org.robolectric.shadows.util.DataSource.toDataSource(path), ShadowMediaPlayer.MediaInfo(2_000, 0))
             val player = audio.players.create()
-            player.play(stapel.audio.AudioSource.Stored(AudioHandle(path)))
+            player.play(stapel.audio.AudioSource.Stored(stored))
             shadowOf(Looper.getMainLooper()).idle()
             assertIs<stapel.audio.PlaybackState.Playing>(player.state.value)
             player.close()

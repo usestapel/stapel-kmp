@@ -329,7 +329,8 @@ A finished recording (`stapel.audio.RecordedAudio`) is sent with `ThreadIntent.S
 entry carries it as `OutboxEntry.voice` (`OutboxVoice`: the recording's handle id, name, media type, size,
 the recorder's duration and its level trace in 64 bars), so the pending bubble plays it and draws the
 waveform at once. The bytes are read and deleted through `ChatDependencies.recordings` (the recorder's
-`AudioStorage`, which `audioModule()` binds; null = files, the handle being an absolute path). In its
+`AudioStorage`, which `audioModule()` binds; null = files, the entry keeping an absolute path, which
+an update that moves the app's container breaks). In its
 turn the outbox uploads the recording through `ChatDependencies.media` (`MediaPurpose.Audio`;
 stapel-cdn: `POST /cdn/api/v1/upload/audio/`, reference `audio/<sha256>`), writes the reference back
 into the entry (a retry never uploads twice) and posts the message with the attachment

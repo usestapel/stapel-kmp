@@ -170,6 +170,18 @@ class DesktopAudioTest {
         }
     }
 
+    @Test
+    fun aDownloadIsHandedToThePlayerAsItsFileFreshAndCached() = runTest {
+        val transport = FakeTransport()
+        val fetcher = HttpAudioFetcher(transport, null, AudioStorage.files(tempDir()), StandardTestDispatcher(testScheduler))
+        transport.enqueue { stapel.network.WireOutcome.Response(200, listOf("Content-Type" to "audio/wav"), sineWav(50)) }
+        repeat(2) {
+            val fetched = assertIs<stapel.audio.engine.FetchResult.Fetched>(fetcher.fetch("https://files.example.test/voice/1"))
+            assertContentEquals(sineWav(50), File(fetched.handle.id).readBytes())
+        }
+        assertEquals(1, transport.requests.size)
+    }
+
     /** With sessions the recordings are kept apart, and asking for the storage opens no microphone. */
     @Test
     fun theModulesRecordingsAreTheSignedInAccounts() = runTest {

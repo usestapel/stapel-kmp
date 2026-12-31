@@ -82,7 +82,8 @@ public class EngineAudioRecorder(
         }
         val failure = withContext(ioContext + NonCancellable) {
             try {
-                engine.start(target)
+                val place = storage.located(target)
+                if (place == null) AudioFailure.Io("no place for ${target.id}") else engine.start(place)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -847,7 +847,7 @@ public class ThreadPresenter(
         val id = chat.deps.ids.uuid()
         search?.cancel()
         reduce { copy(replyTo = null, localVoices = localVoices + (id to voice), focus = null) }
-        sendInOrder { thread.storeVoice(id, voice, replyTo) }
+        sendInOrder { thread.storeVoice(id, audio, replyTo) }
     }
 
     private fun StapelResult<Unit, ChatApiError>.report() {
