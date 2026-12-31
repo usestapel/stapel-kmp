@@ -1,0 +1,64 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-recorder-testing>
+final class stapel.recorder.testing/FakeRecorder : stapel.recorder/Recorder { // stapel.recorder.testing/FakeRecorder|null[0]
+    constructor <init>(stapel.recorder/RecorderJournal? = ..., stapel.recorder/RecordingPresence = ...) // stapel.recorder.testing/FakeRecorder.<init>|<init>(stapel.recorder.RecorderJournal?;stapel.recorder.RecordingPresence){}[0]
+
+    final val events // stapel.recorder.testing/FakeRecorder.events|{}events[0]
+        final fun <get-events>(): kotlinx.coroutines.flow/Flow<stapel.recorder/RecorderEvent> // stapel.recorder.testing/FakeRecorder.events.<get-events>|<get-events>(){}[0]
+    final val session // stapel.recorder.testing/FakeRecorder.session|{}session[0]
+        final fun <get-session>(): stapel.recorder.testing/FakeRecorderSession // stapel.recorder.testing/FakeRecorder.session.<get-session>|<get-session>(){}[0]
+    final val sessions // stapel.recorder.testing/FakeRecorder.sessions|{}sessions[0]
+        final fun <get-sessions>(): kotlin.collections/MutableList<stapel.recorder.testing/FakeRecorderSession> // stapel.recorder.testing/FakeRecorder.sessions.<get-sessions>|<get-sessions>(){}[0]
+
+    final var answer // stapel.recorder.testing/FakeRecorder.answer|{}answer[0]
+        final fun <get-answer>(): stapel.recorder/RecorderCapabilities // stapel.recorder.testing/FakeRecorder.answer.<get-answer>|<get-answer>(){}[0]
+        final fun <set-answer>(stapel.recorder/RecorderCapabilities) // stapel.recorder.testing/FakeRecorder.answer.<set-answer>|<set-answer>(stapel.recorder.RecorderCapabilities){}[0]
+    final var refusal // stapel.recorder.testing/FakeRecorder.refusal|{}refusal[0]
+        final fun <get-refusal>(): stapel.recorder/RecorderFailure? // stapel.recorder.testing/FakeRecorder.refusal.<get-refusal>|<get-refusal>(){}[0]
+        final fun <set-refusal>(stapel.recorder/RecorderFailure?) // stapel.recorder.testing/FakeRecorder.refusal.<set-refusal>|<set-refusal>(stapel.recorder.RecorderFailure?){}[0]
+
+    final fun emit(stapel.recorder/RecorderEvent) // stapel.recorder.testing/FakeRecorder.emit|emit(stapel.recorder.RecorderEvent){}[0]
+    final suspend fun capabilities(): stapel.recorder/RecorderCapabilities // stapel.recorder.testing/FakeRecorder.capabilities|capabilities(){}[0]
+    final suspend fun start(stapel.recorder/RecorderSpec): stapel.recorder/RecorderStart // stapel.recorder.testing/FakeRecorder.start|start(stapel.recorder.RecorderSpec){}[0]
+}
+
+final class stapel.recorder.testing/FakeRecorderSession : stapel.recorder/RecorderSession { // stapel.recorder.testing/FakeRecorderSession|null[0]
+    final val id // stapel.recorder.testing/FakeRecorderSession.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.recorder.testing/FakeRecorderSession.id.<get-id>|<get-id>(){}[0]
+    final val spec // stapel.recorder.testing/FakeRecorderSession.spec|{}spec[0]
+        final fun <get-spec>(): stapel.recorder/RecorderSpec // stapel.recorder.testing/FakeRecorderSession.spec.<get-spec>|<get-spec>(){}[0]
+    final val state // stapel.recorder.testing/FakeRecorderSession.state|{}state[0]
+        final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.recorder/RecorderState> // stapel.recorder.testing/FakeRecorderSession.state.<get-state>|<get-state>(){}[0]
+
+    final fun send(stapel.recorder/RecorderInput): stapel.recorder/RecorderTransition // stapel.recorder.testing/FakeRecorderSession.send|send(stapel.recorder.RecorderInput){}[0]
+    final suspend fun cancel() // stapel.recorder.testing/FakeRecorderSession.cancel|cancel(){}[0]
+    final suspend fun finalized() // stapel.recorder.testing/FakeRecorderSession.finalized|finalized(){}[0]
+    final suspend fun pause() // stapel.recorder.testing/FakeRecorderSession.pause|pause(){}[0]
+    final suspend fun resume() // stapel.recorder.testing/FakeRecorderSession.resume|resume(){}[0]
+    final suspend fun stop() // stapel.recorder.testing/FakeRecorderSession.stop|stop(){}[0]
+}
+
+final class stapel.recorder.testing/InMemoryRecorderStore : stapel.runtime/DeviceOnlyStore { // stapel.recorder.testing/InMemoryRecorderStore|null[0]
+    constructor <init>() // stapel.recorder.testing/InMemoryRecorderStore.<init>|<init>(){}[0]
+
+    final val values // stapel.recorder.testing/InMemoryRecorderStore.values|{}values[0]
+        final fun <get-values>(): kotlin.collections/MutableMap<kotlin/String, kotlin/String> // stapel.recorder.testing/InMemoryRecorderStore.values.<get-values>|<get-values>(){}[0]
+
+    final fun failAfter(kotlin/Int) // stapel.recorder.testing/InMemoryRecorderStore.failAfter|failAfter(kotlin.Int){}[0]
+    final fun heal() // stapel.recorder.testing/InMemoryRecorderStore.heal|heal(){}[0]
+    final suspend fun read(kotlin/String): kotlin/String? // stapel.recorder.testing/InMemoryRecorderStore.read|read(kotlin.String){}[0]
+    final suspend fun write(kotlin/String, kotlin/String?) // stapel.recorder.testing/InMemoryRecorderStore.write|write(kotlin.String;kotlin.String?){}[0]
+
+    final class WriteFailed : kotlin/RuntimeException { // stapel.recorder.testing/InMemoryRecorderStore.WriteFailed|null[0]
+        constructor <init>() // stapel.recorder.testing/InMemoryRecorderStore.WriteFailed.<init>|<init>(){}[0]
+    }
+}
+
+final val stapel.recorder.testing/FakeCapabilities // stapel.recorder.testing/FakeCapabilities|{}FakeCapabilities[0]
+    final fun <get-FakeCapabilities>(): stapel.recorder/RecorderCapabilities // stapel.recorder.testing/FakeCapabilities.<get-FakeCapabilities>|<get-FakeCapabilities>(){}[0]

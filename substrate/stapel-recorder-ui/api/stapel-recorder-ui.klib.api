@@ -1,0 +1,59 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-recorder-ui>
+final enum class stapel.recorder.ui/RecorderIntent : kotlin/Enum<stapel.recorder.ui/RecorderIntent> { // stapel.recorder.ui/RecorderIntent|null[0]
+    enum entry Done // stapel.recorder.ui/RecorderIntent.Done|null[0]
+    enum entry Pause // stapel.recorder.ui/RecorderIntent.Pause|null[0]
+    enum entry Record // stapel.recorder.ui/RecorderIntent.Record|null[0]
+    enum entry Resume // stapel.recorder.ui/RecorderIntent.Resume|null[0]
+    enum entry Stop // stapel.recorder.ui/RecorderIntent.Stop|null[0]
+
+    final val entries // stapel.recorder.ui/RecorderIntent.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.recorder.ui/RecorderIntent> // stapel.recorder.ui/RecorderIntent.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.recorder.ui/RecorderIntent // stapel.recorder.ui/RecorderIntent.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.recorder.ui/RecorderIntent> // stapel.recorder.ui/RecorderIntent.values|values#static(){}[0]
+}
+
+final object stapel.recorder.ui/RecorderTags { // stapel.recorder.ui/RecorderTags|null[0]
+    final const val DONE // stapel.recorder.ui/RecorderTags.DONE|{}DONE[0]
+        final fun <get-DONE>(): kotlin/String // stapel.recorder.ui/RecorderTags.DONE.<get-DONE>|<get-DONE>(){}[0]
+    final const val ELAPSED // stapel.recorder.ui/RecorderTags.ELAPSED|{}ELAPSED[0]
+        final fun <get-ELAPSED>(): kotlin/String // stapel.recorder.ui/RecorderTags.ELAPSED.<get-ELAPSED>|<get-ELAPSED>(){}[0]
+    final const val FALLBACK // stapel.recorder.ui/RecorderTags.FALLBACK|{}FALLBACK[0]
+        final fun <get-FALLBACK>(): kotlin/String // stapel.recorder.ui/RecorderTags.FALLBACK.<get-FALLBACK>|<get-FALLBACK>(){}[0]
+    final const val PAUSE // stapel.recorder.ui/RecorderTags.PAUSE|{}PAUSE[0]
+        final fun <get-PAUSE>(): kotlin/String // stapel.recorder.ui/RecorderTags.PAUSE.<get-PAUSE>|<get-PAUSE>(){}[0]
+    final const val RECORD // stapel.recorder.ui/RecorderTags.RECORD|{}RECORD[0]
+        final fun <get-RECORD>(): kotlin/String // stapel.recorder.ui/RecorderTags.RECORD.<get-RECORD>|<get-RECORD>(){}[0]
+    final const val RESUME // stapel.recorder.ui/RecorderTags.RESUME|{}RESUME[0]
+        final fun <get-RESUME>(): kotlin/String // stapel.recorder.ui/RecorderTags.RESUME.<get-RESUME>|<get-RESUME>(){}[0]
+    final const val SCREEN // stapel.recorder.ui/RecorderTags.SCREEN|{}SCREEN[0]
+        final fun <get-SCREEN>(): kotlin/String // stapel.recorder.ui/RecorderTags.SCREEN.<get-SCREEN>|<get-SCREEN>(){}[0]
+    final const val STATUS // stapel.recorder.ui/RecorderTags.STATUS|{}STATUS[0]
+        final fun <get-STATUS>(): kotlin/String // stapel.recorder.ui/RecorderTags.STATUS.<get-STATUS>|<get-STATUS>(){}[0]
+    final const val STOP // stapel.recorder.ui/RecorderTags.STOP|{}STOP[0]
+        final fun <get-STOP>(): kotlin/String // stapel.recorder.ui/RecorderTags.STOP.<get-STOP>|<get-STOP>(){}[0]
+    final const val UNAVAILABLE // stapel.recorder.ui/RecorderTags.UNAVAILABLE|{}UNAVAILABLE[0]
+        final fun <get-UNAVAILABLE>(): kotlin/String // stapel.recorder.ui/RecorderTags.UNAVAILABLE.<get-UNAVAILABLE>|<get-UNAVAILABLE>(){}[0]
+}
+
+final object stapel.recorder.ui/RecorderUiEvents : stapel.runtime/EventCatalog { // stapel.recorder.ui/RecorderUiEvents|null[0]
+    final val Pressed // stapel.recorder.ui/RecorderUiEvents.Pressed|{}Pressed[0]
+        final fun <get-Pressed>(): stapel.runtime/StapelEvent // stapel.recorder.ui/RecorderUiEvents.Pressed.<get-Pressed>|<get-Pressed>(){}[0]
+}
+
+final val stapel.recorder.ui/RecorderUiBundle // stapel.recorder.ui/RecorderUiBundle|{}RecorderUiBundle[0]
+    final fun <get-RecorderUiBundle>(): stapel.i18n/I18nBundle // stapel.recorder.ui/RecorderUiBundle.<get-RecorderUiBundle>|<get-RecorderUiBundle>(){}[0]
+final val stapel.recorder.ui/stapel_recorder_ui_RecorderTags$stableprop // stapel.recorder.ui/stapel_recorder_ui_RecorderTags$stableprop|#static{}stapel_recorder_ui_RecorderTags$stableprop[0]
+final val stapel.recorder.ui/stapel_recorder_ui_RecorderUiEvents$stableprop // stapel.recorder.ui/stapel_recorder_ui_RecorderUiEvents$stableprop|#static{}stapel_recorder_ui_RecorderUiEvents$stableprop[0]
+
+final fun stapel.recorder.ui/RecorderScreen(stapel.recorder/SourceAvailability?, stapel.recorder/RecorderState, androidx.compose.ui/Modifier?, stapel.ui.skin/ButtonSpec?, kotlin/Function1<stapel.recorder.ui/RecorderIntent, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.recorder.ui/RecorderScreen|RecorderScreen(stapel.recorder.SourceAvailability?;stapel.recorder.RecorderState;androidx.compose.ui.Modifier?;stapel.ui.skin.ButtonSpec?;kotlin.Function1<stapel.recorder.ui.RecorderIntent,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.recorder.ui/StapelRecorderScreen(stapel.recorder/Recorder, androidx.compose.ui/Modifier?, stapel.recorder/RecorderSpec?, stapel.ui.skin/ButtonSpec?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // stapel.recorder.ui/StapelRecorderScreen|StapelRecorderScreen(stapel.recorder.Recorder;androidx.compose.ui.Modifier?;stapel.recorder.RecorderSpec?;stapel.ui.skin.ButtonSpec?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun stapel.recorder.ui/stapel_recorder_ui_RecorderTags$stableprop_getter(): kotlin/Int // stapel.recorder.ui/stapel_recorder_ui_RecorderTags$stableprop_getter|stapel_recorder_ui_RecorderTags$stableprop_getter(){}[0]
+final fun stapel.recorder.ui/stapel_recorder_ui_RecorderUiEvents$stableprop_getter(): kotlin/Int // stapel.recorder.ui/stapel_recorder_ui_RecorderUiEvents$stableprop_getter|stapel_recorder_ui_RecorderUiEvents$stableprop_getter(){}[0]

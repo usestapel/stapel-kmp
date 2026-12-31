@@ -1,0 +1,45 @@
+public final class stapel/recorder/testing/FakeRecorder : stapel/recorder/Recorder {
+	public fun <init> ()V
+	public fun <init> (Lstapel/recorder/RecorderJournal;Lstapel/recorder/RecordingPresence;)V
+	public synthetic fun <init> (Lstapel/recorder/RecorderJournal;Lstapel/recorder/RecordingPresence;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun capabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun emit (Lstapel/recorder/RecorderEvent;)V
+	public final fun getAnswer ()Lstapel/recorder/RecorderCapabilities;
+	public fun getEvents ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getRefusal ()Lstapel/recorder/RecorderFailure;
+	public final fun getSession ()Lstapel/recorder/testing/FakeRecorderSession;
+	public final fun getSessions ()Ljava/util/List;
+	public final fun setAnswer (Lstapel/recorder/RecorderCapabilities;)V
+	public final fun setRefusal (Lstapel/recorder/RecorderFailure;)V
+	public fun start (Lstapel/recorder/RecorderSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/recorder/testing/FakeRecorderKt {
+	public static final fun getFakeCapabilities ()Lstapel/recorder/RecorderCapabilities;
+}
+
+public final class stapel/recorder/testing/FakeRecorderSession : stapel/recorder/RecorderSession {
+	public fun cancel (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun finalized (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getId ()Ljava/lang/String;
+	public fun getSpec ()Lstapel/recorder/RecorderSpec;
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun resume (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun send (Lstapel/recorder/RecorderInput;)Lstapel/recorder/RecorderTransition;
+	public fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/recorder/testing/InMemoryRecorderStore : stapel/runtime/DeviceOnlyStore {
+	public fun <init> ()V
+	public final fun failAfter (I)V
+	public final fun getValues ()Ljava/util/Map;
+	public final fun heal ()V
+	public fun read (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun write (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/recorder/testing/InMemoryRecorderStore$WriteFailed : java/lang/RuntimeException {
+	public fun <init> ()V
+}
+

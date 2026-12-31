@@ -1,0 +1,746 @@
+public final class stapel/recorder/FileRef {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lstapel/recorder/FileRef;
+	public static synthetic fun copy$default (Lstapel/recorder/FileRef;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/recorder/FileRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArea ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/FinalizeReason : java/lang/Enum {
+	public static final field DiskFull Lstapel/recorder/FinalizeReason;
+	public static final field Stopped Lstapel/recorder/FinalizeReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/recorder/FinalizeReason;
+	public static fun values ()[Lstapel/recorder/FinalizeReason;
+}
+
+public final class stapel/recorder/FinishedRecording {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLkotlin/time/Instant;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4-UwyO8pc ()J
+	public final fun component5 ()Lkotlin/time/Instant;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy-45ZY6uE (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLkotlin/time/Instant;Ljava/lang/String;Ljava/util/List;)Lstapel/recorder/FinishedRecording;
+	public static synthetic fun copy-45ZY6uE$default (Lstapel/recorder/FinishedRecording;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLkotlin/time/Instant;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstapel/recorder/FinishedRecording;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOwnerAccountId ()Ljava/lang/String;
+	public final fun getSources ()Ljava/util/List;
+	public final fun getStartedAt ()Lkotlin/time/Instant;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getTracks ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/OrphanedFile {
+	public fun <init> (Lstapel/audio/AudioHandle;Lstapel/audio/AudioFileFormat;)V
+	public final fun component1 ()Lstapel/audio/AudioHandle;
+	public final fun component2 ()Lstapel/audio/AudioFileFormat;
+	public final fun copy (Lstapel/audio/AudioHandle;Lstapel/audio/AudioFileFormat;)Lstapel/recorder/OrphanedFile;
+	public static synthetic fun copy$default (Lstapel/recorder/OrphanedFile;Lstapel/audio/AudioHandle;Lstapel/audio/AudioFileFormat;ILjava/lang/Object;)Lstapel/recorder/OrphanedFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFormat ()Lstapel/audio/AudioFileFormat;
+	public final fun getHandle ()Lstapel/audio/AudioHandle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/OrphanedRecording {
+	public fun <init> (Lkotlin/time/Instant;Ljava/util/List;)V
+	public final fun component1 ()Lkotlin/time/Instant;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lkotlin/time/Instant;Ljava/util/List;)Lstapel/recorder/OrphanedRecording;
+	public static synthetic fun copy$default (Lstapel/recorder/OrphanedRecording;Lkotlin/time/Instant;Ljava/util/List;ILjava/lang/Object;)Lstapel/recorder/OrphanedRecording;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getStartedAt ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/PausedBy : java/lang/Enum {
+	public static final field App Lstapel/recorder/PausedBy;
+	public static final field Person Lstapel/recorder/PausedBy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/recorder/PausedBy;
+	public static fun values ()[Lstapel/recorder/PausedBy;
+}
+
+public final class stapel/recorder/RecordedTrack {
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/recorder/FileRef;Lstapel/audio/AudioFileFormat;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-1I6ZOCA ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/recorder/FileRef;
+	public final fun component3 ()Lstapel/audio/AudioFileFormat;
+	public final fun component4-UwyO8pc ()J
+	public final fun copy-jXO8PV4 (Ljava/lang/String;Lstapel/recorder/FileRef;Lstapel/audio/AudioFileFormat;J)Lstapel/recorder/RecordedTrack;
+	public static synthetic fun copy-jXO8PV4$default (Lstapel/recorder/RecordedTrack;Ljava/lang/String;Lstapel/recorder/FileRef;Lstapel/audio/AudioFileFormat;JILjava/lang/Object;)Lstapel/recorder/RecordedTrack;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getFile ()Lstapel/recorder/FileRef;
+	public final fun getFormat ()Lstapel/audio/AudioFileFormat;
+	public final fun getSource-1I6ZOCA ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/Recorder {
+	public abstract fun capabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getEvents ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun start (Lstapel/recorder/RecorderSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun start$default (Lstapel/recorder/Recorder;Lstapel/recorder/RecorderSpec;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class stapel/recorder/Recorder$DefaultImpls {
+	public static synthetic fun start$default (Lstapel/recorder/Recorder;Lstapel/recorder/RecorderSpec;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/recorder/RecorderAccount {
+}
+
+public final class stapel/recorder/RecorderAccount$SignedIn : stapel/recorder/RecorderAccount {
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lstapel/recorder/RecorderAccount$SignedIn;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderAccount$SignedIn;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/recorder/RecorderAccount$SignedIn;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGuest ()Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderAccount$SignedOut : stapel/recorder/RecorderAccount {
+	public static final field INSTANCE Lstapel/recorder/RecorderAccount$SignedOut;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderAccount$Unknown : stapel/recorder/RecorderAccount {
+	public static final field INSTANCE Lstapel/recorder/RecorderAccount$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderCapabilities {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;Ljava/util/Set;Ljava/util/Set;Z)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Set;Ljava/util/Set;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun availability--bjsauk (Ljava/lang/String;)Lstapel/recorder/SourceAvailability;
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun component4 ()Z
+	public final fun copy (Ljava/util/Map;Ljava/util/Set;Ljava/util/Set;Z)Lstapel/recorder/RecorderCapabilities;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderCapabilities;Ljava/util/Map;Ljava/util/Set;Ljava/util/Set;ZILjava/lang/Object;)Lstapel/recorder/RecorderCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackground ()Z
+	public final fun getCombinations ()Ljava/util/Set;
+	public final fun getLayouts ()Ljava/util/Set;
+	public final fun getSources ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/RecorderEvent {
+}
+
+public final class stapel/recorder/RecorderEvent$DiskLow : stapel/recorder/RecorderEvent {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Lstapel/recorder/RecorderEvent$DiskLow;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderEvent$DiskLow;JILjava/lang/Object;)Lstapel/recorder/RecorderEvent$DiskLow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLeftBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderEvent$EnteredBackground : stapel/recorder/RecorderEvent {
+	public static final field INSTANCE Lstapel/recorder/RecorderEvent$EnteredBackground;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderEvent$Recovered : stapel/recorder/RecorderEvent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/recorder/RecorderEvent$Recovered;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderEvent$Recovered;Ljava/lang/String;ILjava/lang/Object;)Lstapel/recorder/RecorderEvent$Recovered;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSessionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderEvent$ScreenOff : stapel/recorder/RecorderEvent {
+	public static final field INSTANCE Lstapel/recorder/RecorderEvent$ScreenOff;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderEvent$SourceChanged : stapel/recorder/RecorderEvent {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-1I6ZOCA ()Ljava/lang/String;
+	public final fun copy--bjsauk (Ljava/lang/String;)Lstapel/recorder/RecorderEvent$SourceChanged;
+	public static synthetic fun copy--bjsauk$default (Lstapel/recorder/RecorderEvent$SourceChanged;Ljava/lang/String;ILjava/lang/Object;)Lstapel/recorder/RecorderEvent$SourceChanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSource-1I6ZOCA ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/RecorderFailure {
+}
+
+public final class stapel/recorder/RecorderFailure$Audio : stapel/recorder/RecorderFailure {
+	public fun <init> (Lstapel/audio/AudioFailure;)V
+	public final fun component1 ()Lstapel/audio/AudioFailure;
+	public final fun copy (Lstapel/audio/AudioFailure;)Lstapel/recorder/RecorderFailure$Audio;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderFailure$Audio;Lstapel/audio/AudioFailure;ILjava/lang/Object;)Lstapel/recorder/RecorderFailure$Audio;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/audio/AudioFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderFailure$Busy : stapel/recorder/RecorderFailure {
+	public static final field INSTANCE Lstapel/recorder/RecorderFailure$Busy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderFailure$NoAccount : stapel/recorder/RecorderFailure {
+	public static final field INSTANCE Lstapel/recorder/RecorderFailure$NoAccount;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderFailure$NotBuiltYet : stapel/recorder/RecorderFailure {
+	public static final field INSTANCE Lstapel/recorder/RecorderFailure$NotBuiltYet;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderFailure$Permission : stapel/recorder/RecorderFailure {
+	public fun <init> (Lstapel/audio/MicPermission;)V
+	public final fun component1 ()Lstapel/audio/MicPermission;
+	public final fun copy (Lstapel/audio/MicPermission;)Lstapel/recorder/RecorderFailure$Permission;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderFailure$Permission;Lstapel/audio/MicPermission;ILjava/lang/Object;)Lstapel/recorder/RecorderFailure$Permission;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPermission ()Lstapel/audio/MicPermission;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderFiles {
+	public fun <init> (Lstapel/audio/AudioStorage;Lkotlin/jvm/functions/Function1;)V
+	public final fun getStorage ()Lstapel/audio/AudioStorage;
+	public final fun resolve (Lstapel/recorder/FileRef;)Lstapel/audio/AudioHandle;
+}
+
+public abstract interface class stapel/recorder/RecorderInput {
+}
+
+public final class stapel/recorder/RecorderInput$CanResume : stapel/recorder/RecorderInput {
+	public static final field INSTANCE Lstapel/recorder/RecorderInput$CanResume;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Cancel : stapel/recorder/RecorderInput {
+	public static final field INSTANCE Lstapel/recorder/RecorderInput$Cancel;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$DiskFull : stapel/recorder/RecorderInput {
+	public static final field INSTANCE Lstapel/recorder/RecorderInput$DiskFull;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Fail : stapel/recorder/RecorderInput {
+	public fun <init> (Lstapel/recorder/RecorderFailure;)V
+	public final fun component1 ()Lstapel/recorder/RecorderFailure;
+	public final fun copy (Lstapel/recorder/RecorderFailure;)Lstapel/recorder/RecorderInput$Fail;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderInput$Fail;Lstapel/recorder/RecorderFailure;ILjava/lang/Object;)Lstapel/recorder/RecorderInput$Fail;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/recorder/RecorderFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Finalized : stapel/recorder/RecorderInput {
+	public fun <init> (Lstapel/recorder/FinishedRecording;)V
+	public final fun component1 ()Lstapel/recorder/FinishedRecording;
+	public final fun copy (Lstapel/recorder/FinishedRecording;)Lstapel/recorder/RecorderInput$Finalized;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderInput$Finalized;Lstapel/recorder/FinishedRecording;ILjava/lang/Object;)Lstapel/recorder/RecorderInput$Finalized;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRecording ()Lstapel/recorder/FinishedRecording;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Interrupt : stapel/recorder/RecorderInput {
+	public fun <init> (Lstapel/recorder/RecordingInterruption;)V
+	public final fun component1 ()Lstapel/recorder/RecordingInterruption;
+	public final fun copy (Lstapel/recorder/RecordingInterruption;)Lstapel/recorder/RecorderInput$Interrupt;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderInput$Interrupt;Lstapel/recorder/RecordingInterruption;ILjava/lang/Object;)Lstapel/recorder/RecorderInput$Interrupt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Lstapel/recorder/RecordingInterruption;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Pause : stapel/recorder/RecorderInput {
+	public fun <init> (Lstapel/recorder/PausedBy;)V
+	public final fun component1 ()Lstapel/recorder/PausedBy;
+	public final fun copy (Lstapel/recorder/PausedBy;)Lstapel/recorder/RecorderInput$Pause;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderInput$Pause;Lstapel/recorder/PausedBy;ILjava/lang/Object;)Lstapel/recorder/RecorderInput$Pause;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy ()Lstapel/recorder/PausedBy;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Prepared : stapel/recorder/RecorderInput {
+	public static final field INSTANCE Lstapel/recorder/RecorderInput$Prepared;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Progress : stapel/recorder/RecorderInput {
+	public synthetic fun <init> (JLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy-VtjQ1oo (JLjava/util/Map;)Lstapel/recorder/RecorderInput$Progress;
+	public static synthetic fun copy-VtjQ1oo$default (Lstapel/recorder/RecorderInput$Progress;JLjava/util/Map;ILjava/lang/Object;)Lstapel/recorder/RecorderInput$Progress;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElapsed-UwyO8pc ()J
+	public final fun getLevels ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Reset : stapel/recorder/RecorderInput {
+	public static final field INSTANCE Lstapel/recorder/RecorderInput$Reset;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Resume : stapel/recorder/RecorderInput {
+	public static final field INSTANCE Lstapel/recorder/RecorderInput$Resume;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Start : stapel/recorder/RecorderInput {
+	public static final field INSTANCE Lstapel/recorder/RecorderInput$Start;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderInput$Stop : stapel/recorder/RecorderInput {
+	public static final field INSTANCE Lstapel/recorder/RecorderInput$Stop;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/RecorderJournal {
+	public abstract fun drop (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun finish-exY8QGI (Ljava/lang/String;Ljava/util/List;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun open (Ljava/lang/String;Lstapel/recorder/RecorderSpec;Lkotlin/time/Instant;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun segmentClosed (Ljava/lang/String;Lstapel/recorder/RecordingSegment;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun unfinished (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/recorder/RecorderLedger : stapel/recorder/RecorderJournal, stapel/recorder/RecorderOutbox {
+	public fun <init> (Lstapel/runtime/DeviceOnlyStore;Lstapel/recorder/RecorderFiles;Lkotlinx/coroutines/flow/StateFlow;)V
+	public fun accepted (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun discardOrphaned (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun discardOwn (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun drop (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun finish-exY8QGI (Ljava/lang/String;Ljava/util/List;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getOrphanedCount ()Lkotlinx/coroutines/flow/Flow;
+	public fun getPending ()Lkotlinx/coroutines/flow/Flow;
+	public fun merged (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun open (Ljava/lang/String;Lstapel/recorder/RecorderSpec;Lkotlin/time/Instant;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun orphaned (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun segmentClosed (Ljava/lang/String;Lstapel/recorder/RecordingSegment;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun unfinished (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/recorder/RecorderOutbox {
+	public abstract fun accepted (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun discardOrphaned (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun discardOwn (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getOrphanedCount ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun getPending ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun merged (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun orphaned (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class stapel/recorder/RecorderSession {
+	public abstract fun cancel (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getSpec ()Lstapel/recorder/RecorderSpec;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun resume (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/recorder/RecorderSpec {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Lstapel/recorder/TrackLayout;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Lstapel/recorder/TrackLayout;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Lstapel/recorder/TrackLayout;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Lstapel/recorder/TrackLayout;Ljava/lang/String;)Lstapel/recorder/RecorderSpec;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderSpec;Ljava/util/List;Lstapel/recorder/TrackLayout;Ljava/lang/String;ILjava/lang/Object;)Lstapel/recorder/RecorderSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLayout ()Lstapel/recorder/TrackLayout;
+	public final fun getSources ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/RecorderStart {
+}
+
+public final class stapel/recorder/RecorderStart$Refused : stapel/recorder/RecorderStart {
+	public fun <init> (Lstapel/recorder/RecorderFailure;)V
+	public final fun component1 ()Lstapel/recorder/RecorderFailure;
+	public final fun copy (Lstapel/recorder/RecorderFailure;)Lstapel/recorder/RecorderStart$Refused;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderStart$Refused;Lstapel/recorder/RecorderFailure;ILjava/lang/Object;)Lstapel/recorder/RecorderStart$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/recorder/RecorderFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderStart$Started : stapel/recorder/RecorderStart {
+	public fun <init> (Lstapel/recorder/RecorderSession;)V
+	public final fun getSession ()Lstapel/recorder/RecorderSession;
+}
+
+public abstract interface class stapel/recorder/RecorderState {
+}
+
+public final class stapel/recorder/RecorderState$Failed : stapel/recorder/RecorderState {
+	public fun <init> (Lstapel/recorder/RecorderFailure;)V
+	public final fun component1 ()Lstapel/recorder/RecorderFailure;
+	public final fun copy (Lstapel/recorder/RecorderFailure;)Lstapel/recorder/RecorderState$Failed;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderState$Failed;Lstapel/recorder/RecorderFailure;ILjava/lang/Object;)Lstapel/recorder/RecorderState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lstapel/recorder/RecorderFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderState$Finalizing : stapel/recorder/RecorderState {
+	public synthetic fun <init> (Lstapel/recorder/FinalizeReason;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/recorder/FinalizeReason;
+	public final fun component2-UwyO8pc ()J
+	public final fun copy-HG0u8IE (Lstapel/recorder/FinalizeReason;J)Lstapel/recorder/RecorderState$Finalizing;
+	public static synthetic fun copy-HG0u8IE$default (Lstapel/recorder/RecorderState$Finalizing;Lstapel/recorder/FinalizeReason;JILjava/lang/Object;)Lstapel/recorder/RecorderState$Finalizing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElapsed-UwyO8pc ()J
+	public final fun getReason ()Lstapel/recorder/FinalizeReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderState$Idle : stapel/recorder/RecorderState {
+	public static final field INSTANCE Lstapel/recorder/RecorderState$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderState$Interrupted : stapel/recorder/RecorderState {
+	public synthetic fun <init> (Lstapel/recorder/RecordingInterruption;JZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstapel/recorder/RecordingInterruption;JZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/recorder/RecordingInterruption;
+	public final fun component2-UwyO8pc ()J
+	public final fun component3 ()Z
+	public final fun copy-8Mi8wO0 (Lstapel/recorder/RecordingInterruption;JZ)Lstapel/recorder/RecorderState$Interrupted;
+	public static synthetic fun copy-8Mi8wO0$default (Lstapel/recorder/RecorderState$Interrupted;Lstapel/recorder/RecordingInterruption;JZILjava/lang/Object;)Lstapel/recorder/RecorderState$Interrupted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanResume ()Z
+	public final fun getCause ()Lstapel/recorder/RecordingInterruption;
+	public final fun getElapsed-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderState$Paused : stapel/recorder/RecorderState {
+	public synthetic fun <init> (Lstapel/recorder/PausedBy;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstapel/recorder/PausedBy;
+	public final fun component2-UwyO8pc ()J
+	public final fun copy-HG0u8IE (Lstapel/recorder/PausedBy;J)Lstapel/recorder/RecorderState$Paused;
+	public static synthetic fun copy-HG0u8IE$default (Lstapel/recorder/RecorderState$Paused;Lstapel/recorder/PausedBy;JILjava/lang/Object;)Lstapel/recorder/RecorderState$Paused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy ()Lstapel/recorder/PausedBy;
+	public final fun getElapsed-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderState$Preparing : stapel/recorder/RecorderState {
+	public static final field INSTANCE Lstapel/recorder/RecorderState$Preparing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderState$Ready : stapel/recorder/RecorderState {
+	public fun <init> (Lstapel/recorder/FinishedRecording;)V
+	public final fun component1 ()Lstapel/recorder/FinishedRecording;
+	public final fun copy (Lstapel/recorder/FinishedRecording;)Lstapel/recorder/RecorderState$Ready;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderState$Ready;Lstapel/recorder/FinishedRecording;ILjava/lang/Object;)Lstapel/recorder/RecorderState$Ready;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRecording ()Lstapel/recorder/FinishedRecording;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderState$Recording : stapel/recorder/RecorderState {
+	public fun <init> ()V
+	public synthetic fun <init> (JLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy-VtjQ1oo (JLjava/util/Map;)Lstapel/recorder/RecorderState$Recording;
+	public static synthetic fun copy-VtjQ1oo$default (Lstapel/recorder/RecorderState$Recording;JLjava/util/Map;ILjava/lang/Object;)Lstapel/recorder/RecorderState$Recording;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElapsed-UwyO8pc ()J
+	public final fun getLevels ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/RecorderTransition {
+	public abstract fun getState ()Lstapel/recorder/RecorderState;
+}
+
+public final class stapel/recorder/RecorderTransition$Moved : stapel/recorder/RecorderTransition {
+	public fun <init> (Lstapel/recorder/RecorderState;)V
+	public final fun component1 ()Lstapel/recorder/RecorderState;
+	public final fun copy (Lstapel/recorder/RecorderState;)Lstapel/recorder/RecorderTransition$Moved;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderTransition$Moved;Lstapel/recorder/RecorderState;ILjava/lang/Object;)Lstapel/recorder/RecorderTransition$Moved;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getState ()Lstapel/recorder/RecorderState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecorderTransition$Refused : stapel/recorder/RecorderTransition {
+	public fun <init> (Lstapel/recorder/RecorderState;Lstapel/recorder/RecorderInput;)V
+	public final fun component1 ()Lstapel/recorder/RecorderState;
+	public final fun component2 ()Lstapel/recorder/RecorderInput;
+	public final fun copy (Lstapel/recorder/RecorderState;Lstapel/recorder/RecorderInput;)Lstapel/recorder/RecorderTransition$Refused;
+	public static synthetic fun copy$default (Lstapel/recorder/RecorderTransition$Refused;Lstapel/recorder/RecorderState;Lstapel/recorder/RecorderInput;ILjava/lang/Object;)Lstapel/recorder/RecorderTransition$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInput ()Lstapel/recorder/RecorderInput;
+	public fun getState ()Lstapel/recorder/RecorderState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/RecordingInterruption {
+}
+
+public final class stapel/recorder/RecordingInterruption$Audio : stapel/recorder/RecordingInterruption {
+	public fun <init> (Lstapel/audio/Interruption;)V
+	public final fun component1 ()Lstapel/audio/Interruption;
+	public final fun copy (Lstapel/audio/Interruption;)Lstapel/recorder/RecordingInterruption$Audio;
+	public static synthetic fun copy$default (Lstapel/recorder/RecordingInterruption$Audio;Lstapel/audio/Interruption;ILjava/lang/Object;)Lstapel/recorder/RecordingInterruption$Audio;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInterruption ()Lstapel/audio/Interruption;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/RecordingInterruption$Call : stapel/recorder/RecordingInterruption {
+	public static final field INSTANCE Lstapel/recorder/RecordingInterruption$Call;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/RecordingPresence {
+	public static final field Companion Lstapel/recorder/RecordingPresence$Companion;
+	public fun hide (Ljava/lang/String;)V
+	public fun show (Ljava/lang/String;Lstapel/recorder/RecorderState;)V
+}
+
+public final class stapel/recorder/RecordingPresence$Companion {
+	public final fun getNone ()Lstapel/recorder/RecordingPresence;
+}
+
+public final class stapel/recorder/RecordingPresence$DefaultImpls {
+	public static fun hide (Lstapel/recorder/RecordingPresence;Ljava/lang/String;)V
+	public static fun show (Lstapel/recorder/RecordingPresence;Ljava/lang/String;Lstapel/recorder/RecorderState;)V
+}
+
+public final class stapel/recorder/RecordingSegment {
+	public synthetic fun <init> (Ljava/lang/String;Lstapel/recorder/FileRef;Lstapel/audio/AudioFileFormat;IJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-1I6ZOCA ()Ljava/lang/String;
+	public final fun component2 ()Lstapel/recorder/FileRef;
+	public final fun component3 ()Lstapel/audio/AudioFileFormat;
+	public final fun component4 ()I
+	public final fun component5-UwyO8pc ()J
+	public final fun copy-ercCrcw (Ljava/lang/String;Lstapel/recorder/FileRef;Lstapel/audio/AudioFileFormat;IJ)Lstapel/recorder/RecordingSegment;
+	public static synthetic fun copy-ercCrcw$default (Lstapel/recorder/RecordingSegment;Ljava/lang/String;Lstapel/recorder/FileRef;Lstapel/audio/AudioFileFormat;IJILjava/lang/Object;)Lstapel/recorder/RecordingSegment;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getFile ()Lstapel/recorder/FileRef;
+	public final fun getFormat ()Lstapel/audio/AudioFileFormat;
+	public final fun getOrder ()I
+	public final fun getSource-1I6ZOCA ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class stapel/recorder/SourceAvailability {
+}
+
+public final class stapel/recorder/SourceAvailability$Available : stapel/recorder/SourceAvailability {
+	public static final field INSTANCE Lstapel/recorder/SourceAvailability$Available;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/SourceAvailability$Impossible : stapel/recorder/SourceAvailability {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstapel/recorder/SourceAvailability$Impossible;
+	public static synthetic fun copy$default (Lstapel/recorder/SourceAvailability$Impossible;Ljava/lang/String;ILjava/lang/Object;)Lstapel/recorder/SourceAvailability$Impossible;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/SourceAvailability$NeedsPermission : stapel/recorder/SourceAvailability {
+	public static final field INSTANCE Lstapel/recorder/SourceAvailability$NeedsPermission;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/SourceAvailability$NotBuiltYet : stapel/recorder/SourceAvailability {
+	public static final field INSTANCE Lstapel/recorder/SourceAvailability$NotBuiltYet;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/SourceKind {
+	public static final field Companion Lstapel/recorder/SourceKind$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstapel/recorder/SourceKind;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/SourceKind$Companion {
+	public final fun getApplication-1I6ZOCA ()Ljava/lang/String;
+	public final fun getBrowserTab-1I6ZOCA ()Ljava/lang/String;
+	public final fun getCall-1I6ZOCA ()Ljava/lang/String;
+	public final fun getMicrophone-1I6ZOCA ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/SourceRequest {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-1I6ZOCA ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy-Jo3365Q (Ljava/lang/String;Ljava/lang/String;)Lstapel/recorder/SourceRequest;
+	public static synthetic fun copy-Jo3365Q$default (Lstapel/recorder/SourceRequest;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstapel/recorder/SourceRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind-1I6ZOCA ()Ljava/lang/String;
+	public final fun getTarget ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class stapel/recorder/StateKt {
+	public static final fun reduceRecorder (Lstapel/recorder/RecorderState;Lstapel/recorder/RecorderInput;)Lstapel/recorder/RecorderTransition;
+}
+
+public final class stapel/recorder/TrackLayout : java/lang/Enum {
+	public static final field Mix Lstapel/recorder/TrackLayout;
+	public static final field SeparateTracks Lstapel/recorder/TrackLayout;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstapel/recorder/TrackLayout;
+	public static fun values ()[Lstapel/recorder/TrackLayout;
+}
+
+public final class stapel/recorder/UnavailableRecorder : stapel/recorder/Recorder {
+	public static final field INSTANCE Lstapel/recorder/UnavailableRecorder;
+	public fun capabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getEvents ()Lkotlinx/coroutines/flow/Flow;
+	public fun start (Lstapel/recorder/RecorderSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class stapel/recorder/UnfinishedRecording {
+	public fun <init> (Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/util/List;Lstapel/recorder/TrackLayout;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/time/Instant;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Lstapel/recorder/TrackLayout;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/util/List;Lstapel/recorder/TrackLayout;Ljava/util/List;)Lstapel/recorder/UnfinishedRecording;
+	public static synthetic fun copy$default (Lstapel/recorder/UnfinishedRecording;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/util/List;Lstapel/recorder/TrackLayout;Ljava/util/List;ILjava/lang/Object;)Lstapel/recorder/UnfinishedRecording;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLayout ()Lstapel/recorder/TrackLayout;
+	public final fun getSegments ()Ljava/util/List;
+	public final fun getSources ()Ljava/util/List;
+	public final fun getStartedAt ()Lkotlin/time/Instant;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

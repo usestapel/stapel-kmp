@@ -480,6 +480,24 @@
       "released": false,
       "wasmJs": true
     },
+    "stapel-recorder": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-recorder-testing": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false,
+      "wasmJs": true
+    },
+    "stapel-recorder-ui": {
+      "version": "0.0.1",
+      "family": "substrate",
+      "released": false,
+      "wasmJs": true
+    },
     "stapel-result": {
       "version": "0.0.1",
       "family": "substrate",

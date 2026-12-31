@@ -1,0 +1,830 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.usestapel:stapel-recorder>
+final enum class stapel.recorder/FinalizeReason : kotlin/Enum<stapel.recorder/FinalizeReason> { // stapel.recorder/FinalizeReason|null[0]
+    enum entry DiskFull // stapel.recorder/FinalizeReason.DiskFull|null[0]
+    enum entry Stopped // stapel.recorder/FinalizeReason.Stopped|null[0]
+
+    final val entries // stapel.recorder/FinalizeReason.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.recorder/FinalizeReason> // stapel.recorder/FinalizeReason.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.recorder/FinalizeReason // stapel.recorder/FinalizeReason.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.recorder/FinalizeReason> // stapel.recorder/FinalizeReason.values|values#static(){}[0]
+}
+
+final enum class stapel.recorder/PausedBy : kotlin/Enum<stapel.recorder/PausedBy> { // stapel.recorder/PausedBy|null[0]
+    enum entry App // stapel.recorder/PausedBy.App|null[0]
+    enum entry Person // stapel.recorder/PausedBy.Person|null[0]
+
+    final val entries // stapel.recorder/PausedBy.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.recorder/PausedBy> // stapel.recorder/PausedBy.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.recorder/PausedBy // stapel.recorder/PausedBy.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.recorder/PausedBy> // stapel.recorder/PausedBy.values|values#static(){}[0]
+}
+
+final enum class stapel.recorder/TrackLayout : kotlin/Enum<stapel.recorder/TrackLayout> { // stapel.recorder/TrackLayout|null[0]
+    enum entry Mix // stapel.recorder/TrackLayout.Mix|null[0]
+    enum entry SeparateTracks // stapel.recorder/TrackLayout.SeparateTracks|null[0]
+
+    final val entries // stapel.recorder/TrackLayout.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<stapel.recorder/TrackLayout> // stapel.recorder/TrackLayout.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): stapel.recorder/TrackLayout // stapel.recorder/TrackLayout.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<stapel.recorder/TrackLayout> // stapel.recorder/TrackLayout.values|values#static(){}[0]
+}
+
+abstract interface stapel.recorder/Recorder { // stapel.recorder/Recorder|null[0]
+    abstract val events // stapel.recorder/Recorder.events|{}events[0]
+        abstract fun <get-events>(): kotlinx.coroutines.flow/Flow<stapel.recorder/RecorderEvent> // stapel.recorder/Recorder.events.<get-events>|<get-events>(){}[0]
+
+    abstract suspend fun capabilities(): stapel.recorder/RecorderCapabilities // stapel.recorder/Recorder.capabilities|capabilities(){}[0]
+    abstract suspend fun start(stapel.recorder/RecorderSpec = ...): stapel.recorder/RecorderStart // stapel.recorder/Recorder.start|start(stapel.recorder.RecorderSpec){}[0]
+}
+
+abstract interface stapel.recorder/RecorderJournal { // stapel.recorder/RecorderJournal|null[0]
+    abstract suspend fun drop(kotlin/String) // stapel.recorder/RecorderJournal.drop|drop(kotlin.String){}[0]
+    abstract suspend fun finish(kotlin/String, kotlin.collections/List<stapel.recorder/RecordedTrack>, kotlin.time/Duration): stapel.recorder/FinishedRecording? // stapel.recorder/RecorderJournal.finish|finish(kotlin.String;kotlin.collections.List<stapel.recorder.RecordedTrack>;kotlin.time.Duration){}[0]
+    abstract suspend fun open(kotlin/String, stapel.recorder/RecorderSpec, kotlin.time/Instant): kotlin/Boolean // stapel.recorder/RecorderJournal.open|open(kotlin.String;stapel.recorder.RecorderSpec;kotlin.time.Instant){}[0]
+    abstract suspend fun segmentClosed(kotlin/String, stapel.recorder/RecordingSegment) // stapel.recorder/RecorderJournal.segmentClosed|segmentClosed(kotlin.String;stapel.recorder.RecordingSegment){}[0]
+    abstract suspend fun unfinished(): kotlin.collections/List<stapel.recorder/UnfinishedRecording> // stapel.recorder/RecorderJournal.unfinished|unfinished(){}[0]
+}
+
+abstract interface stapel.recorder/RecorderOutbox { // stapel.recorder/RecorderOutbox|null[0]
+    abstract val orphanedCount // stapel.recorder/RecorderOutbox.orphanedCount|{}orphanedCount[0]
+        abstract fun <get-orphanedCount>(): kotlinx.coroutines.flow/Flow<kotlin/Int> // stapel.recorder/RecorderOutbox.orphanedCount.<get-orphanedCount>|<get-orphanedCount>(){}[0]
+    abstract val pending // stapel.recorder/RecorderOutbox.pending|{}pending[0]
+        abstract fun <get-pending>(): kotlinx.coroutines.flow/Flow<kotlin.collections/List<stapel.recorder/FinishedRecording>> // stapel.recorder/RecorderOutbox.pending.<get-pending>|<get-pending>(){}[0]
+
+    abstract suspend fun accepted(kotlin/String) // stapel.recorder/RecorderOutbox.accepted|accepted(kotlin.String){}[0]
+    abstract suspend fun discardOrphaned() // stapel.recorder/RecorderOutbox.discardOrphaned|discardOrphaned(){}[0]
+    abstract suspend fun discardOwn() // stapel.recorder/RecorderOutbox.discardOwn|discardOwn(){}[0]
+    abstract suspend fun merged(kotlin/String, kotlin/String) // stapel.recorder/RecorderOutbox.merged|merged(kotlin.String;kotlin.String){}[0]
+    abstract suspend fun orphaned(): kotlin.collections/List<stapel.recorder/OrphanedRecording> // stapel.recorder/RecorderOutbox.orphaned|orphaned(){}[0]
+}
+
+abstract interface stapel.recorder/RecorderSession { // stapel.recorder/RecorderSession|null[0]
+    abstract val id // stapel.recorder/RecorderSession.id|{}id[0]
+        abstract fun <get-id>(): kotlin/String // stapel.recorder/RecorderSession.id.<get-id>|<get-id>(){}[0]
+    abstract val spec // stapel.recorder/RecorderSession.spec|{}spec[0]
+        abstract fun <get-spec>(): stapel.recorder/RecorderSpec // stapel.recorder/RecorderSession.spec.<get-spec>|<get-spec>(){}[0]
+    abstract val state // stapel.recorder/RecorderSession.state|{}state[0]
+        abstract fun <get-state>(): kotlinx.coroutines.flow/StateFlow<stapel.recorder/RecorderState> // stapel.recorder/RecorderSession.state.<get-state>|<get-state>(){}[0]
+
+    abstract suspend fun cancel() // stapel.recorder/RecorderSession.cancel|cancel(){}[0]
+    abstract suspend fun pause() // stapel.recorder/RecorderSession.pause|pause(){}[0]
+    abstract suspend fun resume() // stapel.recorder/RecorderSession.resume|resume(){}[0]
+    abstract suspend fun stop() // stapel.recorder/RecorderSession.stop|stop(){}[0]
+}
+
+abstract interface stapel.recorder/RecordingPresence { // stapel.recorder/RecordingPresence|null[0]
+    open fun hide(kotlin/String) // stapel.recorder/RecordingPresence.hide|hide(kotlin.String){}[0]
+    open fun show(kotlin/String, stapel.recorder/RecorderState) // stapel.recorder/RecordingPresence.show|show(kotlin.String;stapel.recorder.RecorderState){}[0]
+
+    final object Companion { // stapel.recorder/RecordingPresence.Companion|null[0]
+        final val None // stapel.recorder/RecordingPresence.Companion.None|{}None[0]
+            final fun <get-None>(): stapel.recorder/RecordingPresence // stapel.recorder/RecordingPresence.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/RecorderAccount { // stapel.recorder/RecorderAccount|null[0]
+    final class SignedIn : stapel.recorder/RecorderAccount { // stapel.recorder/RecorderAccount.SignedIn|null[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ...) // stapel.recorder/RecorderAccount.SignedIn.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
+
+        final val guest // stapel.recorder/RecorderAccount.SignedIn.guest|{}guest[0]
+            final fun <get-guest>(): kotlin/Boolean // stapel.recorder/RecorderAccount.SignedIn.guest.<get-guest>|<get-guest>(){}[0]
+        final val id // stapel.recorder/RecorderAccount.SignedIn.id|{}id[0]
+            final fun <get-id>(): kotlin/String // stapel.recorder/RecorderAccount.SignedIn.id.<get-id>|<get-id>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.recorder/RecorderAccount.SignedIn.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // stapel.recorder/RecorderAccount.SignedIn.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ...): stapel.recorder/RecorderAccount.SignedIn // stapel.recorder/RecorderAccount.SignedIn.copy|copy(kotlin.String;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderAccount.SignedIn.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderAccount.SignedIn.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderAccount.SignedIn.toString|toString(){}[0]
+    }
+
+    final object SignedOut : stapel.recorder/RecorderAccount { // stapel.recorder/RecorderAccount.SignedOut|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderAccount.SignedOut.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderAccount.SignedOut.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderAccount.SignedOut.toString|toString(){}[0]
+    }
+
+    final object Unknown : stapel.recorder/RecorderAccount { // stapel.recorder/RecorderAccount.Unknown|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderAccount.Unknown.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderAccount.Unknown.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderAccount.Unknown.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/RecorderEvent { // stapel.recorder/RecorderEvent|null[0]
+    final class DiskLow : stapel.recorder/RecorderEvent { // stapel.recorder/RecorderEvent.DiskLow|null[0]
+        constructor <init>(kotlin/Long) // stapel.recorder/RecorderEvent.DiskLow.<init>|<init>(kotlin.Long){}[0]
+
+        final val leftBytes // stapel.recorder/RecorderEvent.DiskLow.leftBytes|{}leftBytes[0]
+            final fun <get-leftBytes>(): kotlin/Long // stapel.recorder/RecorderEvent.DiskLow.leftBytes.<get-leftBytes>|<get-leftBytes>(){}[0]
+
+        final fun component1(): kotlin/Long // stapel.recorder/RecorderEvent.DiskLow.component1|component1(){}[0]
+        final fun copy(kotlin/Long = ...): stapel.recorder/RecorderEvent.DiskLow // stapel.recorder/RecorderEvent.DiskLow.copy|copy(kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderEvent.DiskLow.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderEvent.DiskLow.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderEvent.DiskLow.toString|toString(){}[0]
+    }
+
+    final class Recovered : stapel.recorder/RecorderEvent { // stapel.recorder/RecorderEvent.Recovered|null[0]
+        constructor <init>(kotlin/String) // stapel.recorder/RecorderEvent.Recovered.<init>|<init>(kotlin.String){}[0]
+
+        final val sessionId // stapel.recorder/RecorderEvent.Recovered.sessionId|{}sessionId[0]
+            final fun <get-sessionId>(): kotlin/String // stapel.recorder/RecorderEvent.Recovered.sessionId.<get-sessionId>|<get-sessionId>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.recorder/RecorderEvent.Recovered.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.recorder/RecorderEvent.Recovered // stapel.recorder/RecorderEvent.Recovered.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderEvent.Recovered.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderEvent.Recovered.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderEvent.Recovered.toString|toString(){}[0]
+    }
+
+    final class SourceChanged : stapel.recorder/RecorderEvent { // stapel.recorder/RecorderEvent.SourceChanged|null[0]
+        constructor <init>(stapel.recorder/SourceKind) // stapel.recorder/RecorderEvent.SourceChanged.<init>|<init>(stapel.recorder.SourceKind){}[0]
+
+        final val source // stapel.recorder/RecorderEvent.SourceChanged.source|{}source[0]
+            final fun <get-source>(): stapel.recorder/SourceKind // stapel.recorder/RecorderEvent.SourceChanged.source.<get-source>|<get-source>(){}[0]
+
+        final fun component1(): stapel.recorder/SourceKind // stapel.recorder/RecorderEvent.SourceChanged.component1|component1(){}[0]
+        final fun copy(stapel.recorder/SourceKind = ...): stapel.recorder/RecorderEvent.SourceChanged // stapel.recorder/RecorderEvent.SourceChanged.copy|copy(stapel.recorder.SourceKind){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderEvent.SourceChanged.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderEvent.SourceChanged.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderEvent.SourceChanged.toString|toString(){}[0]
+    }
+
+    final object EnteredBackground : stapel.recorder/RecorderEvent { // stapel.recorder/RecorderEvent.EnteredBackground|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderEvent.EnteredBackground.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderEvent.EnteredBackground.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderEvent.EnteredBackground.toString|toString(){}[0]
+    }
+
+    final object ScreenOff : stapel.recorder/RecorderEvent { // stapel.recorder/RecorderEvent.ScreenOff|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderEvent.ScreenOff.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderEvent.ScreenOff.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderEvent.ScreenOff.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/RecorderFailure { // stapel.recorder/RecorderFailure|null[0]
+    final class Audio : stapel.recorder/RecorderFailure { // stapel.recorder/RecorderFailure.Audio|null[0]
+        constructor <init>(stapel.audio/AudioFailure) // stapel.recorder/RecorderFailure.Audio.<init>|<init>(stapel.audio.AudioFailure){}[0]
+
+        final val failure // stapel.recorder/RecorderFailure.Audio.failure|{}failure[0]
+            final fun <get-failure>(): stapel.audio/AudioFailure // stapel.recorder/RecorderFailure.Audio.failure.<get-failure>|<get-failure>(){}[0]
+
+        final fun component1(): stapel.audio/AudioFailure // stapel.recorder/RecorderFailure.Audio.component1|component1(){}[0]
+        final fun copy(stapel.audio/AudioFailure = ...): stapel.recorder/RecorderFailure.Audio // stapel.recorder/RecorderFailure.Audio.copy|copy(stapel.audio.AudioFailure){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderFailure.Audio.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderFailure.Audio.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderFailure.Audio.toString|toString(){}[0]
+    }
+
+    final class Permission : stapel.recorder/RecorderFailure { // stapel.recorder/RecorderFailure.Permission|null[0]
+        constructor <init>(stapel.audio/MicPermission) // stapel.recorder/RecorderFailure.Permission.<init>|<init>(stapel.audio.MicPermission){}[0]
+
+        final val permission // stapel.recorder/RecorderFailure.Permission.permission|{}permission[0]
+            final fun <get-permission>(): stapel.audio/MicPermission // stapel.recorder/RecorderFailure.Permission.permission.<get-permission>|<get-permission>(){}[0]
+
+        final fun component1(): stapel.audio/MicPermission // stapel.recorder/RecorderFailure.Permission.component1|component1(){}[0]
+        final fun copy(stapel.audio/MicPermission = ...): stapel.recorder/RecorderFailure.Permission // stapel.recorder/RecorderFailure.Permission.copy|copy(stapel.audio.MicPermission){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderFailure.Permission.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderFailure.Permission.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderFailure.Permission.toString|toString(){}[0]
+    }
+
+    final object Busy : stapel.recorder/RecorderFailure { // stapel.recorder/RecorderFailure.Busy|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderFailure.Busy.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderFailure.Busy.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderFailure.Busy.toString|toString(){}[0]
+    }
+
+    final object NoAccount : stapel.recorder/RecorderFailure { // stapel.recorder/RecorderFailure.NoAccount|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderFailure.NoAccount.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderFailure.NoAccount.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderFailure.NoAccount.toString|toString(){}[0]
+    }
+
+    final object NotBuiltYet : stapel.recorder/RecorderFailure { // stapel.recorder/RecorderFailure.NotBuiltYet|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderFailure.NotBuiltYet.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderFailure.NotBuiltYet.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderFailure.NotBuiltYet.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput|null[0]
+    final class Fail : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Fail|null[0]
+        constructor <init>(stapel.recorder/RecorderFailure) // stapel.recorder/RecorderInput.Fail.<init>|<init>(stapel.recorder.RecorderFailure){}[0]
+
+        final val failure // stapel.recorder/RecorderInput.Fail.failure|{}failure[0]
+            final fun <get-failure>(): stapel.recorder/RecorderFailure // stapel.recorder/RecorderInput.Fail.failure.<get-failure>|<get-failure>(){}[0]
+
+        final fun component1(): stapel.recorder/RecorderFailure // stapel.recorder/RecorderInput.Fail.component1|component1(){}[0]
+        final fun copy(stapel.recorder/RecorderFailure = ...): stapel.recorder/RecorderInput.Fail // stapel.recorder/RecorderInput.Fail.copy|copy(stapel.recorder.RecorderFailure){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Fail.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Fail.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Fail.toString|toString(){}[0]
+    }
+
+    final class Finalized : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Finalized|null[0]
+        constructor <init>(stapel.recorder/FinishedRecording) // stapel.recorder/RecorderInput.Finalized.<init>|<init>(stapel.recorder.FinishedRecording){}[0]
+
+        final val recording // stapel.recorder/RecorderInput.Finalized.recording|{}recording[0]
+            final fun <get-recording>(): stapel.recorder/FinishedRecording // stapel.recorder/RecorderInput.Finalized.recording.<get-recording>|<get-recording>(){}[0]
+
+        final fun component1(): stapel.recorder/FinishedRecording // stapel.recorder/RecorderInput.Finalized.component1|component1(){}[0]
+        final fun copy(stapel.recorder/FinishedRecording = ...): stapel.recorder/RecorderInput.Finalized // stapel.recorder/RecorderInput.Finalized.copy|copy(stapel.recorder.FinishedRecording){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Finalized.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Finalized.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Finalized.toString|toString(){}[0]
+    }
+
+    final class Interrupt : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Interrupt|null[0]
+        constructor <init>(stapel.recorder/RecordingInterruption) // stapel.recorder/RecorderInput.Interrupt.<init>|<init>(stapel.recorder.RecordingInterruption){}[0]
+
+        final val cause // stapel.recorder/RecorderInput.Interrupt.cause|{}cause[0]
+            final fun <get-cause>(): stapel.recorder/RecordingInterruption // stapel.recorder/RecorderInput.Interrupt.cause.<get-cause>|<get-cause>(){}[0]
+
+        final fun component1(): stapel.recorder/RecordingInterruption // stapel.recorder/RecorderInput.Interrupt.component1|component1(){}[0]
+        final fun copy(stapel.recorder/RecordingInterruption = ...): stapel.recorder/RecorderInput.Interrupt // stapel.recorder/RecorderInput.Interrupt.copy|copy(stapel.recorder.RecordingInterruption){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Interrupt.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Interrupt.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Interrupt.toString|toString(){}[0]
+    }
+
+    final class Pause : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Pause|null[0]
+        constructor <init>(stapel.recorder/PausedBy) // stapel.recorder/RecorderInput.Pause.<init>|<init>(stapel.recorder.PausedBy){}[0]
+
+        final val by // stapel.recorder/RecorderInput.Pause.by|{}by[0]
+            final fun <get-by>(): stapel.recorder/PausedBy // stapel.recorder/RecorderInput.Pause.by.<get-by>|<get-by>(){}[0]
+
+        final fun component1(): stapel.recorder/PausedBy // stapel.recorder/RecorderInput.Pause.component1|component1(){}[0]
+        final fun copy(stapel.recorder/PausedBy = ...): stapel.recorder/RecorderInput.Pause // stapel.recorder/RecorderInput.Pause.copy|copy(stapel.recorder.PausedBy){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Pause.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Pause.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Pause.toString|toString(){}[0]
+    }
+
+    final class Progress : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Progress|null[0]
+        constructor <init>(kotlin.time/Duration, kotlin.collections/Map<stapel.recorder/SourceKind, kotlin/Float> = ...) // stapel.recorder/RecorderInput.Progress.<init>|<init>(kotlin.time.Duration;kotlin.collections.Map<stapel.recorder.SourceKind,kotlin.Float>){}[0]
+
+        final val elapsed // stapel.recorder/RecorderInput.Progress.elapsed|{}elapsed[0]
+            final fun <get-elapsed>(): kotlin.time/Duration // stapel.recorder/RecorderInput.Progress.elapsed.<get-elapsed>|<get-elapsed>(){}[0]
+        final val levels // stapel.recorder/RecorderInput.Progress.levels|{}levels[0]
+            final fun <get-levels>(): kotlin.collections/Map<stapel.recorder/SourceKind, kotlin/Float> // stapel.recorder/RecorderInput.Progress.levels.<get-levels>|<get-levels>(){}[0]
+
+        final fun component1(): kotlin.time/Duration // stapel.recorder/RecorderInput.Progress.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/Map<stapel.recorder/SourceKind, kotlin/Float> // stapel.recorder/RecorderInput.Progress.component2|component2(){}[0]
+        final fun copy(kotlin.time/Duration = ..., kotlin.collections/Map<stapel.recorder/SourceKind, kotlin/Float> = ...): stapel.recorder/RecorderInput.Progress // stapel.recorder/RecorderInput.Progress.copy|copy(kotlin.time.Duration;kotlin.collections.Map<stapel.recorder.SourceKind,kotlin.Float>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Progress.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Progress.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Progress.toString|toString(){}[0]
+    }
+
+    final object CanResume : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.CanResume|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.CanResume.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.CanResume.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.CanResume.toString|toString(){}[0]
+    }
+
+    final object Cancel : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Cancel|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Cancel.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Cancel.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Cancel.toString|toString(){}[0]
+    }
+
+    final object DiskFull : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.DiskFull|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.DiskFull.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.DiskFull.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.DiskFull.toString|toString(){}[0]
+    }
+
+    final object Prepared : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Prepared|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Prepared.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Prepared.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Prepared.toString|toString(){}[0]
+    }
+
+    final object Reset : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Reset|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Reset.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Reset.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Reset.toString|toString(){}[0]
+    }
+
+    final object Resume : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Resume|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Resume.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Resume.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Resume.toString|toString(){}[0]
+    }
+
+    final object Start : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Start|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Start.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Start.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Start.toString|toString(){}[0]
+    }
+
+    final object Stop : stapel.recorder/RecorderInput { // stapel.recorder/RecorderInput.Stop|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderInput.Stop.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderInput.Stop.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderInput.Stop.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/RecorderStart { // stapel.recorder/RecorderStart|null[0]
+    final class Refused : stapel.recorder/RecorderStart { // stapel.recorder/RecorderStart.Refused|null[0]
+        constructor <init>(stapel.recorder/RecorderFailure) // stapel.recorder/RecorderStart.Refused.<init>|<init>(stapel.recorder.RecorderFailure){}[0]
+
+        final val failure // stapel.recorder/RecorderStart.Refused.failure|{}failure[0]
+            final fun <get-failure>(): stapel.recorder/RecorderFailure // stapel.recorder/RecorderStart.Refused.failure.<get-failure>|<get-failure>(){}[0]
+
+        final fun component1(): stapel.recorder/RecorderFailure // stapel.recorder/RecorderStart.Refused.component1|component1(){}[0]
+        final fun copy(stapel.recorder/RecorderFailure = ...): stapel.recorder/RecorderStart.Refused // stapel.recorder/RecorderStart.Refused.copy|copy(stapel.recorder.RecorderFailure){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderStart.Refused.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderStart.Refused.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderStart.Refused.toString|toString(){}[0]
+    }
+
+    final class Started : stapel.recorder/RecorderStart { // stapel.recorder/RecorderStart.Started|null[0]
+        constructor <init>(stapel.recorder/RecorderSession) // stapel.recorder/RecorderStart.Started.<init>|<init>(stapel.recorder.RecorderSession){}[0]
+
+        final val session // stapel.recorder/RecorderStart.Started.session|{}session[0]
+            final fun <get-session>(): stapel.recorder/RecorderSession // stapel.recorder/RecorderStart.Started.session.<get-session>|<get-session>(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/RecorderState { // stapel.recorder/RecorderState|null[0]
+    final class Failed : stapel.recorder/RecorderState { // stapel.recorder/RecorderState.Failed|null[0]
+        constructor <init>(stapel.recorder/RecorderFailure) // stapel.recorder/RecorderState.Failed.<init>|<init>(stapel.recorder.RecorderFailure){}[0]
+
+        final val failure // stapel.recorder/RecorderState.Failed.failure|{}failure[0]
+            final fun <get-failure>(): stapel.recorder/RecorderFailure // stapel.recorder/RecorderState.Failed.failure.<get-failure>|<get-failure>(){}[0]
+
+        final fun component1(): stapel.recorder/RecorderFailure // stapel.recorder/RecorderState.Failed.component1|component1(){}[0]
+        final fun copy(stapel.recorder/RecorderFailure = ...): stapel.recorder/RecorderState.Failed // stapel.recorder/RecorderState.Failed.copy|copy(stapel.recorder.RecorderFailure){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderState.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderState.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderState.Failed.toString|toString(){}[0]
+    }
+
+    final class Finalizing : stapel.recorder/RecorderState { // stapel.recorder/RecorderState.Finalizing|null[0]
+        constructor <init>(stapel.recorder/FinalizeReason, kotlin.time/Duration) // stapel.recorder/RecorderState.Finalizing.<init>|<init>(stapel.recorder.FinalizeReason;kotlin.time.Duration){}[0]
+
+        final val elapsed // stapel.recorder/RecorderState.Finalizing.elapsed|{}elapsed[0]
+            final fun <get-elapsed>(): kotlin.time/Duration // stapel.recorder/RecorderState.Finalizing.elapsed.<get-elapsed>|<get-elapsed>(){}[0]
+        final val reason // stapel.recorder/RecorderState.Finalizing.reason|{}reason[0]
+            final fun <get-reason>(): stapel.recorder/FinalizeReason // stapel.recorder/RecorderState.Finalizing.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): stapel.recorder/FinalizeReason // stapel.recorder/RecorderState.Finalizing.component1|component1(){}[0]
+        final fun component2(): kotlin.time/Duration // stapel.recorder/RecorderState.Finalizing.component2|component2(){}[0]
+        final fun copy(stapel.recorder/FinalizeReason = ..., kotlin.time/Duration = ...): stapel.recorder/RecorderState.Finalizing // stapel.recorder/RecorderState.Finalizing.copy|copy(stapel.recorder.FinalizeReason;kotlin.time.Duration){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderState.Finalizing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderState.Finalizing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderState.Finalizing.toString|toString(){}[0]
+    }
+
+    final class Interrupted : stapel.recorder/RecorderState { // stapel.recorder/RecorderState.Interrupted|null[0]
+        constructor <init>(stapel.recorder/RecordingInterruption, kotlin.time/Duration, kotlin/Boolean = ...) // stapel.recorder/RecorderState.Interrupted.<init>|<init>(stapel.recorder.RecordingInterruption;kotlin.time.Duration;kotlin.Boolean){}[0]
+
+        final val canResume // stapel.recorder/RecorderState.Interrupted.canResume|{}canResume[0]
+            final fun <get-canResume>(): kotlin/Boolean // stapel.recorder/RecorderState.Interrupted.canResume.<get-canResume>|<get-canResume>(){}[0]
+        final val cause // stapel.recorder/RecorderState.Interrupted.cause|{}cause[0]
+            final fun <get-cause>(): stapel.recorder/RecordingInterruption // stapel.recorder/RecorderState.Interrupted.cause.<get-cause>|<get-cause>(){}[0]
+        final val elapsed // stapel.recorder/RecorderState.Interrupted.elapsed|{}elapsed[0]
+            final fun <get-elapsed>(): kotlin.time/Duration // stapel.recorder/RecorderState.Interrupted.elapsed.<get-elapsed>|<get-elapsed>(){}[0]
+
+        final fun component1(): stapel.recorder/RecordingInterruption // stapel.recorder/RecorderState.Interrupted.component1|component1(){}[0]
+        final fun component2(): kotlin.time/Duration // stapel.recorder/RecorderState.Interrupted.component2|component2(){}[0]
+        final fun component3(): kotlin/Boolean // stapel.recorder/RecorderState.Interrupted.component3|component3(){}[0]
+        final fun copy(stapel.recorder/RecordingInterruption = ..., kotlin.time/Duration = ..., kotlin/Boolean = ...): stapel.recorder/RecorderState.Interrupted // stapel.recorder/RecorderState.Interrupted.copy|copy(stapel.recorder.RecordingInterruption;kotlin.time.Duration;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderState.Interrupted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderState.Interrupted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderState.Interrupted.toString|toString(){}[0]
+    }
+
+    final class Paused : stapel.recorder/RecorderState { // stapel.recorder/RecorderState.Paused|null[0]
+        constructor <init>(stapel.recorder/PausedBy, kotlin.time/Duration) // stapel.recorder/RecorderState.Paused.<init>|<init>(stapel.recorder.PausedBy;kotlin.time.Duration){}[0]
+
+        final val by // stapel.recorder/RecorderState.Paused.by|{}by[0]
+            final fun <get-by>(): stapel.recorder/PausedBy // stapel.recorder/RecorderState.Paused.by.<get-by>|<get-by>(){}[0]
+        final val elapsed // stapel.recorder/RecorderState.Paused.elapsed|{}elapsed[0]
+            final fun <get-elapsed>(): kotlin.time/Duration // stapel.recorder/RecorderState.Paused.elapsed.<get-elapsed>|<get-elapsed>(){}[0]
+
+        final fun component1(): stapel.recorder/PausedBy // stapel.recorder/RecorderState.Paused.component1|component1(){}[0]
+        final fun component2(): kotlin.time/Duration // stapel.recorder/RecorderState.Paused.component2|component2(){}[0]
+        final fun copy(stapel.recorder/PausedBy = ..., kotlin.time/Duration = ...): stapel.recorder/RecorderState.Paused // stapel.recorder/RecorderState.Paused.copy|copy(stapel.recorder.PausedBy;kotlin.time.Duration){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderState.Paused.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderState.Paused.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderState.Paused.toString|toString(){}[0]
+    }
+
+    final class Ready : stapel.recorder/RecorderState { // stapel.recorder/RecorderState.Ready|null[0]
+        constructor <init>(stapel.recorder/FinishedRecording) // stapel.recorder/RecorderState.Ready.<init>|<init>(stapel.recorder.FinishedRecording){}[0]
+
+        final val recording // stapel.recorder/RecorderState.Ready.recording|{}recording[0]
+            final fun <get-recording>(): stapel.recorder/FinishedRecording // stapel.recorder/RecorderState.Ready.recording.<get-recording>|<get-recording>(){}[0]
+
+        final fun component1(): stapel.recorder/FinishedRecording // stapel.recorder/RecorderState.Ready.component1|component1(){}[0]
+        final fun copy(stapel.recorder/FinishedRecording = ...): stapel.recorder/RecorderState.Ready // stapel.recorder/RecorderState.Ready.copy|copy(stapel.recorder.FinishedRecording){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderState.Ready.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderState.Ready.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderState.Ready.toString|toString(){}[0]
+    }
+
+    final class Recording : stapel.recorder/RecorderState { // stapel.recorder/RecorderState.Recording|null[0]
+        constructor <init>(kotlin.time/Duration = ..., kotlin.collections/Map<stapel.recorder/SourceKind, kotlin/Float> = ...) // stapel.recorder/RecorderState.Recording.<init>|<init>(kotlin.time.Duration;kotlin.collections.Map<stapel.recorder.SourceKind,kotlin.Float>){}[0]
+
+        final val elapsed // stapel.recorder/RecorderState.Recording.elapsed|{}elapsed[0]
+            final fun <get-elapsed>(): kotlin.time/Duration // stapel.recorder/RecorderState.Recording.elapsed.<get-elapsed>|<get-elapsed>(){}[0]
+        final val levels // stapel.recorder/RecorderState.Recording.levels|{}levels[0]
+            final fun <get-levels>(): kotlin.collections/Map<stapel.recorder/SourceKind, kotlin/Float> // stapel.recorder/RecorderState.Recording.levels.<get-levels>|<get-levels>(){}[0]
+
+        final fun component1(): kotlin.time/Duration // stapel.recorder/RecorderState.Recording.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/Map<stapel.recorder/SourceKind, kotlin/Float> // stapel.recorder/RecorderState.Recording.component2|component2(){}[0]
+        final fun copy(kotlin.time/Duration = ..., kotlin.collections/Map<stapel.recorder/SourceKind, kotlin/Float> = ...): stapel.recorder/RecorderState.Recording // stapel.recorder/RecorderState.Recording.copy|copy(kotlin.time.Duration;kotlin.collections.Map<stapel.recorder.SourceKind,kotlin.Float>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderState.Recording.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderState.Recording.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderState.Recording.toString|toString(){}[0]
+    }
+
+    final object Idle : stapel.recorder/RecorderState { // stapel.recorder/RecorderState.Idle|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderState.Idle.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderState.Idle.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderState.Idle.toString|toString(){}[0]
+    }
+
+    final object Preparing : stapel.recorder/RecorderState { // stapel.recorder/RecorderState.Preparing|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderState.Preparing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderState.Preparing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderState.Preparing.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/RecorderTransition { // stapel.recorder/RecorderTransition|null[0]
+    abstract val state // stapel.recorder/RecorderTransition.state|{}state[0]
+        abstract fun <get-state>(): stapel.recorder/RecorderState // stapel.recorder/RecorderTransition.state.<get-state>|<get-state>(){}[0]
+
+    final class Moved : stapel.recorder/RecorderTransition { // stapel.recorder/RecorderTransition.Moved|null[0]
+        constructor <init>(stapel.recorder/RecorderState) // stapel.recorder/RecorderTransition.Moved.<init>|<init>(stapel.recorder.RecorderState){}[0]
+
+        final val state // stapel.recorder/RecorderTransition.Moved.state|{}state[0]
+            final fun <get-state>(): stapel.recorder/RecorderState // stapel.recorder/RecorderTransition.Moved.state.<get-state>|<get-state>(){}[0]
+
+        final fun component1(): stapel.recorder/RecorderState // stapel.recorder/RecorderTransition.Moved.component1|component1(){}[0]
+        final fun copy(stapel.recorder/RecorderState = ...): stapel.recorder/RecorderTransition.Moved // stapel.recorder/RecorderTransition.Moved.copy|copy(stapel.recorder.RecorderState){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderTransition.Moved.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderTransition.Moved.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderTransition.Moved.toString|toString(){}[0]
+    }
+
+    final class Refused : stapel.recorder/RecorderTransition { // stapel.recorder/RecorderTransition.Refused|null[0]
+        constructor <init>(stapel.recorder/RecorderState, stapel.recorder/RecorderInput) // stapel.recorder/RecorderTransition.Refused.<init>|<init>(stapel.recorder.RecorderState;stapel.recorder.RecorderInput){}[0]
+
+        final val input // stapel.recorder/RecorderTransition.Refused.input|{}input[0]
+            final fun <get-input>(): stapel.recorder/RecorderInput // stapel.recorder/RecorderTransition.Refused.input.<get-input>|<get-input>(){}[0]
+        final val state // stapel.recorder/RecorderTransition.Refused.state|{}state[0]
+            final fun <get-state>(): stapel.recorder/RecorderState // stapel.recorder/RecorderTransition.Refused.state.<get-state>|<get-state>(){}[0]
+
+        final fun component1(): stapel.recorder/RecorderState // stapel.recorder/RecorderTransition.Refused.component1|component1(){}[0]
+        final fun component2(): stapel.recorder/RecorderInput // stapel.recorder/RecorderTransition.Refused.component2|component2(){}[0]
+        final fun copy(stapel.recorder/RecorderState = ..., stapel.recorder/RecorderInput = ...): stapel.recorder/RecorderTransition.Refused // stapel.recorder/RecorderTransition.Refused.copy|copy(stapel.recorder.RecorderState;stapel.recorder.RecorderInput){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderTransition.Refused.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecorderTransition.Refused.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecorderTransition.Refused.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/RecordingInterruption { // stapel.recorder/RecordingInterruption|null[0]
+    final class Audio : stapel.recorder/RecordingInterruption { // stapel.recorder/RecordingInterruption.Audio|null[0]
+        constructor <init>(stapel.audio/Interruption) // stapel.recorder/RecordingInterruption.Audio.<init>|<init>(stapel.audio.Interruption){}[0]
+
+        final val interruption // stapel.recorder/RecordingInterruption.Audio.interruption|{}interruption[0]
+            final fun <get-interruption>(): stapel.audio/Interruption // stapel.recorder/RecordingInterruption.Audio.interruption.<get-interruption>|<get-interruption>(){}[0]
+
+        final fun component1(): stapel.audio/Interruption // stapel.recorder/RecordingInterruption.Audio.component1|component1(){}[0]
+        final fun copy(stapel.audio/Interruption = ...): stapel.recorder/RecordingInterruption.Audio // stapel.recorder/RecordingInterruption.Audio.copy|copy(stapel.audio.Interruption){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecordingInterruption.Audio.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecordingInterruption.Audio.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecordingInterruption.Audio.toString|toString(){}[0]
+    }
+
+    final object Call : stapel.recorder/RecordingInterruption { // stapel.recorder/RecordingInterruption.Call|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecordingInterruption.Call.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/RecordingInterruption.Call.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/RecordingInterruption.Call.toString|toString(){}[0]
+    }
+}
+
+sealed interface stapel.recorder/SourceAvailability { // stapel.recorder/SourceAvailability|null[0]
+    final class Impossible : stapel.recorder/SourceAvailability { // stapel.recorder/SourceAvailability.Impossible|null[0]
+        constructor <init>(kotlin/String) // stapel.recorder/SourceAvailability.Impossible.<init>|<init>(kotlin.String){}[0]
+
+        final val reason // stapel.recorder/SourceAvailability.Impossible.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String // stapel.recorder/SourceAvailability.Impossible.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): kotlin/String // stapel.recorder/SourceAvailability.Impossible.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): stapel.recorder/SourceAvailability.Impossible // stapel.recorder/SourceAvailability.Impossible.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/SourceAvailability.Impossible.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/SourceAvailability.Impossible.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/SourceAvailability.Impossible.toString|toString(){}[0]
+    }
+
+    final object Available : stapel.recorder/SourceAvailability { // stapel.recorder/SourceAvailability.Available|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/SourceAvailability.Available.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/SourceAvailability.Available.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/SourceAvailability.Available.toString|toString(){}[0]
+    }
+
+    final object NeedsPermission : stapel.recorder/SourceAvailability { // stapel.recorder/SourceAvailability.NeedsPermission|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/SourceAvailability.NeedsPermission.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/SourceAvailability.NeedsPermission.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/SourceAvailability.NeedsPermission.toString|toString(){}[0]
+    }
+
+    final object NotBuiltYet : stapel.recorder/SourceAvailability { // stapel.recorder/SourceAvailability.NotBuiltYet|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/SourceAvailability.NotBuiltYet.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // stapel.recorder/SourceAvailability.NotBuiltYet.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // stapel.recorder/SourceAvailability.NotBuiltYet.toString|toString(){}[0]
+    }
+}
+
+final class stapel.recorder/FileRef { // stapel.recorder/FileRef|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // stapel.recorder/FileRef.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val area // stapel.recorder/FileRef.area|{}area[0]
+        final fun <get-area>(): kotlin/String // stapel.recorder/FileRef.area.<get-area>|<get-area>(){}[0]
+    final val path // stapel.recorder/FileRef.path|{}path[0]
+        final fun <get-path>(): kotlin/String // stapel.recorder/FileRef.path.<get-path>|<get-path>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.recorder/FileRef.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.recorder/FileRef.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ...): stapel.recorder/FileRef // stapel.recorder/FileRef.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/FileRef.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/FileRef.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/FileRef.toString|toString(){}[0]
+}
+
+final class stapel.recorder/FinishedRecording { // stapel.recorder/FinishedRecording|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/List<stapel.recorder/RecordedTrack>, kotlin.time/Duration, kotlin.time/Instant, kotlin/String?, kotlin.collections/List<stapel.recorder/SourceKind>) // stapel.recorder/FinishedRecording.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.List<stapel.recorder.RecordedTrack>;kotlin.time.Duration;kotlin.time.Instant;kotlin.String?;kotlin.collections.List<stapel.recorder.SourceKind>){}[0]
+
+    final val duration // stapel.recorder/FinishedRecording.duration|{}duration[0]
+        final fun <get-duration>(): kotlin.time/Duration // stapel.recorder/FinishedRecording.duration.<get-duration>|<get-duration>(){}[0]
+    final val id // stapel.recorder/FinishedRecording.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.recorder/FinishedRecording.id.<get-id>|<get-id>(){}[0]
+    final val ownerAccountId // stapel.recorder/FinishedRecording.ownerAccountId|{}ownerAccountId[0]
+        final fun <get-ownerAccountId>(): kotlin/String // stapel.recorder/FinishedRecording.ownerAccountId.<get-ownerAccountId>|<get-ownerAccountId>(){}[0]
+    final val sources // stapel.recorder/FinishedRecording.sources|{}sources[0]
+        final fun <get-sources>(): kotlin.collections/List<stapel.recorder/SourceKind> // stapel.recorder/FinishedRecording.sources.<get-sources>|<get-sources>(){}[0]
+    final val startedAt // stapel.recorder/FinishedRecording.startedAt|{}startedAt[0]
+        final fun <get-startedAt>(): kotlin.time/Instant // stapel.recorder/FinishedRecording.startedAt.<get-startedAt>|<get-startedAt>(){}[0]
+    final val title // stapel.recorder/FinishedRecording.title|{}title[0]
+        final fun <get-title>(): kotlin/String? // stapel.recorder/FinishedRecording.title.<get-title>|<get-title>(){}[0]
+    final val tracks // stapel.recorder/FinishedRecording.tracks|{}tracks[0]
+        final fun <get-tracks>(): kotlin.collections/List<stapel.recorder/RecordedTrack> // stapel.recorder/FinishedRecording.tracks.<get-tracks>|<get-tracks>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.recorder/FinishedRecording.component1|component1(){}[0]
+    final fun component2(): kotlin/String // stapel.recorder/FinishedRecording.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<stapel.recorder/RecordedTrack> // stapel.recorder/FinishedRecording.component3|component3(){}[0]
+    final fun component4(): kotlin.time/Duration // stapel.recorder/FinishedRecording.component4|component4(){}[0]
+    final fun component5(): kotlin.time/Instant // stapel.recorder/FinishedRecording.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // stapel.recorder/FinishedRecording.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<stapel.recorder/SourceKind> // stapel.recorder/FinishedRecording.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<stapel.recorder/RecordedTrack> = ..., kotlin.time/Duration = ..., kotlin.time/Instant = ..., kotlin/String? = ..., kotlin.collections/List<stapel.recorder/SourceKind> = ...): stapel.recorder/FinishedRecording // stapel.recorder/FinishedRecording.copy|copy(kotlin.String;kotlin.String;kotlin.collections.List<stapel.recorder.RecordedTrack>;kotlin.time.Duration;kotlin.time.Instant;kotlin.String?;kotlin.collections.List<stapel.recorder.SourceKind>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/FinishedRecording.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/FinishedRecording.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/FinishedRecording.toString|toString(){}[0]
+}
+
+final class stapel.recorder/OrphanedFile { // stapel.recorder/OrphanedFile|null[0]
+    constructor <init>(stapel.audio/AudioHandle, stapel.audio/AudioFileFormat) // stapel.recorder/OrphanedFile.<init>|<init>(stapel.audio.AudioHandle;stapel.audio.AudioFileFormat){}[0]
+
+    final val format // stapel.recorder/OrphanedFile.format|{}format[0]
+        final fun <get-format>(): stapel.audio/AudioFileFormat // stapel.recorder/OrphanedFile.format.<get-format>|<get-format>(){}[0]
+    final val handle // stapel.recorder/OrphanedFile.handle|{}handle[0]
+        final fun <get-handle>(): stapel.audio/AudioHandle // stapel.recorder/OrphanedFile.handle.<get-handle>|<get-handle>(){}[0]
+
+    final fun component1(): stapel.audio/AudioHandle // stapel.recorder/OrphanedFile.component1|component1(){}[0]
+    final fun component2(): stapel.audio/AudioFileFormat // stapel.recorder/OrphanedFile.component2|component2(){}[0]
+    final fun copy(stapel.audio/AudioHandle = ..., stapel.audio/AudioFileFormat = ...): stapel.recorder/OrphanedFile // stapel.recorder/OrphanedFile.copy|copy(stapel.audio.AudioHandle;stapel.audio.AudioFileFormat){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/OrphanedFile.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/OrphanedFile.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/OrphanedFile.toString|toString(){}[0]
+}
+
+final class stapel.recorder/OrphanedRecording { // stapel.recorder/OrphanedRecording|null[0]
+    constructor <init>(kotlin.time/Instant, kotlin.collections/List<stapel.recorder/OrphanedFile>) // stapel.recorder/OrphanedRecording.<init>|<init>(kotlin.time.Instant;kotlin.collections.List<stapel.recorder.OrphanedFile>){}[0]
+
+    final val files // stapel.recorder/OrphanedRecording.files|{}files[0]
+        final fun <get-files>(): kotlin.collections/List<stapel.recorder/OrphanedFile> // stapel.recorder/OrphanedRecording.files.<get-files>|<get-files>(){}[0]
+    final val startedAt // stapel.recorder/OrphanedRecording.startedAt|{}startedAt[0]
+        final fun <get-startedAt>(): kotlin.time/Instant // stapel.recorder/OrphanedRecording.startedAt.<get-startedAt>|<get-startedAt>(){}[0]
+
+    final fun component1(): kotlin.time/Instant // stapel.recorder/OrphanedRecording.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<stapel.recorder/OrphanedFile> // stapel.recorder/OrphanedRecording.component2|component2(){}[0]
+    final fun copy(kotlin.time/Instant = ..., kotlin.collections/List<stapel.recorder/OrphanedFile> = ...): stapel.recorder/OrphanedRecording // stapel.recorder/OrphanedRecording.copy|copy(kotlin.time.Instant;kotlin.collections.List<stapel.recorder.OrphanedFile>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/OrphanedRecording.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/OrphanedRecording.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/OrphanedRecording.toString|toString(){}[0]
+}
+
+final class stapel.recorder/RecordedTrack { // stapel.recorder/RecordedTrack|null[0]
+    constructor <init>(stapel.recorder/SourceKind, stapel.recorder/FileRef, stapel.audio/AudioFileFormat, kotlin.time/Duration) // stapel.recorder/RecordedTrack.<init>|<init>(stapel.recorder.SourceKind;stapel.recorder.FileRef;stapel.audio.AudioFileFormat;kotlin.time.Duration){}[0]
+
+    final val duration // stapel.recorder/RecordedTrack.duration|{}duration[0]
+        final fun <get-duration>(): kotlin.time/Duration // stapel.recorder/RecordedTrack.duration.<get-duration>|<get-duration>(){}[0]
+    final val file // stapel.recorder/RecordedTrack.file|{}file[0]
+        final fun <get-file>(): stapel.recorder/FileRef // stapel.recorder/RecordedTrack.file.<get-file>|<get-file>(){}[0]
+    final val format // stapel.recorder/RecordedTrack.format|{}format[0]
+        final fun <get-format>(): stapel.audio/AudioFileFormat // stapel.recorder/RecordedTrack.format.<get-format>|<get-format>(){}[0]
+    final val source // stapel.recorder/RecordedTrack.source|{}source[0]
+        final fun <get-source>(): stapel.recorder/SourceKind // stapel.recorder/RecordedTrack.source.<get-source>|<get-source>(){}[0]
+
+    final fun component1(): stapel.recorder/SourceKind // stapel.recorder/RecordedTrack.component1|component1(){}[0]
+    final fun component2(): stapel.recorder/FileRef // stapel.recorder/RecordedTrack.component2|component2(){}[0]
+    final fun component3(): stapel.audio/AudioFileFormat // stapel.recorder/RecordedTrack.component3|component3(){}[0]
+    final fun component4(): kotlin.time/Duration // stapel.recorder/RecordedTrack.component4|component4(){}[0]
+    final fun copy(stapel.recorder/SourceKind = ..., stapel.recorder/FileRef = ..., stapel.audio/AudioFileFormat = ..., kotlin.time/Duration = ...): stapel.recorder/RecordedTrack // stapel.recorder/RecordedTrack.copy|copy(stapel.recorder.SourceKind;stapel.recorder.FileRef;stapel.audio.AudioFileFormat;kotlin.time.Duration){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecordedTrack.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/RecordedTrack.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/RecordedTrack.toString|toString(){}[0]
+}
+
+final class stapel.recorder/RecorderCapabilities { // stapel.recorder/RecorderCapabilities|null[0]
+    constructor <init>(kotlin.collections/Map<stapel.recorder/SourceKind, stapel.recorder/SourceAvailability> = ..., kotlin.collections/Set<kotlin.collections/Set<stapel.recorder/SourceKind>> = ..., kotlin.collections/Set<stapel.recorder/TrackLayout> = ..., kotlin/Boolean = ...) // stapel.recorder/RecorderCapabilities.<init>|<init>(kotlin.collections.Map<stapel.recorder.SourceKind,stapel.recorder.SourceAvailability>;kotlin.collections.Set<kotlin.collections.Set<stapel.recorder.SourceKind>>;kotlin.collections.Set<stapel.recorder.TrackLayout>;kotlin.Boolean){}[0]
+
+    final val background // stapel.recorder/RecorderCapabilities.background|{}background[0]
+        final fun <get-background>(): kotlin/Boolean // stapel.recorder/RecorderCapabilities.background.<get-background>|<get-background>(){}[0]
+    final val combinations // stapel.recorder/RecorderCapabilities.combinations|{}combinations[0]
+        final fun <get-combinations>(): kotlin.collections/Set<kotlin.collections/Set<stapel.recorder/SourceKind>> // stapel.recorder/RecorderCapabilities.combinations.<get-combinations>|<get-combinations>(){}[0]
+    final val layouts // stapel.recorder/RecorderCapabilities.layouts|{}layouts[0]
+        final fun <get-layouts>(): kotlin.collections/Set<stapel.recorder/TrackLayout> // stapel.recorder/RecorderCapabilities.layouts.<get-layouts>|<get-layouts>(){}[0]
+    final val sources // stapel.recorder/RecorderCapabilities.sources|{}sources[0]
+        final fun <get-sources>(): kotlin.collections/Map<stapel.recorder/SourceKind, stapel.recorder/SourceAvailability> // stapel.recorder/RecorderCapabilities.sources.<get-sources>|<get-sources>(){}[0]
+
+    final fun availability(stapel.recorder/SourceKind): stapel.recorder/SourceAvailability // stapel.recorder/RecorderCapabilities.availability|availability(stapel.recorder.SourceKind){}[0]
+    final fun component1(): kotlin.collections/Map<stapel.recorder/SourceKind, stapel.recorder/SourceAvailability> // stapel.recorder/RecorderCapabilities.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Set<kotlin.collections/Set<stapel.recorder/SourceKind>> // stapel.recorder/RecorderCapabilities.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Set<stapel.recorder/TrackLayout> // stapel.recorder/RecorderCapabilities.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // stapel.recorder/RecorderCapabilities.component4|component4(){}[0]
+    final fun copy(kotlin.collections/Map<stapel.recorder/SourceKind, stapel.recorder/SourceAvailability> = ..., kotlin.collections/Set<kotlin.collections/Set<stapel.recorder/SourceKind>> = ..., kotlin.collections/Set<stapel.recorder/TrackLayout> = ..., kotlin/Boolean = ...): stapel.recorder/RecorderCapabilities // stapel.recorder/RecorderCapabilities.copy|copy(kotlin.collections.Map<stapel.recorder.SourceKind,stapel.recorder.SourceAvailability>;kotlin.collections.Set<kotlin.collections.Set<stapel.recorder.SourceKind>>;kotlin.collections.Set<stapel.recorder.TrackLayout>;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderCapabilities.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/RecorderCapabilities.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/RecorderCapabilities.toString|toString(){}[0]
+}
+
+final class stapel.recorder/RecorderFiles { // stapel.recorder/RecorderFiles|null[0]
+    constructor <init>(stapel.audio/AudioStorage, kotlin/Function1<kotlin/String, kotlin/String>) // stapel.recorder/RecorderFiles.<init>|<init>(stapel.audio.AudioStorage;kotlin.Function1<kotlin.String,kotlin.String>){}[0]
+
+    final val storage // stapel.recorder/RecorderFiles.storage|{}storage[0]
+        final fun <get-storage>(): stapel.audio/AudioStorage // stapel.recorder/RecorderFiles.storage.<get-storage>|<get-storage>(){}[0]
+
+    final fun resolve(stapel.recorder/FileRef): stapel.audio/AudioHandle // stapel.recorder/RecorderFiles.resolve|resolve(stapel.recorder.FileRef){}[0]
+}
+
+final class stapel.recorder/RecorderLedger : stapel.recorder/RecorderJournal, stapel.recorder/RecorderOutbox { // stapel.recorder/RecorderLedger|null[0]
+    constructor <init>(stapel.runtime/DeviceOnlyStore, stapel.recorder/RecorderFiles, kotlinx.coroutines.flow/StateFlow<stapel.recorder/RecorderAccount>) // stapel.recorder/RecorderLedger.<init>|<init>(stapel.runtime.DeviceOnlyStore;stapel.recorder.RecorderFiles;kotlinx.coroutines.flow.StateFlow<stapel.recorder.RecorderAccount>){}[0]
+
+    final val orphanedCount // stapel.recorder/RecorderLedger.orphanedCount|{}orphanedCount[0]
+        final fun <get-orphanedCount>(): kotlinx.coroutines.flow/Flow<kotlin/Int> // stapel.recorder/RecorderLedger.orphanedCount.<get-orphanedCount>|<get-orphanedCount>(){}[0]
+    final val pending // stapel.recorder/RecorderLedger.pending|{}pending[0]
+        final fun <get-pending>(): kotlinx.coroutines.flow/Flow<kotlin.collections/List<stapel.recorder/FinishedRecording>> // stapel.recorder/RecorderLedger.pending.<get-pending>|<get-pending>(){}[0]
+
+    final suspend fun accepted(kotlin/String) // stapel.recorder/RecorderLedger.accepted|accepted(kotlin.String){}[0]
+    final suspend fun discardOrphaned() // stapel.recorder/RecorderLedger.discardOrphaned|discardOrphaned(){}[0]
+    final suspend fun discardOwn() // stapel.recorder/RecorderLedger.discardOwn|discardOwn(){}[0]
+    final suspend fun drop(kotlin/String) // stapel.recorder/RecorderLedger.drop|drop(kotlin.String){}[0]
+    final suspend fun finish(kotlin/String, kotlin.collections/List<stapel.recorder/RecordedTrack>, kotlin.time/Duration): stapel.recorder/FinishedRecording? // stapel.recorder/RecorderLedger.finish|finish(kotlin.String;kotlin.collections.List<stapel.recorder.RecordedTrack>;kotlin.time.Duration){}[0]
+    final suspend fun merged(kotlin/String, kotlin/String) // stapel.recorder/RecorderLedger.merged|merged(kotlin.String;kotlin.String){}[0]
+    final suspend fun open(kotlin/String, stapel.recorder/RecorderSpec, kotlin.time/Instant): kotlin/Boolean // stapel.recorder/RecorderLedger.open|open(kotlin.String;stapel.recorder.RecorderSpec;kotlin.time.Instant){}[0]
+    final suspend fun orphaned(): kotlin.collections/List<stapel.recorder/OrphanedRecording> // stapel.recorder/RecorderLedger.orphaned|orphaned(){}[0]
+    final suspend fun segmentClosed(kotlin/String, stapel.recorder/RecordingSegment) // stapel.recorder/RecorderLedger.segmentClosed|segmentClosed(kotlin.String;stapel.recorder.RecordingSegment){}[0]
+    final suspend fun unfinished(): kotlin.collections/List<stapel.recorder/UnfinishedRecording> // stapel.recorder/RecorderLedger.unfinished|unfinished(){}[0]
+}
+
+final class stapel.recorder/RecorderSpec { // stapel.recorder/RecorderSpec|null[0]
+    constructor <init>(kotlin.collections/List<stapel.recorder/SourceRequest> = ..., stapel.recorder/TrackLayout = ..., kotlin/String? = ...) // stapel.recorder/RecorderSpec.<init>|<init>(kotlin.collections.List<stapel.recorder.SourceRequest>;stapel.recorder.TrackLayout;kotlin.String?){}[0]
+
+    final val layout // stapel.recorder/RecorderSpec.layout|{}layout[0]
+        final fun <get-layout>(): stapel.recorder/TrackLayout // stapel.recorder/RecorderSpec.layout.<get-layout>|<get-layout>(){}[0]
+    final val sources // stapel.recorder/RecorderSpec.sources|{}sources[0]
+        final fun <get-sources>(): kotlin.collections/List<stapel.recorder/SourceRequest> // stapel.recorder/RecorderSpec.sources.<get-sources>|<get-sources>(){}[0]
+    final val title // stapel.recorder/RecorderSpec.title|{}title[0]
+        final fun <get-title>(): kotlin/String? // stapel.recorder/RecorderSpec.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): kotlin.collections/List<stapel.recorder/SourceRequest> // stapel.recorder/RecorderSpec.component1|component1(){}[0]
+    final fun component2(): stapel.recorder/TrackLayout // stapel.recorder/RecorderSpec.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // stapel.recorder/RecorderSpec.component3|component3(){}[0]
+    final fun copy(kotlin.collections/List<stapel.recorder/SourceRequest> = ..., stapel.recorder/TrackLayout = ..., kotlin/String? = ...): stapel.recorder/RecorderSpec // stapel.recorder/RecorderSpec.copy|copy(kotlin.collections.List<stapel.recorder.SourceRequest>;stapel.recorder.TrackLayout;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecorderSpec.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/RecorderSpec.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/RecorderSpec.toString|toString(){}[0]
+}
+
+final class stapel.recorder/RecordingSegment { // stapel.recorder/RecordingSegment|null[0]
+    constructor <init>(stapel.recorder/SourceKind, stapel.recorder/FileRef, stapel.audio/AudioFileFormat, kotlin/Int, kotlin.time/Duration) // stapel.recorder/RecordingSegment.<init>|<init>(stapel.recorder.SourceKind;stapel.recorder.FileRef;stapel.audio.AudioFileFormat;kotlin.Int;kotlin.time.Duration){}[0]
+
+    final val duration // stapel.recorder/RecordingSegment.duration|{}duration[0]
+        final fun <get-duration>(): kotlin.time/Duration // stapel.recorder/RecordingSegment.duration.<get-duration>|<get-duration>(){}[0]
+    final val file // stapel.recorder/RecordingSegment.file|{}file[0]
+        final fun <get-file>(): stapel.recorder/FileRef // stapel.recorder/RecordingSegment.file.<get-file>|<get-file>(){}[0]
+    final val format // stapel.recorder/RecordingSegment.format|{}format[0]
+        final fun <get-format>(): stapel.audio/AudioFileFormat // stapel.recorder/RecordingSegment.format.<get-format>|<get-format>(){}[0]
+    final val order // stapel.recorder/RecordingSegment.order|{}order[0]
+        final fun <get-order>(): kotlin/Int // stapel.recorder/RecordingSegment.order.<get-order>|<get-order>(){}[0]
+    final val source // stapel.recorder/RecordingSegment.source|{}source[0]
+        final fun <get-source>(): stapel.recorder/SourceKind // stapel.recorder/RecordingSegment.source.<get-source>|<get-source>(){}[0]
+
+    final fun component1(): stapel.recorder/SourceKind // stapel.recorder/RecordingSegment.component1|component1(){}[0]
+    final fun component2(): stapel.recorder/FileRef // stapel.recorder/RecordingSegment.component2|component2(){}[0]
+    final fun component3(): stapel.audio/AudioFileFormat // stapel.recorder/RecordingSegment.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // stapel.recorder/RecordingSegment.component4|component4(){}[0]
+    final fun component5(): kotlin.time/Duration // stapel.recorder/RecordingSegment.component5|component5(){}[0]
+    final fun copy(stapel.recorder/SourceKind = ..., stapel.recorder/FileRef = ..., stapel.audio/AudioFileFormat = ..., kotlin/Int = ..., kotlin.time/Duration = ...): stapel.recorder/RecordingSegment // stapel.recorder/RecordingSegment.copy|copy(stapel.recorder.SourceKind;stapel.recorder.FileRef;stapel.audio.AudioFileFormat;kotlin.Int;kotlin.time.Duration){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/RecordingSegment.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/RecordingSegment.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/RecordingSegment.toString|toString(){}[0]
+}
+
+final class stapel.recorder/SourceRequest { // stapel.recorder/SourceRequest|null[0]
+    constructor <init>(stapel.recorder/SourceKind, kotlin/String? = ...) // stapel.recorder/SourceRequest.<init>|<init>(stapel.recorder.SourceKind;kotlin.String?){}[0]
+
+    final val kind // stapel.recorder/SourceRequest.kind|{}kind[0]
+        final fun <get-kind>(): stapel.recorder/SourceKind // stapel.recorder/SourceRequest.kind.<get-kind>|<get-kind>(){}[0]
+    final val target // stapel.recorder/SourceRequest.target|{}target[0]
+        final fun <get-target>(): kotlin/String? // stapel.recorder/SourceRequest.target.<get-target>|<get-target>(){}[0]
+
+    final fun component1(): stapel.recorder/SourceKind // stapel.recorder/SourceRequest.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // stapel.recorder/SourceRequest.component2|component2(){}[0]
+    final fun copy(stapel.recorder/SourceKind = ..., kotlin/String? = ...): stapel.recorder/SourceRequest // stapel.recorder/SourceRequest.copy|copy(stapel.recorder.SourceKind;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/SourceRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/SourceRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/SourceRequest.toString|toString(){}[0]
+}
+
+final class stapel.recorder/UnfinishedRecording { // stapel.recorder/UnfinishedRecording|null[0]
+    constructor <init>(kotlin/String, kotlin.time/Instant, kotlin/String?, kotlin.collections/List<stapel.recorder/SourceKind>, stapel.recorder/TrackLayout, kotlin.collections/List<stapel.recorder/RecordingSegment>) // stapel.recorder/UnfinishedRecording.<init>|<init>(kotlin.String;kotlin.time.Instant;kotlin.String?;kotlin.collections.List<stapel.recorder.SourceKind>;stapel.recorder.TrackLayout;kotlin.collections.List<stapel.recorder.RecordingSegment>){}[0]
+
+    final val id // stapel.recorder/UnfinishedRecording.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.recorder/UnfinishedRecording.id.<get-id>|<get-id>(){}[0]
+    final val layout // stapel.recorder/UnfinishedRecording.layout|{}layout[0]
+        final fun <get-layout>(): stapel.recorder/TrackLayout // stapel.recorder/UnfinishedRecording.layout.<get-layout>|<get-layout>(){}[0]
+    final val segments // stapel.recorder/UnfinishedRecording.segments|{}segments[0]
+        final fun <get-segments>(): kotlin.collections/List<stapel.recorder/RecordingSegment> // stapel.recorder/UnfinishedRecording.segments.<get-segments>|<get-segments>(){}[0]
+    final val sources // stapel.recorder/UnfinishedRecording.sources|{}sources[0]
+        final fun <get-sources>(): kotlin.collections/List<stapel.recorder/SourceKind> // stapel.recorder/UnfinishedRecording.sources.<get-sources>|<get-sources>(){}[0]
+    final val startedAt // stapel.recorder/UnfinishedRecording.startedAt|{}startedAt[0]
+        final fun <get-startedAt>(): kotlin.time/Instant // stapel.recorder/UnfinishedRecording.startedAt.<get-startedAt>|<get-startedAt>(){}[0]
+    final val title // stapel.recorder/UnfinishedRecording.title|{}title[0]
+        final fun <get-title>(): kotlin/String? // stapel.recorder/UnfinishedRecording.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): kotlin/String // stapel.recorder/UnfinishedRecording.component1|component1(){}[0]
+    final fun component2(): kotlin.time/Instant // stapel.recorder/UnfinishedRecording.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // stapel.recorder/UnfinishedRecording.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<stapel.recorder/SourceKind> // stapel.recorder/UnfinishedRecording.component4|component4(){}[0]
+    final fun component5(): stapel.recorder/TrackLayout // stapel.recorder/UnfinishedRecording.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<stapel.recorder/RecordingSegment> // stapel.recorder/UnfinishedRecording.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.time/Instant = ..., kotlin/String? = ..., kotlin.collections/List<stapel.recorder/SourceKind> = ..., stapel.recorder/TrackLayout = ..., kotlin.collections/List<stapel.recorder/RecordingSegment> = ...): stapel.recorder/UnfinishedRecording // stapel.recorder/UnfinishedRecording.copy|copy(kotlin.String;kotlin.time.Instant;kotlin.String?;kotlin.collections.List<stapel.recorder.SourceKind>;stapel.recorder.TrackLayout;kotlin.collections.List<stapel.recorder.RecordingSegment>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/UnfinishedRecording.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/UnfinishedRecording.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/UnfinishedRecording.toString|toString(){}[0]
+}
+
+final value class stapel.recorder/SourceKind { // stapel.recorder/SourceKind|null[0]
+    constructor <init>(kotlin/String) // stapel.recorder/SourceKind.<init>|<init>(kotlin.String){}[0]
+
+    final val id // stapel.recorder/SourceKind.id|{}id[0]
+        final fun <get-id>(): kotlin/String // stapel.recorder/SourceKind.id.<get-id>|<get-id>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // stapel.recorder/SourceKind.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // stapel.recorder/SourceKind.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // stapel.recorder/SourceKind.toString|toString(){}[0]
+
+    final object Companion { // stapel.recorder/SourceKind.Companion|null[0]
+        final val Application // stapel.recorder/SourceKind.Companion.Application|{}Application[0]
+            final fun <get-Application>(): stapel.recorder/SourceKind // stapel.recorder/SourceKind.Companion.Application.<get-Application>|<get-Application>(){}[0]
+        final val BrowserTab // stapel.recorder/SourceKind.Companion.BrowserTab|{}BrowserTab[0]
+            final fun <get-BrowserTab>(): stapel.recorder/SourceKind // stapel.recorder/SourceKind.Companion.BrowserTab.<get-BrowserTab>|<get-BrowserTab>(){}[0]
+        final val Call // stapel.recorder/SourceKind.Companion.Call|{}Call[0]
+            final fun <get-Call>(): stapel.recorder/SourceKind // stapel.recorder/SourceKind.Companion.Call.<get-Call>|<get-Call>(){}[0]
+        final val Microphone // stapel.recorder/SourceKind.Companion.Microphone|{}Microphone[0]
+            final fun <get-Microphone>(): stapel.recorder/SourceKind // stapel.recorder/SourceKind.Companion.Microphone.<get-Microphone>|<get-Microphone>(){}[0]
+    }
+}
+
+final object stapel.recorder/UnavailableRecorder : stapel.recorder/Recorder { // stapel.recorder/UnavailableRecorder|null[0]
+    final val events // stapel.recorder/UnavailableRecorder.events|{}events[0]
+        final fun <get-events>(): kotlinx.coroutines.flow/Flow<stapel.recorder/RecorderEvent> // stapel.recorder/UnavailableRecorder.events.<get-events>|<get-events>(){}[0]
+
+    final suspend fun capabilities(): stapel.recorder/RecorderCapabilities // stapel.recorder/UnavailableRecorder.capabilities|capabilities(){}[0]
+    final suspend fun start(stapel.recorder/RecorderSpec): stapel.recorder/RecorderStart // stapel.recorder/UnavailableRecorder.start|start(stapel.recorder.RecorderSpec){}[0]
+}
+
+final fun stapel.recorder/reduceRecorder(stapel.recorder/RecorderState, stapel.recorder/RecorderInput): stapel.recorder/RecorderTransition // stapel.recorder/reduceRecorder|reduceRecorder(stapel.recorder.RecorderState;stapel.recorder.RecorderInput){}[0]
