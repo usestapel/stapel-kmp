@@ -1,6 +1,7 @@
 package stapel.chat
 
 import stapel.wire.MediaSourceUnreadable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
