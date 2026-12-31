@@ -15,6 +15,7 @@ device. The rule for everything the SDK stores:
 | Installation id (`stapel-session`) | `noBackupFilesDir/<namespace>.installation-id` | `Application Support/stapel-session` | no |
 | Cached data, unsent messages (`stapel-cache-room`) | `noBackupFilesDir/stapel-cache` | `Application Support/stapel-cache` | no |
 | Voice recordings not sent yet (`stapel-audio-platform`) | `noBackupFilesDir/stapel-audio` | `Application Support/stapel-audio` | no |
+| Long recordings waiting to be uploaded, their owners and titles (`stapel-recorder`, in the store the app opens: `deviceOnlyStore(…, "recorder")`); the sound files lie where the app's `RecorderFiles` puts them: use `deviceOnlyDirectory` | `noBackupFilesDir/recorder` | `Application Support/recorder` | no |
 | Undelivered analytics events, consent, anonymous id (`stapel-analytics`) | `noBackupFilesDir/stapel-analytics` | `Application Support/stapel-analytics` | no |
 | Push: accounts, choices, what is registered, answers to offers (`stapel-push`) | `noBackupFilesDir/stapel-push` | `Application Support/stapel-push` | no |
 | "Push was turned off or refused on a device of this app" (`stapel-push`) | `SharedPreferences` `stapel.push` | `NSUserDefaults` `stapel.push.turned_off` | **yes** |
