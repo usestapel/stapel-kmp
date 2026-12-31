@@ -16,6 +16,7 @@ public interface OtherTabs {
     /** Replaces the text for every tab. May throw. */
     public fun write(text: String)
 
+    /** The ready-made choice for an app that wants none: [None]. */
     public companion object {
         /** Tells nobody and hears nobody: bound as `SessionQualifiers.OtherTabs` it switches rule 20 off. */
         public val None: OtherTabs = object : OtherTabs {
