@@ -9,6 +9,8 @@
 final class stapel.recorder.testing/FakeRecorder : stapel.recorder/Recorder { // stapel.recorder.testing/FakeRecorder|null[0]
     constructor <init>(stapel.recorder/RecorderJournal? = ..., stapel.recorder/RecordingPresence = ...) // stapel.recorder.testing/FakeRecorder.<init>|<init>(stapel.recorder.RecorderJournal?;stapel.recorder.RecordingPresence){}[0]
 
+    final val active // stapel.recorder.testing/FakeRecorder.active|{}active[0]
+        final fun <get-active>(): kotlinx.coroutines.flow/StateFlow<stapel.recorder/RecorderSession?> // stapel.recorder.testing/FakeRecorder.active.<get-active>|<get-active>(){}[0]
     final val events // stapel.recorder.testing/FakeRecorder.events|{}events[0]
         final fun <get-events>(): kotlinx.coroutines.flow/Flow<stapel.recorder/RecorderEvent> // stapel.recorder.testing/FakeRecorder.events.<get-events>|<get-events>(){}[0]
     final val session // stapel.recorder.testing/FakeRecorder.session|{}session[0]
@@ -19,11 +21,16 @@ final class stapel.recorder.testing/FakeRecorder : stapel.recorder/Recorder { //
     final var answer // stapel.recorder.testing/FakeRecorder.answer|{}answer[0]
         final fun <get-answer>(): stapel.recorder/RecorderCapabilities // stapel.recorder.testing/FakeRecorder.answer.<get-answer>|<get-answer>(){}[0]
         final fun <set-answer>(stapel.recorder/RecorderCapabilities) // stapel.recorder.testing/FakeRecorder.answer.<set-answer>|<set-answer>(stapel.recorder.RecorderCapabilities){}[0]
+    final var owner // stapel.recorder.testing/FakeRecorder.owner|{}owner[0]
+        final fun <get-owner>(): kotlin/String // stapel.recorder.testing/FakeRecorder.owner.<get-owner>|<get-owner>(){}[0]
+        final fun <set-owner>(kotlin/String) // stapel.recorder.testing/FakeRecorder.owner.<set-owner>|<set-owner>(kotlin.String){}[0]
     final var refusal // stapel.recorder.testing/FakeRecorder.refusal|{}refusal[0]
         final fun <get-refusal>(): stapel.recorder/RecorderFailure? // stapel.recorder.testing/FakeRecorder.refusal.<get-refusal>|<get-refusal>(){}[0]
         final fun <set-refusal>(stapel.recorder/RecorderFailure?) // stapel.recorder.testing/FakeRecorder.refusal.<set-refusal>|<set-refusal>(stapel.recorder.RecorderFailure?){}[0]
 
     final fun emit(stapel.recorder/RecorderEvent) // stapel.recorder.testing/FakeRecorder.emit|emit(stapel.recorder.RecorderEvent){}[0]
+    final fun follow(stapel.recorder/RecorderAccount) // stapel.recorder.testing/FakeRecorder.follow|follow(stapel.recorder.RecorderAccount){}[0]
+    final fun leave() // stapel.recorder.testing/FakeRecorder.leave|leave(){}[0]
     final suspend fun capabilities(): stapel.recorder/RecorderCapabilities // stapel.recorder.testing/FakeRecorder.capabilities|capabilities(){}[0]
     final suspend fun start(stapel.recorder/RecorderSpec): stapel.recorder/RecorderStart // stapel.recorder.testing/FakeRecorder.start|start(stapel.recorder.RecorderSpec){}[0]
 }
@@ -31,6 +38,8 @@ final class stapel.recorder.testing/FakeRecorder : stapel.recorder/Recorder { //
 final class stapel.recorder.testing/FakeRecorderSession : stapel.recorder/RecorderSession { // stapel.recorder.testing/FakeRecorderSession|null[0]
     final val id // stapel.recorder.testing/FakeRecorderSession.id|{}id[0]
         final fun <get-id>(): kotlin/String // stapel.recorder.testing/FakeRecorderSession.id.<get-id>|<get-id>(){}[0]
+    final val ownerAccountId // stapel.recorder.testing/FakeRecorderSession.ownerAccountId|{}ownerAccountId[0]
+        final fun <get-ownerAccountId>(): kotlin/String // stapel.recorder.testing/FakeRecorderSession.ownerAccountId.<get-ownerAccountId>|<get-ownerAccountId>(){}[0]
     final val spec // stapel.recorder.testing/FakeRecorderSession.spec|{}spec[0]
         final fun <get-spec>(): stapel.recorder/RecorderSpec // stapel.recorder.testing/FakeRecorderSession.spec.<get-spec>|<get-spec>(){}[0]
     final val state // stapel.recorder.testing/FakeRecorderSession.state|{}state[0]
@@ -38,8 +47,9 @@ final class stapel.recorder.testing/FakeRecorderSession : stapel.recorder/Record
 
     final fun send(stapel.recorder/RecorderInput): stapel.recorder/RecorderTransition // stapel.recorder.testing/FakeRecorderSession.send|send(stapel.recorder.RecorderInput){}[0]
     final suspend fun cancel() // stapel.recorder.testing/FakeRecorderSession.cancel|cancel(){}[0]
+    final suspend fun close() // stapel.recorder.testing/FakeRecorderSession.close|close(){}[0]
     final suspend fun finalized() // stapel.recorder.testing/FakeRecorderSession.finalized|finalized(){}[0]
-    final suspend fun pause() // stapel.recorder.testing/FakeRecorderSession.pause|pause(){}[0]
+    final suspend fun pause(stapel.recorder/PausedBy) // stapel.recorder.testing/FakeRecorderSession.pause|pause(stapel.recorder.PausedBy){}[0]
     final suspend fun resume() // stapel.recorder.testing/FakeRecorderSession.resume|resume(){}[0]
     final suspend fun stop() // stapel.recorder.testing/FakeRecorderSession.stop|stop(){}[0]
 }

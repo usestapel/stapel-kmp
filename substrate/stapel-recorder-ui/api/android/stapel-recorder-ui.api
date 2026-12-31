@@ -1,8 +1,10 @@
 public final class stapel/recorder/ui/RecorderIntent : java/lang/Enum {
+	public static final field Check Lstapel/recorder/ui/RecorderIntent;
 	public static final field Done Lstapel/recorder/ui/RecorderIntent;
 	public static final field Pause Lstapel/recorder/ui/RecorderIntent;
 	public static final field Record Lstapel/recorder/ui/RecorderIntent;
 	public static final field Resume Lstapel/recorder/ui/RecorderIntent;
+	public static final field Settings Lstapel/recorder/ui/RecorderIntent;
 	public static final field Stop Lstapel/recorder/ui/RecorderIntent;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstapel/recorder/ui/RecorderIntent;
@@ -10,12 +12,13 @@ public final class stapel/recorder/ui/RecorderIntent : java/lang/Enum {
 }
 
 public final class stapel/recorder/ui/RecorderScreenKt {
-	public static final fun RecorderScreen (Lstapel/recorder/SourceAvailability;Lstapel/recorder/RecorderState;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ButtonSpec;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun StapelRecorderScreen (Lstapel/recorder/Recorder;Landroidx/compose/ui/Modifier;Lstapel/recorder/RecorderSpec;Lstapel/ui/skin/ButtonSpec;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RecorderScreen (Lstapel/recorder/SourceAvailability;Lstapel/recorder/RecorderState;Landroidx/compose/ui/Modifier;Lstapel/ui/skin/ButtonSpec;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun StapelRecorderScreen (Lstapel/recorder/Recorder;Lstapel/recorder/RecorderAccount;Landroidx/compose/ui/Modifier;Lstapel/recorder/RecorderSpec;Lstapel/permissions/Permissions;Lstapel/ui/skin/ButtonSpec;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class stapel/recorder/ui/RecorderTags {
 	public static final field $stable I
+	public static final field CHECK Ljava/lang/String;
 	public static final field DONE Ljava/lang/String;
 	public static final field ELAPSED Ljava/lang/String;
 	public static final field FALLBACK Ljava/lang/String;
@@ -24,6 +27,7 @@ public final class stapel/recorder/ui/RecorderTags {
 	public static final field RECORD Ljava/lang/String;
 	public static final field RESUME Ljava/lang/String;
 	public static final field SCREEN Ljava/lang/String;
+	public static final field SETTINGS Ljava/lang/String;
 	public static final field STATUS Ljava/lang/String;
 	public static final field STOP Ljava/lang/String;
 	public static final field UNAVAILABLE Ljava/lang/String;

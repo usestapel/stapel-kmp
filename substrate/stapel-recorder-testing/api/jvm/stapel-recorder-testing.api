@@ -4,12 +4,17 @@ public final class stapel/recorder/testing/FakeRecorder : stapel/recorder/Record
 	public synthetic fun <init> (Lstapel/recorder/RecorderJournal;Lstapel/recorder/RecordingPresence;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun capabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun emit (Lstapel/recorder/RecorderEvent;)V
+	public final fun follow (Lstapel/recorder/RecorderAccount;)V
+	public fun getActive ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getAnswer ()Lstapel/recorder/RecorderCapabilities;
 	public fun getEvents ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getOwner ()Ljava/lang/String;
 	public final fun getRefusal ()Lstapel/recorder/RecorderFailure;
 	public final fun getSession ()Lstapel/recorder/testing/FakeRecorderSession;
 	public final fun getSessions ()Ljava/util/List;
+	public final fun leave ()V
 	public final fun setAnswer (Lstapel/recorder/RecorderCapabilities;)V
+	public final fun setOwner (Ljava/lang/String;)V
 	public final fun setRefusal (Lstapel/recorder/RecorderFailure;)V
 	public fun start (Lstapel/recorder/RecorderSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -20,11 +25,13 @@ public final class stapel/recorder/testing/FakeRecorderKt {
 
 public final class stapel/recorder/testing/FakeRecorderSession : stapel/recorder/RecorderSession {
 	public fun cancel (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun finalized (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getId ()Ljava/lang/String;
+	public fun getOwnerAccountId ()Ljava/lang/String;
 	public fun getSpec ()Lstapel/recorder/RecorderSpec;
 	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
-	public fun pause (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun pause (Lstapel/recorder/PausedBy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun resume (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun send (Lstapel/recorder/RecorderInput;)Lstapel/recorder/RecorderTransition;
 	public fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
