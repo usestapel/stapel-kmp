@@ -281,6 +281,8 @@ class LedgerTest {
         ledger.drop("cut")
         assertEquals(emptyList(), ledger.unfinished())
         assertEquals(false, exists("cut-0.wav"))
+        assertEquals(emptySet(), ledger.discarded.value, "nobody has to stop it any more")
+        assertTrue("\"recordings\":[]" in text("ledger"))
     }
 
     @Test
@@ -501,6 +503,19 @@ class LedgerTest {
         ledger.record("one")
         assertEquals(listOf("one"), ledger.ids())
         assertEquals(1, ledger.unreadable.first())
+    }
+
+    @Test
+    fun theListLosesWhatIsToBeDeletedAlsoWhenItCannotBeWritten() = runTest {
+        val ledger = ledger()
+        ledger.record("one")
+        val seen = mutableListOf<List<String>>()
+        backgroundScope.launch { ledger.pending.collect { all -> seen += all.map { it.id } } }
+        testScheduler.runCurrent()
+        store.failAfter(0)
+        assertFailsWith<InMemoryRecorderStore.WriteFailed> { ledger.discardOwn("alice") }
+        testScheduler.runCurrent()
+        assertEquals(listOf(listOf("one"), emptyList()), seen)
     }
 
     @Test
