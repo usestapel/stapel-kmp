@@ -570,7 +570,13 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
     private suspend fun findAgain(entries: List<OutboxEntry>) {
         val found = entries.filter { entry ->
             val voice = entry.voice.takeIf { entry.failure == OutboxVoice.FILE_MISSING }
-            voice != null && recordingsOf(voice.handle).length(voice.handle) >= 0
+            voice != null && try {
+                recordingsOf(voice.handle).length(voice.handle) >= 0
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false // a storage that fails ends the outbox's collection otherwise
+            }
         }.mapTo(mutableSetOf()) { it.clientMsgId }
         if (found.isEmpty()) return
         change { list ->
