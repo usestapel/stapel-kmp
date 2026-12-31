@@ -3,6 +3,9 @@ package stapel.session.vault
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 
+/** A vault of [platformTokenVault]: what is kept beside one may use the same storage. */
+internal interface PlatformVault : TokenVault
+
 /**
  * The platform's secure vault. What each one protects against (and what it does not):
  *

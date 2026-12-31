@@ -32,7 +32,7 @@ internal fun defaultVaultDirectory(namespace: String): Path {
 }
 
 /** The desktop vault: one owner-only file, replaced atomically. See [platformTokenVault]. */
-internal class FileTokenVault(private val file: Path, private val dispatchers: StapelDispatchers) : TokenVault {
+internal class FileTokenVault(private val file: Path, private val dispatchers: StapelDispatchers) : PlatformVault {
     private val posix = "posix" in FileSystems.getDefault().supportedFileAttributeViews()
 
     override suspend fun read(): VaultRead = withContext(dispatchers.io) {

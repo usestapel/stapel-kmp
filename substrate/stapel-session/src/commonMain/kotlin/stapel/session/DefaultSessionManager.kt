@@ -3,9 +3,11 @@
 package stapel.session
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
@@ -54,6 +56,7 @@ import stapel.runtime.SessionTelemetryEvent
 import stapel.runtime.error
 import stapel.runtime.info
 import stapel.runtime.warn
+import stapel.session.vault.InMemoryTokenVault
 import stapel.session.vault.StoredSession
 import stapel.session.vault.VaultRead
 import stapel.wire.CallAccount
@@ -61,9 +64,9 @@ import stapel.wire.sameAccount
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 private const val TAG = "stapel.session"
 
@@ -148,12 +151,6 @@ private sealed interface CookieFinding {
 
     /** The server will never renew the session of this page ([RefreshOutcome.Rejected.unasked]). */
     class Refused(val cause: SessionEnd) : CookieFinding
-}
-
-/** The pair of a session that ended without the server hearing of it. No session: only [TokenRefresher.revoke] gets it. */
-private class Unrevoked(val pair: TokenPair, val accountId: String?, val generation: Long) {
-    var tries = 0
-    var retryAfter: Duration? = null
 }
 
 internal class DefaultSessionManager(
@@ -249,6 +246,10 @@ internal class DefaultSessionManager(
     @Volatile
     private var vaultKnown = false
 
+    /** Counts what was given to the vault to store: a deletion that ends late tells by it whether anything came after it. */
+    @Volatile
+    private var vaultWrites = 0
+
     /** The live session that is marked as signed out of: nothing more of it is written to the vault. Guarded by [lock]. */
     private var markedSession = 0L
 
@@ -265,9 +266,13 @@ internal class DefaultSessionManager(
     /** The [epoch] in which another tab was seen to sign in: the cookies are its session's. Guarded by [lock]. */
     private var signInElsewhere = -1L
 
-    /** Rule 19; [revoking] is the one job that works them off. Guarded by [lock]. */
-    private val unrevoked = mutableListOf<Unrevoked>()
-    private var revoking: Job? = null
+    /** Rule 19. */
+    private val owed = OwedSignOuts(
+        deps.owedSignOuts.takeUnless { cookies }, deps.scope, deps.clock, deps.connectivity, deps.logger,
+        tell = { debt -> debt.tell { askRevoke(it, accountId = null) } },
+        pause = ::pauseOrWake,
+        say = !cookies && deps.vault !is InMemoryTokenVault,
+    )
 
     /** Rule 21. */
     private val gate = SignInGate()
@@ -304,6 +309,7 @@ internal class DefaultSessionManager(
                     restoreStored()
                     // Signed out of in another tab while the vault was read: nobody was signed in here yet to heed it.
                     deps.scope.launch { heedTabs() }
+                    deps.scope.launch { takeUpOwed() }
                 }
             } catch (e: CancellationException) {
                 // The next call starts anew, or everybody would wait for ever.
@@ -322,6 +328,11 @@ internal class DefaultSessionManager(
         if (cookies) {
             watchReturns()
         } else {
+            if (owed.lasting) {
+                val network = deps.connectivity?.status?.drop(1)?.filter { it is NetworkStatus.Online }?.map { }
+                val chances = heardFromNow(listOfNotNull(network, deps.lifecycle?.returns))
+                deps.scope.launch { chances.collect { takeUpOwed() } }
+            }
             // Rule 18: what could not be read while the device was locked.
             val returns = deps.lifecycle?.returns ?: return
             deps.scope.launch(start = CoroutineStart.UNDISPATCHED) { returns.collect { readMarkAgain() } }
@@ -362,7 +373,10 @@ internal class DefaultSessionManager(
             is VaultRead.Present -> {
                 val live = lock.withLock {
                     Live.of(read.session.tokens, read.session.kind, keepTokens = true, rotation = 0, generation = ++generation)
-                        .also { current = it }
+                        .also {
+                            current = it
+                            owed.forget(it.accountId)
+                        }
                 }
                 mutableState.value = stateFor(live)
             }
@@ -373,7 +387,7 @@ internal class DefaultSessionManager(
     private suspend fun discardLost(reason: String, signedOut: Boolean) {
         deps.logger.warn(TAG) { "the stored sign-in is lost: $reason" }
         val told = (mutableState.value as? SessionState.Unauthenticated)?.cause == SessionEnd.StorageLost
-        if (clearVault()) marks.remove()
+        if (clearVault() == true) marks.remove()
         mutableState.value = SessionState.Unauthenticated(SessionEnd.StorageLost.takeUnless { signedOut })
         if (!signedOut && !told) mutableEvents.tryEmit(SessionEvent.Ended(SessionEnd.StorageLost))
     }
@@ -385,9 +399,10 @@ internal class DefaultSessionManager(
                 if ((mutableState.value as? SessionState.Unauthenticated)?.erasure != Erasure.Unknown) return
                 withContext(NonCancellable) {
                     val stored = (readVault() as? VaultRead.Present)?.session
-                    mutableState.value = SessionState.Unauthenticated(SessionEnd.Logout, erase())
                     // No server was told: until now nobody could say whose it was.
-                    if (stored != null) repeatLater(stored.tokens, jwtAccountId(stored.tokens.accessToken), generation = 0)
+                    val debt = stored?.let { owe(it.tokens, jwtAccountId(it.tokens.accessToken), generation = 0, first = true) }
+                    mutableState.value = SessionState.Unauthenticated(SessionEnd.Logout, erase())
+                    debt?.let { owed.release(it) }
                 }
             }
         }
@@ -491,6 +506,7 @@ internal class DefaultSessionManager(
                 val read = readVault()
                 if (read is VaultRead.Unreadable && !read.lost || read is VaultRead.Present && marks.read() == null) return
                 restoreStored()
+                deps.scope.launch { takeUpOwed() }
                 val found = lock.withLock { current } ?: return
                 mutableEvents.tryEmit(SessionEvent.Discovered(found.accountId))
             }
@@ -508,8 +524,12 @@ internal class DefaultSessionManager(
             return
         }
         deps.logger.info(TAG) { "the stored pair was signed out of; deleting it again" }
-        mutableState.value = SessionState.Unauthenticated(null, erase())
-        repeatLater(stored.tokens, jwtAccountId(stored.tokens.accessToken), generation = 0)
+        // A start cancelled in between would leave a debt that is never told in this run.
+        withContext(NonCancellable) {
+            val debt = owe(stored.tokens, jwtAccountId(stored.tokens.accessToken), generation = 0, first = true)
+            mutableState.value = SessionState.Unauthenticated(null, erase())
+            debt?.let { owed.release(it) }
+        }
     }
 
     /**
@@ -663,36 +683,39 @@ internal class DefaultSessionManager(
         RevokeOutcome.NoAnswer()
     }
 
-    /** Rule 19. [pair] takes the place of an older one of the same session: the server may know that session by the newest only. */
-    private suspend fun repeatLater(pair: TokenPair, accountId: String?, generation: Long) {
-        lock.withLock {
+    /**
+     * Rule 19: the sign-out of [pair]'s session is owed to the server, and stored where it outlives the process. Before the vault is
+     * cleared: a process that ends in between leaves the one or the other. [first]: see [OwedSignOuts.enter]. Null: the account is
+     * signed in again.
+     */
+    private suspend fun owe(pair: TokenPair, accountId: String?, generation: Long, first: Boolean): OwedSignOut? {
+        val debt = lock.withLock {
             // Refreshed on the way out, and answered when the account is signed in again.
-            if (current != null && sameAccount(current?.accountId, accountId)) return
-            if (generation != 0L) unrevoked.removeAll { it.generation == generation }
-            unrevoked += Unrevoked(pair, accountId, generation)
-            if (revoking == null) revoking = deps.scope.launch { revokeAll() }
+            if (current != null && sameAccount(current?.accountId, accountId)) return null
+            owed.enter(pair, accountId, generation, first)
         }
+        owed.keep(debt)
+        return debt
     }
 
-    /** Unless a refresh of [ended] was answered during its end: that newer pair waits already. */
-    private suspend fun lateRevoke(ended: Live) {
-        val pair = ended.tokens ?: return
-        if (lock.withLock { unrevoked.none { it.generation == ended.generation } }) repeatLater(pair, ended.accountId, ended.generation)
+    /** [owe] of the session that is still current here; not told before its sign-out is done. Under [lock]. */
+    private suspend fun oweAhead(pair: TokenPair, accountId: String?, generation: Long, first: Boolean) =
+        owed.keep(owed.enter(pair, accountId, generation, first))
+
+    /** What an earlier process owes, and what was given up for now. Not before it is known who is signed in: it may be of that session. */
+    private suspend fun takeUpOwed() {
+        if (owed.lasting && !cookies && mutableState.value != SessionState.Initializing && !unread()) owed.takeUp()
     }
 
-    private suspend fun revokeAll() {
-        while (true) {
-            val next = lock.withLock { unrevoked.firstOrNull().also { if (it == null) revoking = null } } ?: return
-            // What the server asked for is not cut short by a network that returns.
-            next.retryAfter?.let { delay(it.coerceAtMost(LONGEST_WAIT)) }
-            pauseOrWake(next.tries)
-            deps.connectivity?.status?.first { it != NetworkStatus.Offline }
-            if (lock.withLock { next !in unrevoked }) continue
-            val outcome = askRevoke(next.pair, accountId = null)
-            next.retryAfter = (outcome as? RevokeOutcome.NoAnswer)?.retryAfter
-            val over = outcome !is RevokeOutcome.NoAnswer || ++next.tries >= REVOKE_TRIES
-            if (over) lock.withLock { unrevoked -= next }
-        }
+    private fun unread() = (mutableState.value as? SessionState.Unauthenticated)?.erasure == Erasure.Unknown
+
+    override suspend fun settleOwedSignOuts(atMost: Duration): Boolean {
+        // A cookie sign-out that is owed is made before anybody is signed in (rule 18).
+        if (cookies) return true
+        val begun = TimeSource.Monotonic.markNow()
+        withTimeoutOrNull(atMost) { awaitReady() } ?: return false
+        if (unread()) return false
+        return owed.settle((atMost - begun.elapsedNow()).coerceAtLeast(Duration.ZERO))
     }
 
     /**
@@ -1091,8 +1114,9 @@ internal class DefaultSessionManager(
     }
 
     /** Makes [next] the session and says so. Under [lock]. */
-    private fun name(next: Live): Live {
+    private suspend fun name(next: Live): Live {
         current = next
+        if (!cookies) owed.forget(next.accountId)
         epoch++
         rotationInterrupted = false
         // Its unsent work is its own again.
@@ -1209,7 +1233,7 @@ internal class DefaultSessionManager(
         }
         if (cookies) marks.remove()
         journal.tell(signedOut = null, signedIn = account)
-        lock.withLock { unrevoked.removeAll { it.accountId == null || account == null || sameAccount(it.accountId, account) } }
+        if (owed.lasting) deps.scope.launch { takeUpOwed() }
         if (cookies && deps.legacyVault != null) clearLegacy()
         when {
             from != null && account != null -> mutableEvents.tryEmit(SessionEvent.AccountSwitched(from, account, signedInHere = other == null))
@@ -1369,7 +1393,12 @@ internal class DefaultSessionManager(
                             false
                         } else {
                             // Rule 5: in the vault before any waiter sees it.
-                            if (!session.leftBehind) next.tokens?.let { persist(StoredSession(it, next.kind)) }
+                            next.tokens?.let {
+                                if (!session.leftBehind) persist(StoredSession(it, next.kind))
+                                // Without a mark the debt stands for it already, also where the vault kept the pair: the server may
+                                // know the session by this one only.
+                                if (owed.owes(session.generation)) oweAhead(it, session.accountId, session.generation, first = false)
+                            }
                             current = next
                             rotationInterrupted = false
                             if (pair == null) {
@@ -1384,7 +1413,10 @@ internal class DefaultSessionManager(
                     // The session this rotation belonged to ended meanwhile: its waiters never get another one's token.
                     if (!applied) {
                         if (pair != null && lock.withLock { signedOutOf == session.generation }) {
-                            repeatLater(outcome.tokens, session.accountId, session.generation)
+                            withContext(NonCancellable) {
+                                owe(outcome.tokens, session.accountId, session.generation, first = false)
+                                owed.release(session.generation)
+                            }
                         }
                         if (pair == null) followAnswer(next, next.accountId)
                         return RefreshVerdict.SessionEnded
@@ -1540,26 +1572,54 @@ internal class DefaultSessionManager(
     override suspend fun <T> signingOut(generation: Long, block: suspend () -> T): T {
         awaitReady()
         lock.withLock { departing += generation }
+        var returned = false
         try {
             withContext(NonCancellable) { mark(generation) }
             if (cookies) settleRefresh()
             // Ended by itself while the person was asked. Before the requests: the account may be back while they run.
             settleEnded(generation)
-            return block()
+            return block().also { returned = true }
         } finally {
+            // Cut off is not called off: the person has decided, and the mark stays.
+            val cutOff = !returned && !currentCoroutineContext().isActive
             withContext(NonCancellable) {
-                settleEnded(generation)
-                lock.withLock { departing -= generation }
-                unmark(generation)
+                if (cutOff && lock.withLock { current?.generation == generation }) {
+                    // Where the app goes on, so does the sign-out; where it ends as well, the next start finds the mark.
+                    deps.scope.launch {
+                        logout(generation, revokeLater = true)
+                        endSigningOut(generation)
+                    }
+                } else {
+                    endSigningOut(generation)
+                }
             }
         }
     }
 
-    /** Rule 18, the first step of a sign-out: whatever happens from here on, the next start does not sign in with this credential. */
+    private suspend fun endSigningOut(generation: Long) = withContext(NonCancellable) {
+        settleEnded(generation)
+        lock.withLock { departing -= generation }
+        unmark(generation)
+        // Never of a session that goes on.
+        if (lock.withLock { current?.generation != generation }) owed.release(generation)
+    }
+
+    /**
+     * Rule 18, the first step of a sign-out: whatever happens from here on, the next start does not sign in with this credential.
+     * When the store does not take the mark, the pair leaves the vault now and is owed (rule 19); the sign-out goes on with the
+     * one in memory.
+     */
     private suspend fun mark(session: Long) = lock.withLock {
         val live = current?.takeIf { it.generation == session && markedSession != session } ?: return@withLock
         val credentials = if (cookies) cookieMarks(live) else vaulted
-        if (credentials.isNotEmpty() && marks.add(credentials)) markedSession = session
+        if (credentials.isEmpty()) return@withLock
+        if (marks.add(credentials)) {
+            markedSession = session
+        } else if (marks.exist && !cookies) {
+            live.tokens?.let { oweAhead(it, live.accountId, session, first = true) }
+            // Still under way: what the vault says later is seen to there ([clearedLate]).
+            if (clearVault() != false) markedSession = session
+        }
     }
 
     /** The sign-out of [session] did not end it: it goes on, also after a restart. */
@@ -1567,11 +1627,13 @@ internal class DefaultSessionManager(
         val live = current?.takeIf { it.generation == session && session !in departing } ?: return@withLock
         val pair = live.tokens.takeIf { live.leftBehind }
         markedSession = 0
-        if (pair != null && pair.refreshToken !in vaulted) persist(StoredSession(pair, live.kind))
+        // Always: an earlier person's deletion may have landed since the vault was last written ([clearedLate] leaves a marked session out).
+        if (pair != null) persist(StoredSession(pair, live.kind))
         marks.remove()
+        owed.drop(session)
     }
 
-    /** Whether this session is being signed out of, and its next pairs are not stored: the mark names the one that is. */
+    /** Whether this session is being signed out of, and its next pairs are not stored: the mark names the one that is, or none is. */
     private val Live.leftBehind: Boolean get() = generation == markedSession
 
     /** How a mark names the cookies of [accountId]; ids are compared without regard to letter case. */
@@ -1699,6 +1761,9 @@ internal class DefaultSessionManager(
                     ending = true
                     discarding = live.generation in departing
                     if (explicit || discarding) signedOutOf = live.generation
+                    // What [mark] owed ahead: the server heard of this sign-out, or ended the session itself. Here, so that a pair that
+                    // is still to be answered is not dropped with it.
+                    if (!revokeLater && !(discarding && cause == SessionEnd.AccountChanged)) owed.drop(live.generation)
                     if (cause in SIGN_OUTS || discarding && cause != SessionEnd.AccountChanged) remember(live, signedOut = true)
                     this.unasked = unasked
                     endedGuest = live.kind == SessionKind.Anonymous && (member == null || !sameAccount(live.accountId, member))
@@ -1719,6 +1784,10 @@ internal class DefaultSessionManager(
                 // successor and sets aside what this account had not sent; as nobody it would delete it.
                 val stored = next?.stored
                 var left = Erasure.Done
+                // Another account's sign-in came into the sign-out of this one: nobody will say any more whether the server heard of it.
+                if (revokeLater || discarding && cause == SessionEnd.AccountChanged) {
+                    ended.tokens?.let { owe(it, ended.accountId, ended.generation, first = true) }
+                }
                 if (keepVault) {
                     // What is in it now is the other tab's to delete, or its session.
                     left = if (cause == SessionEnd.OtherTab) leftByOtherTab(ended) else Erasure.Done
@@ -1737,6 +1806,7 @@ internal class DefaultSessionManager(
             }
         } finally {
             withContext(NonCancellable) {
+                if (revokeLater) owed.release(ended.generation)
                 lock.withLock {
                     ending = false
                     if (nobodyNext || next?.refused == true) following = false
@@ -1745,7 +1815,6 @@ internal class DefaultSessionManager(
                 finished.complete()
             }
         }
-        if (revokeLater) lateRevoke(ended)
         // The last refresh was answered beside the server's sign-out: its cookies may be the ones that are left.
         if (cookies && end == SessionEnd.Logout && lock.withLock { renewedLeaving == ended.generation }) followAnswer(ended, ended.accountId)
         deps.logger.info(TAG) { "session ended: $end (explicit=$explicit)" }
@@ -1913,6 +1982,7 @@ internal class DefaultSessionManager(
     }
 
     private suspend fun write(session: StoredSession, signIn: Boolean): Boolean = try {
+        vaultWrites++
         deps.vault.write(session)
         true
     } catch (e: Throwable) {
@@ -1926,16 +1996,64 @@ internal class DefaultSessionManager(
         false
     }
 
-    private suspend fun clearVault(): Boolean = try {
-        deps.vault.clear()
+    /**
+     * Whether the vault deleted the pair; null when it has not answered within [VAULT_PATIENCE]. Callers hold [lock] or cannot be
+     * cancelled, so a vault that hangs is not waited for: it goes on by itself, also when the scope has ended, and [clearedLate] follows.
+     */
+    private suspend fun clearVault(): Boolean? {
+        val writes = vaultWrites
+        val answer = CompletableDeferred<Throwable?>()
+        deps.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable) {
+                try {
+                    deps.vault.clear()
+                    answer.complete(null)
+                } catch (e: CancellationException) {
+                    // A time limit of the vault's own: a failure for whoever waits.
+                    answer.complete(e)
+                    throw e
+                } catch (e: Throwable) {
+                    answer.complete(e)
+                }
+            }
+        }
+        // Both from inside: a timeout that fires after the answer must not turn a failure into a deletion.
+        var answered = false
+        var told: Throwable? = null
+        withTimeoutOrNull(VAULT_PATIENCE) {
+            told = answer.await()
+            answered = true
+        }
+        val failure = told
+        if (!answered) {
+            deps.logger.warn(TAG) { "the vault does not answer; the deletion goes on without the sign-out" }
+            deps.scope.launch { if (answer.await() == null) clearedLate(writes) }
+            return null
+        }
+        if (failure != null) {
+            deps.logger.warn(TAG, vaultFailure(failure)) { "vault clear failed" }
+            return false
+        }
         vaulted = emptyList()
         vaultKnown = true
-        true
-    } catch (e: Throwable) {
-        if (e is CancellationException) currentCoroutineContext().ensureActive()
-        vaultFailure(e)
-        deps.logger.warn(TAG, e) { "vault clear failed" }
-        false
+        return true
+    }
+
+    /**
+     * The vault has deleted what it held after [clearVault] stopped waiting. The pair of a session that goes on, a later sign-in's or
+     * that of a sign-out called off, may have gone with it, and is stored again. A sign-in under way is over first.
+     */
+    private suspend fun clearedLate(writes: Int) = adoptLock.withLock {
+        lock.withLock {
+            val live = current?.takeUnless { it.leftBehind }
+            val pair = live?.tokens
+            if (live != null && pair != null) {
+                persist(StoredSession(pair, live.kind))
+            } else if (writes == vaultWrites) {
+                vaulted = emptyList()
+                vaultKnown = true
+            }
+        }
     }
 
     /**
@@ -1943,7 +2061,7 @@ internal class DefaultSessionManager(
      * refused write may have landed, and it is a session.
      */
     private suspend fun erase(successor: String? = null): Erasure {
-        if (clearVault()) {
+        if (clearVault() == true) {
             marks.remove()
             return Erasure.Done
         }
@@ -2014,6 +2132,9 @@ private val WORD_OF_ANOTHER_TAB = 30.seconds
 /** How long a sign-out waits for a refresh on the wire. */
 private val REFRESH_PATIENCE = 5.seconds
 
+/** How long a deletion from the vault is waited for. */
+private val VAULT_PATIENCE = 3.seconds
+
 /** How long a sign-in waits for the word whose the cookies are. */
 private val IDENTITY_PATIENCE = 3.seconds
 
@@ -2028,12 +2149,6 @@ private const val MAX_ROUNDS = 3
 
 /** The pauses between questions without a verdict (rule 11); the last one repeats. */
 private val RETRY_BACKOFF = listOf(2.seconds, 5.seconds, 15.seconds, 30.seconds, 60.seconds)
-
-/** How often the server's sign-out is repeated (rule 19); the pauses are [RETRY_BACKOFF]. */
-private const val REVOKE_TRIES = 5
-
-/** The longest the server can hold such a repeat back, and those waiting behind it. */
-private val LONGEST_WAIT = 5.minutes
 
 /** Pairs a failing vault refused that are remembered beside the last it took. */
 private const val REFUSED_KEPT = 6

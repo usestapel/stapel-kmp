@@ -97,7 +97,7 @@ internal class KeychainTokenVault(
     private val dispatchers: StapelDispatchers,
     private val keychain: KeychainAccess,
     private val defaults: NSUserDefaults = NSUserDefaults.standardUserDefaults,
-) : TokenVault {
+) : PlatformVault {
     val installMarkerKey: String = "$service.installed"
     private val lock = Mutex()
     private var installChecked = false

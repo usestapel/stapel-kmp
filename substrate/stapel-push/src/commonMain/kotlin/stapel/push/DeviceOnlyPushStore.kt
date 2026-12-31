@@ -139,6 +139,7 @@ internal fun encodeRecordText(record: PushRecord): String = buildString {
     line("installationOptedOut", record.installationOptedOut.toString())
     line("refusedTimeZone", record.refusedTimeZone?.encode())
     line("refusedLocale", record.refusedLocale?.encode())
+    line("tokenDeletionOwed", record.tokenDeletionOwed.toString())
 }
 
 /** The record [text] holds. Another format (a newer build's) throws: what cannot be read is not an absent record. */
@@ -158,5 +159,6 @@ internal fun decodeRecordText(text: String): PushRecord {
         refusedTimeZone = decodeRefusedValue(one("refusedTimeZone")),
         refusedLocale = decodeRefusedValue(one("refusedLocale")),
         sessionAccount = one("sessionAccount"),
+        tokenDeletionOwed = one("tokenDeletionOwed") == "true",
     )
 }

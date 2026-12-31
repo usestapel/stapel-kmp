@@ -128,6 +128,7 @@ internal fun encodeRecord(record: PushRecord): String = buildString {
     append(",\"installationOptedOut\":").append(record.installationOptedOut)
     append(",\"refusedTimeZone\":").append(record.refusedTimeZone?.encode()?.let(::jsonString) ?: "null")
     append(",\"refusedLocale\":").append(record.refusedLocale?.encode()?.let(::jsonString) ?: "null")
+    append(",\"tokenDeletionOwed\":").append(record.tokenDeletionOwed)
     append('}')
 }
 
@@ -144,6 +145,7 @@ internal fun decodeRecord(text: String?): PushRecord {
         installationOptedOut = jsonBoolean(text, "installationOptedOut"),
         refusedTimeZone = decodeRefusedValue(jsonString(text, "refusedTimeZone")),
         refusedLocale = decodeRefusedValue(jsonString(text, "refusedLocale")),
+        tokenDeletionOwed = jsonBoolean(text, "tokenDeletionOwed"),
     )
 }
 

@@ -29,6 +29,8 @@ import stapel.runtime.StapelTelemetry
 import stapel.runtime.randomIdGenerator
 import stapel.runtime.warn
 import stapel.session.LogoutHook
+import stapel.session.OtherTabs
+import stapel.session.OwedSignOutVaults
 import stapel.session.SessionConfig
 import stapel.session.SessionDependencies
 import stapel.session.SessionHint
@@ -39,8 +41,10 @@ import stapel.session.inBrowser
 import stapel.session.moveEarlierInstallationIds
 import stapel.session.platformSessionHint
 import stapel.session.platformOtherTabs
+import stapel.session.platformOwedSignOutVaults
 import stapel.session.platformSignOutMarks
 import stapel.session.vault.InMemoryTokenVault
+import stapel.session.vault.PlatformVault
 import stapel.session.vault.TokenVault
 import stapel.session.vault.TokenVaultConfig
 import stapel.session.vault.platformTokenVault
@@ -58,6 +62,16 @@ public object SessionQualifiers {
 
     /** A [DeviceOnlyStore] of the app's own for [SessionDependencies.signOutMarks]; without one [platformSignOutMarks]. */
     public val SignOutMarks: Qualifier = named("stapel.session.signOutMarks")
+
+    /**
+     * An [OwedSignOutVaults] of the app's own for [SessionDependencies.owedSignOuts]. An app that binds its own [TokenVault] binds this
+     * too: the platform's storage is not used beside a vault that was chosen instead of it, and a sign-out made offline is
+     * then repeated only while the process runs.
+     */
+    public val OwedSignOuts: Qualifier = named("stapel.session.owedSignOuts")
+
+    /** An [OtherTabs] for [SessionDependencies.otherTabs] instead of [platformOtherTabs]; [OtherTabs.None] switches it off. */
+    public val OtherTabs: Qualifier = named("stapel.session.otherTabs")
 }
 
 /**
@@ -69,7 +83,8 @@ public object SessionQualifiers {
  * transport for it), the platform [SessionHint], [SessionManager] (with every contributed [LogoutHook] registered), the [RequestAuthenticator]
  * that turns bearer auth on in `networkModule()` (declared as [SessionSupport.Sessions]), the [ActiveAccount], the platform
  * [TokenVault] and the Koin [SessionScopeHandle] (a session scope per generation, closed when the
- * session ends). Sign-outs are marked in [platformSignOutMarks], or in the store bound as [SessionQualifiers.SignOutMarks].
+ * session ends). Sign-outs are marked in [platformSignOutMarks], or in the store bound as [SessionQualifiers.SignOutMarks]; those the server
+ * has not heard of are kept in [platformOwedSignOutVaults] beside the platform's vault, or in [SessionQualifiers.OwedSignOuts].
  * At start it takes the installation id an earlier build left in iOS's `NSUserDefaults` out of device backups. Needs `runtimeModule()` and a [TokenRefresher] binding (the authenticating brick's
  * module provides it); without one, `stapelKoin` fails at start saying so.
  */
@@ -94,7 +109,7 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
                 hint = get(),
                 lifecycle = getOrNull<AppLifecycle>(),
                 legacyVault = getOrNull<TokenVault>(SessionQualifiers.LegacyVault),
-                otherTabs = platformOtherTabs(vault.namespace),
+                otherTabs = getOrNull<OtherTabs>(SessionQualifiers.OtherTabs) ?: platformOtherTabs(vault.namespace),
                 ids = getOrNull<IdGenerator>() ?: randomIdGenerator(),
                 signOutMarks = getOrNull<DeviceOnlyStore>(SessionQualifiers.SignOutMarks) ?: run {
                     val platform = getOrNull<PlatformContext>()
@@ -102,6 +117,12 @@ public fun sessionModule(config: SessionConfig = SessionConfig(), vault: TokenVa
                     // Only what outlives the process needs a mark: not a vault in memory, not the cookie jar of a desktop app.
                     val outlives = if (get<SessionMode>() == SessionMode.HttpOnlyCookies) inBrowser else get<TokenVault>() !is InMemoryTokenVault
                     if (outlives && platform != null && dispatchers != null) platformSignOutMarks(platform, dispatchers, vault.namespace) else null
+                },
+                owedSignOuts = getOrNull<OwedSignOutVaults>(SessionQualifiers.OwedSignOuts) ?: run {
+                    val platform = getOrNull<PlatformContext>()
+                    val dispatchers = getOrNull<StapelDispatchers>()
+                    val kept = get<SessionMode>() == SessionMode.BearerTokens && get<TokenVault>() is PlatformVault
+                    if (kept && platform != null && dispatchers != null) platformOwedSignOutVaults(platform, dispatchers, vault) else null
                 },
             ),
             refresher = getOrNull<TokenRefresher>() ?: error(NO_REFRESHER),

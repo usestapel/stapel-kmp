@@ -110,7 +110,7 @@ class BrowserPushStoreTest {
             installationOptedOut = true,
             refusedTimeZone = RefusedValue("Mars/Olympus", Instant.fromEpochMilliseconds(1_800_000_000_000), "1.2 (3)"),
             refusedLocale = RefusedValue("xx", Instant.fromEpochMilliseconds(1_800_000_000_001), null),
-            sessionAccount = "alice",
+            sessionAccount = "alice", tokenDeletionOwed = true,
         )
         store().save(record)
         assertEquals(record, store().load())

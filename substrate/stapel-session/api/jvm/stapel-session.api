@@ -94,14 +94,29 @@ public final class stapel/session/ModelKt {
 }
 
 public abstract interface class stapel/session/OtherTabs {
+	public static final field Companion Lstapel/session/OtherTabs$Companion;
 	public abstract fun getChanges ()Lkotlinx/coroutines/flow/Flow;
 	public abstract fun read ()Ljava/lang/String;
 	public abstract fun write (Ljava/lang/String;)V
 }
 
+public final class stapel/session/OtherTabs$Companion {
+	public final fun getNone ()Lstapel/session/OtherTabs;
+}
+
 public final class stapel/session/OtherTabs_jvmKt {
 	public static final fun platformOtherTabs (Ljava/lang/String;)Lstapel/session/OtherTabs;
 	public static synthetic fun platformOtherTabs$default (Ljava/lang/String;ILjava/lang/Object;)Lstapel/session/OtherTabs;
+}
+
+public abstract interface class stapel/session/OwedSignOutVaults {
+	public abstract fun slot (I)Lstapel/session/vault/TokenVault;
+}
+
+public final class stapel/session/OwedSignOutsKt {
+	public static final field OWED_SIGN_OUT_SLOTS I
+	public static final fun platformOwedSignOutVaults (Lstapel/runtime/PlatformContext;Lstapel/runtime/StapelDispatchers;Lstapel/session/vault/TokenVaultConfig;)Lstapel/session/OwedSignOutVaults;
+	public static synthetic fun platformOwedSignOutVaults$default (Lstapel/runtime/PlatformContext;Lstapel/runtime/StapelDispatchers;Lstapel/session/vault/TokenVaultConfig;ILjava/lang/Object;)Lstapel/session/OwedSignOutVaults;
 }
 
 public abstract interface class stapel/session/RefreshOutcome {
@@ -221,8 +236,8 @@ public final class stapel/session/SessionConfig {
 }
 
 public final class stapel/session/SessionDependencies {
-	public fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;Lstapel/runtime/AppLifecycle;Lstapel/session/vault/TokenVault;Lstapel/runtime/DeviceOnlyStore;Lstapel/session/OtherTabs;Lstapel/runtime/IdGenerator;)V
-	public synthetic fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;Lstapel/runtime/AppLifecycle;Lstapel/session/vault/TokenVault;Lstapel/runtime/DeviceOnlyStore;Lstapel/session/OtherTabs;Lstapel/runtime/IdGenerator;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;Lstapel/runtime/AppLifecycle;Lstapel/session/vault/TokenVault;Lstapel/runtime/DeviceOnlyStore;Lstapel/session/OtherTabs;Lstapel/runtime/IdGenerator;Lstapel/session/OwedSignOutVaults;)V
+	public synthetic fun <init> (Lstapel/session/vault/TokenVault;Lkotlinx/coroutines/CoroutineScope;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;Lstapel/runtime/StapelLogger;Lstapel/runtime/StapelTelemetry;Lstapel/session/SessionHint;Lstapel/runtime/AppLifecycle;Lstapel/session/vault/TokenVault;Lstapel/runtime/DeviceOnlyStore;Lstapel/session/OtherTabs;Lstapel/runtime/IdGenerator;Lstapel/session/OwedSignOutVaults;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getClock ()Lkotlin/time/Clock;
 	public final fun getConnectivity ()Lstapel/runtime/Connectivity;
 	public final fun getHint ()Lstapel/session/SessionHint;
@@ -231,6 +246,7 @@ public final class stapel/session/SessionDependencies {
 	public final fun getLifecycle ()Lstapel/runtime/AppLifecycle;
 	public final fun getLogger ()Lstapel/runtime/StapelLogger;
 	public final fun getOtherTabs ()Lstapel/session/OtherTabs;
+	public final fun getOwedSignOuts ()Lstapel/session/OwedSignOutVaults;
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
 	public final fun getSignOutMarks ()Lstapel/runtime/DeviceOnlyStore;
 	public final fun getTelemetry ()Lstapel/runtime/StapelTelemetry;
@@ -349,6 +365,8 @@ public abstract interface class stapel/session/SessionManager {
 	public fun registerStartHook (Lstapel/session/SessionStartHook;)Ljava/lang/AutoCloseable;
 	public abstract fun restore (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun sessionLost (Lstapel/session/SessionEnd;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun settleOwedSignOuts-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun settleOwedSignOuts-VtjQ1oo$default (Lstapel/session/SessionManager;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun signingIn (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun signingOut (JLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -361,6 +379,8 @@ public final class stapel/session/SessionManager$DefaultImpls {
 	public static fun recheck (Lstapel/session/SessionManager;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun refresh$default (Lstapel/session/SessionManager;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun registerStartHook (Lstapel/session/SessionManager;Lstapel/session/SessionStartHook;)Ljava/lang/AutoCloseable;
+	public static fun settleOwedSignOuts-VtjQ1oo (Lstapel/session/SessionManager;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun settleOwedSignOuts-VtjQ1oo$default (Lstapel/session/SessionManager;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun signingIn (Lstapel/session/SessionManager;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun signingOut (Lstapel/session/SessionManager;JLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -495,6 +515,8 @@ public final class stapel/session/di/SessionModuleKt {
 public final class stapel/session/di/SessionQualifiers {
 	public static final field INSTANCE Lstapel/session/di/SessionQualifiers;
 	public final fun getLegacyVault ()Lorg/koin/core/qualifier/Qualifier;
+	public final fun getOtherTabs ()Lorg/koin/core/qualifier/Qualifier;
+	public final fun getOwedSignOuts ()Lorg/koin/core/qualifier/Qualifier;
 	public final fun getSignOutMarks ()Lorg/koin/core/qualifier/Qualifier;
 }
 

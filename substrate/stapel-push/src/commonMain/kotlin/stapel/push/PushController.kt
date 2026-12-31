@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import stapel.runtime.AppLifecycle
+import stapel.runtime.Connectivity
 import stapel.runtime.LocaleProvider
 import stapel.runtime.NoopLogger
 import stapel.runtime.StapelLogger
@@ -214,6 +215,9 @@ public interface PushController {
  *   on this installation now (a sign-in writes it, its sign-out clears it), null when signed out or unknown (a
  *   record of an earlier build). A process whose account it no longer names stops: the session ended or
  *   changed in another process (a browser tab).
+ * @property tokenDeletionOwed a session ended and the provider has not confirmed that this device's token is deleted (no
+ *   network, or the process ended first): the former person's pushes may still come. The controller asks again, and before the
+ *   next person is registered; a registration that succeeds ends it. False in a record of an earlier build.
  */
 public data class PushRecord(
     val enabled: Boolean = false,
@@ -225,6 +229,7 @@ public data class PushRecord(
     val refusedTimeZone: RefusedValue? = null,
     val refusedLocale: RefusedValue? = null,
     val sessionAccount: String? = null,
+    val tokenDeletionOwed: Boolean = false,
 )
 
 /**
@@ -326,6 +331,8 @@ public class PushDependencies(
     public val timeZone: TimeZoneProvider? = null,
     public val locale: LocaleProvider? = null,
     public val clock: Clock = systemClock(),
+    /** Its return is when a token deletion that is owed ([PushRecord.tokenDeletionOwed]) is asked for again; null: only a start, a return to the foreground and [PushOptions.retryBackoff] are. */
+    public val connectivity: Connectivity? = null,
 )
 
 /**

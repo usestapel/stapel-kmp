@@ -1,6 +1,7 @@
 package stapel.session
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import stapel.runtime.IdGenerator
 import kotlin.concurrent.Volatile
 
@@ -14,6 +15,18 @@ public interface OtherTabs {
 
     /** Replaces the text for every tab. May throw. */
     public fun write(text: String)
+
+    /** The ready-made choice for an app that wants none: [None]. */
+    public companion object {
+        /** Tells nobody and hears nobody: bound as `SessionQualifiers.OtherTabs` it switches rule 20 off. */
+        public val None: OtherTabs = object : OtherTabs {
+            override val changes: Flow<Unit> = emptyFlow()
+
+            override fun read(): String? = null
+
+            override fun write(text: String): Unit = Unit
+        }
+    }
 }
 
 /** The tabs of this page's origin; null outside a browser. `sessionModule()` uses it. */

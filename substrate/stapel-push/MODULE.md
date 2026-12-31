@@ -96,12 +96,27 @@ the server refuses is dropped there; a malformed locale (`und`) is left out too.
   second session emission), is provisional on iOS (no prompt), and without a bound `PushRationale` asks
   nothing. A guest session never registers.
 - Explicit sign-out: waits for a report in flight, cancels a pending retry, `unregister(installationId)`
-  while the bearer is valid (a `stapel-session` `FarewellHook`; also for an installation that only ever
+  while the bearer is valid (a `stapel-session` `FarewellHook`; that the token's deletion is owed is stored before it; also for an installation that only ever
   reported itself denied), then `deleteToken()`, and stays drained: no trigger queued behind the farewell
   or arriving later registers anything until the session state shows the session over or a session of
   another generation. Every other session end (expired, revoked, storage lost): `deleteToken()` in the
   `LogoutHook`, drained the same way while the other logout hooks run. A token minted after the farewell
   is always deleted at the session end. The next account on the installation gets a fresh token.
+- **A deletion the provider did not confirm** (no network, a timeout, the process ended) is owed: `PushRecord.tokenDeletionOwed`, stored
+  before the server or the provider is asked and taken back on the provider's Ok, or by `resume()` (`OwedTokenDeletionTest`). A registration left in the record
+  of somebody who is not signed in counts as owed too; in a browser with nobody signed in only when the record names no session, which could be another tab's. With nobody signed in it is asked again at the next
+  start, when the network (`PushDependencies.connectivity`, bound by `runtimeModule()`) or the app is back, and by `PushOptions.retryBackoff`. The next person's
+  first report does it before anything else, also when that person turned push off: the server hears of the owed sign-outs
+  (`SessionManager.settleOwedSignOuts`, 3 s at most, once a session), the token is deleted (2 s at most), and the registration goes on with
+  whatever token there is. No sign-in waits for any of it. A token registered for the account that is signed in is never
+  deleted for this: then, and after every registration that succeeded, nothing is owed (the server takes the token from the installation's former accounts).
+- **A deletion that outlasts its wait** goes on by itself: the platform's call cannot be taken back. It may take a token handed out
+  meanwhile with it, so when it lands a new one is minted and reported, once. Until that moment a push for the next person can be lost.
+- **What a phone still shows after a sign-out made offline.** The former person's notifications, on the lock screen too, until the
+  deletion reaches the provider. While the phone itself has no network nothing arrives; what the provider kept is delivered when the network is back, and
+  if the app is not running then, so is everything sent later, until somebody opens the app. The server stops earlier only
+  when it hears of the sign-out, and it hears from the same app. Notifications that are already shown stay. Nothing here turns
+  the display off on the phone without a network: `unregisterForRemoteNotifications` on iOS and dropping messages in Android's message service are not used yet.
 - Every registry request runs as the account it is made for (`CallAccount`): under another account's session it is not sent.
   When another account takes over, the old token is deleted and the new account is registered with a fresh one; the old
   account's row cannot be unregistered any more (its session is gone) and dies with the token.
@@ -143,7 +158,8 @@ the server refuses is dropped there; a malformed locale (`und`) is left out too.
   starts with `installationOptedOut`: no automatic offer, no provisional authorization, no report and no `PushOffers`
   sheet until `enable()`. Without it a restored device is a new device. Tests: `PushControllerTest`
   (`aNewDeviceWhere…`, `aNewDeviceWithout…`).
-- A 409 for the token: one new token, one retry, then `Failed` (no loop). A token the registry
+- A 409 for the token: one new token, one retry, then `Failed` (no loop). When the deletion lands late, or the platform announces the
+  token that follows it, the report is made once more at once; refused again, it goes on with `PushOptions.retryBackoff` only. A token the registry
   reports inactive is replaced. A registration recorded for another account is never reused.
 - Permission revoked in the system settings (seen on return to the foreground): reported denied,
   `Blocked`, the choice kept; a re-grant reports the token again.
