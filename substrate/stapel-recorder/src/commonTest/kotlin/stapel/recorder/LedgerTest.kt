@@ -519,6 +519,57 @@ class LedgerTest {
     }
 
     @Test
+    fun theListLosesWhatIsToBeDeletedAlsoWhenTheDeletionIsCancelled() = runTest {
+        for (lost in listOf(false, true)) {
+            account.value = alice
+            val id = "lost-$lost"
+            ledger().record(id)
+            if (lost) rewrite("ledger") { it.replace("\"guest\":false", "\"guest\":true") }
+            var hangs = false
+            val slow = object : DeviceOnlyStore {
+                override suspend fun read(key: String): String? = store.read(key)
+
+                override suspend fun write(key: String, value: String?) = if (hangs) awaitCancellation() else store.write(key, value)
+            }
+            if (lost) account.value = RecorderAccount.SignedOut
+            val ledger = RecorderLedger(slow, files(), account)
+            val seen = mutableListOf<Int>()
+            backgroundScope.launch {
+                if (lost) ledger.orphanedCount.collect { seen += it } else ledger.pending.collect { seen += it.size }
+            }
+            testScheduler.runCurrent()
+            hangs = true
+            val tap = backgroundScope.launch { if (lost) ledger.discardOrphaned() else ledger.discardOwn("alice") }
+            testScheduler.runCurrent()
+            hangs = false
+            tap.cancel()
+            testScheduler.runCurrent()
+            assertEquals(listOf(1, 0), seen, "lost=$lost")
+            assertEquals(false, exists("$id.wav"))
+        }
+    }
+
+    @Test
+    fun aDeletionAskedForWhileTheStoreCannotBeReadIsHiddenOnceItCan() = runTest {
+        ledger().record("one")
+        var isLocked = false
+        val locking = object : DeviceOnlyStore {
+            override suspend fun read(key: String): String? = if (isLocked) error("locked") else store.read(key)
+
+            override suspend fun write(key: String, value: String?) = if (isLocked) error("locked") else store.write(key, value)
+        }
+        val ledger = RecorderLedger(locking, files(), account)
+        val seen = mutableListOf<Int>()
+        backgroundScope.launch { ledger.pending.collect { seen += it.size } }
+        testScheduler.runCurrent()
+        isLocked = true
+        assertFailsWith<IllegalStateException> { ledger.discardOwn("alice") }
+        isLocked = false
+        testScheduler.advanceTimeBy(60.seconds)
+        assertEquals(listOf(1, 0), seen)
+    }
+
+    @Test
     fun aCancelOnAFullDiskDeletesTheSound() = runTest {
         val ledger = ledger()
         ledger.segmentIn("cut")

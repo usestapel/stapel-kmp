@@ -1,9 +1,12 @@
 package stapel.runtime
 
+import stapel.result.InternalStapelApi
+
 /**
  * Streaming SHA-256 (FIPS 180-4) in common code. Fed in chunks, so a file is never held whole in memory. One instance
  * makes one digest and is used by one thread at a time.
  */
+@InternalStapelApi
 public class Sha256 {
     private val h = intArrayOf(
         0x6a09e667, 0xbb67ae85.toInt(), 0x3c6ef372, 0xa54ff53a.toInt(),

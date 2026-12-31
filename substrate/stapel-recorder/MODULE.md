@@ -82,6 +82,8 @@ finished recording is offered, an unfinished one cannot be sent.
 
 ## Limits
 - After a restart a deletion or a cancel that could neither be written nor delete the files is forgotten: the recording
-  is listed again. The call threw, so the person was told.
+  is listed again. The call threw, so the person was told. It may come back without its sound, if only the files could be
+  deleted, and a finished one is in `pending` again: an uploader that finds no file says so and gives up, it does not
+  retry for ever.
 - A damaged ledger is told by its content at each read. If a disk answers wrongly once and rightly later, what was
   written under `ledger.1` meanwhile is not listed while `ledger` is readable; it stays on the device.

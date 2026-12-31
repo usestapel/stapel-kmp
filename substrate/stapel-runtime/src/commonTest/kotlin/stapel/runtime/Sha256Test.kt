@@ -1,11 +1,13 @@
 package stapel.runtime
 
+import stapel.result.InternalStapelApi
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /** FIPS 180-4 vectors, fed in every chunking: the dedup key must equal the server's hexdigest. */
+@OptIn(InternalStapelApi::class)
 class Sha256Test {
     private fun of(bytes: ByteArray, chunk: Int = 64 * 1024): String {
         val sha = Sha256()

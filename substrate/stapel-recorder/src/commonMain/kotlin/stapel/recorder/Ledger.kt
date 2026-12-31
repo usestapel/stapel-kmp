@@ -81,6 +81,7 @@ public class RecorderLedger(
     override suspend fun discardOwn(accountId: String): Unit = mutex.withLock {
         // Before the store is read: also what cannot be read now is deleted once it can be.
         owed.update { it + Deletion { row -> sameAccount(row.owner, accountId) } }
+        hideOwed()
         delete(load())
     }
 
@@ -107,6 +108,7 @@ public class RecorderLedger(
         // Only as long as they are a guest's: a merge that comes first saves them.
         val deletion = Deletion { it.guest && it.id in orphans }
         owed.update { it + deletion }
+        hideOwed()
         page.apply(deletion)
         page.owed += deletion
         delete(page)
@@ -242,6 +244,9 @@ public class RecorderLedger(
         }
         result
     }
+
+    /** Lists are read again without what is to be deleted, whatever becomes of the write: also when it is cancelled. */
+    private fun hideOwed() = revision.update { it + 1 }
 
     /** Stores a [page] with deletions in it, and deletes the files. Throws when the first could not be done. */
     private suspend fun delete(page: Page) {
