@@ -1,8 +1,11 @@
 package stapel.recorder
 
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import stapel.audio.AudioFileFormat
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
@@ -45,7 +48,8 @@ private class World {
     private val files = mutableSetOf<String>()
     private var dead = false
 
-    private fun point() {
+    private suspend fun point() {
+        yield()
         if (dead) throw Died()
         at(++points)
         if (dead) throw Died()
@@ -92,7 +96,7 @@ private class World {
         return RecorderLedger(store, RecorderFiles(storage) { it }, account)
     }
 
-    fun write(name: String) {
+    suspend fun write(name: String) {
         point()
         files += "rec/$name"
         point()
@@ -120,7 +124,9 @@ private class World {
     suspend fun seenBy(ledger: RecorderLedger): Picture {
         val lists = listOf(ann, bob, guest).associate { who ->
             account.value = who
-            who.id to ledger.pending.first().map { it.id } + ledger.unfinished().map { "${it.id}…" }
+            who.id to ledger.pending.first().map { it.id } + ledger.unfinished().map { cut ->
+                "${cut.id}…" + cut.segments.joinToString("") { if (it.duration == null) "?" else "!" }
+            }
         }
         return Picture(lists, files.toSet())
     }
@@ -140,7 +146,15 @@ class LedgerMatrixTest {
         Act("discardOwn", ann) { it.discardOwn("ann") },
         Act("accepted", ann) { it.accepted("a1", "ann") },
         Act("merged", ann) { it.merged("guest", "ann") },
-        Act("segmentClosed", ann) { it.segmentClosed("a2", piece("a2-0")) },
+        Act("open", ann) {
+            try {
+                it.open("a3", RecorderSpec(), Instant.fromEpochMilliseconds(3))
+            } catch (_: IllegalArgumentException) {
+                // It was noted before.
+            }
+        },
+        Act("segmentOpened", ann) { it.segmentOpened("a2", piece("a2-1", closed = false)) },
+        Act("segmentClosed", ann) { it.segmentClosed("a2", piece("a2-1")) },
         Act("finish", ann) { it.finish("a2", listOf(track("a2-0")), 9.seconds) },
         Act("drop", ann) { it.drop("a2") },
         Act("discardOrphaned", RecorderAccount.SignedOut) { it.discardOrphaned() },
@@ -176,14 +190,14 @@ class LedgerMatrixTest {
         var cases = 0
         for (act in acts) {
             val usual = undisturbed(act)
-            assertTrue(usual.before != usual.after || act.name == "segmentClosed", act.name)
+            assertTrue(usual.before != usual.after, act.name)
             for (at in 1..usual.points) for (next in everybody) {
                 val (world, ledger) = world(act)
                 world.at = { if (it == at) world.account.value = next }
                 act.run(world, ledger)
                 val seen = world.picture()
-                // Orphans are deleted only while nobody is signed in.
-                val allowed = if (act.name == "discardOrphaned") setOf(usual.before, usual.after) else setOf(usual.after)
+                // Orphans are deleted only while nobody is signed in, and a recording starts only for who is there.
+                val allowed = if (act.name == "discardOrphaned" || act.name == "open") setOf(usual.before, usual.after) else setOf(usual.after)
                 assertTrue(seen in allowed, "${act.name}, $next at $at: $seen")
                 cases++
             }
@@ -248,6 +262,33 @@ class LedgerMatrixTest {
         }
     }
 
+    /** Two calls at once end as one after the other. */
+    @Test
+    fun twoCallsOverlap() = runTest(timeout = 5.minutes) {
+        val mine = acts.filter { it.who == ann }
+        for (one in mine) for (two in mine) {
+            suspend fun oneByOne(first: Act, second: Act): Picture {
+                val (world, ledger) = world(first)
+                first.run(world, ledger)
+                second.run(world, ledger)
+                return world.picture()
+            }
+            val allowed = setOf(oneByOne(one, two), oneByOne(two, one))
+            for (late in 0..6) {
+                val (world, ledger) = world(one)
+                coroutineScope {
+                    launch { one.run(world, ledger) }
+                    launch {
+                        repeat(late) { yield() }
+                        two.run(world, ledger)
+                    }
+                }
+                val seen = world.picture()
+                assertTrue(seen in allowed, "${one.name} and ${two.name}, $late later: $seen")
+            }
+        }
+    }
+
     /** The text goes bad at every point: it is kept or written whole again, and nobody's sound is gone or shown wrongly. */
     @Test
     fun aByteGoesBadAtEveryPoint() = runTest(timeout = 5.minutes) {
@@ -269,7 +310,9 @@ class LedgerMatrixTest {
                 }
                 kept++
                 assertTrue(seen.files.containsAll(usual.after.files), label)
-                assertTrue(seen.lists.values.all { it.isEmpty() }, label)
+                // Only what was begun after the damage.
+                val shown = seen.lists.values.flatten()
+                assertTrue(shown.isEmpty() || (act.name == "open" && shown == listOf("a3…")), "$label: $shown")
                 val next = world.start()
                 assertEquals(1, next.unreadable.first(), label)
                 world.account.value = ann
