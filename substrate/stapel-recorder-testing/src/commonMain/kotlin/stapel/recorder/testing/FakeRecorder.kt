@@ -1,5 +1,6 @@
 package stapel.recorder.testing
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -7,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import stapel.audio.AudioFileFormat
 import stapel.recorder.FileRef
+import stapel.recorder.FinalizeReason
 import stapel.recorder.FinishedRecording
 import stapel.recorder.PausedBy
 import stapel.recorder.RecordedTrack
@@ -37,7 +39,8 @@ public val FakeCapabilities: RecorderCapabilities = RecorderCapabilities(
 )
 
 /**
- * A [Recorder] a test drives: a started session stands in [RecorderState.Preparing] until told otherwise.
+ * A [Recorder] a test drives: a started session stands in [RecorderState.Preparing] until told otherwise. It follows
+ * no account by itself: a sign-out is [leave].
  *
  * @param journal when given, sessions are noted in it and [FakeRecorderSession.finalized] fills its outbox.
  * @param presence told about the session's states.
@@ -56,6 +59,10 @@ public class FakeRecorder(
     /** What [emit] publishes. */
     override val events: Flow<RecorderEvent> = mutableEvents
 
+    private val mutableActive = MutableStateFlow<RecorderSession?>(null)
+    /** The last session, until it is left. */
+    override val active: StateFlow<RecorderSession?> = mutableActive.asStateFlow()
+
     /** Every session started, in order. */
     public val sessions: MutableList<FakeRecorderSession> = mutableListOf()
 
@@ -73,13 +80,30 @@ public class FakeRecorder(
             return RecorderStart.Refused(RecorderFailure.Busy)
         }
         val id = "fake-${sessions.size + 1}"
-        if (journal?.open(id, spec, Instant.fromEpochMilliseconds(0)) == false) {
-            return RecorderStart.Refused(RecorderFailure.NoAccount)
+        val opened = try {
+            journal?.open(id, spec, Instant.fromEpochMilliseconds(0))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return RecorderStart.Refused(RecorderFailure.StorageUnavailable)
         }
-        val session = FakeRecorderSession(id, spec, journal, presence)
+        if (opened == false) return RecorderStart.Refused(RecorderFailure.NoAccount)
+        val session = FakeRecorderSession(id, owner, spec, journal, presence) { left ->
+            mutableActive.compareAndSet(left, null)
+        }
         session.send(RecorderInput.Start)
         sessions += session
+        mutableActive.value = session
         return RecorderStart.Started(session)
+    }
+
+    /** The owner of the next sessions, as the journal was told by its account. */
+    public var owner: String = "fake"
+
+    /** The owner is no longer signed in: the session is not shown any more, and finishes what it has. */
+    public fun leave() {
+        mutableActive.value = null
+        sessions.lastOrNull()?.send(RecorderInput.Finish(FinalizeReason.AccountChanged))
     }
 
     /** Publishes [event]. */
@@ -92,10 +116,13 @@ public class FakeRecorder(
 public class FakeRecorderSession internal constructor(
     /** `fake-1`, `fake-2` and so on. */
     override val id: String,
+    /** [FakeRecorder.owner] at the start. */
+    override val ownerAccountId: String,
     /** What the session was started with. */
     override val spec: RecorderSpec,
     private val journal: RecorderJournal?,
     private val presence: RecordingPresence,
+    private val left: (RecorderSession) -> Unit,
 ) : RecorderSession {
     private val mutable = MutableStateFlow<RecorderState>(RecorderState.Idle)
     /** Changes through [send]. */
@@ -105,16 +132,17 @@ public class FakeRecorderSession internal constructor(
     public fun send(input: RecorderInput): RecorderTransition {
         val transition = reduceRecorder(mutable.value, input)
         mutable.value = transition.state
+        if (transition is RecorderTransition.Moved && transition.state == RecorderState.Idle) left(this)
         when (transition.state) {
-            is RecorderState.Recording, is RecorderState.Paused, is RecorderState.Interrupted -> presence.show(id, transition.state)
+            is RecorderState.Recording, is RecorderState.Paused, is RecorderState.Interrupted, is RecorderState.Finalizing -> presence.show(id, transition.state)
             else -> presence.hide(id)
         }
         return transition
     }
 
-    /** Pauses, as the person would. */
-    override suspend fun pause() {
-        send(RecorderInput.Pause(PausedBy.Person))
+    /** Pauses. */
+    override suspend fun pause(by: PausedBy) {
+        send(RecorderInput.Pause(by))
     }
 
     /** Goes on. */
@@ -132,16 +160,24 @@ public class FakeRecorderSession internal constructor(
         if (send(RecorderInput.Cancel) is RecorderTransition.Moved) journal?.drop(id)
     }
 
-    /** Finishes a [RecorderState.Finalizing] session with one track per source. */
+    /** Leaves an ended session. */
+    override suspend fun close() {
+        send(RecorderInput.Reset)
+    }
+
+    /** Finishes a [RecorderState.Finalizing] session with one track per source; one that was deleted meanwhile fails. */
     public suspend fun finalized() {
         val finalizing = state.value as? RecorderState.Finalizing ?: return
         val tracks = spec.sources.map { track(it.kind, finalizing.elapsed) }
         val recording = if (journal == null) {
             FinishedRecording(
-                id, "fake", tracks, finalizing.elapsed, Instant.fromEpochMilliseconds(0), spec.title, spec.sources.map { it.kind },
+                id, ownerAccountId, tracks, finalizing.elapsed, Instant.fromEpochMilliseconds(0), spec.title, spec.sources.map { it.kind },
             )
         } else {
-            journal.finish(id, tracks, finalizing.elapsed) ?: return
+            journal.finish(id, tracks, finalizing.elapsed) ?: run {
+                send(RecorderInput.Fail(RecorderFailure.Discarded))
+                return
+            }
         }
         send(RecorderInput.Finalized(recording))
     }

@@ -2,7 +2,9 @@ package stapel.recorder
 
 import stapel.audio.AudioFailure
 import stapel.audio.Interruption
-import stapel.audio.MicPermission
+import stapel.permissions.PermissionKind
+import stapel.permissions.PermissionStatus
+import kotlin.jvm.JvmInline
 import kotlin.time.Duration
 
 /** Who paused. */
@@ -14,8 +16,10 @@ public enum class PausedBy {
     App,
 }
 
-/** What took the recording away. */
-public sealed interface RecordingInterruption {
+/**
+ * What took the recording away. Open: a recorder or a later release adds its own, so a `when` over it needs an `else`.
+ */
+public interface RecordingInterruption {
     /** An incoming or outgoing call. */
     public data object Call : RecordingInterruption
 
@@ -24,19 +28,39 @@ public sealed interface RecordingInterruption {
         /** The audio interruption. */
         val interruption: Interruption,
     ) : RecordingInterruption
+
+    /** A source went away: a microphone was unplugged, a browser tab or an application was closed. */
+    public data class SourceRemoved(
+        /** Which source. */
+        val source: SourceKind,
+    ) : RecordingInterruption
 }
 
-/** Why a recording is being finished. */
-public enum class FinalizeReason {
-    /** Somebody stopped it. */
-    Stopped,
+/**
+ * Why a recording is being finished. Open, like [SourceKind].
+ *
+ * @property id the stable name (`stopped`).
+ */
+@JvmInline
+public value class FinalizeReason(public val id: String) {
+    /** The predefined reasons. */
+    public companion object {
+        /** Somebody stopped it. */
+        public val Stopped: FinalizeReason = FinalizeReason("stopped")
 
-    /** No room left: what exists is kept. */
-    DiskFull,
+        /** No room left: what exists is kept. */
+        public val DiskFull: FinalizeReason = FinalizeReason("disk-full")
+
+        /** The account it belongs to is no longer signed in: it is kept for that account. */
+        public val AccountChanged: FinalizeReason = FinalizeReason("account-changed")
+
+        /** The source ended (the shared browser tab was closed) and will not come back. */
+        public val SourceEnded: FinalizeReason = FinalizeReason("source-ended")
+    }
 }
 
-/** Why there is no recording. */
-public sealed interface RecorderFailure {
+/** Why there is no recording. Open: a recorder or a later release adds its own, so a `when` over it needs an `else`. */
+public interface RecorderFailure {
     /** This build has no recorder. */
     public data object NotBuiltYet : RecorderFailure
 
@@ -48,9 +72,20 @@ public sealed interface RecorderFailure {
 
     /** A permission is missing. */
     public data class Permission(
-        /** The microphone permission as it is. */
-        val permission: MicPermission,
+        /** Which one: a microphone's, a screen recording's. */
+        val permission: PermissionKind,
+        /** Where it stands; [PermissionStatus.Denied]: only the system settings help. */
+        val status: PermissionStatus,
     ) : RecorderFailure
+
+    /** The device has no room for a recording. */
+    public data object StorageFull : RecorderFailure
+
+    /** The recorder's own notes cannot be read or written now (an iPhone before its first unlock): try later. */
+    public data object StorageUnavailable : RecorderFailure
+
+    /** The person deleted the recording while it ran. */
+    public data object Discarded : RecorderFailure
 
     /** The platform's audio failed. */
     public data class Audio(
@@ -91,6 +126,8 @@ public sealed interface RecorderState {
         val elapsed: Duration,
         /** Whether what interrupted it is over. */
         val canResume: Boolean = false,
+        /** Who had paused it before; once the interruption is over it is [Paused] again. */
+        val pausedBy: PausedBy? = null,
     ) : RecorderState
 
     /** Files are being finished. */
@@ -111,6 +148,8 @@ public sealed interface RecorderState {
     public data class Failed(
         /** Why. */
         val failure: RecorderFailure,
+        /** How much sound was recorded before and is kept on the device: the recorder finishes it later. */
+        val kept: Duration = Duration.ZERO,
     ) : RecorderState
 }
 
@@ -151,8 +190,11 @@ public sealed interface RecorderInput {
     /** Finish and keep. */
     public data object Stop : RecorderInput
 
-    /** No room left. */
-    public data object DiskFull : RecorderInput
+    /** The recorder finishes by itself and keeps what there is. */
+    public data class Finish(
+        /** Why. */
+        val reason: FinalizeReason,
+    ) : RecorderInput
 
     /** The files are finished. */
     public data class Finalized(
@@ -164,6 +206,8 @@ public sealed interface RecorderInput {
     public data class Fail(
         /** Why. */
         val failure: RecorderFailure,
+        /** How much sound is kept; null: everything recorded so far. */
+        val kept: Duration? = null,
     ) : RecorderInput
 
     /** Throw the recording away. */
@@ -195,7 +239,7 @@ public fun reduceRecorder(state: RecorderState, input: RecorderInput): RecorderT
         RecorderState.Idle -> if (input == RecorderInput.Start) RecorderState.Preparing else null
         RecorderState.Preparing -> when (input) {
             RecorderInput.Prepared -> RecorderState.Recording()
-            is RecorderInput.Fail -> RecorderState.Failed(input.failure)
+            is RecorderInput.Fail -> failed(input, Duration.ZERO)
             RecorderInput.Cancel -> RecorderState.Idle
             else -> null
         }
@@ -207,18 +251,18 @@ public fun reduceRecorder(state: RecorderState, input: RecorderInput): RecorderT
         }
         is RecorderState.Paused -> when (input) {
             RecorderInput.Resume -> RecorderState.Recording(state.elapsed)
-            is RecorderInput.Interrupt -> RecorderState.Interrupted(input.cause, state.elapsed)
+            is RecorderInput.Interrupt -> RecorderState.Interrupted(input.cause, state.elapsed, pausedBy = state.by)
             else -> ending(input, state.elapsed)
         }
         is RecorderState.Interrupted -> when (input) {
-            RecorderInput.CanResume -> state.copy(canResume = true)
+            RecorderInput.CanResume -> state.pausedBy?.let { RecorderState.Paused(it, state.elapsed) } ?: state.copy(canResume = true)
             RecorderInput.Resume -> if (state.canResume) RecorderState.Recording(state.elapsed) else null
-            is RecorderInput.Interrupt -> RecorderState.Interrupted(input.cause, state.elapsed)
+            is RecorderInput.Interrupt -> state.copy(cause = input.cause, canResume = false)
             else -> ending(input, state.elapsed)
         }
         is RecorderState.Finalizing -> when (input) {
             is RecorderInput.Finalized -> RecorderState.Ready(input.recording)
-            is RecorderInput.Fail -> RecorderState.Failed(input.failure)
+            is RecorderInput.Fail -> failed(input, state.elapsed)
             else -> null
         }
         is RecorderState.Ready, is RecorderState.Failed -> if (input == RecorderInput.Reset) RecorderState.Idle else null
@@ -226,11 +270,15 @@ public fun reduceRecorder(state: RecorderState, input: RecorderInput): RecorderT
     return if (next == null) RecorderTransition.Refused(state, input) else RecorderTransition.Moved(next)
 }
 
+/** Nothing is kept of what the person deleted. */
+private fun failed(input: RecorderInput.Fail, elapsed: Duration) =
+    RecorderState.Failed(input.failure, if (input.failure == RecorderFailure.Discarded) Duration.ZERO else input.kept ?: elapsed)
+
 /** The moves every running state shares. */
 private fun ending(input: RecorderInput, elapsed: Duration): RecorderState? = when (input) {
     RecorderInput.Stop -> RecorderState.Finalizing(FinalizeReason.Stopped, elapsed)
-    RecorderInput.DiskFull -> RecorderState.Finalizing(FinalizeReason.DiskFull, elapsed)
-    is RecorderInput.Fail -> RecorderState.Failed(input.failure)
+    is RecorderInput.Finish -> RecorderState.Finalizing(input.reason, elapsed)
+    is RecorderInput.Fail -> failed(input, elapsed)
     RecorderInput.Cancel -> RecorderState.Idle
     else -> null
 }

@@ -1,31 +1,44 @@
 package stapel.recorder
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import stapel.audio.AudioFileFormat
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import stapel.runtime.DeviceOnlyStore
 import stapel.wire.sameAccount
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
  * The durable [RecorderOutbox] and [RecorderJournal] over a [DeviceOnlyStore]. One instance per store: two would
- * write over each other. What the store cannot read is thrown, never overwritten.
+ * write over each other.
+ *
+ * Everything is one text, replaced whole, so every change is made or not made. What cannot be read is never written
+ * over: a damaged recording stays in the text as it is, and a text that is no ledger at all stays under its key
+ * while the ledger goes on under the next one ([unreadable] counts both). A store that cannot be read now (an iPhone
+ * before its first unlock) and a text of a newer version of this library are neither: suspending calls throw,
+ * [pending] and the counts stay silent and try again.
  *
  * @param store `deviceOnlyStore(…, "recorder")` on Android and iOS; a desktop or web app supplies its own.
  * @param files where the recordings' files are now.
  * @param account who is signed in, as it changes.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 public class RecorderLedger(
     private val store: DeviceOnlyStore,
     private val files: RecorderFiles,
@@ -34,276 +47,268 @@ public class RecorderLedger(
     private val mutex = Mutex()
     private val revision = MutableStateFlow(0L)
 
-    override val pending: Flow<List<FinishedRecording>> = combine(account, revision) { _, _ -> }
-        .map { locked { own(it).map { entry -> entry.toPublic() } } }
-        .distinctUntilChanged()
+    /** Merges that are not stored yet: the next use of any kind stores them. */
+    private val merges = MutableStateFlow(emptyList<Merge>())
 
-    override val orphanedCount: Flow<Int> = combine(account, revision) { _, _ -> }
-        .map { locked { orphans(it).size } }
-        .distinctUntilChanged()
+    /** Sessions this instance opened: something may still be writing their files. */
+    private val running = mutableSetOf<String>()
 
-    override suspend fun accepted(id: String): Unit = change { docs ->
-        val me = signedIn() ?: return@change
-        docs.outbox = docs.outbox.copy(items = docs.outbox.items.filterNot { it.id == id && sameAccount(it.owner, me.id) })
+    private val mutableDiscarded = MutableStateFlow(emptySet<String>())
+    override val discarded: StateFlow<Set<String>> = mutableDiscarded.asStateFlow()
+
+    override val pending: Flow<List<FinishedRecording>> = watch(emptyList()) { page, who ->
+        if (who !is RecorderAccount.SignedIn) return@watch emptyList()
+        page.recordings(RowState.Finished) { sameAccount(it.owner, who.id) }.mapNotNull { it.finished() }.sortedBy { it.startedAt }
     }
 
-    override suspend fun discardOwn(): Unit = change { docs ->
-        val me = signedIn() ?: return@change
-        val ids = docs.outbox.items.filter { sameAccount(it.owner, me.id) }.map { it.id } +
-            docs.journal.sessions.filter { sameAccount(it.owner, me.id) }.map { it.id }
-        discard(docs, ids)
+    override val orphanedCount: Flow<Int> = watch(0) { page, who -> page.orphans(who).size }
+
+    /**
+     * How many recordings, whoever's, this version cannot read; a text that is no ledger counts as one. They are kept
+     * as they are and shown nowhere else.
+     */
+    public val unreadable: Flow<Int> = watch(0) { page, _ -> page.skipped + page.rows.count { !it.showable } }
+
+    override suspend fun accepted(id: String, ownerAccountId: String): Boolean = change { page ->
+        val row = page.recordings(RowState.Finished) { it.id == id && it.belongedTo(ownerAccountId) }.firstOrNull() ?: return@change false
+        page.rows -= row
+        page.trash = page.trash.filterNot { old -> row.files.any { it.sameFile(old.file) } }
+        true
+    }
+
+    override suspend fun discardOwn(accountId: String): Unit = discard { page ->
+        page.rows.filter { it.value != null && sameAccount(it.value.owner, accountId) }
     }
 
     override suspend fun merged(from: String, into: String) {
         if (from.isEmpty() || into.isEmpty() || sameAccount(from, into)) return
-        change { docs ->
-            docs.intent = docs.intent.copy(merges = docs.intent.merges + MergeDto(from, into))
-            docs.saveIntent()
-            docs.runIntent()
-        }
+        merges.update { it + Merge(from, into) }
+        change { }
     }
 
-    override suspend fun orphaned(): List<OrphanedRecording> = locked { docs ->
-        orphans(docs).map { entry ->
+    override suspend fun orphaned(): List<OrphanedRecording> = look { page ->
+        page.orphans(account.value).map { row ->
             OrphanedRecording(
-                Instant.fromEpochMilliseconds(entry.startedAt),
-                entry.files.map { OrphanedFile(files.resolve(it.ref()), AudioFileFormat.valueOf(it.format)) },
+                Instant.fromEpochMilliseconds(row.startedAt),
+                row.files.map { OrphanedFile(files.resolve(it.ref()), checkNotNull(it.audioFormat)) },
             )
         }
     }
 
-    override suspend fun discardOrphaned(): Unit = change { docs -> discard(docs, orphans(docs).map { it.id }) }
-
-    override suspend fun open(id: String, spec: RecorderSpec, startedAt: Instant): Boolean = change { docs ->
-        val me = signedIn() ?: return@change false
-        val session = SessionDto(
-            id, me.id, me.guest, startedAt.toEpochMilliseconds(), spec.title,
-            spec.sources.map { it.kind.id }, spec.layout.name,
-        )
-        docs.journal = JournalDto(docs.journal.sessions.filterNot { it.id == id } + session)
-        true
+    override suspend fun discardOrphaned(): Unit = discard { page ->
+        val orphans = page.orphans(account.value).mapTo(HashSet()) { it.id }
+        page.rows.filter { it.value?.id in orphans }
     }
 
-    override suspend fun segmentClosed(id: String, segment: RecordingSegment): Unit = change { docs ->
-        val added = segment.toDto()
-        docs.journal = JournalDto(
-            docs.journal.sessions.map { if (it.id == id) it.copy(files = it.files.filterNot { f -> f.sameFile(added) } + added) else it },
-        )
-    }
-
-    override suspend fun finish(id: String, tracks: List<RecordedTrack>, duration: Duration): FinishedRecording? = change { docs ->
-        docs.outbox.items.firstOrNull { it.id == id }?.let { return@change it.toPublic() }
-        val session = docs.journal.sessions.firstOrNull { it.id == id } ?: return@change null
-        val kept = tracks.map { FileDto(it.source.id, it.file.area, it.file.path, it.format.name, 0, it.duration.inWholeMilliseconds) }
-        val item = ItemDto(
-            id, session.owner, session.guest, session.startedAt, session.title, session.sources,
-            duration.inWholeMilliseconds, kept,
-        )
-        val unused = session.files.filterNot { old -> kept.any { it.sameFile(old) } }
-        docs.outbox = docs.outbox.copy(items = docs.outbox.items + item, trash = docs.outbox.trash + unused)
-        docs.saveOutbox()
-        docs.journal = JournalDto(docs.journal.sessions.filterNot { it.id == id })
-        item.toPublic()
-    }
-
-    override suspend fun drop(id: String): Unit = change { docs ->
-        if (docs.journal.sessions.any { it.id == id }) discard(docs, listOf(id))
-    }
-
-    override suspend fun unfinished(): List<UnfinishedRecording> = locked { docs ->
-        val me = signedIn() ?: return@locked emptyList()
-        docs.journal.sessions.filter { sameAccount(it.owner, me.id) }.map { s ->
-            UnfinishedRecording(
-                s.id, Instant.fromEpochMilliseconds(s.startedAt), s.title, s.sources.map(::SourceKind),
-                TrackLayout.valueOf(s.layout),
-                s.files.map {
-                    RecordingSegment(SourceKind(it.source), it.ref(), AudioFileFormat.valueOf(it.format), it.order, it.durationMs.milliseconds)
-                },
+    override suspend fun open(id: String, spec: RecorderSpec, startedAt: Instant): Boolean {
+        val asked = signedIn() ?: return false
+        return change { page ->
+            val me = signedIn()?.takeIf { sameAccount(it.id, asked.id) } ?: return@change false
+            require(page.rows.none { it.id == id }) { "a recording with this id is already here" }
+            page.rows += Row.of(
+                RowDto(
+                    id, me.id, me.guest, startedAt.toEpochMilliseconds(), spec.title,
+                    spec.sources.map { it.kind.id }, spec.layout.name, RowState.Open.id,
+                ),
             )
+            running += id
+            true
         }
+    }
+
+    override suspend fun segmentOpened(id: String, segment: RecordingSegment): Boolean = change { page ->
+        page.addFile(id, segment.toDto())
+    }
+
+    override suspend fun segmentClosed(id: String, segment: RecordingSegment): Boolean = change { page ->
+        if (page.addFile(id, segment.toDto())) return@change true
+        if (page.row(id, RowState.Discarded) != null) page.trash += Trash.of(segment.toDto())
+        false
+    }
+
+    override suspend fun finish(id: String, tracks: List<RecordedTrack>, duration: Duration): FinishedRecording? {
+        require(tracks.isNotEmpty()) { "a recording without a file is dropped, not finished" }
+        val kept = tracks.map { it.toDto() }
+        val done = change { page ->
+            page.row(id, RowState.Finished)?.let { return@change it.value?.finished() }
+            page.row(id, RowState.Discarded)?.let { row ->
+                page.trash += (row.files + kept).map(Trash::of)
+                page.rows -= row
+                return@change null
+            }
+            val row = page.row(id, RowState.Open) ?: return@change null
+            page.trash += row.files.filterNot { old -> kept.any { it.sameFile(old) } }.map(Trash::of)
+            val finished = row.with(
+                "state" to JsonPrimitive(RowState.Finished.id),
+                "durationMs" to JsonPrimitive(duration.inWholeMilliseconds),
+                "files" to JsonArray(kept.map { it.toJson() }),
+            )
+            page.replace(row, finished)
+            finished.value?.finished()
+        }
+        ended(id)
+        return done
+    }
+
+    override suspend fun drop(id: String) {
+        change { page ->
+            val row = page.row(id, RowState.Open) ?: page.row(id, RowState.Discarded) ?: return@change
+            page.rows -= row
+            page.trash += row.files.map(Trash::of)
+        }
+        ended(id)
+    }
+
+    override suspend fun unfinished(): List<UnfinishedRecording> = look { page ->
+        val me = signedIn() ?: return@look emptyList()
+        page.recordings(RowState.Open) { sameAccount(it.owner, me.id) }.mapNotNull { it.unfinished() }
     }
 
     private fun signedIn(): RecorderAccount.SignedIn? = account.value as? RecorderAccount.SignedIn
 
-    private fun own(docs: Docs): List<ItemDto> {
-        val me = signedIn() ?: return emptyList()
-        return docs.outbox.items.filter { sameAccount(it.owner, me.id) }.sortedBy { it.startedAt }
+    private suspend fun ended(id: String) {
+        mutex.withLock { running -= id }
+        mutableDiscarded.update { it - id }
     }
 
-    private fun orphans(docs: Docs): List<Orphan> {
-        if (account.value != RecorderAccount.SignedOut) return emptyList()
-        return docs.outbox.items.filter { it.guest }.map { Orphan(it.id, it.startedAt, it.files) } +
-            docs.journal.sessions.filter { it.guest }.map { Orphan(it.id, it.startedAt, it.files) }
-    }
-
-    private suspend fun discard(docs: Docs, ids: List<String>) {
-        if (ids.isEmpty()) return
-        docs.intent = docs.intent.copy(discard = docs.intent.discard + ids)
-        docs.saveIntent()
-        docs.runIntent()
-    }
-
-    /** Reads everything, finishes what an earlier crash or failure left, then runs [block]. */
-    private suspend fun <T> locked(block: suspend (Docs) -> T): T = mutex.withLock {
-        val docs = Docs(
-            read(JOURNAL, JournalDto.serializer()) ?: JournalDto(),
-            read(OUTBOX, OutboxDto.serializer()) ?: OutboxDto(),
-            read(INTENT, IntentDto.serializer()) ?: IntentDto(),
+    /** What an account sees of the store. Nothing of one account is shown while another one's is being read. */
+    private fun <T> watch(nothing: T, read: (Page, RecorderAccount) -> T): Flow<T> = flow {
+        var shownTo: RecorderAccount? = null
+        var shown = nothing
+        emitAll(
+            combine(account, revision) { who, _ -> who }.transformLatest { who ->
+                if (shownTo != who && shown != nothing) {
+                    shown = nothing
+                    emit(nothing)
+                }
+                var wait = 1.seconds
+                while (true) {
+                    val value = try {
+                        look { read(it, who) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Not "nothing here": it cannot be told now.
+                        delay(wait)
+                        wait = (wait * 2).coerceAtMost(30.seconds)
+                        continue
+                    }
+                    if (account.value == who) {
+                        shownTo = who
+                        shown = value
+                        emit(value)
+                        break
+                    }
+                    // A change cancels this; one that was taken back at once does not, and is read again.
+                    account.first { it == who }
+                }
+            },
         )
-        docs.settle()
-        block(docs)
+    }.distinctUntilChanged()
+
+    /** Reads; what an earlier run left to do is done when it can be, and does not stop the reading. */
+    private suspend fun <T> look(block: (Page) -> T): T = mutex.withLock {
+        val page = load()
+        try {
+            save(page)
+            tidy(page)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Stays to be done.
+        }
+        block(page)
     }
 
-    private suspend fun <T> change(block: suspend (Docs) -> T): T {
-        val result = locked { docs -> block(docs).also { docs.save() } }
-        revision.update { it + 1 }
-        return result
+    private suspend fun <T> change(block: (Page) -> T): T = mutex.withLock {
+        val page = load()
+        val result = block(page)
+        save(page)
+        tidy(page)
+        result
     }
 
-    private suspend fun <T> read(key: String, serializer: kotlinx.serialization.KSerializer<T>): T? =
-        store.read(key)?.let { json.decodeFromString(serializer, it) }
-
-    private inner class Docs(var journal: JournalDto, var outbox: OutboxDto, var intent: IntentDto) {
-        private var storedJournal = journal
-        private var storedOutbox = outbox
-
-        suspend fun settle() {
-            runIntent()
-            // A finish that noted the recording and did not get to forget the session.
-            val done = outbox.items.mapTo(HashSet()) { it.id }
-            journal = JournalDto(journal.sessions.filterNot { it.id in done })
-            // A guest that signed up keeps the id: what it recorded is no longer a guest's.
-            val me = signedIn()
-            if (me != null && !me.guest) {
-                journal = JournalDto(journal.sessions.map { if (it.guest && sameAccount(it.owner, me.id)) it.copy(guest = false) else it })
-                outbox = outbox.copy(items = outbox.items.map { if (it.guest && sameAccount(it.owner, me.id)) it.copy(guest = false) else it })
+    /** Deletes the recordings [which] names; a session that runs is remembered until its recorder ends it. */
+    private suspend fun discard(which: (Page) -> List<Row>): Unit = mutex.withLock {
+        val page = load()
+        val gone = which(page).filter { it.value != null && it.value.state != RowState.Discarded.id }
+        val stopped = mutableSetOf<String>()
+        for (row in gone) {
+            page.trash += row.files.map(Trash::of)
+            if (row.value?.state == RowState.Open.id && row.id in running) {
+                stopped += row.value.id
+                page.replace(row, Row.of(row.value.copy(state = RowState.Discarded.id, title = null)))
+            } else {
+                page.rows -= row
             }
-            save()
-            emptyTrash()
         }
+        // Heard at once: the microphone must not wait for the disk.
+        mutableDiscarded.update { it + stopped }
+        try {
+            save(page)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A full disk refuses the note too: the files go first and make room for it.
+            deleteTrash(page)
+            save(page)
+        }
+        tidy(page)
+    }
 
-        /** Every step may be repeated: the note goes last. */
-        suspend fun runIntent() {
-            if (intent.merges.isEmpty() && intent.discard.isEmpty()) return
-            for (merge in intent.merges) {
-                journal = JournalDto(
-                    journal.sessions.map { if (sameAccount(it.owner, merge.from)) it.copy(owner = merge.into, guest = false) else it },
-                )
-                outbox = outbox.copy(
-                    items = outbox.items.map { if (sameAccount(it.owner, merge.from)) it.copy(owner = merge.into, guest = false) else it },
+    /** The ledger as it should be now; nothing is written here. */
+    private suspend fun load(): Page {
+        val page = readPage(store)
+        for (merge in merges.value) {
+            page.each { row, value ->
+                if (!value.guest || !sameAccount(value.owner, merge.from)) return@each row
+                row.with(
+                    "owner" to JsonPrimitive(merge.into),
+                    "guest" to JsonPrimitive(false),
+                    "from" to JsonArray((value.from + value.owner).map(::JsonPrimitive)),
                 )
             }
-            val gone = intent.discard.toSet()
-            val trash = outbox.items.filter { it.id in gone }.flatMap { it.files } +
-                journal.sessions.filter { it.id in gone }.flatMap { it.files }
-            outbox = outbox.copy(items = outbox.items.filterNot { it.id in gone }, trash = outbox.trash + trash)
-            saveOutbox()
-            journal = JournalDto(journal.sessions.filterNot { it.id in gone })
-            saveJournal()
-            intent = IntentDto()
-            saveIntent()
-            emptyTrash()
         }
-
-        private suspend fun emptyTrash() {
-            if (outbox.trash.isEmpty()) return
-            val left = outbox.trash.filterNot { files.storage.delete(files.resolve(it.ref())) }
-            outbox = outbox.copy(trash = left)
-            saveOutbox()
+        page.merged = merges.value
+        // A guest that signed up keeps the id: what it recorded is no longer a guest's.
+        val me = signedIn()
+        if (me != null && !me.guest) {
+            page.each { row, value -> if (value.guest && sameAccount(value.owner, me.id)) row.with("guest" to JsonPrimitive(false)) else row }
         }
+        // Whatever recorded it is gone with its process.
+        val over = page.rows.filter { it.value?.state == RowState.Discarded.id && it.value.id !in running }
+        page.rows -= over.toSet()
+        page.trash += over.flatMap { it.files }.map(Trash::of)
+        return page
+    }
 
-        suspend fun saveIntent() {
-            val empty = intent.merges.isEmpty() && intent.discard.isEmpty()
-            store.write(INTENT, if (empty) null else json.encodeToString(IntentDto.serializer(), intent))
+    private suspend fun save(page: Page) {
+        val text = page.changed()
+        if (text != null) {
+            store.write(page.key, text)
+            page.saved()
+            revision.update { it + 1 }
         }
+        merges.update { it - page.merged.toSet() }
+    }
 
-        suspend fun saveOutbox() {
-            if (outbox == storedOutbox) return
-            store.write(OUTBOX, json.encodeToString(OutboxDto.serializer(), outbox))
-            storedOutbox = outbox
-        }
-
-        private suspend fun saveJournal() {
-            if (journal == storedJournal) return
-            store.write(JOURNAL, json.encodeToString(JournalDto.serializer(), journal))
-            storedJournal = journal
-        }
-
-        suspend fun save() {
-            saveOutbox()
-            saveJournal()
+    /** Deletes what is to be deleted; what stays is tried again at the next use. */
+    private suspend fun tidy(page: Page) {
+        if (page.trash.isEmpty()) return
+        deleteTrash(page)
+        try {
+            save(page)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The next use forgets them.
         }
     }
 
-    private companion object {
-        const val JOURNAL = "journal"
-        const val OUTBOX = "outbox"
-        const val INTENT = "intent"
-        val json = Json { ignoreUnknownKeys = true }
+    private suspend fun deleteTrash(page: Page) {
+        page.trash = page.trash.filterNot { item ->
+            val file = item.file ?: return@filterNot false
+            page.uses(file) || files.storage.delete(files.resolve(file.ref()))
+        }
     }
 }
-
-private class Orphan(val id: String, val startedAt: Long, val files: List<FileDto>)
-
-@Serializable
-private data class FileDto(
-    val source: String,
-    val area: String,
-    val path: String,
-    val format: String,
-    val order: Int,
-    val durationMs: Long,
-) {
-    fun ref() = FileRef(area, path)
-
-    fun sameFile(other: FileDto) = area == other.area && path == other.path
-}
-
-@Serializable
-private data class SessionDto(
-    val id: String,
-    val owner: String,
-    val guest: Boolean,
-    val startedAt: Long,
-    val title: String?,
-    val sources: List<String>,
-    val layout: String,
-    val files: List<FileDto> = emptyList(),
-)
-
-@Serializable
-private data class ItemDto(
-    val id: String,
-    val owner: String,
-    val guest: Boolean,
-    val startedAt: Long,
-    val title: String?,
-    val sources: List<String>,
-    val durationMs: Long,
-    val files: List<FileDto>,
-) {
-    fun toPublic() = FinishedRecording(
-        id,
-        owner,
-        files.map { RecordedTrack(SourceKind(it.source), it.ref(), AudioFileFormat.valueOf(it.format), it.durationMs.milliseconds) },
-        durationMs.milliseconds,
-        Instant.fromEpochMilliseconds(startedAt),
-        title,
-        sources.map(::SourceKind),
-    )
-}
-
-private fun RecordingSegment.toDto() =
-    FileDto(source.id, file.area, file.path, format.name, order, duration.inWholeMilliseconds)
-
-@Serializable
-private data class JournalDto(val sessions: List<SessionDto> = emptyList())
-
-@Serializable
-private data class OutboxDto(val items: List<ItemDto> = emptyList(), val trash: List<FileDto> = emptyList())
-
-@Serializable
-private data class MergeDto(val from: String, val into: String)
-
-@Serializable
-private data class IntentDto(val merges: List<MergeDto> = emptyList(), val discard: List<String> = emptyList())

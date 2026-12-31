@@ -8,10 +8,13 @@ import kotlin.time.Instant
 
 /** Who a recording can belong to: the app maps its session state onto this. */
 public sealed interface RecorderAccount {
-    /** Not known yet (a session being restored): nothing is shown and nothing counts as signed out. */
+    /**
+     * Not known: a session being restored, or on its way from one account to the next. Nothing is shown and nothing
+     * counts as signed out.
+     */
     public data object Unknown : RecorderAccount
 
-    /** Nobody is signed in. */
+    /** Nobody is signed in, and nobody is about to be: what guests left behind is offered to whoever holds the device. */
     public data object SignedOut : RecorderAccount
 
     /** Somebody is. */
@@ -48,20 +51,20 @@ public class RecorderFiles(public val storage: AudioStorage, private val root: (
 }
 
 /**
- * A closed piece of one track.
+ * A piece of one track.
  *
  * @property source whose sound.
  * @property file where it is.
  * @property format container and codec.
  * @property order its place in the track.
- * @property duration how long it is.
+ * @property duration how long it is; null while it is being written, and for good when a crash cut it off.
  */
 public data class RecordingSegment(
     val source: SourceKind,
     val file: FileRef,
     val format: AudioFileFormat,
     val order: Int,
-    val duration: Duration,
+    val duration: Duration?,
 )
 
 /**
@@ -71,8 +74,15 @@ public data class RecordingSegment(
  * @property file where it is.
  * @property format container and codec.
  * @property duration how long it is.
+ * @property bytes its size, when the recorder knows it; it may pass 2 GiB.
  */
-public data class RecordedTrack(val source: SourceKind, val file: FileRef, val format: AudioFileFormat, val duration: Duration)
+public data class RecordedTrack(
+    val source: SourceKind,
+    val file: FileRef,
+    val format: AudioFileFormat,
+    val duration: Duration,
+    val bytes: Long? = null,
+)
 
 /**
  * A recording waiting to be taken over.
@@ -103,7 +113,7 @@ public data class FinishedRecording(
  * @property title the person's name for it.
  * @property sources what it records.
  * @property layout tracks or a mix.
- * @property segments the closed pieces.
+ * @property segments the noted pieces, the one that was being written included.
  */
 public data class UnfinishedRecording(
     val id: String,

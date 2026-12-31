@@ -1,11 +1,15 @@
 package stapel.recorder
 
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import stapel.audio.AudioFileFormat
+import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
 import stapel.recorder.testing.InMemoryRecorderStore
+import stapel.runtime.DeviceOnlyStore
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -52,8 +56,8 @@ class LedgerTest {
         val ledger = ledger()
         ledger.record("one")
         ledger.record("two")
-        ledger.accepted("one")
-        ledger.accepted("one")
+        ledger.accepted("one", "alice")
+        ledger.accepted("one", "alice")
         assertEquals(listOf("two"), ledger.ids())
         assertTrue(exists("one.wav"))
     }
@@ -95,8 +99,9 @@ class LedgerTest {
         assertEquals(emptyList(), ledger.ids())
         assertEquals(emptyList(), ledger.unfinished())
         assertEquals(0, ledger.orphanedCount.first())
-        ledger.accepted("one")
-        ledger.discardOwn()
+        assertEquals(false, ledger.accepted("one", "bob"))
+        ledger.discardOwn("bob")
+        ledger.discardOwn("")
         account.value = alice
         assertEquals(listOf("one"), ledger.ids())
         assertEquals(1, ledger.unfinished().size)
@@ -148,31 +153,47 @@ class LedgerTest {
     }
 
     @Test
-    fun aMergeInterruptedAtAnyWriteCompletesOnTheNextStart() = runTest {
-        var interruptions = 0
-        for (failing in 1..6) {
-            store.values.clear()
-            account.value = guest
-            ledger().record("one")
-            ledger().open("cut", RecorderSpec(), Instant.fromEpochMilliseconds(2000))
-            account.value = alice
-            store.failAfter(failing - 1)
-            val failed = try {
-                ledger().merged("guest-1", "alice")
-                false
-            } catch (_: InMemoryRecorderStore.WriteFailed) {
-                true
-            }
-            store.heal()
-            if (!failed) continue
-            interruptions++
-            // The first write notes the merge; before it there is nothing to finish.
-            if (failing == 1) continue
-            val after = ledger()
-            assertEquals(listOf("one"), after.ids(), "failing write $failing")
-            assertEquals(listOf("cut"), after.unfinished().map { it.id }, "failing write $failing")
-        }
-        assertTrue(interruptions >= 4, "only $interruptions writes were interrupted")
+    fun aMergeThatCannotBeWrittenIsDoneByTheNextUse() = runTest {
+        account.value = guest
+        val ledger = ledger()
+        ledger.record("one")
+        account.value = alice
+        store.failAfter(0)
+        assertFailsWith<InMemoryRecorderStore.WriteFailed> { ledger.merged("guest-1", "alice") }
+        store.heal()
+        assertEquals(listOf("one"), ledger.ids())
+        assertEquals(listOf("one"), ledger().ids(), "it was stored, not only shown")
+    }
+
+    @Test
+    fun mergedMovesAGuestsRecordingsOnly() = runTest {
+        val ledger = ledger()
+        ledger.record("one")
+        ledger.merged("alice", "bob")
+        assertEquals(listOf("one"), ledger.ids())
+    }
+
+    @Test
+    fun idsAreComparedAsTheServerDoes() = runTest {
+        account.value = guest
+        val ledger = ledger()
+        ledger.record("one")
+        ledger.merged("GUEST-1", "Alice")
+        account.value = RecorderAccount.SignedIn("ALICE")
+        assertEquals(listOf("one"), ledger.ids())
+        assertEquals(true, ledger.accepted("one", "alice"))
+    }
+
+    @Test
+    fun whatWasTakenFromTheGuestIsAcceptedAfterTheMerge() = runTest {
+        account.value = guest
+        val ledger = ledger()
+        ledger.record("one")
+        account.value = alice
+        ledger.merged("guest-1", "alice")
+        assertEquals(true, ledger.accepted("one", "guest-1"))
+        ledger.discardOwn("alice")
+        assertTrue(exists("one.wav"), "the taker's file")
     }
 
     @Test
@@ -185,7 +206,7 @@ class LedgerTest {
         account.value = bob
         ledger.record("theirs")
         account.value = alice
-        ledger.discardOwn()
+        ledger.discardOwn("alice")
         assertEquals(emptyList(), ledger.ids())
         assertEquals(emptyList(), ledger.unfinished())
         assertEquals(listOf(false, false, true), listOf(exists("mine.wav"), exists("cut-0.wav"), exists("theirs.wav")))
@@ -248,5 +269,175 @@ class LedgerTest {
         ledger.drop("cut")
         assertEquals(emptyList(), ledger.unfinished())
         assertEquals(false, exists("cut-0.wav"))
+    }
+
+    @Test
+    fun oneDamagedRecordingHidesNoOtherAndStaysAsItIs() = runTest {
+        val ledger = ledger()
+        ledger.record("one")
+        val damaged = """{"id":5,"owner":"alice","later":{"a":[1]}}"""
+        val key = store.values.keys.single()
+        store.values[key] = store.values.getValue(key).replace("\"recordings\":[", "\"recordings\":[$damaged,7,")
+        assertEquals(listOf("one"), ledger().ids())
+        assertEquals(2, ledger().unreadable.first())
+        ledger().record("two")
+        ledger().discardOwn("alice")
+        ledger().merged("alice", "bob")
+        assertTrue("$damaged,7" in store.values.getValue(key))
+    }
+
+    @Test
+    fun aTextThatIsNoLedgerIsLeftAndTheWorkGoesOn() = runTest {
+        ledger().record("lost")
+        val key = store.values.keys.single()
+        for (broken in listOf("", "{\"version\":1,\"recor", "[]", "{}", "{\"version\":1,\"recordings\":3,\"trash\":[]}")) {
+            store.values.clear()
+            store.values[key] = broken
+            ledger().record("one")
+            assertEquals(listOf("one"), ledger().ids(), broken)
+            assertEquals(1, ledger().unreadable.first(), broken)
+            assertEquals(broken, store.values[key])
+        }
+    }
+
+    @Test
+    fun whatANewerVersionAddedIsKept() = runTest {
+        ledger().open("one", RecorderSpec(), Instant.fromEpochMilliseconds(1))
+        val key = store.values.keys.single()
+        store.values[key] = store.values.getValue(key).replace("{\"id\"", "{\"colour\":\"red\",\"id\"").replaceFirst("{", "{\"extra\":1,")
+        write("one.wav")
+        ledger().segmentClosed("one", segment("one.wav"))
+        ledger().finish("one", listOf(track("one.wav")), 5.seconds)
+        assertTrue("\"colour\":\"red\"" in store.values.getValue(key) && "\"extra\":1" in store.values.getValue(key))
+    }
+
+    @Test
+    fun aNewerLedgerIsNeitherReadNorWritten() = runTest {
+        ledger().record("one")
+        val key = store.values.keys.single()
+        val newer = store.values.getValue(key).replace("\"version\":1", "\"version\":2")
+        store.values[key] = newer
+        assertFailsWith<IllegalStateException> { ledger().open("two", RecorderSpec(), Instant.fromEpochMilliseconds(1)) }
+        assertFailsWith<IllegalStateException> { ledger().discardOwn("alice") }
+        assertEquals(mapOf(key to newer), store.values.toMap())
+    }
+
+    @Test
+    fun aFormatThisVersionDoesNotKnowIsKeptAndCounted() = runTest {
+        ledger().record("one")
+        ledger().record("two")
+        val key = store.values.keys.single()
+        store.values[key] = store.values.getValue(key).replaceFirst("\"Wav\"", "\"Flac\"")
+        assertEquals(listOf("two"), ledger().ids())
+        assertEquals(1, ledger().unreadable.first())
+        assertTrue(exists("one.wav"))
+        ledger().discardOwn("alice")
+        assertEquals(false, exists("one.wav"), "its owner can still delete it")
+    }
+
+    @Test
+    fun aLockedStoreIsWaitedForAndSaysNothingMeanwhile() = runTest {
+        ledger().record("one")
+        var isLocked = true
+        val locked = object : DeviceOnlyStore {
+            override suspend fun read(key: String): String? = if (isLocked) error("locked") else store.read(key)
+
+            override suspend fun write(key: String, value: String?) = if (isLocked) error("locked") else store.write(key, value)
+        }
+        val ledger = RecorderLedger(locked, files(), account)
+        val seen = mutableListOf<List<String>>()
+        backgroundScope.launch { ledger.pending.collect { all -> seen += all.map { it.id } } }
+        testScheduler.advanceTimeBy(60.seconds)
+        assertEquals(emptyList(), seen)
+        assertFailsWith<IllegalStateException> { ledger.open("two", RecorderSpec(), Instant.fromEpochMilliseconds(1)) }
+        isLocked = false
+        testScheduler.advanceTimeBy(31.seconds)
+        assertEquals(listOf(listOf("one")), seen)
+    }
+
+    @Test
+    fun anotherAccountsListIsTakenAwayBeforeTheStoreIsRead() = runTest {
+        ledger().record("one")
+        var answers = true
+        val slow = object : DeviceOnlyStore by store {
+            override suspend fun read(key: String): String? = if (answers) store.read(key) else awaitCancellation()
+        }
+        val seen = mutableListOf<List<String>>()
+        val ledger = RecorderLedger(slow, files(), account)
+        backgroundScope.launch { ledger.pending.collect { all -> seen += all.map { it.id } } }
+        testScheduler.runCurrent()
+        answers = false
+        account.value = bob
+        testScheduler.runCurrent()
+        assertEquals(listOf(listOf("one"), emptyList()), seen)
+    }
+
+    @Test
+    fun theListFollowsWhatALaterUseCompletes() = runTest {
+        account.value = guest
+        val ledger = ledger()
+        ledger.record("one")
+        account.value = alice
+        val seen = mutableListOf<List<String>>()
+        backgroundScope.launch { ledger.pending.collect { all -> seen += all.map { it.id } } }
+        testScheduler.runCurrent()
+        store.failAfter(0)
+        assertFailsWith<InMemoryRecorderStore.WriteFailed> { ledger.merged("guest-1", "alice") }
+        store.heal()
+        ledger.unfinished()
+        testScheduler.runCurrent()
+        assertEquals(listOf(emptyList(), listOf("one")), seen)
+    }
+
+    @Test
+    fun aFullDiskDoesNotStopADeletion() = runTest {
+        val ledger = ledger()
+        ledger.record("one")
+        val full = object : DeviceOnlyStore by store {
+            override suspend fun write(key: String, value: String?) = if (exists("one.wav")) error("disk full") else store.write(key, value)
+        }
+        RecorderLedger(full, files(), account).discardOwn("alice")
+        assertEquals(false, exists("one.wav"))
+        assertEquals(emptyList(), ledger().ids())
+    }
+
+    @Test
+    fun aRunningSessionHearsThatItWasDeleted() = runTest {
+        val ledger = ledger()
+        ledger.open("live", RecorderSpec(), Instant.fromEpochMilliseconds(1))
+        ledger.discardOwn("alice")
+        assertEquals(setOf("live"), ledger.discarded.value)
+        assertEquals(false, ledger.segmentOpened("live", segment("live-0.wav")))
+        write("live-1.wav")
+        assertEquals(false, ledger.segmentClosed("live", segment("live-1.wav")))
+        assertEquals(false, exists("live-1.wav"))
+        assertEquals(null, ledger.finish("live", listOf(track("live.wav")), 5.seconds))
+        assertEquals(emptySet(), ledger.discarded.value)
+    }
+
+    @Test
+    fun anIdIsUsedOnceAndAFinishedRecordingIsNotDropped() = runTest {
+        val ledger = ledger()
+        ledger.record("one")
+        assertFailsWith<IllegalArgumentException> { ledger.open("one", RecorderSpec(), Instant.fromEpochMilliseconds(1)) }
+        assertFailsWith<IllegalArgumentException> { ledger.finish("one", emptyList(), 5.seconds) }
+        ledger.drop("one")
+        assertEquals(listOf("one"), ledger.ids())
+        assertTrue(exists("one.wav"))
+    }
+
+    @Test
+    fun aFileNameUsedAgainIsNotDeletedForTheOldOne() = runTest {
+        var stuck = true
+        val sticky = object : AudioStorage by storage {
+            override suspend fun delete(handle: AudioHandle): Boolean = !stuck && storage.delete(handle)
+        }
+        val ledger = RecorderLedger(store, RecorderFiles(sticky) { "$root/$it" }, account)
+        ledger.record("one")
+        ledger.discardOwn("alice")
+        ledger.record("one")
+        stuck = false
+        assertEquals(listOf("one"), ledger.ids())
+        assertTrue(exists("one.wav"))
     }
 }

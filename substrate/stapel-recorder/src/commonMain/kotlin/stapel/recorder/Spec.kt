@@ -1,5 +1,6 @@
 package stapel.recorder
 
+import stapel.permissions.PermissionKind
 import kotlin.jvm.JvmInline
 
 /**
@@ -59,13 +60,27 @@ public data class RecorderSpec(
     }
 }
 
-/** Whether a source can be recorded here. */
-public sealed interface SourceAvailability {
+/**
+ * Whether a source can be recorded here. Open: a later release adds answers, so a `when` over it needs an `else`;
+ * one that is not known may be tried, and [Recorder.start] answers.
+ */
+public interface SourceAvailability {
     /** Recording may start. */
     public data object Available : SourceAvailability
 
-    /** The system has to be asked first. */
-    public data object NeedsPermission : SourceAvailability
+    /** The system has to be asked first, and will ask: `Permissions.request` of stapel-permissions before a start. */
+    public data class NeedsPermission(
+        /** For what. */
+        val permission: PermissionKind,
+    ) : SourceAvailability
+
+    /** Refused, and the system will not ask again. */
+    public data class PermissionRefused(
+        /** What was refused. */
+        val permission: PermissionKind,
+        /** Whether the person can change it in the system settings; false when a policy of the device forbids it. */
+        val settingsHelp: Boolean = true,
+    ) : SourceAvailability
 
     /** The platform could do it; this build does not yet. */
     public data object NotBuiltYet : SourceAvailability

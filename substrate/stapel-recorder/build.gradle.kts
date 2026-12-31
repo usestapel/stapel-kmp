@@ -14,6 +14,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.stapelAudio)
+            api(projects.stapelPermissions)
             api(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
