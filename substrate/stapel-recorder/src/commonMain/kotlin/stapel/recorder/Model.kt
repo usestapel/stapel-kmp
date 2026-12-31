@@ -3,6 +3,7 @@ package stapel.recorder
 import stapel.audio.AudioFileFormat
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
+import kotlin.jvm.JvmInline
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -10,7 +11,7 @@ import kotlin.time.Instant
 public sealed interface RecorderAccount {
     /**
      * Not known: a session being restored, or on its way from one account to the next. Nothing is shown and nothing
-     * counts as signed out.
+     * counts as signed out; a recording that runs goes on unseen until it is known who came.
      */
     public data object Unknown : RecorderAccount
 
@@ -51,13 +52,33 @@ public class RecorderFiles(public val storage: AudioStorage, private val root: (
 }
 
 /**
- * A piece of one track.
+ * What a file of a recording is for. Open: a recorder or a later release adds its own, so a `when` over it needs an
+ * `else`; a file whose role is not known is left out of what is played or joined, and deleted with its recording.
+ *
+ * @property id the stable name (`segment`).
+ */
+@JvmInline
+public value class FileRole(public val id: String) {
+    /** The predefined roles. */
+    public companion object {
+        /** A piece of a source's sound, to be joined with the others in their order. */
+        public val Segment: FileRole = FileRole("segment")
+
+        /** The whole sound of a source (or of the mix), made from the segments: never joined with them. */
+        public val Track: FileRole = FileRole("track")
+    }
+}
+
+/**
+ * A noted file of a session: a piece of one track, or the finished track itself.
  *
  * @property source whose sound.
  * @property file where it is.
  * @property format container and codec.
  * @property order its place in the track.
  * @property duration how long it is; null while it is being written, and for good when a crash cut it off.
+ * @property role what it is for. A [FileRole.Track] without a [duration] was being written when the crash came: make it
+ *   again from the segments.
  */
 public data class RecordingSegment(
     val source: SourceKind,
@@ -65,6 +86,7 @@ public data class RecordingSegment(
     val format: AudioFileFormat,
     val order: Int,
     val duration: Duration?,
+    val role: FileRole = FileRole.Segment,
 )
 
 /**
@@ -113,7 +135,10 @@ public data class FinishedRecording(
  * @property title the person's name for it.
  * @property sources what it records.
  * @property layout tracks or a mix.
- * @property segments the noted pieces, the one that was being written included.
+ * @property segments the noted files, the one that was being written included; [RecordingSegment.role] tells the pieces
+ *   from the finished tracks.
+ * @property running this process opened the session and did not end it: its recorder is at work, or gave up with
+ *   [RecorderState.Failed] and left it here. False after a restart.
  */
 public data class UnfinishedRecording(
     val id: String,
@@ -122,6 +147,7 @@ public data class UnfinishedRecording(
     val sources: List<SourceKind>,
     val layout: TrackLayout,
     val segments: List<RecordingSegment>,
+    val running: Boolean = false,
 )
 
 /** A file of an orphaned recording, for "save file". */
@@ -130,6 +156,10 @@ public data class OrphanedFile(
     val handle: AudioHandle,
     /** Container and codec. */
     val format: AudioFileFormat,
+    /** What it is for: beside a finished [FileRole.Track] the segments hold the same sound again. */
+    val role: FileRole,
+    /** How long it is; null when it was cut off and may not play. */
+    val duration: Duration?,
 )
 
 /**

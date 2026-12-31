@@ -22,7 +22,7 @@ public interface RecorderEvent {
         val leftBytes: Long,
     ) : RecorderEvent
 
-    /** A recording cut off by a crash was found at this start. */
+    /** A recording that was cut off was found, once its owner was signed in ([RecorderJournal.unfinished]). */
     public data class Recovered(
         /** Its session id. */
         val sessionId: String,
@@ -91,7 +91,9 @@ public interface Recorder {
     /**
      * The session that was started and not left yet ([RecorderSession.close], or a cancel), running or ended; null
      * when there is none. A screen that is made again (a rotation, a way back) goes on with it. Set before [start]
-     * returns; null as soon as its owner is no longer signed in, while the recording is finished and kept for them.
+     * returns; null while its owner is not the one signed in. [RecorderAccount.Unknown] only hides it: recording goes on,
+     * and it is back when the same account is. On [RecorderAccount.SignedOut] or another account the recording is
+     * finished and kept for its owner ([FinalizeReason.AccountChanged]).
      */
     public val active: StateFlow<RecorderSession?>
 

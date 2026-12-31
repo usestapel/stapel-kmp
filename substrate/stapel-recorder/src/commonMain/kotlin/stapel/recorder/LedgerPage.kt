@@ -174,6 +174,7 @@ internal data class FileDto(
     val area: String,
     val path: String,
     val format: String,
+    val role: String,
     val order: Int = 0,
     val durationMs: Long? = null,
     val bytes: Long? = null,
@@ -196,10 +197,10 @@ internal data class FileDto(
 }
 
 internal fun RecordingSegment.toDto(): FileDto =
-    FileDto(source.id, file.area, file.path, format.name, order, duration?.inWholeMilliseconds)
+    FileDto(source.id, file.area, file.path, format.name, role.id, order, duration?.inWholeMilliseconds)
 
 internal fun RecordedTrack.toDto(): FileDto =
-    FileDto(source.id, file.area, file.path, format.name, 0, duration.inWholeMilliseconds, bytes)
+    FileDto(source.id, file.area, file.path, format.name, FileRole.Track.id, 0, duration.inWholeMilliseconds, bytes)
 
 @Serializable
 internal data class RowDto(
@@ -235,7 +236,7 @@ internal fun RowDto.finished(): FinishedRecording = FinishedRecording(
 )
 
 /** Null when something in it is unknown to this version. */
-internal fun Row.unfinished(): UnfinishedRecording? = value?.takeIf { showable }?.let { row ->
+internal fun Row.unfinished(running: Boolean): UnfinishedRecording? = value?.takeIf { showable }?.let { row ->
     UnfinishedRecording(
         row.id,
         Instant.fromEpochMilliseconds(row.startedAt),
@@ -244,7 +245,8 @@ internal fun Row.unfinished(): UnfinishedRecording? = value?.takeIf { showable }
         checkNotNull(row.trackLayout),
         row.files.map {
             val length: Duration? = it.durationMs?.milliseconds
-            RecordingSegment(SourceKind(it.source), it.ref(), checkNotNull(it.audioFormat), it.order, length)
+            RecordingSegment(SourceKind(it.source), it.ref(), checkNotNull(it.audioFormat), it.order, length, FileRole(it.role))
         },
+        running,
     )
 }

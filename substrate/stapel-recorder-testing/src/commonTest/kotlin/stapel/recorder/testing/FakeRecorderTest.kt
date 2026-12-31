@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import stapel.audio.AudioStorage
+import stapel.recorder.FinalizeReason
 import stapel.recorder.RecorderAccount
 import stapel.recorder.RecorderFailure
 import stapel.recorder.RecorderFiles
@@ -45,5 +46,23 @@ class FakeRecorderTest {
     fun theDefaultRecorderRefusesEverything() = runTest {
         assertEquals(SourceAvailability.NotBuiltYet, UnavailableRecorder.capabilities().availability(SourceKind.Microphone))
         assertEquals(RecorderStart.Refused(RecorderFailure.NotBuiltYet), UnavailableRecorder.start())
+    }
+
+    @Test
+    fun anUnknownAccountHidesARecordingAndAnotherOneEndsIt() = runTest {
+        for (next in listOf(RecorderAccount.SignedOut, RecorderAccount.SignedIn("bob"))) {
+            val recorder = FakeRecorder().apply { owner = "alice" }
+            recorder.start()
+            recorder.session.send(RecorderInput.Prepared)
+            recorder.follow(RecorderAccount.Unknown)
+            assertEquals(null, recorder.active.value)
+            assertIs<RecorderState.Recording>(recorder.session.state.value)
+            recorder.follow(RecorderAccount.SignedIn("ALICE"))
+            assertEquals(recorder.session, recorder.active.value)
+            recorder.follow(RecorderAccount.Unknown)
+            recorder.follow(next)
+            assertEquals(null, recorder.active.value)
+            assertEquals(FinalizeReason.AccountChanged, assertIs<RecorderState.Finalizing>(recorder.session.state.value).reason)
+        }
     }
 }

@@ -21,6 +21,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import stapel.runtime.DeviceOnlyStore
 import stapel.wire.sameAccount
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -93,7 +94,9 @@ public class RecorderLedger(
         page.orphans(account.value).map { row ->
             OrphanedRecording(
                 Instant.fromEpochMilliseconds(row.startedAt),
-                row.files.map { OrphanedFile(files.resolve(it.ref()), checkNotNull(it.audioFormat)) },
+                row.files.map {
+                    OrphanedFile(files.resolve(it.ref()), checkNotNull(it.audioFormat), FileRole(it.role), it.durationMs?.milliseconds)
+                },
             )
         }
     }
@@ -169,7 +172,7 @@ public class RecorderLedger(
 
     override suspend fun unfinished(): List<UnfinishedRecording> = look { page ->
         val me = signedIn() ?: return@look emptyList()
-        page.recordings(RowState.Open) { sameAccount(it.owner, me.id) }.mapNotNull { it.unfinished() }
+        page.recordings(RowState.Open) { sameAccount(it.owner, me.id) }.mapNotNull { it.unfinished(it.id in running) }
     }
 
     private fun signedIn(): RecorderAccount.SignedIn? = account.value as? RecorderAccount.SignedIn

@@ -562,6 +562,43 @@ class LedgerTest {
         assertTrue(exists("one.wav"))
     }
 
+    @Test
+    fun afterACrashATrackIsToldFromItsSegments() = runTest {
+        val ledger = ledger()
+        ledger.segmentIn("cut")
+        ledger.segmentOpened("cut", segment("cut.wav").copy(role = FileRole.Track, duration = null))
+        ledger.segmentOpened("cut", segment("cut.peaks").copy(role = FileRole("peaks")))
+        assertEquals(
+            listOf(FileRole.Segment to 5.seconds, FileRole.Track to null, FileRole("peaks") to 5.seconds),
+            ledger().unfinished().single().segments.map { it.role to it.duration },
+        )
+        ledger.finish("cut", listOf(track("cut.wav")), 5.seconds)
+        assertTrue("\"role\":\"track\"" in text("ledger") && "segment" !in text("ledger"))
+    }
+
+    @Test
+    fun aLostGuestsFilesSayWhatTheyAre() = runTest {
+        account.value = guest
+        val ledger = ledger()
+        ledger.segmentIn("cut")
+        ledger.segmentOpened("cut", segment("cut.wav").copy(role = FileRole.Track, duration = null))
+        account.value = RecorderAccount.SignedOut
+        assertEquals(
+            listOf(FileRole.Segment to 5.seconds, FileRole.Track to null),
+            ledger.orphaned().single().files.map { it.role to it.duration },
+        )
+    }
+
+    @Test
+    fun aRunningSessionIsToldFromOneThatWasCutOff() = runTest {
+        val ledger = ledger()
+        ledger.segmentIn("cut")
+        assertEquals(true, ledger.unfinished().single().running)
+        assertEquals(false, ledger().unfinished().single().running)
+        account.value = RecorderAccount.Unknown
+        assertEquals(emptyList(), ledger().unfinished(), "nobody is known yet")
+    }
+
     private suspend fun RecorderLedger.segmentIn(id: String) {
         write("$id-0.wav")
         open(id, RecorderSpec(), Instant.fromEpochMilliseconds(1))

@@ -67,7 +67,7 @@ public interface RecorderJournal {
 
     /**
      * Notes the file of [segment] before anything is written to it, so that it can always be found and deleted; the
-     * files of the finished tracks too. False when the session is not open (it was deleted): write nothing.
+     * files of the finished tracks too, with [FileRole.Track]. False when the session is not open (it was deleted): write nothing.
      */
     public suspend fun segmentOpened(id: String, segment: RecordingSegment): Boolean
 
@@ -91,7 +91,11 @@ public interface RecorderJournal {
      */
     public suspend fun drop(id: String)
 
-    /** The signed-in account's unfinished sessions (after a crash: what to recover). */
+    /**
+     * The signed-in account's unfinished sessions; empty while nobody is signed in. What to recover: ask each time an
+     * account becomes known, not only when the app starts, and after a [RecorderState.Failed] that kept sound. The
+     * recorder's own session is among them, marked [UnfinishedRecording.running]: leave it alone while it records.
+     */
     public suspend fun unfinished(): List<UnfinishedRecording>
 
     /**

@@ -13,6 +13,7 @@ import stapel.recorder.FinishedRecording
 import stapel.recorder.PausedBy
 import stapel.recorder.RecordedTrack
 import stapel.recorder.Recorder
+import stapel.recorder.RecorderAccount
 import stapel.recorder.RecorderCapabilities
 import stapel.recorder.RecorderEvent
 import stapel.recorder.RecorderFailure
@@ -28,6 +29,7 @@ import stapel.recorder.SourceAvailability
 import stapel.recorder.SourceKind
 import stapel.recorder.TrackLayout
 import stapel.recorder.reduceRecorder
+import stapel.wire.sameAccount
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -40,7 +42,7 @@ public val FakeCapabilities: RecorderCapabilities = RecorderCapabilities(
 
 /**
  * A [Recorder] a test drives: a started session stands in [RecorderState.Preparing] until told otherwise. It follows
- * no account by itself: a sign-out is [leave].
+ * no account by itself: tell it with [follow].
  *
  * @param journal when given, sessions are noted in it and [FakeRecorderSession.finalized] fills its outbox.
  * @param presence told about the session's states.
@@ -100,11 +102,22 @@ public class FakeRecorder(
     /** The owner of the next sessions, as the journal was told by its account. */
     public var owner: String = "fake"
 
-    /** The owner is no longer signed in: the session is not shown any more, and finishes what it has. */
-    public fun leave() {
+    /**
+     * The account is [account] now. [RecorderAccount.Unknown] only hides the session; its owner finds it again; anybody
+     * else, or nobody, ends it with what it has.
+     */
+    public fun follow(account: RecorderAccount) {
+        val last = sessions.lastOrNull() ?: return
+        if (account is RecorderAccount.SignedIn && sameAccount(account.id, last.ownerAccountId)) {
+            if (last.state.value != RecorderState.Idle) mutableActive.value = last
+            return
+        }
         mutableActive.value = null
-        sessions.lastOrNull()?.send(RecorderInput.Finish(FinalizeReason.AccountChanged))
+        if (account != RecorderAccount.Unknown) last.send(RecorderInput.Finish(FinalizeReason.AccountChanged))
     }
+
+    /** Nobody is signed in any more: [follow] with [RecorderAccount.SignedOut]. */
+    public fun leave(): Unit = follow(RecorderAccount.SignedOut)
 
     /** Publishes [event]. */
     public fun emit(event: RecorderEvent) {
