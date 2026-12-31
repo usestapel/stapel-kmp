@@ -1,6 +1,7 @@
 package stapel.showcase.stories.recorder
 
 import androidx.compose.ui.unit.dp
+import stapel.permissions.PermissionKind
 import stapel.recorder.FinalizeReason
 import stapel.recorder.FinishedRecording
 import stapel.recorder.PausedBy
@@ -43,9 +44,12 @@ private fun story(
     RecorderScreen(
         availability,
         state,
+        offerSettings = true,
         fallback = if (upload) ButtonSpec("Upload a file", { event("upload") }, event = StoryEvents.Upload) else null,
     ) { event(it.name.lowercase()) }
 }
+
+private val microphone = PermissionKind("microphone")
 
 private val ready = FinishedRecording(
     "story", "story", emptyList(), 754.seconds, Instant.fromEpochMilliseconds(0), null, listOf(SourceKind.Microphone),
@@ -65,6 +69,10 @@ val storyCatalog: StoryCatalog = StoryCatalog(
         story("saving", "Saving", RecorderState.Finalizing(FinalizeReason.DiskFull, 65.seconds)),
         story("ready", "Saved", RecorderState.Ready(ready)),
         story("failed", "Failed", RecorderState.Failed(RecorderFailure.Busy), upload = true),
+        story("failed-kept", "Failed, the sound is kept", RecorderState.Failed(RecorderFailure.StorageFull, 3_725.seconds)),
+        story("over-an-hour", "Over an hour", RecorderState.Recording(3_725.seconds, mapOf(SourceKind.Microphone to 0.3f))),
+        story("permission", "Permission needed", availability = SourceAvailability.NeedsPermission(microphone)),
+        story("refused", "Permission refused", availability = SourceAvailability.PermissionRefused(microphone), upload = true),
     ),
     environment = StoryEnvironment(bundles = listOf(RecorderUiBundle), locales = listOf("en", "ru", "es")),
 )

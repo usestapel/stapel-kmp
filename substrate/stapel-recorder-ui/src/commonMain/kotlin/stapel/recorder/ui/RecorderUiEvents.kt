@@ -9,6 +9,6 @@ public object RecorderUiEvents : EventCatalog("recorder") {
     public val Pressed: StapelEvent = event(
         "recorder.button.pressed",
         "A button of the recording screen was pressed",
-        "button" to "record, pause, resume, stop or done",
+        "button" to "record, pause, resume, stop, done, settings or check",
     )
 }
