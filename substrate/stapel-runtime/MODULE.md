@@ -34,6 +34,12 @@ The library manifest declares `ACCESS_NETWORK_STATE`.
 - Only the two `DeviceOnlyStore.<platform>.kt` files look up a persistent directory (`StapelRawDirectory`). The iOS mark
   is on the directory, set at every open and covers its files. A store read that fails throws; it is never "absent"
   (`IosDeviceOnlyStoreTest`, `AndroidDeviceOnlyStoreTest`).
+- `CheckedText` (internal API) keeps a text with its SHA-256 (`Sha256`): `wrap` before a write, `read` or `find` after
+  one. A changed byte is `Damaged` on every platform, "cannot be read now" stays an exception, and `find` goes on under
+  the next key, so a damaged text is never written over (`CheckedTextTest`). Its first line never changes its form.
+- The iOS store throws `NotTextException` (internal API, an `IllegalStateException` as before) for bytes that are no
+  UTF-8; Android replaces them without a word, which only a checksum notices. The push and session stores treat it as
+  any other failed read (`DeviceOnlyPushStoreTest`, `UnreadableMarkTest`).
 - `moveToDeviceOnly` (internal API) moves a value out of the preferences: copy, then remove; the new place wins
   (`DeviceOnlyStoreTest`).
 - The chosen language stays in the preferences: it may travel in a backup.
