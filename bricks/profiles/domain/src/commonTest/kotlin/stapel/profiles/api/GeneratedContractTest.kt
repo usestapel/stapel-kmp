@@ -108,6 +108,12 @@ class GeneratedContractTest {
         assertEquals(RelationshipStatus.Self, shown.relationship, "the server's own 'self' is understood")
     }
 
+    @Test
+    fun theSmsCodeOfAContactIsAProofAndAnUnsubscribeAddressIsNot() {
+        assertEquals(true, ProfilesOperations.confirmContactVerification.checksProof)
+        assertEquals(false, ProfilesOperations.unsubscribeNotifications.checksProof)
+    }
+
     private companion object {
         const val PUBLIC = """{"user_id":"u2","display_name":"Grace","avatar_source":"","avatar":"","avatar_image":null,
             "location_id":null,"location_display_name_narrow":LOC,"location_display_name_broad":LOC,"followers_count":3,

@@ -67,4 +67,19 @@ class StapelCodegenPluginTest {
         runner("stapelGenerate").build()
         runner("stapelGenerateCheck").build()
     }
+
+    @Test
+    fun `an operation that may take a proof warns, and fails a module that asks for it`() {
+        project()
+        val schema = File(dir, "contracts/orders/schema.json")
+        schema.writeText(schema.readText().replace("\"in\": \"path\", \"name\": \"id\"", "\"in\": \"path\", \"name\": \"token\"").replace("/orders/{id}/", "/orders/{token}/"))
+        assertContains(runner("stapelGenerate").build().output, "W-PROOF-UNDECIDED operation orders_api_v1_orders_retrieve")
+        assertContains(runner("stapelGenerateCheck").build().output, "path:token")
+        val build = File(dir, "build.gradle.kts")
+        build.writeText(build.readText().replace("packageName.set", "failOnUndecidedProofs.set(true)\n        packageName.set"))
+        assertContains(runner("stapelGenerateCheck").buildAndFail().output, "E-PROOF-UNDECIDED")
+        File(dir, "contracts/orders/overlay.json")
+            .writeText("""{"checks_proof":{"operations":[],"not_proofs":{"orders_api_v1_orders_retrieve":"The order's public number."}}}""")
+        runner("stapelGenerateCheck").build()
+    }
 }

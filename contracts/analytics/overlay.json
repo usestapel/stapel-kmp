@@ -1,6 +1,14 @@
 {
     "module": "stapel-analytics",
     "for_ref": "a43548bdb3571cee703e51741fefbcde43a3f67a",
+    "checks_proof": {
+        "fixes": "The contract has no mark for an operation that checks a typed or presented proof (a password, a one-time code, a passkey, a link's token); drop this entry when it has one.",
+        "source": "stapel-analytics docs/schema.v2.json: the conversions feed",
+        "operations": [],
+        "not_proofs": {
+            "analytics_api_v1_conversions_google_ads_csv_retrieve": "A scheduler's configured secret for a file; nothing is counted or used up."
+        }
+    },
     "operations": {
         "analytics_api_v1_funnels_report_retrieve": {
             "exclude": true,

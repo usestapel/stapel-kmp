@@ -125,6 +125,7 @@ internal object WorkspacesOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<JoinRequestResponse>(), 201 to serializer<JoinRequestResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val deleteJoinCode: OperationSpec<Unit, Unit, DeleteJoinCodeError> = OperationSpec(
@@ -258,6 +259,7 @@ internal object WorkspacesOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<JoinCodeLookupResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getMeAccess: OperationSpec<Unit, AccessResponse, GetMeAccessError> = OperationSpec(
@@ -317,6 +319,7 @@ internal object WorkspacesOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<MemberResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val invitationsClaim: OperationSpec<Unit, InvitationClaimResponse, InvitationsClaimError>
@@ -332,6 +335,7 @@ internal object WorkspacesOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<InvitationClaimResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val invitationsDecline: OperationSpec<Unit, Unit, InvitationsDeclineError> =
@@ -347,6 +351,7 @@ internal object WorkspacesOperations {
                 responseKind = ResponseKind.Empty,
                 success = mapOf(204 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val invitationsResend: OperationSpec<Unit, InvitationResponse, InvitationsResendError> =

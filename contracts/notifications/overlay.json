@@ -1,0 +1,14 @@
+{
+    "module": "stapel-notifications",
+    "for_ref": "836f2fe24ea116cd05816192573fb5bd5fd06380",
+    "checks_proof": {
+        "fixes": "The contract has no mark for an operation that checks a typed or presented proof (a password, a one-time code, a passkey, a link's token); drop this entry when it has one.",
+        "source": "stapel-notifications docs/schema.v2.json: the devices operations",
+        "operations": [],
+        "not_proofs": {
+            "register_device_token": "A device's push address, not a proof.",
+            "unregister_device_token": "A device's push address, not a proof.",
+            "unregister_push_device": "A device's push address, not a proof."
+        }
+    }
+}

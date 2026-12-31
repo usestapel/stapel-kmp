@@ -32,8 +32,11 @@ import stapel.tools.codegen.ir.TypeDecl
 import stapel.tools.codegen.ir.TypeRef
 import stapel.tools.codegen.ir.UnionDecl
 
-/** Contract set → [ApiModel]: schemas, operations, errors, overlay, side files (§3–§7, §13). */
-class ContractParser(private val set: ContractSet) {
+/**
+ * Contract set → [ApiModel]: schemas, operations, errors, overlay, side files (§3–§7, §13). An operation that looks like it
+ * takes a proof and that the overlay does not decide is a warning, and an error with [requireProofDecisions].
+ */
+class ContractParser(private val set: ContractSet, private val requireProofDecisions: Boolean = false) {
     private val diagnostics = Diagnostics()
     private val schema = set.schema
     private val profile: Int = schema.obj("info")?.int("x-stapel-contract") ?: 1
@@ -51,6 +54,7 @@ class ContractParser(private val set: ContractSet) {
         val finalOps = operations.map { op -> remapRequestTypes(op) }
             .map { attachPagination(it, types) }
         documentationDiagnostics(types, finalOps)
+        proofDiagnostics(types, finalOps)
         val pin = set.pin
         return ApiModel(
             brick = module,
@@ -219,6 +223,7 @@ class ContractParser(private val set: ContractSet) {
                 is JsonObject -> c.str("key") ?: c.str("capability")
                 else -> null
             },
+            checksProof = raw.id in set.overlay.checksProof,
             flows = flowsOf(raw, op),
             gatedBy = gatesOf(raw.id),
             requestExample = op.obj("requestBody")?.obj("content")?.obj("application/json")?.let(::firstExample),
@@ -378,6 +383,15 @@ class ContractParser(private val set: ContractSet) {
         }.toSet()
         set.overlay.operations.keys.filter { it !in allIds }.forEach {
             diagnostics.error("E-OVERLAY-STALE", "overlay.json#/operations/$it", "operation $it is not in the pinned contract")
+        }
+        (set.overlay.checksProof + set.overlay.notProofs.keys).filter { it !in allIds }.forEach {
+            diagnostics.error("E-OVERLAY-STALE", "overlay.json#/checks_proof", "operation $it is not in the pinned contract")
+        }
+        set.overlay.notProofs.keys.filter { it in set.overlay.checksProof }.forEach {
+            diagnostics.error("E-OVERLAY-REDUNDANT", "overlay.json#/checks_proof", "operation $it is both marked and decided to be no proof")
+        }
+        set.overlay.notProofs.filterValues { it.isBlank() }.keys.forEach {
+            diagnostics.error("E-PROOF-UNDECIDED", "overlay.json#/checks_proof/not_proofs/$it", "say why it is no proof")
         }
         val pin = set.pin
         if (pin != null && set.overlay.forRef != null && set.overlay.forRef != pin.ref) {
@@ -616,6 +630,23 @@ class ContractParser(private val set: ContractSet) {
             return op
         }
         return op.copy(pagination = Pagination(page.style, cursor, page.itemType))
+    }
+
+    // ---- proofs ----------------------------------------------------------------------------------------
+
+    private fun proofDiagnostics(types: Map<String, TypeDecl>, ops: List<Operation>) {
+        for (op in ops) {
+            if (op.checksProof || op.id in set.overlay.notProofs) continue
+            val reasons = ProofNames.reasons(op, types)
+            if (reasons.isEmpty()) continue
+            val message = "operation ${op.id} looks like it takes a proof (${reasons.joinToString()}): list it in overlay.json, " +
+                "checks_proof.operations if the server counts a refused one or uses it up, else checks_proof.not_proofs with the reason"
+            if (requireProofDecisions) {
+                diagnostics.error("E-PROOF-UNDECIDED", op.pointer, message)
+            } else {
+                diagnostics.warn("W-PROOF-UNDECIDED", op.pointer, message)
+            }
+        }
     }
 
     // ---- documentation ratchet -------------------------------------------------------------------------

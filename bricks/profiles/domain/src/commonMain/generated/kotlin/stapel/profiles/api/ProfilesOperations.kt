@@ -128,6 +128,7 @@ internal object ProfilesOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<ContactResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val deleteMyContact: OperationSpec<Unit, ContactActionResponse, DeleteMyContactError> =

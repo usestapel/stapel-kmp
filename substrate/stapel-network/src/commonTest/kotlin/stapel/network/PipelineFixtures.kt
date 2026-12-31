@@ -60,10 +60,11 @@ fun <B, T> spec(
     responseKind: ResponseKind = ResponseKind.Json,
     success: Map<Int, KSerializer<out T>?>,
     captcha: CaptchaRequirement? = null,
+    checksProof: Boolean = false,
 ): OperationSpec<B, T, TestError> = OperationSpec(
     id = id, module = "auth", method = method, path = path, kind = kind, auth = auth,
     bodyEncoding = bodyEncoding, body = body, responseKind = responseKind, success = success,
-    errors = TestError, captcha = captcha,
+    errors = TestError, captcha = captcha, checksProof = checksProof,
 )
 
 val getMe: OperationSpec<Unit, Me, TestError> = spec(success = mapOf(200 to Me.serializer()))

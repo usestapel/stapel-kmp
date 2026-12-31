@@ -34,3 +34,6 @@ kotlin {
 
 // Generated round-trip fixtures (every named example of the pinned contract).
 kotlin.sourceSets.getByName("commonTest").kotlin.srcDir("src/commonTest/generated/kotlin")
+
+// The table of 401 cases shared with the web libraries, which stapel-network keeps (ProofOperationsTest).
+kotlin.sourceSets.getByName("jvmTest").resources.srcDir(rootProject.file("substrate/stapel-network/src/jvmTest/resources"))

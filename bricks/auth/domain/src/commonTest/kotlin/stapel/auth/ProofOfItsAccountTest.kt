@@ -1,6 +1,8 @@
 package stapel.auth
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -22,6 +24,8 @@ import stapel.auth.presentation.OtpSignInIntent
 import stapel.auth.presentation.OtpSignInPresenter
 import stapel.auth.presentation.OtpSignInState
 import stapel.auth.session.AuthTokenRefresher
+import stapel.auth.session.SessionChange
+import stapel.auth.session.SignOutReason
 import stapel.auth.session.accountId
 import stapel.cache.StapelCache
 import stapel.cache.StapelCacheConfig
@@ -62,6 +66,9 @@ class ProofOfItsAccountTest {
 
         /** What the server says to a code request. */
         var requested: WireOutcome = json(OtpSentResponse.serializer(), sent)
+
+        /** Whom the code signs in, when it does not only prove a contact. */
+        var signsIn: AuthResponse? = null
         private val deps = NetworkDependencies(testEnvironment(), clock, SequentialIdGenerator())
         private val bare = StapelTransport(deps, transport = this)
         val sessions = SessionManager(
@@ -84,6 +91,7 @@ class ProofOfItsAccountTest {
             return when {
                 named != null && named != user -> refused(409, ExpectedAccount.DEFAULT_MISMATCH_CODE)
                 path.endsWith("/request/") -> requested
+                path.endsWith("/verify/") && signsIn != null -> json(AuthResponse.serializer(), signsIn!!).also { jar = signsIn!!.user.id }
                 path.endsWith("/verify/") -> json(AuthResponse.serializer(), session(user ?: "new", AuthResponseStatus.Modified))
                 user == null -> refused(401, "error.401.refresh_not_provided")
                 path == "/auth/api/v1/me/" -> json(User.serializer(), user(user))
@@ -175,6 +183,33 @@ class ProofOfItsAccountTest {
         runCurrent()
         world.code()
         assertEquals(listOf<String?>(null, null), (world.sentTo("/request/") + world.sentTo("/verify/")).map { it.named })
+    }
+
+    /**
+     * The page knows the guest g; by the time the code is sent the cookies are g's still, another guest's, or gone. This server
+     * answers 409 to any request that names somebody else: the sign-in names nobody, is sent once and is made. Whose
+     * the cookies were is not known here, so g's data stays g's whatever the server says it merged.
+     */
+    @Test
+    fun aSignInIsMadeWhoeverTheCookiesAreAndMovesNoGuestsData() = runTest {
+        for (jar in listOf("g", "b", null)) for (channel in OtpChannel.entries) {
+            val world = World(this, cookies = true)
+            world.sessions.restore()
+            world.signIn("g", SessionKind.Anonymous)
+            val changes = mutableListOf<SessionChange>()
+            backgroundScope.launch { world.auth.session.changes.toList(changes) }
+            world.form.dispatch(OtpSignInIntent.RequestCode(channel, "c"))
+            runCurrent()
+            world.jar = jar
+            world.signsIn = session("u1", AuthResponseStatus.Merged)
+            world.code()
+            assertIs<OtpSignInState.Done>(world.form.state.value, "$channel, cookies of $jar")
+            assertEquals(listOf<String?>(null), world.sentTo("/verify/").map { it.named }, "$channel, cookies of $jar")
+            assertEquals("u1", world.account)
+            assertEquals(SessionChange.SignedOut("g", SignOutReason.AccountChanged), changes.first(), "$channel, cookies of $jar")
+            assertEquals("u1", assertIs<SessionChange.SignedIn>(changes.last()).user.id)
+            assertEquals(2, changes.size, "$changes")
+        }
     }
 
     /** "You are already signed in as b" is shown, and only that: the guest's session stays until the person chooses. */

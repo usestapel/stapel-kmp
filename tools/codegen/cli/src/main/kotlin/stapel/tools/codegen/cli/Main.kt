@@ -100,7 +100,7 @@ private fun gen(a: Args, out: Appendable, err: Appendable): Int {
     val existing = java.util.TreeMap(Generator.existingFiles(target))
     Generator.existingFiles(testTarget).forEach { (k, v) -> existing[Generator.TEST_PREFIX + k] = v }
     val previousLock = existing[Generator.LOCK]?.let(::parseJsonObject)
-    val generation = Generator(brick, contracts, acceptRenames = a.flag("accept-renames")).run(previousLock)
+    val generation = Generator(brick, contracts, acceptRenames = a.flag("accept-renames"), requireProofDecisions = true).run(previousLock)
     val set = ContractSet.load(brick, contracts)
     val (ratchetProblems, nextRatchet) = Generator.ratchet(set, generation.report, existing[Generator.REPORT], a.flag("update-ratchet"))
 

@@ -209,7 +209,7 @@ public class SetPasswordPresenter(private val auth: StapelAuth, context: Present
             is StapelResult.Ok -> when (answer) {
                 is PasswordChangedResponse -> Proved(null)
                 // A guest promoted by the proof comes back signed in again.
-                is AuthResponse -> Proved((auth.sessionImpl.sessionOrRefusal(answer) as? Completion.Refused)?.error)
+                is AuthResponse -> Proved((auth.sessionImpl.sessionOrRefusal(answer, auth.sessionManager.state.value) as? Completion.Refused)?.error)
                 else -> Proved(AuthError(AuthErrorReason.Unsupported, null))
             }
             is StapelResult.Err -> Proved(AuthError.of(r.error))

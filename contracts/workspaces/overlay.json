@@ -1,0 +1,20 @@
+{
+    "module": "stapel-workspaces",
+    "for_ref": "740ea53a094995e661ce0c7cecac874eebbbbcc8",
+    "checks_proof": {
+        "fixes": "The contract has no mark for an operation that checks a typed or presented proof (a password, a one-time code, a passkey, a link's token); drop this entry when it has one.",
+        "source": "stapel-workspaces views.py: accept and decline use the invitation's token up, claim mints one sign-in grant at a time for it, a join code is typed and its tries are counted per account (JoinCodeThrottle)",
+        "operations": [
+            "workspaces_api_v1_invitations_accept_create",
+            "workspaces_api_v1_invitations_claim_create",
+            "workspaces_api_v1_invitations_decline_create",
+            "workspaces_api_v1_join_codes_retrieve",
+            "workspaces_api_v1_join_requests_create"
+        ],
+        "not_proofs": {
+            "workspaces_api_v1_invitations_retrieve": "Shows what an invitation is to; the token stays valid.",
+            "workspaces_api_v1_members_password_reset_create": "Sets a member's password; none is checked.",
+            "workspaces_api_v1_members_provision_create": "Sets the password of a new account; none is checked."
+        }
+    }
+}

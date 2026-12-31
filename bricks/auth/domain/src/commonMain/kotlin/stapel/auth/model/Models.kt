@@ -73,7 +73,10 @@ public enum class SignInKind {
     /** A new account was created (or a guest was promoted in place). */
     Registered,
 
-    /** A guest was folded into an existing account: the user id changed. */
+    /**
+     * The server says that it folded a guest into this account. For showing only, not for moving data: it does not say which
+     * guest. `SessionChange.Merged` does, and is sent only when that is certain.
+     */
     Merged,
 
     /** The account was modified (contact change flows). */
