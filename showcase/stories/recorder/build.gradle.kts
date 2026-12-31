@@ -9,6 +9,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.stapelShowcase)
             api(projects.stapelRecorderUi)
+            implementation(projects.stapelPermissionsMicrophone)
         }
     }
 }

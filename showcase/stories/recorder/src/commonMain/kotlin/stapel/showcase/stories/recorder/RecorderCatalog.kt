@@ -3,6 +3,7 @@ package stapel.showcase.stories.recorder
 import androidx.compose.ui.unit.dp
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionStatus
+import stapel.permissions.microphone.Microphone
 import stapel.recorder.FinalizeReason
 import stapel.recorder.FinishedRecording
 import stapel.recorder.PausedBy
@@ -50,7 +51,7 @@ private fun story(
     ) { event(it.name.lowercase()) }
 }
 
-private val microphone = PermissionKind("microphone")
+private val microphone = PermissionKind.Microphone
 
 private val ready = FinishedRecording(
     "story", "story", emptyList(), 754.seconds, Instant.fromEpochMilliseconds(0), null, listOf(SourceKind.Microphone),
