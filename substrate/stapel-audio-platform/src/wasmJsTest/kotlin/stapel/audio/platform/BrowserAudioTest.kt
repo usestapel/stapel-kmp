@@ -197,6 +197,19 @@ class BrowserAudioTest {
     }
 
     @Test
+    fun aRecorderThatCannotStartTurnsTheMicrophoneOff() = runTest(timeout = 30.seconds) {
+        val storage = AudioStorage.memory("broken-probe")
+        val engine = MediaRecorderEngine(storage, negotiatedRecordingType())
+        breakMediaRecorder()
+        try {
+            assertIs<stapel.audio.AudioFailure.Platform>(engine.start(storage.create("probe.webm")))
+            assertEquals("ended", brokenTracks(), "the microphone stays on for nobody")
+        } finally {
+            mendMediaRecorder()
+        }
+    }
+
+    @Test
     fun aRecordingBehindARedirectIsDownloadedWithTheBearerForItsOwnOriginOnly() = runTest {
         // The Karma server's media route (gradle/karma.config.d/stapel.js), over the real browser transport.
         val origin = pageOrigin()
@@ -253,6 +266,31 @@ class BrowserAudioTest {
         assertEquals("audio/mp4", mimeOfName("x.m4a"))
     }
 }
+
+/** `new MediaRecorder` throws from here on, and the streams the page is given are remembered. */
+@JsFun(
+    """() => {
+        const devices = navigator.mediaDevices;
+        const real = { recorder: globalThis.MediaRecorder, get: devices.getUserMedia, streams: [] };
+        globalThis.stapelBroken = real;
+        devices.getUserMedia = async (what) => { const s = await real.get.call(devices, what); real.streams.push(s); return s; };
+        globalThis.MediaRecorder = class { constructor() { throw new Error('broken'); } };
+    }""",
+)
+private external fun breakMediaRecorder()
+
+@JsFun(
+    """() => {
+        globalThis.MediaRecorder = globalThis.stapelBroken.recorder;
+        delete navigator.mediaDevices.getUserMedia;
+        globalThis.stapelBroken.streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
+    }""",
+)
+private external fun mendMediaRecorder()
+
+/** The states of the microphone's tracks, joined by a comma. */
+@JsFun("() => globalThis.stapelBroken.streams.flatMap((s) => s.getTracks().map((t) => t.readyState)).join(',')")
+private external fun brokenTracks(): String
 
 @JsFun("() => window.location.origin")
 private external fun pageOrigin(): String

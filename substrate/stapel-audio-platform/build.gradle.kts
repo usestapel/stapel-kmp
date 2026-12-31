@@ -23,6 +23,7 @@ kotlin {
             implementation(projects.stapelPermissionsMicrophone)
             implementation(projects.stapelConfig)
             implementation(projects.stapelRuntime)
+            implementation(projects.stapelSession)
             implementation(projects.stapelDi)
             implementation(libs.kotlinx.coroutines.core)
         }

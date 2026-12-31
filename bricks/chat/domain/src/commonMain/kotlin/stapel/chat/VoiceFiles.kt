@@ -44,7 +44,9 @@ import stapel.session.SessionState
 import stapel.wire.sameAccount
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
+import kotlin.math.absoluteValue
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -87,11 +89,13 @@ internal data class VoiceState(
  *
  * - The state ([VoiceState]) is written before the microphone opens; without it there is no recording.
  * - A sign-out or a lost conversation first writes `erase` into the folder, then empties it, the mark last. What is left of
- *   that is finished after 5 s, when the app comes to the foreground, before the owner records again and at the next start.
+ *   that is finished after 5 s and at growing intervals, when the app comes to the foreground, before the owner records again
+ *   and at the next start.
  * - Another account taking over leaves `held`: the outbox files stay, as their messages do; the rest goes. A session that
  *   expired and keeps what was not sent leaves `held-drafts`: finished recordings stay too.
  * - The first state that says who is signed in, or that nobody is, clears what a killed app left. A file with a running
  *   beat is another window's and stays, as does one the outbox may still send.
+ * - What the storage or the cache does not answer is not known: nothing is deleted on it, and the question is asked again.
  *
  * Nothing is deleted while the session is `Initializing`, `Undetermined` or [Erasure.Unknown], unfinished erasures included.
  */
@@ -119,10 +123,21 @@ internal class VoiceFiles(
     /** The mark an owner's folder still has to get: without it the next start takes its messages for signed out of. */
     private val unmarked = mutableMapOf<String, String>()
 
+    /** Recordings of this run that could not be deleted yet. */
+    private val loose = mutableSetOf<AudioHandle>()
+
+    /** Whether the storage has ever listed: one that has and does not answer has failed, another may be unable to list. */
+    private var listed = false
+
     /** Sessions up to this generation are over: they record nothing any more. */
     @Volatile
     private var over = 0L
-    private var settled = false
+
+    /** What the first known state asks for, until all of it is done. Only [follow] uses it. */
+    private enum class Start { Unknown, SignedOut, Expired, Done }
+
+    private var start = Start.Unknown
+    private var retrying: Job? = null
 
     /** The bound storage; deleting a recording deletes its state with it. */
     val storage: AudioStorage = object : AudioStorage by base {
@@ -153,6 +168,17 @@ internal class VoiceFiles(
         return scope.launch { empty(ownerOf(account), null) }
     }
 
+    /** Another window signed [account] out and erases: only what this one holds goes, for the account may be back there. */
+    fun letGo(account: String): Job {
+        over = maxOf(over, session.state.value.generation() ?: 0)
+        return scope.launch {
+            val owner = ownerOf(account)
+            val gone = files { close { it.owner == owner } }
+            stop(gone)
+            files { deleteAll(gone) }
+        }
+    }
+
     /** [account] gave up what was kept for it; it is not signed in. */
     fun discard(account: String): Job = scope.launch { empty(ownerOf(account), null) }
 
@@ -171,8 +197,9 @@ internal class VoiceFiles(
             }
             stop(gone)
             files {
-                gone.forEach { place -> place.handle?.let { delete(it) } }
+                deleteAll(gone)
                 markKept()
+                if (unmarked.isNotEmpty()) again()
             }
         }
     }
@@ -186,9 +213,18 @@ internal class VoiceFiles(
         stop(mine)
         if (files { finish(owner, conversation) }) return
         logger.warn(TAG) { "recordings could not be deleted yet" }
-        scope.launch {
-            delay(RETRY)
-            finishOwed()
+        again()
+    }
+
+    /** Tries what is owed again, soon at first, until nothing is. */
+    private fun again() {
+        retrying?.cancel()
+        retrying = scope.launch {
+            var wait = RETRY
+            do {
+                delay(wait)
+                wait = minOf(wait * 2, QUIET)
+            } while (!finishOwed())
         }
     }
 
@@ -214,17 +250,26 @@ internal class VoiceFiles(
         val part = folder(owner, conversation)
         val key = owner to conversation
         val items = part.items()
-        if (items == null && lists()) return false
-        val marked = items?.any { it.name == ERASE } == true
+        if (items == null) {
+            if (lists()) return false
+            if (key !in owed) return true
+            // Told to clear, it may have failed as silently: then the mark is still there.
+            part.clear()
+            return (base.length(part.create(ERASE)) < 0).also { if (it) owed -= key }
+        }
+        val marked = items.any { it.name == ERASE }
         // Its mark is gone: another window finished it, and what lies there now was recorded since.
-        if (!marked && owed[key] == true && items != null) owed -= key
+        if (!marked && owed[key] == true) owed -= key
         if (!marked && key !in owed) return true
         if (key !in owed) owed[key] = true
         return clear(part).also { if (it) owed -= key }
     }
 
-    /** Whether the bound storage can say what it holds; then a part that cannot has failed. */
-    private suspend fun lists(): Boolean = base.items() != null && base.folders() != null
+    /** Whether the bound storage can say what it holds, now or ever before; then a part that cannot has failed. */
+    private suspend fun lists(): Boolean {
+        if (!listed) listed = base.items() != null && base.folders() != null
+        return listed
+    }
 
     /** Deletes all of [part], the mark last; false when something is left. A storage that cannot list is only told to clear. */
     private suspend fun clear(part: AudioStorage): Boolean {
@@ -243,16 +288,27 @@ internal class VoiceFiles(
         return done
     }
 
-    private suspend fun finishOwed() {
-        if (!session.state.value.known()) return
-        val left = files {
+    /** False when something is still owed, or cannot be known. */
+    private suspend fun finishOwed(): Boolean {
+        if (!session.state.value.known()) return true
+        val done = files {
             markKept()
-            val stored = voices.folders().orEmpty().flatMap { owner ->
-                listOf(owner to null) + voices.folder(owner).folders().orEmpty().map { owner to it }
+            for (handle in loose.toList()) if (delete(handle)) loose -= handle
+            var known = true
+            val stored = mutableSetOf<Pair<String, String?>>()
+            val owners = owners()
+            if (owners == null && lists()) known = false
+            for (owner in owners.orEmpty()) {
+                stored += owner to null
+                val conversations = voices.folder(owner).folders()
+                if (conversations == null) known = false
+                conversations.orEmpty().mapTo(stored) { owner to it }
             }
-            (owed.keys + stored).toList().count { (owner, conversation) -> !finish(owner, conversation) }
+            val left = (owed.keys + stored).count { (owner, conversation) -> !finish(owner, conversation) }
+            known && left == 0 && unmarked.isEmpty() && loose.isEmpty()
         }
-        if (left > 0) logger.warn(TAG) { "recordings could not be deleted yet" }
+        if (!done) logger.warn(TAG) { "recordings could not be deleted yet" }
+        return done
     }
 
     /** Whether [owner] has a folder: a mark alone makes none. */
@@ -277,129 +333,236 @@ internal class VoiceFiles(
         val account = state.accountId()
         if (account == null && state !is SessionState.Unauthenticated) return
         if (state.generation().let { it != null && it <= over }) return
-        val first = !settled
-        settled = true
-        finishOwed()
-        when {
-            account != null -> sweepFor(account)
-            !first || state !is SessionState.Unauthenticated -> Unit
-            // The start itself ended the session and nobody chose it: the cache keeps the messages too.
-            state.cause == SessionEnd.StorageLost || state.cause == SessionEnd.Expired && session.keepsUnsent(SessionEnd.Expired) ->
-                files { owners().filter { !held(it) }.forEach { keep(it, HELD_DRAFTS) } }
-            else -> sweepSignedOut()
+        if (start == Start.Unknown) {
+            start = when {
+                state !is SessionState.Unauthenticated -> Start.Done
+                // The start itself ended the session and nobody chose it: the cache keeps the messages too.
+                state.cause == SessionEnd.StorageLost || state.cause == SessionEnd.Expired && session.keepsUnsent(SessionEnd.Expired) -> Start.Expired
+                else -> Start.SignedOut
+            }
+        }
+        if (!finishOwed()) again()
+        var wait = RETRY
+        while (!sweep(state, account)) {
+            delay(wait)
+            wait = minOf(wait * 2, QUIET)
+            finishOwed()
         }
     }
 
-    private suspend fun owners(): List<String> = voices.folders().orEmpty()
+    /** False when something could not be judged or deleted: it is to be done again. */
+    private suspend fun sweep(state: SessionState, account: String?): Boolean = when {
+        account != null -> sweepFor(state, account)
+        start == Start.Expired -> keepExpired()
+        start == Start.SignedOut -> sweepSignedOut(state)
+        else -> true
+    }
 
-    private suspend fun held(owner: String): Boolean = voices.folder(owner).items().orEmpty().any { it.name == HELD || it.name == HELD_DRAFTS }
-
-    /** [account] is signed in: what nobody holds goes, of the others all but what their outboxes have. */
-    private suspend fun sweepFor(account: String) {
-        val own = ownerOf(account)
-        files {
-            unmarked -= own
-            for (owner in owners()) {
-                val part = voices.folder(owner)
-                if (owner == own) {
-                    part.items().orEmpty().filter { it.name == HELD || it.name == HELD_DRAFTS }.forEach { base.delete(it) }
-                } else if (!held(owner)) {
-                    keep(owner, HELD)
+    private suspend fun keepExpired(): Boolean {
+        val done = files {
+            var done = true
+            for (owner in owners() ?: return@files false) {
+                when (held(owner)) {
+                    null -> done = false
+                    false -> keep(owner, HELD_DRAFTS)
+                    true -> Unit
                 }
             }
+            done && unmarked.isEmpty()
         }
-        deleteSilent { true }
+        if (done) start = Start.Done
+        return done
+    }
+
+    /** The owners that have a folder; an app's own folders beside them are none. Null when the storage does not say. */
+    private suspend fun owners(): List<String>? = voices.folders()?.filter { OWNER.matches(it) }
+
+    /** Null when the storage does not say. */
+    private suspend fun held(owner: String): Boolean? = voices.folder(owner).items()?.any { it.name == HELD || it.name == HELD_DRAFTS }
+
+    /** [account] is signed in: what nobody holds goes, of the others all but what their outboxes have. */
+    private suspend fun sweepFor(state: SessionState, account: String): Boolean {
+        val own = ownerOf(account)
+        val left = files {
+            if (session.state.value != state) return@files emptyList()
+            unmarked -= own
+            close { it.owner != own && it.kind != VoiceState.Kind.Outbox }
+        }
+        stop(left)
+        var done = files {
+            deleteAll(left)
+            val marks = voices.folder(own).items()?.filter { it.name == HELD || it.name == HELD_DRAFTS }
+            marks != null && marks.count { !base.delete(it) } == 0
+        }
+        if (start == Start.Expired) start = Start.Done
+        // Before they are marked as held: nobody was signed in, and the storage could not say yet what was there.
+        if (start == Start.SignedOut && !clearSignedOut(state, except = own)) return false
+        start = Start.Done
+        files {
+            val owners = owners()
+            if (owners == null) done = false
+            for (owner in owners.orEmpty()) {
+                if (owner == own) continue
+                when (held(owner)) {
+                    null -> done = false
+                    false -> keep(owner, HELD)
+                    true -> Unit
+                }
+            }
+            if (unmarked.isNotEmpty()) done = false
+        }
+        return deleteSilent { true } && done
     }
 
     /**
      * Nobody is signed in at a start: a sign-out may have been cut off, so all of an owner goes whose messages are not held,
      * unless another window still has a recording of it.
      */
-    private suspend fun sweepSignedOut() {
-        val (idle, busy) = files { owners().filter { !held(it) }.map { it to unsent(it) } }.partition { it.second.isEmpty() }
-        for ((owner, _) in idle) empty(owner, null)
+    private suspend fun sweepSignedOut(state: SessionState): Boolean {
         // At once: the next person may sign in before the wait below is over, and their start keeps such files.
-        files { for ((owner, _) in busy) deleteAllBut(owner, unsent(owner)) }
-        val earlier = files { earlier() }
-        if (busy.isEmpty() && earlier.isEmpty() && files { owners() }.isEmpty()) return
-        deleteSilent(wait = earlier.isNotEmpty()) { owner -> voices.folder(owner).items().orEmpty().none { it.name == HELD_DRAFTS } }
-        for ((owner, _) in busy) if (files { unsent(owner) }.isEmpty()) empty(owner, null)
-        // Folders of the storage's own by account: an outbox that is held may name their files.
-        if (earlier.isNotEmpty() && cache.holdsOthers() == false) {
-            files {
-                if (session.state.value !is SessionState.Unauthenticated) return@files
-                earlier().forEach { (name, before) -> if (earlier[name] == before) base.folder(name).clear() }
+        val cleared = clearSignedOut(state)
+        val silent = deleteSilent { owner -> voices.folder(owner).items()?.none { it.name == HELD_DRAFTS } }
+        if (!cleared || !silent || !clearSignedOut(state, idleOnly = true)) return false
+        start = Start.Done
+        return true
+    }
+
+    /**
+     * Deletes what is sent, or cannot be read, of the owners that are not marked, and all of an owner without unsent recordings;
+     * [idleOnly], the latter alone. False when that could not be judged for all but [except].
+     */
+    private suspend fun clearSignedOut(state: SessionState, except: String? = null, idleOnly: Boolean = false): Boolean {
+        // The app may have been closed after messages were set aside and before their recordings were marked.
+        val waiting = cache.holdsOthers()
+        return files {
+            if (session.state.value != state) return@files false
+            var done = waiting != null
+            for (owner in owners() ?: return@files false) {
+                if (owner == except) continue
+                val held = held(owner)
+                val unsent = unsent(owner)
+                when {
+                    held == null || unsent == null -> done = false
+                    held || waiting != false -> Unit
+                    unsent.isEmpty() -> {
+                        owed[owner to null] = mark(voices.folder(owner), ERASE)
+                        if (!finish(owner, null)) again()
+                    }
+                    !idleOnly -> if (!deleteAllBut(owner, unsent)) done = false
+                }
             }
+            done
         }
     }
 
     /** Deletes the recordings of [owner] except [kept] and what this run holds. Under [lock]. */
-    private suspend fun deleteAllBut(owner: String, kept: List<Found>) {
+    private suspend fun deleteAllBut(owner: String, kept: List<Found>): Boolean {
         val stay = kept.map { it.file.id.removeSuffix(STATE) }.toSet() + places.mapNotNull { it.handle?.id }
         val part = voices.folder(owner)
-        for (conversation in part.folders().orEmpty()) {
-            for (item in part.folder(conversation).items().orEmpty()) if (item.name != ERASE && item.id.removeSuffix(STATE) !in stay) base.delete(item)
+        var done = true
+        for (conversation in part.folders() ?: return false) {
+            val items = part.folder(conversation).items()
+            if (items == null) done = false
+            for (item in items.orEmpty()) if (item.name != ERASE && item.id.removeSuffix(STATE) !in stay && !base.delete(item)) done = false
         }
+        return done
     }
-
-    /** The folders by account the storage made itself, each with its files and their lengths. Under [lock]. */
-    private suspend fun earlier(): Map<String, Map<String, Long>> = base.folders().orEmpty().filter { it.startsWith("account-") }
-        .associateWith { name -> base.folder(name).items().orEmpty().associate { it.id to base.length(it) } }
 
     /** A state read from the disk; [sound] is null when there is none beside it. */
     private data class Found(val owner: String, val sound: AudioHandle?, val file: AudioHandle, val state: VoiceState)
 
-    /** The recordings and drafts of [owner] that this run does not hold; a state that cannot be read is none of them. */
-    private suspend fun unsent(owner: String): List<Found> {
+    /** The recordings and drafts of [owner] that this run does not hold; null when the storage does not say. */
+    private suspend fun unsent(owner: String): List<Found>? {
         val mine = places.mapNotNull { it.handle?.id }.toSet()
         val part = voices.folder(owner)
-        return part.folders().orEmpty().flatMap { conversation ->
-            val items = part.folder(conversation).items().orEmpty()
-            items.filter { it.name.endsWith(STATE) }.mapNotNull { file ->
+        val found = mutableListOf<Found>()
+        for (conversation in part.folders() ?: return null) {
+            val items = part.folder(conversation).items() ?: return null
+            for (file in items) {
                 val id = file.id.removeSuffix(STATE)
-                val state = if (id in mine) null else read(file)
-                if (state == null || state.state == VoiceState.Kind.Outbox) null else Found(owner, items.firstOrNull { it.id == id }, file, state)
+                if (!file.name.endsWith(STATE) || id in mine) continue
+                val state = read(file) ?: return null
+                if (state.state != VoiceState.Kind.Outbox) found += Found(owner, items.firstOrNull { it.id == id }, file, state)
             }
+        }
+        return found
+    }
+
+    /** Deletes the recordings and drafts of the owners that [match] whose state does not change any more; false when that is not known of all. */
+    private suspend fun deleteSilent(match: suspend (String) -> Boolean?): Boolean {
+        var done = true
+        val before = mutableListOf<Found>()
+        files {
+            val owners = owners()
+            if (owners == null) done = false
+            for (owner in owners.orEmpty()) {
+                val matches = match(owner)
+                val unsent = if (matches == false) emptyList() else unsent(owner)
+                if (matches == null || unsent == null) done = false else before += unsent
+            }
+        }
+        val (old, recent) = before.partition { isOld(it.state) }
+        if (old.isNotEmpty()) {
+            // The clock may have been set, or the device just woken: another window writes a new beat within this time.
+            quiet(GLANCE)
+            if (!deleteUnchanged(old)) done = false
+        }
+        if (recent.isNotEmpty()) {
+            quiet(QUIET)
+            if (!deleteUnchanged(recent)) done = false
+        }
+        return done
+    }
+
+    private suspend fun deleteUnchanged(before: List<Found>): Boolean {
+        val named = cache.peek(ChatSpecs.outbox)?.data.orEmpty().mapNotNullTo(mutableSetOf()) { it.voice?.recording }
+        return files {
+            var done = true
+            for (owner in before.map { it.owner }.distinct()) {
+                val unsent = unsent(owner)
+                if (unsent == null) done = false
+                for (now in unsent.orEmpty()) {
+                    if (now !in before || now.file.id.removeSuffix(STATE) in named) continue
+                    // A browser writes the sound at the end, and may slow a hidden page down.
+                    if (now.sound == null && !isOld(now.state)) continue
+                    deleteOrOwe(AudioHandle(now.file.id.removeSuffix(STATE)))
+                }
+            }
+            done
         }
     }
 
-    /** Deletes the recordings and drafts of the owners that [match] whose state did not change for [QUIET]; with [wait] it takes that long in any case. */
-    private suspend fun deleteSilent(wait: Boolean = false, match: suspend (String) -> Boolean) {
-        val before = files { owners().filter { match(it) }.flatMap { unsent(it) } }.associateBy { it.file.id }
-        if (before.isEmpty() && !wait) return
-        quiet()
-        val named = cache.peek(ChatSpecs.outbox)?.data.orEmpty().mapNotNullTo(mutableSetOf()) { it.voice?.recording }
-        files {
-            for (now in owners().flatMap { unsent(it) }) {
-                if (before[now.file.id] != now || now.file.id.removeSuffix(STATE) in named) continue
-                // A browser writes the sound at the end, and may slow a hidden page down.
-                if (now.sound == null && clock.now().toEpochMilliseconds() - now.state.beat < SOUNDLESS.inWholeMilliseconds) continue
-                delete(AudioHandle(now.file.id.removeSuffix(STATE)))
-            }
-        }
-    }
+    /** Whether the beat of [state] is more than [OLD] away, on either side: the clock may have been set back. */
+    private fun isOld(state: VoiceState): Boolean = (clock.now().toEpochMilliseconds() - state.beat).absoluteValue >= OLD.inWholeMilliseconds
 
     /**
-     * Waits [QUIET] of the time the device is awake. Asleep nobody renews a beat, and on waking this wait may end before the
+     * Waits [time], counted while the device is awake. Asleep nobody renews a beat, and on waking this wait may end before the
      * other windows' timers have run.
      */
-    private suspend fun quiet() {
+    private suspend fun quiet(time: Duration) {
         var slept = true
         while (slept) {
             val from = clock.now()
-            delay(QUIET)
-            slept = clock.now() - from > QUIET + LATE
+            delay(time)
+            slept = clock.now() - from > time + LATE
         }
     }
 
     // ---------------------------------------------------------------- one recording
 
-    suspend fun read(file: AudioHandle): VoiceState? = try {
-        base.opener(file)?.invoke()?.buffered()?.use { json.decodeFromString<VoiceState>(it.readByteArray().decodeToString()) }
+    /** The state stored in [file], [UNREADABLE] when it is none; null when the storage does not give it. */
+    private suspend fun read(file: AudioHandle): VoiceState? = try {
+        base.opener(file)?.invoke()?.buffered()?.use { it.readByteArray() }?.let { stateIn(it) }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
         null
+    }
+
+    private fun stateIn(bytes: ByteArray): VoiceState = try {
+        json.decodeFromString<VoiceState>(bytes.decodeToString())
+    } catch (_: IllegalArgumentException) {
+        UNREADABLE
     }
 
     private suspend fun write(place: VoicePlace, handle: AudioHandle, change: VoiceState.() -> VoiceState): Boolean {
@@ -413,8 +576,27 @@ internal class VoiceFiles(
 
     suspend fun remove(handle: AudioHandle): Boolean = files {
         places.filter { it.handle == handle }.forEach { release(it) }
-        delete(handle)
+        deleteOrOwe(handle)
     }
+
+    /** [delete], tried again later when it fails. Under [lock]. */
+    private suspend fun deleteOrOwe(handle: AudioHandle): Boolean = delete(handle).also {
+        if (it) {
+            loose -= handle
+        } else if (handle.id.contains("voice/")) {
+            // Any other handle may lead out of the storage, and is refused every time.
+            loose += handle
+            again()
+        }
+    }
+
+    private suspend fun deleteAll(gone: List<VoicePlace>) = gone.forEach { place -> place.handle?.let { deleteOrOwe(it) } }
+
+    /** Where [handle] is being recorded or waits to be sent, whatever storage its recorder names; null when this run does not hold it. */
+    suspend fun placeOf(handle: AudioHandle): VoicePlace? = files { places.firstOrNull { it.handle == handle } }
+
+    /** Whether somebody is signed in whose account the session does not name. */
+    val nameless: Boolean get() = session.state.value.let { it.generation() != null && it.accountId() == null }
 
     private fun release(place: VoicePlace) {
         place.beating?.cancel()
@@ -428,7 +610,7 @@ internal class VoiceFiles(
     suspend fun drop(place: VoicePlace) = withContext(NonCancellable) {
         files {
             release(place)
-            place.handle?.let { delete(it) }
+            place.handle?.let { deleteOrOwe(it) }
         }
         Unit
     }
@@ -453,7 +635,7 @@ internal class VoiceFiles(
             // Not from this coroutine: closing the place ends it.
             scope.launch {
                 stop(files { close { it === place } })
-                files { delete(handle) }
+                files { deleteOrOwe(handle) }
             }
             false
         }
@@ -523,10 +705,19 @@ internal class VoiceFiles(
 
         /** How much later than asked a timer of a hidden page may run. */
         val LATE = 1.minutes
-        val SOUNDLESS = 24.hours
+
+        /** A beat this far away needs no [QUIET]. */
+        val OLD = 24.hours
+
+        /** For such a beat: after the clock was set, a hidden page renews it within a minute. */
+        val GLANCE = 90.seconds
         val RETRY = 5.seconds
         private val STOP_WAIT = 2000.milliseconds
         private const val TAG = "stapel.chat"
+        private val OWNER = Regex("[0-9a-f]{32}")
+
+        /** What is no state may be one of a message that waits. */
+        private val UNREADABLE = VoiceState(VoiceState.Kind.Outbox, "", 0)
         private val json = Json { ignoreUnknownKeys = true }
 
         /** Letter case does not tell two accounts apart. */
@@ -565,6 +756,9 @@ internal class VoicePlace(
 
     /** The outbox has the recording. */
     suspend fun stored() = files.leave(this)
+
+    /** No outbox has it: it goes. */
+    suspend fun drop() = files.drop(this)
 }
 
 /** [base], recording into the place of its account and conversation ([VoiceFiles]). */
@@ -576,8 +770,8 @@ internal class ConversationRecorder(
     private val conversationId: String,
 ) : AudioRecorder by base {
     override suspend fun start(): StartOutcome {
-        // A session that names no account has no place of its own.
-        val account = viewer() ?: return base.start()
+        // A session that names no account has no place of its own; with nobody signed in nothing is recorded.
+        val account = viewer() ?: return if (files.nameless) base.start() else refused()
         val place = files.open(account, conversationId) ?: return refused()
         var recording: ActiveRecording? = null
         var given = false

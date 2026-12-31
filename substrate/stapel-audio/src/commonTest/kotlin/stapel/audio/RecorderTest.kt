@@ -23,8 +23,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecorderTest {
@@ -37,7 +41,14 @@ class RecorderTest {
         val lifecycle = FakeAppLifecycle(AppPhase.Foreground)
         val storage = testStorage().also { engine.storage = it }
         val coordinator = AudioCoordinator(focus, lifecycle, dispatcher)
-        val recorder = EngineAudioRecorder(engine, microphone, coordinator, storage, scope.virtualTimeClock(), SequentialIdGenerator(), io, config)
+        private val virtual = scope.virtualTimeClock()
+
+        /** How far the wall clock was set ahead of the timers. */
+        var ahead: Duration = Duration.ZERO
+        private val clock = object : Clock {
+            override fun now(): Instant = virtual.now() + ahead
+        }
+        val recorder = EngineAudioRecorder(engine, microphone, coordinator, storage, clock, SequentialIdGenerator(), io, config)
         val players = EngineAudioPlayers(FakePlayerFactory(), FakeFetcher(emptyMap()), coordinator, dispatcher, storage)
         private val created = mutableListOf<AudioPlayer>()
 
@@ -198,6 +209,20 @@ class RecorderTest {
         val ended = assertIs<RecordingState.Ended>(recording.state.value)
         assertEquals(EndCause.MaxDuration, ended.cause)
         assertEquals(2.seconds, assertIs<RecordingOutcome.Recorded>(ended.outcome).audio.duration)
+    }
+
+    @Test
+    fun aClockSetWhileRecordingNeitherEndsItNorChangesItsLength() = audioTest({ Rig(it) }) { rig ->
+        for (by in listOf(2.days, -(2.days))) {
+            val recording = rig.started()
+            advanceTimeBy(1.seconds)
+            rig.ahead += by
+            advanceTimeBy(1.seconds)
+            runCurrent()
+            assertIs<RecordingState.Running>(recording.state.value, "a changed clock ended the recording")
+            val audio = assertIs<RecordingOutcome.Recorded>(recording.stop(), "a changed clock made it too short").audio
+            assertEquals(2.seconds, audio.duration)
+        }
     }
 
     @Test

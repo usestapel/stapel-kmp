@@ -358,17 +358,29 @@ stored before the microphone opens (without it the start fails) and renewed ever
 Part of `chatModule()` and built with the graph, so it works from the sign-in form too:
 
 - **Sign-out:** the microphone goes off (2 s at most are waited for it), everything of the account is deleted, and a `stop()` that
-  answers later hands out nothing. What cannot be deleted delays no sign-out: it is tried again after 5 s, when the app comes to the
-  foreground, at the next start, and before the same person records again (until then their recording is refused).
+  answers later hands out nothing. What cannot be deleted delays no sign-out: it is tried again after 5 s and then at intervals that
+  grow to 3 minutes, when the app comes to the foreground, at the next start, and before the same person records again (until then
+  their recording is refused). A sign-out in another browser tab (`SessionEnd.OtherTab`): that tab erases; this one deletes only what
+  it holds itself, because the account may be signed in and recording there again.
 - **Another account takes over:** the recordings of messages in the outbox stay for their writer, the rest goes. After an
-  expiry that keeps messages, finished recordings stay as well, until another account signs in.
-- **`access_revoked`:** the recordings of that conversation go, no other's.
+  expiry that keeps messages, finished recordings stay as well, until another account signs in. A guest's waiting messages and their
+  recordings are held too, although a guest cannot come back.
+- **A closed screen** deletes the finished recording its composer held; a voice message no outbox takes (`Outbox.add` false) is
+  deleted with its file.
+- **`access_revoked`:** the recordings of that conversation go, no other's. Only an open thread hears of it: a conversation that
+  just disappears from the list keeps its recordings until the sign-out.
 - **The next start** finishes what was cut off. With nobody signed in, everything goes that is not held for an account; with
   somebody signed in, recordings no message was made of whose state did not change for 3 minutes: another window's keep
-  changing. Of an account's own, one that is marked as sent, or whose state cannot be read, goes at its sign-out only.
+  changing. One whose state is 24 h old or more is looked at for 90 s only, enough for another window, a hidden tab too, to renew it after the
+  clock was set. Of an account's own, one that is marked as sent, or whose state is no state, goes at its sign-out only. While
+  `ManagedStapelCache.holdsOthers()` is not false, recordings marked as sent stay also without a mark on their owner.
+- **No answer is not "nothing there":** a storage that has listed before and answers null, or a cache that cannot say what it holds,
+  deletes nothing and leaves nothing done: it is asked again.
 - Nothing is deleted while the session is `Initializing`, `Undetermined` or `Erasure.Unknown`.
-- **Files of earlier versions** (`account-<id>/`) go when nobody is signed in and `ManagedStapelCache.holdsOthers()` is false. Those
-  outside any folder stay: nobody can say whose they are.
+- **Files outside `voice/`** (`account-<id>/`: earlier versions, an app's own `AudioRecorder.start()`) go when their account signs out or
+  gives up what it had not sent. Those outside any folder stay: nobody can say whose they are. Below `voice/`, folders whose names
+  are no hashes are the app's own and are left alone.
+- **With nobody signed in** `StapelChat.recorder` refuses; a session that does not name its account records where the recorder does.
 
 Limits: a process that ends between the state "sent" and the stored message, or between the end of a message and the deletion of
 its file, leaves the file until the sign-out; empty folders with hashed names may stay; without `startIn` in an own recorder the

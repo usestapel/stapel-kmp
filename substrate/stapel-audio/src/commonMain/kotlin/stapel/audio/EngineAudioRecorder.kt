@@ -22,12 +22,16 @@ import stapel.runtime.IdGenerator
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+
+/** More than a throttled timer is late. */
+private val MAX_STEP = 90.seconds
 
 /**
  * The [AudioRecorder] over a platform [RecorderEngine]: the permission check, the session through the
  * [coordinator], the level sampling every [RecorderConfig.sampleInterval] into a bounded trace, elapsed
- * time from the injected [clock], and the end rules (too short, time limit, interruption, cancel).
+ * time from the injected [clock] (a change of the wall clock is not counted), and the end rules (too short, time limit, interruption, cancel).
  *
  * @param storage where recordings are written (`voice-<id>.<ext>`).
  * @param ioContext where the engine's blocking calls and file work run: `StapelDispatchers.io`.
@@ -115,7 +119,8 @@ public class EngineAudioRecorder(
         private val mutableState = MutableStateFlow<RecordingState>(RecordingState.Running(Duration.ZERO, 0f, 0))
         override val state: StateFlow<RecordingState> = mutableState.asStateFlow()
         private val trace = LevelTrace(config.levelCapacity, config.sampleInterval)
-        private var startedAt: Instant = Instant.DISTANT_PAST
+        private var readAt: Instant = Instant.DISTANT_PAST
+        private var recorded: Duration = Duration.ZERO
         private var sampler: Job? = null
         private var ending: CompletableDeferred<RecordingOutcome>? = null
         var begun = false
@@ -123,7 +128,7 @@ public class EngineAudioRecorder(
         private var early: Interruption? = null
 
         fun begin(now: Instant) {
-            startedAt = now
+            readAt = now
             begun = true
             early?.let { interruption -> scope.launch { finish(EndCause.Interrupted(interruption)) } }
             sampler = scope.launch {
@@ -131,7 +136,7 @@ public class EngineAudioRecorder(
                     delay(config.sampleInterval)
                     val level = sanitizeLevel(engine.level())
                     trace.add(level)
-                    val elapsed = clock.now() - startedAt
+                    val elapsed = elapsed()
                     mutableState.value = RecordingState.Running(elapsed, level, trace.count)
                     val limit = config.maxDuration
                     if (limit != null && elapsed >= limit) {
@@ -140,6 +145,15 @@ public class EngineAudioRecorder(
                     }
                 }
             }
+        }
+
+        /** A step backwards or longer than [MAX_STEP] is the clock being set, or the device asleep: it counts as one sample. */
+        private fun elapsed(): Duration {
+            val now = clock.now()
+            val step = now - readAt
+            readAt = now
+            recorded += if (step in Duration.ZERO..MAX_STEP) step else config.sampleInterval
+            return recorded
         }
 
         override suspend fun stop(): RecordingOutcome = finish(EndCause.Stopped)
@@ -168,7 +182,7 @@ public class EngineAudioRecorder(
             val done = CompletableDeferred<RecordingOutcome>()
             ending = done
             sampler?.cancel()
-            val duration = clock.now() - startedAt
+            val duration = elapsed()
             val outcome = withContext(ioContext + NonCancellable) { conclude(cause, duration) }
             coordinator.release(this@Recording)
             if (active === this@Recording) active = null

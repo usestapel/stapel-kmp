@@ -29,6 +29,7 @@ import stapel.audio.AudioCoordinator
 import stapel.audio.AudioFailure
 import stapel.audio.AudioFileFormat
 import stapel.audio.AudioHandle
+import stapel.audio.AudioRecorder
 import stapel.audio.AudioStorage
 import stapel.audio.EngineAudioRecorder
 import stapel.audio.Interruption
@@ -48,7 +49,10 @@ import stapel.cache.session.CacheSessionBinding
 import stapel.chat.api.model.SendMessageRequest
 import stapel.chat.api.wire.ChatWire
 import stapel.chat.di.chatModule
+import stapel.chat.presentation.ThreadIntent
+import stapel.chat.presentation.ThreadPresenter
 import stapel.di.stapelKoin
+import stapel.mvi.PresenterContext
 import stapel.network.SessionMode
 import stapel.network.di.networkModule
 import stapel.realtime.RealtimeTransport
@@ -99,6 +103,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -157,11 +162,14 @@ private class Faults {
     /** False: neither sizes nor listings are answered. */
     var answers = true
 
+    /** Whether the items of the part at this path are listed. */
+    var lists: (String) -> Boolean = { true }
+
     /** Deleting the item of this name waits. */
     val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
 }
 
-private class Disk(private val inner: AudioStorage, private val faults: Faults) : AudioStorage by inner {
+private class Disk(private val inner: AudioStorage, private val faults: Faults, private val path: String = "") : AudioStorage by inner {
     override suspend fun write(handle: AudioHandle, bytes: ByteArray): Boolean = faults.writes(handle) && inner.write(handle, bytes)
 
     override suspend fun delete(handle: AudioHandle): Boolean {
@@ -171,11 +179,50 @@ private class Disk(private val inner: AudioStorage, private val faults: Faults) 
 
     override suspend fun length(handle: AudioHandle): Long = if (faults.answers) inner.length(handle) else -1
 
-    override fun folder(name: String): AudioStorage = Disk(inner.folder(name), faults)
+    override fun folder(name: String): AudioStorage = Disk(inner.folder(name), faults, "$path/$name")
 
-    override suspend fun items(): List<AudioHandle>? = if (faults.answers) inner.items() else null
+    override suspend fun clear() {
+        if (faults.deletes) inner.clear()
+    }
+
+    override suspend fun items(): List<AudioHandle>? = if (faults.answers && faults.lists(path)) inner.items() else null
 
     override suspend fun folders(): List<String>? = if (faults.answers) inner.folders() else null
+}
+
+/** [inner] as one window sees it: while the window is [asleep], nothing it asks for happens. */
+private class Paused(private val inner: AudioStorage, private val asleep: () -> CompletableDeferred<Unit>?) : AudioStorage by inner {
+    override suspend fun write(handle: AudioHandle, bytes: ByteArray): Boolean {
+        asleep()?.await()
+        return inner.write(handle, bytes)
+    }
+
+    override suspend fun delete(handle: AudioHandle): Boolean {
+        asleep()?.await()
+        return inner.delete(handle)
+    }
+
+    override suspend fun length(handle: AudioHandle): Long {
+        asleep()?.await()
+        return inner.length(handle)
+    }
+
+    override suspend fun clear() {
+        asleep()?.await()
+        inner.clear()
+    }
+
+    override suspend fun items(): List<AudioHandle>? {
+        asleep()?.await()
+        return inner.items()
+    }
+
+    override suspend fun folders(): List<String>? {
+        asleep()?.await()
+        return inner.folders()
+    }
+
+    override fun folder(name: String): AudioStorage = Paused(inner.folder(name), asleep)
 }
 
 /** What a device keeps between two runs of the app. */
@@ -243,6 +290,9 @@ private class Run(private val device: Device) {
     val log = RecordingLogger()
     val server = FakeRealtimeServer()
     val tape = Tape()
+
+    /** While set, this run does nothing with its files, its retries included. */
+    var asleep: CompletableDeferred<Unit>? = null
     private val api = FakeApiTransport().apply {
         on(Ops.CAPABILITIES) { FakeAnswer.Value(capabilities()) }
         on(Ops.GET) { FakeAnswer.Value(conversation()) }
@@ -261,7 +311,7 @@ private class Run(private val device: Device) {
             module {
                 single<TokenRefresher> { TokenRefresher { RefreshOutcome.Transient("tests") } }
                 single<CacheStoreFactory> { device.stores }
-                single<AudioStorage> { AccountAudioStorage(device.disk, get<ActiveAccount>()) }
+                single<AudioStorage> { AccountAudioStorage(Paused(device.disk) { asleep }, get<ActiveAccount>()) }
                 single<MediaUploader> {
                     MediaUploader { _, file, _ ->
                         if (device.online) {
@@ -301,14 +351,15 @@ private class Run(private val device: Device) {
 
         override suspend fun request(): MicPermission = MicPermission.Granted
     }
-    private val recorder = EngineAudioRecorder(tape, microphone, coordinator, koin.get<AudioStorage>(), device.clock, device.ids, dispatcher)
+    val recorder = EngineAudioRecorder(tape, microphone, coordinator, koin.get<AudioStorage>(), device.clock, device.ids, dispatcher)
 
     /** Built by a test that shows a chat only. */
     val chat: StapelChat get() = koin.get<StapelChat>()
 
-    suspend fun signIn(user: String) {
+    suspend fun signIn(user: String?) {
         val b64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
-        val token = b64.encode("{}".encodeToByteArray()) + "." + b64.encode("{\"user_id\":\"$user\",\"exp\":4102444800}".encodeToByteArray()) + ".sig"
+        val name = user?.let { "\"user_id\":\"$it\"," }.orEmpty()
+        val token = b64.encode("{}".encodeToByteArray()) + "." + b64.encode("{$name\"exp\":4102444800}".encodeToByteArray()) + ".sig"
         session.adopt(TokenPair(token, "refresh-$user"), SessionKind.Authenticated)
         test.runCurrent()
     }
@@ -338,6 +389,12 @@ private class Run(private val device: Device) {
         assertTrue(chat.outbox.entries().any { it.voice?.recording == audio.handle.id })
     }
 
+    /** The conversation on screen; cancelling the scope closes it. */
+    fun screen(): Pair<ThreadPresenter, CoroutineScope> {
+        val shown = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext.job))
+        return ThreadPresenter(chat, CONV, PresenterContext(shown)) to shown
+    }
+
     /** The person opens the conversation and what waits goes out. */
     suspend fun deliver() {
         device.online = true
@@ -363,6 +420,7 @@ private class Run(private val device: Device) {
     }
 
     fun shut() {
+        asleep?.complete(Unit)
         tape.opening?.complete(Unit)
         tape.ending?.complete(Unit)
         recorder.close()
@@ -533,12 +591,20 @@ class VoiceFilesTest {
         first.draft()
         device.faults.deletes = false
         first.signOut()
+        assertEquals(1, device.sounds().size)
+        val asleep = CompletableDeferred<Unit>().also { first.asleep = it }
         device.faults.deletes = true
         val second = device.launch()
         assertEquals(emptyList(), device.all())
         second.signIn(ME)
         val fresh = second.draft()
+        // Every retry of the first window falls due while it sleeps.
+        advanceTimeBy(10.minutes)
+        assertEquals(listOf(fresh.handle.id), device.sounds())
+        first.asleep = null
+        asleep.complete(Unit)
         first.returnToTheApp()
+        advanceTimeBy(10.minutes)
         assertEquals(listOf(fresh.handle.id), device.sounds(), "erased again by the first window")
     }
 
@@ -614,6 +680,7 @@ class VoiceFilesTest {
         before.signIn(PEER)
         device.faults.writes = { true }
         before.returnToTheApp()
+        assertTrue(device.all().any { it.endsWith("/held") }, "the mark was not written later")
         before.signOut()
         before.kill()
         val after = device.launch()
@@ -687,7 +754,7 @@ class VoiceFilesTest {
         first.record()
         device.launch()
         advanceTimeBy(10.minutes)
-        assertTrue(first.tape.running)
+        assertTrue(first.tape.running, "another window ended a running recording")
         assertEquals(2, device.sounds().size, "a recording of another window was deleted")
         first.kill()
         device.launch()
@@ -716,12 +783,12 @@ class VoiceFilesTest {
     fun nothingIsDeletedWhileItIsNotKnownWhetherAnybodyIsSignedIn() = onDevice { device ->
         val voices = device.disk.folder("voice")
         suspend fun put(part: AudioStorage, name: String) = assertTrue(part.write(part.create(name), SOUND))
-        put(voices.folder("one").folder("c"), "voice-1.m4a")
-        put(voices.folder("two"), "erase")
-        put(voices.folder("two").folder("c"), "voice-2.m4a")
-        put(device.disk.folder("account-$ME"), "voice-3.m4a")
+        val (one, two) = listOf(ME, PEER).map { voices.folder(VoiceFiles.ownerOf(it)) }
+        put(one.folder("c"), "voice-1.m4a")
+        put(two, "erase")
+        put(two.folder("c"), "voice-2.m4a")
         val all = device.all()
-        assertEquals(4, all.size)
+        assertEquals(3, all.size)
         val run = device.built()
         val states = MutableStateFlow<SessionState>(SessionState.Initializing)
         val session = object : SessionManager by run.session {
@@ -758,8 +825,13 @@ class VoiceFilesTest {
     }
 
     @Test
-    fun recordingsOfEarlierVersionsGoOnceNobodyIsSignedIn() = onDevice { device ->
-        assertEquals(0, earlier(device) {})
+    fun recordingsOutsideTheChatStayUntilTheirAccountSignsOut() = onDevice { device ->
+        assertEquals(1, earlier(device) {}, "deleted without a sign-out")
+        val run = device.launch()
+        run.signIn(ME)
+        assertEquals(1, device.sounds().size)
+        run.signOut()
+        assertEquals(emptyList(), device.sounds())
     }
 
     @Test
@@ -778,6 +850,264 @@ class VoiceFilesTest {
             runCurrent()
         }
         assertEquals(1, left, "a held message may name it")
+    }
+
+    // ---- a storage or a cache that does not answer -------------------------------------------------------------------
+
+    private suspend fun Device.put(owner: String, name: String, bytes: ByteArray = SOUND, conversation: String? = "c") {
+        val part = disk.folder("voice").folder(owner).let { if (conversation == null) it else it.folder(conversation) }
+        assertTrue(part.write(part.create(name), bytes))
+    }
+
+    private fun draftState(beat: Long) = """{"state":"draft","process":"gone","beat":$beat}""".encodeToByteArray()
+
+    @Test
+    fun marksThatCannotBeReadAreNotTakenForMissing() = onDevice { device ->
+        val (one, two) = listOf(ME, PEER).map { VoiceFiles.ownerOf(it) }
+        device.put(one, "held", conversation = null)
+        device.put(one, "voice-1.m4a")
+        device.put(two, "held-drafts", conversation = null)
+        device.put(two, "voice-2.m4a")
+        device.put(two, "voice-2.m4a.state", draftState(device.clock.now().toEpochMilliseconds()))
+        // The folders of the owners do not say what is in them; the parts below do.
+        device.faults.lists = { it.count { c -> c == '/' } != 2 }
+        device.launch()
+        advanceTimeBy(5.minutes)
+        device.faults.lists = { true }
+        advanceTimeBy(10.minutes)
+        assertTrue(device.sounds().any { it.endsWith("voice-1.m4a") }, "a held recording was deleted")
+        assertTrue(device.sounds().any { it.endsWith("voice-2.m4a") }, "a held draft was deleted")
+    }
+
+    @Test
+    fun aStartThatCannotListLooksAgainAlsoWhenTheNextPersonIsSignedInByThen() = onDevice { device ->
+        val before = device.launch()
+        before.signIn(ME)
+        val draft = before.draft()
+        before.waiting()
+        before.kill()
+        device.vault.clear()
+        device.faults.answers = false
+        val after = device.launch()
+        after.signIn(PEER)
+        assertEquals(2, device.sounds().size)
+        device.faults.answers = true
+        advanceTimeBy(30.seconds)
+        assertEquals(listOf(draft.handle.id), device.sounds(), "kept as if its account had not signed out")
+        advanceTimeBy(5.minutes)
+        assertEquals(emptyList(), device.sounds())
+    }
+
+    @Test
+    fun anErasureWhileTheWholeStorageDoesNotAnswerStaysOwed() = onDevice { device ->
+        val run = device.launch()
+        run.signIn(ME)
+        run.draft()
+        device.faults.answers = false
+        device.faults.deletes = false
+        run.signOut()
+        device.faults.answers = true
+        device.faults.deletes = true
+        advanceTimeBy(1.minutes)
+        assertEquals(emptyList(), device.all(), "counted as done")
+    }
+
+    @Test
+    fun messagesSetAsideBeforeTheirRecordingsWereMarkedKeepThem() = onDevice { device ->
+        val before = device.launch()
+        before.signIn(ME)
+        val sent = before.waiting()
+        // The app ends between the two.
+        device.faults.writes = { !it.name.startsWith("held") }
+        assertTrue(before.session.sessionLost(SessionEnd.Expired))
+        runCurrent()
+        before.kill()
+        device.faults.writes = { true }
+        val after = device.launch()
+        advanceTimeBy(5.minutes)
+        assertEquals(listOf(sent.handle.id), device.sounds(), "a message set aside lost its voice")
+        after.signIn(ME)
+        after.deliver()
+        assertEquals(listOf(SOUND.toList()), device.uploaded)
+    }
+
+    @Test
+    fun whileTheCacheCannotSayWhatIsHeldNothingGoesAndItIsAskedAgain() = onDevice { device ->
+        device.put(VoiceFiles.ownerOf(ME), "voice-1.m4a")
+        val run = device.built()
+        var holds: Boolean? = null
+        val cache = object : ManagedStapelCache by run.koin.get<ManagedStapelCache>() {
+            override suspend fun holdsOthers(): Boolean? = holds
+        }
+        val session = object : SessionManager by run.session {
+            override val state: StateFlow<SessionState> = MutableStateFlow(SessionState.Unauthenticated(null))
+        }
+        VoiceFiles(device.disk, cache, session, run.scope, device.clock, device.ids, EmptyCoroutineContext, NoopLogger, run.lifecycle)
+        advanceTimeBy(10.minutes)
+        assertEquals(1, device.sounds().size, "deleted on an unknown answer")
+        holds = false
+        advanceTimeBy(5.minutes)
+        assertEquals(emptyList(), device.sounds(), "not asked again")
+    }
+
+    // ---- what is not the chat's, and nobody ---------------------------------------------------------------------------
+
+    @Test
+    fun aFolderOfTheAppBesideTheOwnersIsLeftAlone() = onDevice { device ->
+        device.put("notes", "memo.m4a")
+        device.launch()
+        advanceTimeBy(10.minutes)
+        assertEquals(1, device.sounds().size, "a folder of the app was emptied")
+    }
+
+    @Test
+    fun withNobodySignedInNothingIsRecorded() = onDevice { device ->
+        val run = device.launch()
+        assertIs<StartOutcome.Failed>(run.start(), "recorded for nobody")
+        assertEquals(emptyList(), device.all())
+        // A session that does not name its account records where the recorder does.
+        run.signIn(null)
+        val audio = run.draft()
+        assertEquals(listOf(audio.handle.id), device.all())
+    }
+
+    // ---- drafts and messages of a screen ------------------------------------------------------------------------------
+
+    @Test
+    fun aFinishedRecordingGoesWithItsScreen() = onDevice { device ->
+        val run = device.launch()
+        run.signIn(ME)
+        val (presenter, shown) = run.screen()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.StageVoice(run.draft()))
+        runCurrent()
+        assertNotNull(presenter.state.value.voiceDraft)
+        shown.coroutineContext.job.cancel()
+        runCurrent()
+        assertEquals(emptyList(), device.all(), "a draft stays after its screen was left")
+    }
+
+    @Test
+    fun whatAnExpiredSessionKeptGoesWhenAnotherPersonSignsInInTheSameRun() = onDevice { device ->
+        val run = device.launch()
+        run.signIn(ME)
+        val sent = run.waiting()
+        val draft = run.draft()
+        assertTrue(run.session.sessionLost(SessionEnd.Expired))
+        advanceTimeBy(1.minutes)
+        assertEquals(setOf(sent.handle.id, draft.handle.id), device.sounds().toSet())
+        run.signIn(PEER)
+        advanceTimeBy(10.minutes)
+        assertEquals(listOf(sent.handle.id), device.sounds(), "a draft of the former account stays")
+    }
+
+    @Test
+    fun aVoiceNoOutboxTakesIsDeleted() = onDevice { device ->
+        val run = device.launch()
+        run.signIn(PEER)
+        val former = run.chat.thread(CONV)
+        run.signOut()
+        run.signIn(ME)
+        former.sendVoice(run.draft())
+        runCurrent()
+        assertEquals(emptyList(), run.chat.outbox.entries())
+        assertEquals(emptyList(), device.all(), "a file without a message stays")
+        former.close()
+    }
+
+    /** Records as asked, and names a storage of its own in what it hands out. */
+    private class OwnStorage(private val inner: AudioRecorder, private val own: AudioStorage) : AudioRecorder by inner {
+        override suspend fun startIn(storage: AudioStorage): StartOutcome {
+            val started = inner.startIn(storage) as? StartOutcome.Started ?: return StartOutcome.Busy
+            return StartOutcome.Started(object : ActiveRecording by started.recording {
+                override suspend fun stop(): RecordingOutcome {
+                    val audio = (started.recording.stop() as RecordingOutcome.Recorded).audio
+                    return RecordingOutcome.Recorded(RecordedAudio(audio.handle, audio.format, audio.duration, audio.sizeBytes, audio.levels, audio.levelInterval, own))
+                }
+            })
+        }
+    }
+
+    @Test
+    fun aWaitingVoiceOfARecorderWithItsOwnStorageStaysForItsWriter() = onDevice { device ->
+        val run = device.launch()
+        run.signIn(ME)
+        val recording = assertIs<StartOutcome.Started>(run.chat.recorder(OwnStorage(run.recorder, device.disk), CONV).start()).recording
+        advanceTimeBy(2.seconds)
+        val audio = assertIs<RecordingOutcome.Recorded>(recording.stop()).audio
+        runCurrent()
+        val thread = run.chat.thread(CONV)
+        thread.sendVoice(audio)
+        thread.close()
+        run.signIn(PEER)
+        advanceTimeBy(5.minutes)
+        assertEquals(listOf(audio.handle.id), device.sounds(), "a waiting voice was deleted")
+    }
+
+    // ---- a sign-out in another tab, and the clock ---------------------------------------------------------------------
+
+    @Test
+    fun aTabThatLearnsLateOfASignOutTakesOnlyItsOwnRecordings() = onDevice { device ->
+        val late = device.launch()
+        late.signIn(ME)
+        val old = late.draft()
+        val other = device.launch()
+        val fresh = other.draft()
+        other.record()
+        val memo = device.disk.folder("account-$ME")
+        assertTrue(memo.write(memo.create("memo.m4a"), SOUND))
+        late.koin.getAll<LogoutHook>().forEach { it.onSessionEnd(SessionEnd.OtherTab) }
+        advanceTimeBy(20.seconds)
+        assertFalse(old.handle.id in device.sounds(), "its own draft stays")
+        assertTrue(other.tape.running, "the other tab's recording was ended")
+        assertTrue(fresh.handle.id in device.sounds())
+        assertEquals(3, device.sounds().size, "what the account has recorded since was deleted")
+    }
+
+    @Test
+    fun aRecordingLeftADayAgoGoesWithoutTheLongWait() = onDevice { device ->
+        val before = device.launch()
+        before.signIn(ME)
+        before.draft()
+        before.kill()
+        device.slept = 25.hours
+        device.launch()
+        advanceTimeBy(100.seconds)
+        assertEquals(emptyList(), device.all(), "an old recording waits for the long silence")
+    }
+
+    private fun clockSet(by: Duration) = onDevice { device ->
+        val first = device.launch()
+        first.signIn(ME)
+        first.draft(ELSEWHERE)
+        first.record()
+        device.slept = by
+        device.launch()
+        advanceTimeBy(10.minutes)
+        assertTrue(first.tape.running, "a changed clock ended a recording of another window")
+        assertEquals(2, device.sounds().size, "a changed clock deleted a recording of another window")
+    }
+
+    @Test
+    fun aClockSetForwardDeletesNothingOfAnotherWindow() = clockSet(2.days)
+
+    @Test
+    fun aClockSetBackDeletesNothingOfAnotherWindow() = clockSet(-(2.days))
+
+    /** A browser runs the timers of a hidden tab once a minute. */
+    @Test
+    fun aClockSetForwardDeletesNothingOfAHiddenTab() = onDevice { device ->
+        val owner = VoiceFiles.ownerOf(ME)
+        suspend fun beat(away: Duration = Duration.ZERO) =
+            device.put(owner, "voice-1.m4a.state", draftState((device.clock.now() - away).toEpochMilliseconds()))
+        device.put(owner, "voice-1.m4a")
+        beat(away = 2.days)
+        device.launch().signIn(ME)
+        repeat(10) {
+            advanceTimeBy(1.minutes)
+            beat()
+        }
+        assertEquals(1, device.sounds().size, "a changed clock deleted a recording of a hidden tab")
     }
 
     // ---- names -------------------------------------------------------------------------------------------------------
