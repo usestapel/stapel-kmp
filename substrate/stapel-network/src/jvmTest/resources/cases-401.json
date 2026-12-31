@@ -1,0 +1,601 @@
+{
+  "about": "What a client does with a 401 while a session is alive. 'answers' is what the server says to each request in order (code null: no error envelope). 'refresh': the session is renewed once. 'result' is the code the caller gets: null for a success, 'none' where the server gave no code.",
+  "rule": {
+    "renew_and_repeat_once": [
+      "error.401.unauthorized",
+      "error.401.sign_in_required",
+      "error.401.qr_auth_required"
+    ],
+    "never": [
+      "error.401.invalid_credentials",
+      "error.401.refresh_invalid",
+      "error.401.refresh_not_provided",
+      "error.401.refresh_revoked",
+      "error.401.share_passcode_required",
+      "error.401.gdpr.closure_token_invalid",
+      "error.401.gdpr.closure_token_expired"
+    ],
+    "any_other_or_none": "renewed and repeated once, except where checks_proof is true"
+  },
+  "cases": [
+    {
+      "operation": "password/login",
+      "operation_id": "auth_api_v1_password_login_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "wrong password, a session is alive",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.invalid_credentials"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.401.invalid_credentials",
+      "attempts_spent": 1
+    },
+    {
+      "operation": "password/login",
+      "operation_id": "auth_api_v1_password_login_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "right password of a disabled account",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.account_disabled"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.401.account_disabled",
+      "attempts_spent": 0,
+      "note": "The account that was typed, not the session's."
+    },
+    {
+      "operation": "password/login",
+      "operation_id": "auth_api_v1_password_login_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "too many wrong passwords",
+      "answers": [
+        {
+          "status": 423,
+          "code": "error.423.account_locked"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.423.account_locked",
+      "attempts_spent": 1
+    },
+    {
+      "operation": "email/verify",
+      "operation_id": "auth_api_v1_email_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "wrong e-mail code",
+      "answers": [
+        {
+          "status": 400,
+          "code": "error.400.invalid_code_attempts"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.400.invalid_code_attempts",
+      "attempts_spent": 1
+    },
+    {
+      "operation": "phone/verify",
+      "operation_id": "auth_api_v1_phone_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "wrong SMS code",
+      "answers": [
+        {
+          "status": 400,
+          "code": "error.400.invalid_code_attempts"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.400.invalid_code_attempts",
+      "attempts_spent": 1
+    },
+    {
+      "operation": "totp/challenge/verify",
+      "operation_id": "auth_api_v1_totp_challenge_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "wrong authenticator code",
+      "answers": [
+        {
+          "status": 400,
+          "code": "error.400.invalid_code"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.400.invalid_code",
+      "attempts_spent": 1
+    },
+    {
+      "operation": "passkey/authenticate/complete",
+      "operation_id": "auth_api_v1_passkey_authenticate_complete_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "passkey refused",
+      "answers": [
+        {
+          "status": 400,
+          "code": "error.400.passkey_invalid"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.400.passkey_invalid",
+      "attempts_spent": 0,
+      "note": "The challenge is used up, no counter."
+    },
+    {
+      "operation": "verification/{challenge_id}/complete",
+      "operation_id": "auth_api_v1_verification_complete_create",
+      "checks_proof": true,
+      "auth": "required",
+      "case": "wrong proof at an identity confirmation",
+      "answers": [
+        {
+          "status": 400,
+          "code": "error.400.verification_failed"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.400.verification_failed",
+      "attempts_spent": 1
+    },
+    {
+      "operation": "phone/change/instant/verify-old",
+      "operation_id": "auth_api_v1_phone_change_instant_verify_old_create",
+      "checks_proof": true,
+      "auth": "required",
+      "case": "wrong code at a contact change",
+      "answers": [
+        {
+          "status": 400,
+          "code": "error.400.invalid_code"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.400.invalid_code",
+      "attempts_spent": 1
+    },
+    {
+      "operation": "password/change",
+      "operation_id": "auth_api_v1_password_change_create",
+      "checks_proof": true,
+      "auth": "required",
+      "case": "wrong old password",
+      "answers": [
+        {
+          "status": 400,
+          "code": "error.400.wrong_password"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.400.wrong_password",
+      "attempts_spent": 0
+    },
+    {
+      "operation": "email/verify",
+      "operation_id": "auth_api_v1_email_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "dead access token, right code",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0,
+      "note": "The credential is checked before the code: the first request spends nothing."
+    },
+    {
+      "operation": "phone/verify",
+      "operation_id": "auth_api_v1_phone_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "dead access token, right code",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0,
+      "note": "The credential is checked before the code: the first request spends nothing."
+    },
+    {
+      "operation": "phone/verify",
+      "operation_id": "auth_api_v1_phone_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "for_current_account and the access cookie expired",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.sign_in_required"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0,
+      "note": "An expired access cookie is not sent, so the server sees nobody. The code is neither sent nor spent; the renewed session is seen."
+    },
+    {
+      "operation": "phone/verify",
+      "operation_id": "auth_api_v1_phone_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "for_current_account in a guest's session",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.sign_in_required"
+        },
+        {
+          "status": 401,
+          "code": "error.401.sign_in_required"
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": "error.401.sign_in_required",
+      "attempts_spent": 0,
+      "note": "The renewal does not make a member; the second answer is final."
+    },
+    {
+      "operation": "password/change",
+      "operation_id": "auth_api_v1_password_change_create",
+      "checks_proof": true,
+      "auth": "required",
+      "case": "dead access token",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0
+    },
+    {
+      "operation": "verification/{challenge_id}/complete",
+      "operation_id": "auth_api_v1_verification_complete_create",
+      "checks_proof": true,
+      "auth": "required",
+      "case": "dead access token",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0
+    },
+    {
+      "operation": "me",
+      "operation_id": "auth_api_v1_me_retrieve",
+      "checks_proof": false,
+      "auth": "required",
+      "case": "dead access token",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0
+    },
+    {
+      "operation": "qr/generate",
+      "operation_id": "auth_api_v1_qr_generate_create",
+      "checks_proof": false,
+      "auth": "optional",
+      "case": "sharing a session with a dead access token",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.qr_auth_required"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0
+    },
+    {
+      "operation": "password/login",
+      "operation_id": "auth_api_v1_password_login_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "401 without a code",
+      "answers": [
+        {
+          "status": 401,
+          "code": null
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "none",
+      "attempts_spent": null,
+      "note": "Not known whether an attempt was spent."
+    },
+    {
+      "operation": "password/login",
+      "operation_id": "auth_api_v1_password_login_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "401 with an unknown code",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.something_new"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.401.something_new",
+      "attempts_spent": null
+    },
+    {
+      "operation": "password/change",
+      "operation_id": "auth_api_v1_password_change_create",
+      "checks_proof": true,
+      "auth": "required",
+      "case": "401 without a code",
+      "answers": [
+        {
+          "status": 401,
+          "code": null
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "none",
+      "attempts_spent": null
+    },
+    {
+      "operation": "me",
+      "operation_id": "auth_api_v1_me_retrieve",
+      "checks_proof": false,
+      "auth": "required",
+      "case": "401 without a code",
+      "answers": [
+        {
+          "status": 401,
+          "code": null
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0
+    },
+    {
+      "operation": "me",
+      "operation_id": "auth_api_v1_me_retrieve",
+      "checks_proof": false,
+      "auth": "required",
+      "case": "401 with an unknown code",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.something_new"
+        },
+        {
+          "status": 200
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": null,
+      "attempts_spent": 0
+    },
+    {
+      "operation": "me",
+      "operation_id": "auth_api_v1_me_retrieve",
+      "checks_proof": false,
+      "auth": "required",
+      "case": "401 again after the renewal",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        },
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": "error.401.unauthorized",
+      "attempts_spent": 0,
+      "note": "No third request."
+    },
+    {
+      "operation": "phone/verify",
+      "operation_id": "auth_api_v1_phone_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "401 again after the renewal",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        },
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": "error.401.unauthorized",
+      "attempts_spent": 0,
+      "note": "No third request."
+    },
+    {
+      "operation": "phone/verify",
+      "operation_id": "auth_api_v1_phone_verify_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "dead access token, then a wrong code",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.unauthorized"
+        },
+        {
+          "status": 400,
+          "code": "error.400.invalid_code_attempts"
+        }
+      ],
+      "refresh": true,
+      "requests": 2,
+      "result": "error.400.invalid_code_attempts",
+      "attempts_spent": 1,
+      "note": "Two requests, one attempt."
+    },
+    {
+      "operation": "me",
+      "operation_id": "auth_api_v1_me_retrieve",
+      "checks_proof": false,
+      "auth": "required",
+      "case": "a refused proof on an operation that is not marked",
+      "answers": [
+        {
+          "status": 401,
+          "code": "error.401.invalid_credentials"
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "error.401.invalid_credentials",
+      "attempts_spent": null
+    },
+    {
+      "operation": "qr/{key}/status",
+      "operation_id": "auth_api_v1_qr_status_retrieve",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "401 without a code",
+      "answers": [
+        {
+          "status": 401,
+          "code": null
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "none",
+      "attempts_spent": null,
+      "note": "The answer to an approved code hands the tokens over once and deletes the key: a second request finds nothing. A waiting screen goes on asking by itself."
+    },
+    {
+      "operation": "qr/{key}/confirm",
+      "operation_id": "auth_api_v1_qr_confirm_create",
+      "checks_proof": true,
+      "auth": "required",
+      "case": "401 without a code",
+      "answers": [
+        {
+          "status": 401,
+          "code": null
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "none",
+      "attempts_spent": null,
+      "note": "Lets another device in by the key it showed: sent once."
+    },
+    {
+      "operation": "qr/{key}/reject",
+      "operation_id": "auth_api_v1_qr_reject_create",
+      "checks_proof": true,
+      "auth": "optional",
+      "case": "401 without a code",
+      "answers": [
+        {
+          "status": 401,
+          "code": null
+        }
+      ],
+      "refresh": false,
+      "requests": 1,
+      "result": "none",
+      "attempts_spent": null,
+      "note": "Uses the key up, as confirming does."
+    }
+  ],
+  "marked_elsewhere": {
+    "about": "Operations of other modules with checks_proof true; the rows above hold for them too.",
+    "stapel-workspaces": [
+      "workspaces_api_v1_invitations_accept_create",
+      "workspaces_api_v1_invitations_claim_create",
+      "workspaces_api_v1_invitations_decline_create",
+      "workspaces_api_v1_join_codes_retrieve",
+      "workspaces_api_v1_join_requests_create"
+    ],
+    "stapel-profiles": [
+      "confirm_contact_verification"
+    ]
+  }
+}

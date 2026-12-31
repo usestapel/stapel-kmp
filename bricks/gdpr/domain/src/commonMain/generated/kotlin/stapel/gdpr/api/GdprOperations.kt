@@ -208,6 +208,7 @@ internal object GdprOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<ClosureStatusDTO>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val userAccountClose: OperationSpec<Unit, ClosureStatusDTO, UserAccountCloseError> =
@@ -239,6 +240,7 @@ internal object GdprOperations {
                 responseKind = ResponseKind.Binary,
                 success = mapOf(200 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val userDataExportRequest:

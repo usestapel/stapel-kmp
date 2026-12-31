@@ -22,6 +22,7 @@ import stapel.auth.api.model.JWTStatusTokens
 import stapel.auth.api.model.LogoutResponse
 import stapel.auth.api.model.TokenPairResponse
 import stapel.auth.model.OtpChannel
+import stapel.auth.model.SignInKind
 import stapel.auth.presentation.AuthEffect
 import stapel.auth.presentation.OtpSignInIntent
 import stapel.auth.presentation.OtpSignInPresenter
@@ -374,6 +375,37 @@ class CookieAuthTest {
             if (readable) assertEquals("u3", assertIs<OtpSignInState.Done>(p.state.value).outcome.user.id)
             else assertIs<OtpSignInState.CodeSent>(p.state.value)
             assertEquals(listOf<SessionChange>(SessionChange.Switched("u1", "u3")), changes)
+        }
+    }
+
+    /** The answer does not say which guest was merged, and the cookies may have been another's: g1's data goes to nobody. */
+    @Test
+    fun aMergeUnderCookiesIsAChangeOfPerson() = runTest {
+        for (overtaken in listOf(false, true)) {
+            val w = Web(this)
+            w.auth.session.restore()
+            w.auth.sessionImpl.adopt(session("g1", AuthResponseStatus.Registered, guest = true))
+            runCurrent()
+            w.transport.on(Ops.EMAIL_REQUEST) { FakeAnswer.Value(sent) }
+            w.transport.on(Ops.EMAIL_VERIFY) {
+                w.cookiesOf(if (overtaken) "u3" else "u2")
+                FakeAnswer.Value(session("u2", AuthResponseStatus.Merged))
+            }
+            val changes = mutableListOf<SessionChange>()
+            backgroundScope.launch { w.auth.session.changes.toList(changes) }
+            val p = OtpSignInPresenter(w.auth, w.context)
+            p.dispatch(OtpSignInIntent.RequestCode(OtpChannel.Email, "a@example.com"))
+            runCurrent()
+            p.dispatch(OtpSignInIntent.SubmitCode("0000"))
+            runCurrent()
+            if (overtaken) {
+                assertEquals(listOf<SessionChange>(SessionChange.Switched("g1", "u3")), changes)
+            } else {
+                assertEquals(SessionChange.SignedOut("g1", SignOutReason.AccountChanged), changes.first())
+                val next = assertIs<SessionChange.SignedIn>(changes.last())
+                assertEquals("u2" to SignInKind.Merged, next.user.id to next.kind)
+                assertEquals(2, changes.size, "$changes")
+            }
         }
     }
 

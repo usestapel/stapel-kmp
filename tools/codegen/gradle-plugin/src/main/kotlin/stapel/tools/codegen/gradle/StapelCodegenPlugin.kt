@@ -12,6 +12,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Nested
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -43,6 +44,14 @@ abstract class StapelCodegenModule @Inject constructor(private val moduleName: S
     /** Root package of the generated client. */
     @get:Input
     abstract val packageName: Property<String>
+
+    /**
+     * Whether an operation that looks like it takes a proof (a password, a one-time code, a link's token) and that
+     * `overlay.json` does not decide (`checks_proof`) fails the task. Default false: it is a warning.
+     */
+    @get:Input
+    @get:Optional
+    abstract val failOnUndecidedProofs: Property<Boolean>
 
     /** The generated tree (committed). */
     @get:Internal
@@ -120,10 +129,17 @@ abstract class StapelCodegenTask : DefaultTask() {
             val existing = Generator.existingFiles(out)
             val previousLock = existing[Generator.LOCK]?.let(::parseJsonObject)
             val generation = try {
-                Generator(m.name, m.contractDir.get().asFile.toPath(), apiPackage = m.packageName.get()).run(previousLock)
+                Generator(
+                    m.name,
+                    m.contractDir.get().asFile.toPath(),
+                    apiPackage = m.packageName.get(),
+                    requireProofDecisions = m.failOnUndecidedProofs.getOrElse(false),
+                ).run(previousLock)
             } catch (e: stapel.tools.codegen.GenerationFailed) {
                 throw GradleException("stapelCodegen '${m.name}': ${e.message}", e)
             }
+            generation.model.diagnostics.all.filter { it.code == "W-PROOF-UNDECIDED" }
+                .forEach { logger.warn("stapelCodegen '${m.name}': ${it.code} ${it.message}") }
             val files = generation.files.filterKeys { !it.startsWith(Generator.TEST_PREFIX) && it != Generator.REPORT }
             val current = existing.filterKeys { it != Generator.REPORT }
             if (check.get()) {

@@ -56,12 +56,20 @@ data class OverlayOperation(
     val captcha: Triple<String, String?, String?>?,
 )
 
-data class Overlay(val module: String?, val forRef: String?, val operations: Map<String, OverlayOperation>) {
-    /** Entries counted by the overlay budget ratchet (one per corrected aspect of an operation). */
+data class Overlay(
+    val module: String?,
+    val forRef: String?,
+    val operations: Map<String, OverlayOperation>,
+    /** Operations that check something a person typed or presented (`OperationSpec.checksProof`); the contract does not say which. */
+    val checksProof: Set<String> = emptySet(),
+    /** Operations that look like one of [checksProof] and are not, each with the reason. */
+    val notProofs: Map<String, String> = emptyMap(),
+) {
+    /** Entries counted by the overlay budget ratchet (one per corrected aspect of an operation, one for `checks_proof`). */
     val entryCount: Int
         get() = operations.values.sumOf { o ->
             listOf(o.errors != null, o.auth != null, o.exclude, o.alias != null, o.verification != null, o.captcha != null).count { it }
-        }
+        } + if (checksProof.isEmpty() && notProofs.isEmpty()) 0 else 1
 
     companion object {
         val EMPTY: Overlay = Overlay(null, null, emptyMap())
@@ -85,6 +93,8 @@ data class Overlay(val module: String?, val forRef: String?, val operations: Map
                     captcha = e.obj("captcha")?.let { c -> Triple(c.str("action") ?: "", c.str("header"), c.str("field")) },
                 )
             }.toSortedMap(),
+            checksProof = o.obj("checks_proof")?.arr("operations")?.map { it.jsonPrimitive.content }?.toSet().orEmpty(),
+            notProofs = o.obj("checks_proof")?.obj("not_proofs")?.mapValues { it.value.jsonPrimitive.content }.orEmpty().toSortedMap(),
         )
     }
 }

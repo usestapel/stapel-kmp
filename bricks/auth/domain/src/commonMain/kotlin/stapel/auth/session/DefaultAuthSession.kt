@@ -313,32 +313,36 @@ internal class DefaultAuthSession(
         }
     }
 
-    /** [request], which signs somebody in, and what [finish] makes of its answer: no refresh of the session before it in between. */
+    /**
+     * [request], which signs somebody in, and what [finish] makes of its answer and of the session that asked: no refresh of the
+     * session before it in between.
+     */
     internal suspend fun <A, E : StapelError> signingIn(
         request: suspend () -> StapelResult<A, E>,
-        finish: suspend (A) -> Completion,
+        finish: suspend (A, SessionState) -> Completion,
     ): StapelResult<Completion, E> = sessions.signingIn {
+        val asked = sessions.state.value
         when (val answer = request()) {
-            is StapelResult.Ok -> StapelResult.Ok(finish(answer.value))
+            is StapelResult.Ok -> StapelResult.Ok(finish(answer.value, asked))
             is StapelResult.Err -> answer
         }
     }
 
-    /** Turns a login-union answer into a session (adopted) or a challenge. */
-    internal suspend fun complete(answer: stapel.auth.api.model.LoginResponse): Completion =
+    /** Turns a login-union answer to a request of the session [asked] into a session (adopted) or a challenge. */
+    internal suspend fun complete(answer: stapel.auth.api.model.LoginResponse, asked: SessionState): Completion =
         when (val step = answer.toStep(clock.now())) {
-            is LoginStep.Session -> sessionOrRefusal(step.response)
+            is LoginStep.Session -> sessionOrRefusal(step.response, asked)
             is LoginStep.Totp -> Completion.Done(SignInOutcome.TotpRequired(step.challenge))
             is LoginStep.FirstLogin -> Completion.Done(SignInOutcome.FirstLoginRequired(step.requires, step.challenge))
             is LoginStep.Unknown -> Completion.Refused(AuthError(AuthErrorReason.Unsupported, null))
         }
 
-    /** Turns a plain session answer (`AuthResponse`) into an adopted session. */
-    internal suspend fun sessionOrRefusal(response: AuthResponse): Completion =
+    /** Turns a plain session answer (`AuthResponse`) to a request of the session [asked] into an adopted session. */
+    internal suspend fun sessionOrRefusal(response: AuthResponse, asked: SessionState): Completion =
         if (response.kind() == SignInKind.Rejected) {
             Completion.Refused(AuthError(AuthErrorReason.Other, null))
         } else {
-            when (val adopted = adopt(response)) {
+            when (val adopted = adopt(response, asked)) {
                 is StapelResult.Ok -> Completion.Done(adopted.value)
                 is StapelResult.Err -> Completion.Refused(adopted.error)
             }
@@ -347,11 +351,16 @@ internal class DefaultAuthSession(
     /**
      * Persists the pair through the session manager, publishes the user and the identity change. When another tab's sign-in
      * turned out to own the browser's cookies, the outcome is that account's, or the reason its profile could not be read.
+     * [asked] is the session the answer was given to: a merge the server reports is about that guest and no other.
      */
-    internal suspend fun adopt(response: AuthResponse): StapelResult<SignInOutcome.Session, AuthError> = adoptLock.withLock {
+    internal suspend fun adopt(
+        response: AuthResponse,
+        asked: SessionState = sessions.state.value,
+    ): StapelResult<SignInOutcome.Session, AuthError> = adoptLock.withLock {
         val before = sessions.state.value
         val wasGuest = before is SessionState.Anonymous
-        val previousId = actingUserId ?: sessions.state.value.accountId() ?: sessions.currentTokens()?.let { userIdClaim(it.accessToken) }
+        // The session's own word first: the profile of an account the app or another tab switched to may not have been read.
+        val previousId = before.accountId() ?: actingUserId ?: sessions.currentTokens()?.let { userIdClaim(it.accessToken) }
         val next = response.user.toDomain()
         val kind = response.kind()
         val removed = response.credentialsRemoved.orEmpty().map(::removedCredential).toSet()
@@ -381,12 +390,16 @@ internal class DefaultAuthSession(
             user.update { known -> known?.takeIf { sameAccount(it.id, next.id) } ?: next }
             actingUserId = next.id
         }
-        if (before is SessionState.Authenticated && previousId != null && !sameAccount(previousId, next.id)) {
-            changeFlow.emit(SessionChange.SignedOut(previousId, SignOutReason.AccountChanged))
+        val former = previousId?.takeUnless { sameAccount(it, next.id) }
+        // The answer does not name the guest. A bearer is the asking guest's own; the browser's cookies may have been another
+        // guest's when the request left, and a sign-in names no account the server could compare them with.
+        val merged = kind == SignInKind.Merged && !next.isGuest && !cookies && before.isGuestOf(asked)
+        if (before.isLive() && former != null && !merged) {
+            changeFlow.emit(SessionChange.SignedOut(former, SignOutReason.AccountChanged))
         }
         val change = when {
-            wasGuest && !next.isGuest && previousId != null && previousId == next.id -> SessionChange.Promoted(next)
-            wasGuest && !next.isGuest && previousId != null -> SessionChange.Merged(previousId, next)
+            merged && former != null -> SessionChange.Merged(former, next)
+            wasGuest && !next.isGuest && previousId != null && former == null -> SessionChange.Promoted(next)
             else -> SessionChange.SignedIn(next, kind)
         }
         changeFlow.emit(change)
@@ -438,6 +451,10 @@ private fun AuthState.matches(session: SessionState): Boolean = when (session) {
 private fun AuthUser.isOf(session: SessionState): Boolean = session.accountId().let { it == null || sameAccount(it, id) }
 
 private fun SessionState.isLive(): Boolean = this is SessionState.Authenticated || this is SessionState.Anonymous
+
+/** Whether this is a guest's session, and the guest is the one [asked] itself names. */
+private fun SessionState.isGuestOf(asked: SessionState): Boolean = this is SessionState.Anonymous && asked is SessionState.Anonymous &&
+    asked.accountId != null && sameAccount(accountId, asked.accountId)
 
 internal fun SessionState.generation(): Long? = when (this) {
     is SessionState.Authenticated -> generation

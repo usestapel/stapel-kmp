@@ -2,7 +2,7 @@
 
 - **Generated (do not edit):** `src/commonMain/generated/` — packages `stapel.workspaces.api`,
   `stapel.workspaces.api.model`, `stapel.workspaces.api.error`. Inputs: `contracts/workspaces/` (pin to
-  stapel-workspaces 0.44.1, cache plan, ratchet; no overlay). Regenerate with
+  stapel-workspaces 0.44.1, cache plan, ratchet; overlay: only `checks_proof`). Regenerate with
   `./gradlew :stapel-workspaces:stapelGenerate`; `stapelGenerateCheck` fails on any drift.
 - **Seams:** the wire only through `WorkspacesApi`; the header only through `stapel-network`'s
   `WorkspaceHeaderPlugin` (this library binds its `ActiveWorkspace`); cached data per workspace only through

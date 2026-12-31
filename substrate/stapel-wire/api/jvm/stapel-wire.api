@@ -298,11 +298,14 @@ public final class stapel/wire/OperationKind : java/lang/Enum {
 public final class stapel/wire/OperationSpec {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/wire/OperationKind;Lstapel/wire/AuthRequirement;Lstapel/wire/BodyEncoding;Lkotlinx/serialization/KSerializer;Lstapel/wire/ResponseKind;Ljava/util/Map;Lstapel/wire/ErrorDecoder;Ljava/lang/String;Lstapel/wire/CaptchaRequirement;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/wire/OperationKind;Lstapel/wire/AuthRequirement;Lstapel/wire/BodyEncoding;Lkotlinx/serialization/KSerializer;Lstapel/wire/ResponseKind;Ljava/util/Map;Lstapel/wire/ErrorDecoder;Ljava/lang/String;Lstapel/wire/CaptchaRequirement;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/wire/OperationKind;Lstapel/wire/AuthRequirement;Lstapel/wire/BodyEncoding;Lkotlinx/serialization/KSerializer;Lstapel/wire/ResponseKind;Ljava/util/Map;Lstapel/wire/ErrorDecoder;Ljava/lang/String;Lstapel/wire/CaptchaRequirement;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstapel/wire/OperationKind;Lstapel/wire/AuthRequirement;Lstapel/wire/BodyEncoding;Lkotlinx/serialization/KSerializer;Lstapel/wire/ResponseKind;Ljava/util/Map;Lstapel/wire/ErrorDecoder;Ljava/lang/String;Lstapel/wire/CaptchaRequirement;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAuth ()Lstapel/wire/AuthRequirement;
 	public final fun getBody ()Lkotlinx/serialization/KSerializer;
 	public final fun getBodyEncoding ()Lstapel/wire/BodyEncoding;
 	public final fun getCapability ()Ljava/lang/String;
 	public final fun getCaptcha ()Lstapel/wire/CaptchaRequirement;
+	public final fun getChecksProof ()Z
 	public final fun getErrors ()Lstapel/wire/ErrorDecoder;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getKind ()Lstapel/wire/OperationKind;

@@ -171,7 +171,8 @@ public sealed interface OtpSignInIntent {
 /**
  * Sign-in (or sign-up) by a one-time code sent by e-mail or SMS. Run while a guest session is
  * active, it is the guest's upgrade: the server promotes the guest in place or merges it into the
- * existing account, and the session publishes `SessionChange.Promoted` / `Merged`.
+ * existing account, and the session publishes `SessionChange.Promoted` / `Merged` (when `Merged` is
+ * sent, and when it is not, is said there).
  *
  * Transitions: `Idle → Requesting → CodeSent | RequestFailed | Locked`;
  * `CodeSent(verifying) → Done | Challenge | CodeSent(error) | Locked`;

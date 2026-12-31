@@ -61,7 +61,7 @@ public enum class SignOutReason {
     /** The secure store could not be read (key invalidated, keychain item lost). */
     StorageLost,
 
-    /** Another account signed in on the same browser cookies and is acting now ([SessionChange.Switched]). */
+    /** Another account is acting now: it signed in over this session ([SessionChange.SignedIn]) or on the same browser cookies ([SessionChange.Switched]). */
     AccountChanged,
 
     /** The person signed out in another tab of this browser. */
@@ -73,7 +73,7 @@ public enum class SignOutReason {
 
 /** A transition that changed the acting identity. One event per transition. */
 public sealed interface SessionChange {
-    /** A sign-in (or the first guest session). */
+    /** A sign-in (or the first guest session). Over a session of another account, [SignedOut] for that one comes first. */
     public data class SignedIn(
         /** The user now acting. */
         val user: AuthUser,
@@ -81,9 +81,24 @@ public sealed interface SessionChange {
         val kind: SignInKind,
     ) : SessionChange
 
-    /** A guest was folded into an existing account: the user id changed. */
+    /**
+     * The server folded the guest into an existing account and said so in its answer to this sign-in
+     * ([SignInKind.Merged]): the user id changed. It is the only event for that change, and the only one by which an app may
+     * move what it keeps for [fromGuestId] on the device to [into].
+     *
+     * A guest followed by another account without that answer is an ordinary change of person: [SignedOut] with
+     * [SignOutReason.AccountChanged] for the guest, then [SignedIn]. The guest's data stays the guest's. So it is:
+     *
+     * - after a password, and after a second step (TOTP): the server's answers there do not say whether a guest was merged;
+     * - always with cookie sessions (`SessionMode.HttpOnlyCookies`): the answer does not name the guest, and the cookies may
+     *   have been another guest's when the request was sent;
+     * - when the guest's session names no account.
+     *
+     * The event is sent once and not repeated after a restart. The server may have merged a guest without it: the answer to
+     * the request was lost, or the person left before the second step. No later event tells of that.
+     */
     public data class Merged(
-        /** Id of the guest that disappeared. */
+        /** Id of the guest that was folded into [into]. */
         val fromGuestId: String,
         /** The account it was merged into. */
         val into: AuthUser,
@@ -109,7 +124,10 @@ public sealed interface SessionChange {
         val toUserId: String,
     ) : SessionChange
 
-    /** The session ended. */
+    /**
+     * The session ended. With [SignOutReason.AccountChanged] somebody else is signed in and the next event says who: also
+     * when a guest signs in to an account of another id. Nothing here says that it was a guest.
+     */
     public data class SignedOut(
         /** Id of the user whose session ended, when it was known. */
         val userId: String?,
