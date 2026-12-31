@@ -1,0 +1,15 @@
+{
+    "module": "stapel-profiles",
+    "for_ref": "736386e5485af772e0d17044da72ee5e79822612",
+    "checks_proof": {
+        "fixes": "The contract has no mark for an operation that checks a typed or presented proof (a password, a one-time code, a passkey, a link's token); drop this entry when it has one.",
+        "source": "stapel-profiles contacts/views.py ContactVerifyConfirmView: the SMS code goes to the code provider, which counts the wrong ones; views.py UnsubscribeView",
+        "operations": [
+            "confirm_contact_verification"
+        ],
+        "not_proofs": {
+            "get_language": "The code of a language.",
+            "unsubscribe_notifications": "A signed, reusable address (RFC 8058); a second opening changes nothing and none is counted."
+        }
+    }
+}

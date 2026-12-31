@@ -206,6 +206,8 @@ data class Operation(
     val verificationScope: String?,
     val captcha: Captcha?,
     val capability: String?,
+    /** Checks something a person typed or presented. */
+    val checksProof: Boolean,
     val flows: List<String>,
     val gatedBy: List<String>,
     val requestExample: Example?,

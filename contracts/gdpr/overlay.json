@@ -1,0 +1,15 @@
+{
+    "module": "stapel-gdpr",
+    "for_ref": "0ffa24f5fb2ae37aba1f990bc53321f46b569c19",
+    "checks_proof": {
+        "fixes": "The contract has no mark for an operation that checks a typed or presented proof (a password, a one-time code, a passkey, a link's token); drop this entry when it has one.",
+        "source": "stapel-gdpr docs/schema.v2.json: the closure token and the export download token",
+        "operations": [
+            "gdpr_api_v1_user_account_cancel_close_create",
+            "gdpr_api_v1_user_data_export_download_create"
+        ],
+        "not_proofs": {
+            "gdpr_api_v1_user_account_close_status_retrieve": "Reads how far a closure is; the closure token is a signed, reusable address and reading does not use it up."
+        }
+    }
+}

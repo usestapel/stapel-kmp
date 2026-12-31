@@ -43,6 +43,7 @@ exposing the probe. Without `-Pstapel.e2e.baseUrl` the test task is skipped.
 | app | `stapelApp { bricks(AuthBrick()) }` alone: sign-in owner is `auth.login`, the mock code signs in, navigation sees a member |
 | current | each device sees exactly its own row `isCurrent`, and keeps it after a refresh rotation |
 | others | revoke-others (presenter) spares this device: own refresh works, the other device's is dead, one row left |
+| wrong-inputs | a guest's wrong password, e-mail code and authenticator code cost one request each until the server locks; prints `MEASURED …` |
 | logout-bare | logout with the access token only (no refresh token in the body) kills the session's refresh token |
 
 ## What the real server did that the contract does not say (lines for the backend train)

@@ -1,0 +1,8 @@
+---
+level: patch
+modules: [stapel-network, stapel-wire, stapel-auth, stapel-gdpr, stapel-profiles, stapel-workspaces, stapel-codegen-gradle-plugin]
+---
+Network: with a session alive, a wrong password was sent twice and cost two attempts. A 401 that refuses what the person gave (`error.401.invalid_credentials`) is now returned at once with the server's code; a 401 that refuses the session's credential (`error.401.unauthorized`) still renews it and repeats the call once. A 401 without a known code is no longer repeated on operations marked with the new `OperationSpec.checksProof`, and is on all others, as before.
+Marked operations are not repeated after a lost answer either (a timeout, a broken connection, a 5xx, a 429), a `GET` with a one-time token included: the call fails with that `TransportFailure`, which is not the server's "invalid code"; whether the proof was accepted is then unknown. Only a request that surely never left goes again. An app that polls `qr_status` in a loop of its own goes on asking after `Timeout`, `ConnectionFailed`, `Unavailable` and `RateLimited`: a lost answer is no longer repeated for it.
+Marked are, in stapel-auth: sign-in, codes, passwords, second factors, passkeys, confirmations, QR sign-in, links and callbacks that carry a token; in stapel-gdpr: cancelling a closure, downloading an export; in stapel-profiles: the SMS code of a contact; in stapel-workspaces: accepting, claiming and declining an invitation, looking up and using a join code.
+Codegen plugin: an operation of an app's own contract that looks like it takes a proof and is not decided in `checks_proof` of `overlay.json` is a warning (`W-PROOF-UNDECIDED`), an error with `failOnUndecidedProofs.set(true)`.

@@ -343,6 +343,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<OAuthLinksResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val createServiceKeys:
@@ -552,6 +553,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(201 to serializer<DelayedInitiateResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val emailChangeDelayedRequestNew:
@@ -616,6 +618,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<AuthResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val emailChangeInstantVerifyOld:
@@ -632,6 +635,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<InstantVerifyOldResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val emailRequest: OperationSpec<EmailAuthRequest, OtpSentResponse, EmailRequestError> =
@@ -663,6 +667,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getAdminAudit: OperationSpec<Unit, AuditLogPage, GetAdminAuditError> = OperationSpec(
@@ -795,6 +800,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Empty,
                 success = mapOf(302 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getMe: OperationSpec<Unit, User, GetMeError> = OperationSpec(
@@ -837,6 +843,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Empty,
                 success = mapOf(302 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getOauthCallbackByProvider:
@@ -852,6 +859,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Empty,
                 success = mapOf(302 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getOauthLinks: OperationSpec<Unit, OAuthLinksResponse, GetOauthLinksError> =
@@ -927,6 +935,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Empty,
                 success = mapOf(302 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getQrStatus: OperationSpec<Unit, QRStatusResponse, GetQrStatusError> = OperationSpec(
@@ -941,6 +950,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<QRStatusResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getSecurityAudit: OperationSpec<Unit, AuditLogPage, GetSecurityAuditError> =
@@ -971,6 +981,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Empty,
                 success = mapOf(302 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getSecurityStatus:
@@ -1059,6 +1070,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Empty,
                 success = mapOf(302 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val getSsoOrgs: OperationSpec<Unit, Org, GetSsoOrgsError> = OperationSpec(
@@ -1196,6 +1208,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<AuthResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val jwtStatus: OperationSpec<Unit, JWTStatus, JwtStatusError> = OperationSpec(
@@ -1360,6 +1373,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<MfaEnrollSessionResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val oauth2Introspect:
@@ -1390,6 +1404,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val passkeyAuthenticateBegin:
@@ -1422,6 +1437,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<AuthResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val passkeyRegisterBegin:
@@ -1453,6 +1469,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<PasskeyRegisterCompleteResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val passwordChange:
@@ -1469,6 +1486,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<PasswordChangedResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val passwordChangeOtpRequest:
@@ -1501,6 +1519,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to PasswordOtpChangeResponseSerializer),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val passwordForcedChange:
@@ -1517,6 +1536,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val passwordLogin: OperationSpec<PasswordLogin, LoginResponse, PasswordLoginError> =
@@ -1532,6 +1552,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val passwordRegister:
@@ -1548,6 +1569,7 @@ internal object AuthOperations {
                 success = mapOf(200 to serializer<AuthResponse>()),
                 errors = errors(),
                 captcha = CaptchaRequirement("", null, "captcha_token"),
+                checksProof = true,
             )
 
     public val passwordResetEmailRequest:
@@ -1581,6 +1603,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<AuthResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val passwordResetPhoneRequest:
@@ -1614,6 +1637,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<AuthResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val patchDsar: OperationSpec<PatchedGDPRDsarPatch, DsarStatusDTO, PatchDsarError> =
@@ -1721,6 +1745,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(201 to serializer<DelayedInitiateResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val phoneChangeDelayedRequestNew:
@@ -1785,6 +1810,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<AuthResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val phoneChangeInstantVerifyOld:
@@ -1801,6 +1827,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<InstantVerifyOldResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val phoneRequest: OperationSpec<PhoneAuthRequest, OtpSentResponse, PhoneRequestError> =
@@ -1832,6 +1859,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val qrConfirm: OperationSpec<Unit, SimpleStatusResponse, QrConfirmError> = OperationSpec(
@@ -1846,6 +1874,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<SimpleStatusResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val qrGenerate: OperationSpec<QRGenerate, QRGenerateResponse, QrGenerateError> =
@@ -1875,6 +1904,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<SimpleStatusResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val sessionsConfirm: OperationSpec<Unit, SimpleStatusResponse, SessionsConfirmError> =
@@ -1904,6 +1934,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Empty,
                 success = mapOf(302 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val token: OperationSpec<TokenObtainRequest, LegacyTokenResponse, TokenError> =
@@ -1919,6 +1950,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to LegacyTokenResponseSerializer),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val totpChallengeVerify:
@@ -1935,6 +1967,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to LoginResponseSerializer),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val totpChangeDelayedCancel:
@@ -1983,6 +2016,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<SimpleStatusResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val totpDisableOtpRequest:
@@ -2013,6 +2047,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<TOTPSetupResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val totpSetupConfirm:
@@ -2029,6 +2064,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<TOTPSetupConfirmResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val updateServiceKeys:
@@ -2092,6 +2128,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<ClosureStatusDTO>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val userAccountClose: OperationSpec<Unit, ClosureStatusDTO, UserAccountCloseError> =
@@ -2123,6 +2160,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Binary,
                 success = mapOf(200 to null),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val userDataExportRequest:
@@ -2154,6 +2192,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<VerificationCompleteResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     public val verificationInitiate:
@@ -2184,6 +2223,7 @@ internal object AuthOperations {
                 responseKind = ResponseKind.Json,
                 success = mapOf(200 to serializer<TokenVerifyResponse>()),
                 errors = errors(),
+                checksProof = true,
             )
 
     private inline fun <reified E : AuthApiError> errors(): ErrorDecoder<E> = object : ErrorDecoder<E> {

@@ -81,6 +81,7 @@ internal class ClosureWire(private val transport: ApiTransport, addresses: Closu
             id = id, module = address.module, method = method, path = address.path, kind = kind, auth = auth,
             bodyEncoding = bodyEncoding, body = null, responseKind = responseKind,
             success = success.keys.associateWith { ClosureAnswer.serializer() }, errors = errors,
+            checksProof = checksProof,
         )
 
     private companion object {

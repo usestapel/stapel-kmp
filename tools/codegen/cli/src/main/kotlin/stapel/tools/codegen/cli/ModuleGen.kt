@@ -39,7 +39,7 @@ object ModuleGen {
         val existing = java.util.TreeMap(Generator.existingFiles(target))
         Generator.existingFiles(testTarget).forEach { (k, v) -> existing[Generator.TEST_PREFIX + k] = v }
         val previousLock = existing[Generator.LOCK]?.let(::parseJsonObject)
-        val generation = Generator(brick, contracts, apiPackage = pkg).run(previousLock)
+        val generation = Generator(brick, contracts, apiPackage = pkg, requireProofDecisions = true).run(previousLock)
         val set = ContractSet.load(brick, contracts)
         val (problems, nextRatchet) = Generator.ratchet(set, generation.report, existing[Generator.REPORT], a.flag("update-ratchet"))
         if (a.flag("check")) {

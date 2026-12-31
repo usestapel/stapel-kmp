@@ -16,12 +16,14 @@ published in v0. Design: ARCH-CODEGEN; runtime it targets: `substrate/stapel-wir
 | `pin.json` | `pins sync` | repo, tag, commit (`rev-parse '<tag>^{commit}'`), version, and per vendored file its source path and sha256 |
 | `schema.json`, `errors.json`, `flows.json`, `capabilities.json` | vendored bytes | the brick's committed contract at the pinned commit; `gen` refuses to run when a digest differs |
 | `wire.json` | vendored bytes (optional) | the brick's socket contract: payload `$defs`, client/server frames, errors, close codes, sockets, `rest_differences` |
-| `overlay.json` | reviewed by hand | interim corrections of the contract, each naming the source patch it stands in for (`fixes`) and its evidence (`source`): `errors` (status → codes), `auth` (`optional`/`none`), `verification`, `captcha`, `alias`, `exclude` |
+| `overlay.json` | reviewed by hand | interim corrections of the contract, each naming the source patch it stands in for (`fixes`) and its evidence (`source`): `errors` (status → codes), `auth` (`optional`/`none`), `verification`, `captcha`, `alias`, `exclude`. `checks_proof.operations` lists the operations that check something a person typed or presented (`OperationSpec.checksProof`), `checks_proof.not_proofs` those that look like one and are not, each with the reason |
 | `cache.json` | reviewed by hand | cache plan (ruling R10): per operation `key`, `policy`, `persistence`, `scope`, `sensitive`, `invalidates`, `offline` — see `CachePlan.kt` |
 | `ratchet.json` | `gen --update-ratchet` | allowed count per diagnostic code and the overlay entry budget; counts may only go down |
 
 A pin bump is one commit: `pins sync`, vendored files, overlay entries the new contract makes
-redundant removed (`E-OVERLAY-REDUNDANT` names them), regenerated sources, `gen --update-ratchet`.
+redundant removed (`E-OVERLAY-REDUNDANT` names them), regenerated sources, `gen --update-ratchet`. An overlay with `for_ref` is reviewed against the new
+contract (new operations that check a proof go to `checks_proof`), then `for_ref` is set to the new commit:
+until then `gen` stops with `W-OVERLAY-REVIEW`.
 
 ## Commands
 
@@ -73,11 +75,23 @@ protocol frames' own payloads are referenced, not emitted (they are `stapel-real
 `String?`. A declared type outside that set, or a type for a name `params` does not list, is
 `E-ERR-PARAM-TYPE`.
 
+## Proofs
+
+`OperationSpec.checksProof` keeps a transport from sending a password, a one-time code or a link's token twice. The contract has
+no mark for it, so the overlay has one, and a new operation cannot slip by: one whose body (nested and form fields too), query, path
+or header has a name with the word `code`, `password`, `otp`, `totp`, `token`, `passcode`, `pin`, `secret`, `credential`,
+`signature` or `assertion`, whose path has a `{key}`, or that is a provider's `callback` or `acs`, must be in
+`checks_proof.operations` or in `checks_proof.not_proofs` (`ProofNames.kt`). Undecided is `E-PROOF-UNDECIDED` in `gen` and
+`module-gen`, that is for this repository; the Gradle plugin of an app warns (`W-PROOF-UNDECIDED`) unless the module sets
+`failOnUndecidedProofs`. Not asked about: `captcha_token` (`CaptchaRequirement`), codes that name a thing (`country_code`), booleans,
+and a body the contract does not describe. Mark what the server counts when refused or uses up; a signed address that can be opened
+again and changes nothing is not a proof.
+
 ## Gates
 
 Hard errors (`E-*`) stop generation: `E-UNION-AMBIGUOUS`, `E-MONEY-AS-DOUBLE`, `E-NAME-COLLISION`,
 `E-ERR-UNKNOWN-CODE`, `E-ERR-PARAM-TYPE`, `E-PARAM-FAMILY`, `E-UNSUPPORTED-KEYWORD`, `E-OVERLAY-STALE`, `E-OVERLAY-REDUNDANT`, `E-CACHE-PLAN`,
-`E-PIN-DIGEST`, `E-NAME-LOCK`, `E-WIRE-UNSUPPORTED` (a `wire.json` shape the mapping above does not cover:
+`E-PIN-DIGEST`, `E-NAME-LOCK`, `E-PROOF-UNDECIDED` (see Proofs), `E-WIRE-UNSUPPORTED` (a `wire.json` shape the mapping above does not cover:
 a union of two types on a property, a closed inline object with properties, an external `$ref` on a property), `E-WIRE-REF`
 (a local `$ref` or a socket's frame that names nothing declared). Warnings (`W-*`, including the undocumented-element codes
 `W-DOC-OPERATION|PARAM|TYPE|PROPERTY`) are counted in `codegen-report.json` and held by the ratchet:
