@@ -62,26 +62,33 @@ public actual fun platformTimeZoneProvider(platform: PlatformContext): TimeZoneP
     return provider
 }
 
-/** A started-activity counter over `ActivityLifecycleCallbacks`; starts [AppPhase.Background]. */
+/**
+ * The started activities over `ActivityLifecycleCallbacks`; starts [AppPhase.Background]. An activity that had started
+ * before this call counts from its first pause or resume on: another one that comes and goes leaves the app in front.
+ */
 public actual fun platformAppLifecycle(platform: PlatformContext, scope: CoroutineScope): AppLifecycle {
     val lifecycle = MutableAppLifecycle(AppPhase.Background)
     platform.application.registerActivityLifecycleCallbacks(
         object : Application.ActivityLifecycleCallbacks {
-            private var started = 0
+            private val started = mutableSetOf<Activity>()
 
-            override fun onActivityStarted(activity: Activity) {
-                started++
+            private fun isStarted(activity: Activity) {
+                started += activity
                 lifecycle.changed(AppPhase.Foreground)
             }
 
+            override fun onActivityStarted(activity: Activity) = isStarted(activity)
+
             override fun onActivityStopped(activity: Activity) {
-                started = (started - 1).coerceAtLeast(0)
-                if (started == 0) lifecycle.changed(AppPhase.Background)
+                started -= activity
+                if (started.isEmpty()) lifecycle.changed(AppPhase.Background)
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-            override fun onActivityResumed(activity: Activity) {}
-            override fun onActivityPaused(activity: Activity) {}
+
+            // Between start and stop: the only word of an activity whose start was missed.
+            override fun onActivityResumed(activity: Activity) = isStarted(activity)
+            override fun onActivityPaused(activity: Activity) = isStarted(activity)
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {}
         },

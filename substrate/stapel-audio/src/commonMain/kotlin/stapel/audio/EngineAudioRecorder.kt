@@ -77,6 +77,8 @@ public class EngineAudioRecorder(
         if (permission != MicPermission.Granted) return StartOutcome.NeedsPermission(permission)
         val target = withContext(ioContext + NonCancellable) { storage.create("voice-${ids.uuid()}.${engine.format.extension}") }
         val recording = Recording(target, storage)
+        // Asked in front, answered in the background: nobody sees that the microphone is on. No suspension from here to the claim.
+        if (coordinator.inBackground()) return StartOutcome.Started(recording.apply { endUnopened(Interruption.Background) })
         active = recording
         onRecording(recording)
         when (coordinator.claim(recording, AudioPurpose.Recording)) {
@@ -156,6 +158,12 @@ public class EngineAudioRecorder(
             return recorded
         }
 
+        /** Ended by [interruption] before the microphone opened: nothing was recorded. */
+        fun endUnopened(interruption: Interruption) {
+            ending = CompletableDeferred(RecordingOutcome.Discarded)
+            mutableState.value = RecordingState.Ended(RecordingOutcome.Discarded, EndCause.Interrupted(interruption))
+        }
+
         override suspend fun stop(): RecordingOutcome = finish(EndCause.Stopped)
 
         override suspend fun cancel() {
@@ -192,7 +200,8 @@ public class EngineAudioRecorder(
         }
 
         private suspend fun conclude(cause: EndCause, duration: Duration): RecordingOutcome {
-            if (cause == EndCause.Cancelled) {
+            // Out of sight before it began: the person said nothing yet.
+            if (cause == EndCause.Cancelled || early == Interruption.Background) {
                 engine.abort()
                 storage.delete(target)
                 return RecordingOutcome.Discarded

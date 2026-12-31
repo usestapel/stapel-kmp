@@ -2,6 +2,7 @@ package stapel.audio
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -32,13 +33,13 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecorderTest {
-    private class Rig(scope: TestScope, config: RecorderConfig = RecorderConfig(), engine: FakeRecorderEngine = FakeRecorderEngine(), ioApart: Boolean = false) : TestRig {
+    private class Rig(scope: TestScope, config: RecorderConfig = RecorderConfig(), engine: FakeRecorderEngine = FakeRecorderEngine(), ioApart: Boolean = false, phase: AppPhase = AppPhase.Foreground) : TestRig {
         val dispatcher = StandardTestDispatcher(scope.testScheduler)
         private val io = if (ioApart) StandardTestDispatcher(scope.testScheduler) else dispatcher
         val engine = engine
         val microphone = FakeMicrophone()
         val focus = FakeFocus()
-        val lifecycle = FakeAppLifecycle(AppPhase.Foreground)
+        val lifecycle = FakeAppLifecycle(phase)
         val storage = testStorage().also { engine.storage = it }
         val coordinator = AudioCoordinator(focus, lifecycle, dispatcher)
         private val virtual = scope.virtualTimeClock()
@@ -199,6 +200,58 @@ class RecorderTest {
         val ended = assertIs<RecordingState.Ended>(recording.state.value)
         assertEquals(EndCause.Interrupted(Interruption.Background), ended.cause)
         assertEquals(RecordingOutcome.TooShort(100.milliseconds), ended.outcome, "too short stays too short")
+    }
+
+    private val leftBeforeItBegan = RecordingState.Ended(RecordingOutcome.Discarded, EndCause.Interrupted(Interruption.Background))
+
+    @Test
+    fun aStartAnsweredInTheBackgroundOpensNoMicrophone() = audioTest({ Rig(it) }) { rig ->
+        runCurrent()
+        rig.lifecycle.set(AppPhase.Background)
+        runCurrent()
+        val left = rig.started()
+        assertEquals(emptyList(), rig.engine.calls, "the microphone opens out of sight")
+        assertEquals(emptyList(), rig.focus.log)
+        assertEquals(leftBeforeItBegan, left.state.value)
+        assertEquals(RecordingOutcome.Discarded, left.stop())
+        left.cancel()
+        rig.lifecycle.set(AppPhase.Foreground)
+        val next = rig.started()
+        assertEquals(listOf("start"), rig.engine.calls, "back in the app the next one records at once")
+        next.cancel()
+    }
+
+    @Test
+    fun anAppLeftWhileTheMicrophoneOpensKeepsNothing() = audioTest({ Rig(it, ioApart = true) }) { rig ->
+        runCurrent()
+        val opened = CompletableDeferred<Unit>()
+        rig.engine.opening = opened
+        val answer = async { rig.recorder.start() }
+        runCurrent()
+        rig.lifecycle.set(AppPhase.Background)
+        runCurrent()
+        opened.complete(Unit)
+        runCurrent()
+        val left = assertIs<StartOutcome.Started>(answer.await()).recording
+        assertEquals(listOf("start", "abort"), rig.engine.calls, "the microphone is closed")
+        assertEquals(leftBeforeItBegan, left.state.value, "nothing was said yet")
+        assertNull(rig.focus.held)
+    }
+
+    @Test
+    fun aBackgroundNobodyReportedRefusesNothing() = audioTest({ Rig(it, phase = AppPhase.Background) }) { rig ->
+        runCurrent()
+        val recording = rig.started()
+        runCurrent()
+        assertEquals(listOf("start"), rig.engine.calls, "a phase nobody reported refuses the start")
+        assertIs<RecordingState.Running>(recording.state.value)
+        advanceTimeBy(1.seconds)
+        rig.lifecycle.set(AppPhase.Foreground)
+        runCurrent()
+        assertIs<RecordingState.Running>(recording.state.value)
+        rig.lifecycle.set(AppPhase.Background)
+        runCurrent()
+        assertEquals(EndCause.Interrupted(Interruption.Background), assertIs<RecordingState.Ended>(recording.state.value).cause)
     }
 
     @Test

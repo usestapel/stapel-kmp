@@ -49,6 +49,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -139,7 +140,11 @@ internal fun Composer(
     val pointer = StapelTheme.layout.input == StapelInput.Pointer
     val showSend = text.isNotBlank() || pictures.staged.isNotEmpty()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(strip?.editing, strip?.preview) { if (strip != null) focus.requestFocus() }
+    val recording = voice != null && (voice.state.phase == VoicePhase.Recording || voice.state.phase == VoicePhase.Locked)
+    val draft = if (recording) null else voice?.draft
+    val covered = recording || draft != null
+    // A covered field takes no focus: an edit or a reply gets it once the field is back.
+    LaunchedEffect(strip?.editing, strip?.preview, covered) { if (strip != null && !covered) focus.requestFocus() }
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (strip != null) {
             skin.Floating(RoundedCornerShape(20.dp), Modifier.fillMaxWidth().testTag(if (strip.editing) ChatTestTags.EDIT_STRIP else ChatTestTags.REPLY_STRIP)) {
@@ -174,10 +179,8 @@ internal fun Composer(
         // While recording or holding a draft the pill stays laid out (invisible, inert) under what covers
         // it, so the row keeps exactly the pill's height whatever the font scale.
         val field = remember { ComposerField() }
-        val recording = voice != null && (voice.state.phase == VoicePhase.Recording || voice.state.phase == VoicePhase.Locked)
-        val draft = if (recording) null else voice?.draft
-        val covered = recording || draft != null
-        val mic = voice != null && slots.composerIdle == null && !showSend && strip?.editing != true
+        // A recording and a draft keep their button whatever else the composer holds.
+        val mic = voice != null && (voice.state.active || draft != null || (slots.composerIdle == null && !showSend && strip?.editing != true))
         // One child: the empty notice does not take a gap of its own.
         Column {
             if (voice != null) VoiceNotice(voice, gap = 4.dp)
@@ -226,8 +229,9 @@ internal fun Composer(
                             }
                         }
                     }
-                    if (voice != null && recording) RecordingPill(voice.state, Modifier.matchParentSize())
-                    if (voice != null && draft != null) DraftPill(draft, voice.onDiscardDraft, Modifier.matchParentSize())
+                    // They take the touches too: what is under them is out of sight.
+                    if (voice != null && recording) RecordingPill(voice.state, Modifier.matchParentSize().pointerInput(Unit) {})
+                    if (voice != null && draft != null) DraftPill(draft, voice.onDiscardDraft, Modifier.matchParentSize().pointerInput(Unit) {})
                 }
                 val still = LocalStapelReduceMotion.current
                 AnimatedVisibility(

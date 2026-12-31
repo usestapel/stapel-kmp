@@ -33,7 +33,7 @@ private var recorded = 0
 fun fakeAudio(duration: Duration = 3.seconds): RecordedAudio =
     RecordedAudio(AudioHandle("fake/voice-${recorded++}.m4a"), AudioFileFormat.M4aAac, duration, 36_000, listOf(0.2f, 0.8f, 0.5f, 1f, 0.3f), 100.milliseconds, fakeStorage)
 
-private val fakeStorage = AudioStorage.memory("fake")
+internal val fakeStorage = AudioStorage.memory("fake")
 
 /** One recording the test ends: [stop] answers [outcome]; [interrupt] ends it by itself. */
 class FakeRecording(private val outcome: RecordingOutcome) : ActiveRecording {
@@ -42,6 +42,12 @@ class FakeRecording(private val outcome: RecordingOutcome) : ActiveRecording {
     private var ended: RecordingOutcome? = null
     var stops = 0
     var cancels = 0
+
+    /** While set, the recorder is closing the file: [stop] and [cancel] answer once it is done. */
+    var closing: CompletableDeferred<Unit>? = null
+
+    /** The microphone is on. */
+    val running: Boolean get() = ended == null
 
     override val state: StateFlow<RecordingState> = mutable
 
@@ -56,6 +62,7 @@ class FakeRecording(private val outcome: RecordingOutcome) : ActiveRecording {
 
     override suspend fun stop(): RecordingOutcome {
         stops++
+        closing?.await()
         val result = ended ?: outcome
         ended = result
         mutable.value = RecordingState.Ended(result, EndCause.Stopped)
@@ -64,6 +71,7 @@ class FakeRecording(private val outcome: RecordingOutcome) : ActiveRecording {
 
     override suspend fun cancel() {
         cancels++
+        closing?.await()
         ended = RecordingOutcome.Discarded
         mutable.value = RecordingState.Ended(RecordingOutcome.Discarded, EndCause.Cancelled)
     }
@@ -98,6 +106,8 @@ class FakeRecorder(
         if (permission != MicPermission.Granted) return StartOutcome.NeedsPermission(permission)
         // A platform microphone opens to its end, whoever still waits for it.
         opening?.let { withContext(NonCancellable) { it.await() } }
+        // One recording at a time, as the real one.
+        if (recordings.any { it.running }) return StartOutcome.Busy
         return StartOutcome.Started(FakeRecording(outcome()).also { recordings += it })
     }
 }

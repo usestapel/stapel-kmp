@@ -203,8 +203,13 @@
   locks (the 32 dp lock badge at −52 dp hints it), the button docks as send and "Cancel" replaces the
   hint; release sends; too short says "Hold to record". A recording that ends by itself — an
   interruption, the app going to the background (also when locked), or `ChatAudio.maxDuration`
-  (default 5 minutes) — becomes the composer's voice draft (delete / play / send), never sent unseen; one
-  still running when the composer leaves the screen is discarded. Under a pointer a click starts a
+  (default 5 minutes) — becomes the composer's voice draft (delete / play / send), never sent unseen. So does one
+  whose panel something takes away (`RecordingInSightTest`): an edit (the draft is back once it is saved or cancelled),
+  an opened picture, a dialog or a sheet of the navigation host over the thread (not another pane beside it), a picker
+  opened by "choose again", a thread that turns read-only; one too short to be a message is
+  dropped with "Hold to record", as on a release. A reply leaves the recording running and goes with it;
+  the message menu leaves it running too. The panel stays until the recorder has answered a stop or a cancel; meanwhile neither a second
+  "Cancel" nor a press does anything. One still running when the composer leaves the screen is discarded. Under a pointer a click starts a
   locked recording; the button's click action does the same for a screen reader. The composer row keeps
   the pill's measured height in every state: the pill stays laid out, invisible and inert, under what
   covers it.

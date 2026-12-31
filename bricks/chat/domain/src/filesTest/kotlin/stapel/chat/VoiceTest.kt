@@ -424,4 +424,118 @@ class VoiceTest {
         runCurrent()
         assertTrue(speaking.state.value.canRecord)
     }
+
+    private suspend fun TestScope.editing(store: AudioStore = AudioStore()): ThreadPresenter {
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1, sender = ME))) }
+        fx.api.on(Ops.SEND) { FakeAnswer.Failure(TransportFailure.Offline()) }
+        fx.signIn()
+        runCurrent()
+        return presenter
+    }
+
+    @Test
+    fun aRecordingThatEndsDuringAnEditIsHeldAndIsThereAfterIt() = runTest {
+        val presenter = editing()
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.StartEdit("m1"))
+        presenter.dispatch(ThreadIntent.StageVoice(audio))
+        runCurrent()
+        assertTrue(exists(audio), "what was said is deleted")
+        assertEquals("m1", presenter.state.value.editing)
+        presenter.dispatch(ThreadIntent.StartEdit(null))
+        runCurrent()
+        assertEquals(audio, presenter.state.value.voiceDraft)
+    }
+
+    @Test
+    fun aRecordingSentAsAnEditOpensGoesAndTheEditStays() = runTest {
+        val presenter = editing()
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.StartEdit("m1"))
+        presenter.dispatch(ThreadIntent.SendVoice(audio))
+        runCurrent()
+        assertTrue(exists(audio), "what was said is deleted")
+        assertEquals(audio.handle.id, presenter.state.value.thread.pending.single().voice?.recording)
+        assertEquals("m1", presenter.state.value.editing)
+        assertEquals("m1", presenter.state.value.composer)
+    }
+
+    @Test
+    fun anEditSavedAfterAVoiceLeftIsStillAnEditAndNoNewMessage() = runTest {
+        val (fx, presenter) = open(AudioStore())
+        fx.api.on(Ops.HISTORY) { FakeAnswer.Value(page(rest(1, sender = ME))) }
+        fx.api.on(Ops.EDIT) { FakeAnswer.Value(rest(1, revSeq = 3, sender = ME, body = "better")) }
+        fx.signIn()
+        runCurrent()
+        presenter.dispatch(ThreadIntent.StartEdit("m1"))
+        presenter.dispatch(ThreadIntent.ComposerChanged("better"))
+        presenter.dispatch(ThreadIntent.SendVoice(recording()))
+        runCurrent()
+        assertEquals(1, presenter.state.value.thread.pending.size, "the voice leaves once")
+        assertEquals("m1" to "better", presenter.state.value.editing to presenter.state.value.composer)
+        presenter.dispatch(ThreadIntent.Send)
+        runCurrent()
+        assertEquals(1, fx.calls(Ops.EDIT).size)
+        assertNull(presenter.state.value.editing)
+        assertEquals("", presenter.state.value.composer)
+        assertTrue(presenter.state.value.thread.pending.single().voice != null, "the edited text is no new message")
+    }
+
+    @Test
+    fun aRecordingSentIntoAThreadThatClosedIsHeld() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.GET) { FakeAnswer.Value(conversation().copy(state = stapel.chat.api.model.ConversationResponseState.Closed, canPost = false)) }
+        fx.signIn()
+        runCurrent()
+        assertFalse(presenter.state.value.thread.access.canWrite)
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.SendVoice(audio))
+        runCurrent()
+        assertTrue(exists(audio), "what was said is deleted")
+        assertEquals(audio, presenter.state.value.voiceDraft)
+        assertTrue(presenter.state.value.thread.pending.isEmpty() && store.purposes.isEmpty(), "nothing is sent")
+    }
+
+    @Test
+    fun aDraftIsNotTheNextAccountsAndItsFileIsErased() = runTest {
+        val (fx, presenter) = open(AudioStore())
+        fx.signIn()
+        runCurrent()
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.StageVoice(audio))
+        runCurrent()
+        assertTrue(exists(audio))
+        fx.viewer = PEER
+        fx.cache.setAccount(PEER)
+        runCurrent()
+        assertNull(presenter.state.value.voiceDraft)
+        assertFalse(exists(audio), "the file outlives its account")
+        // What the recorder hands over after the change is nobody's either.
+        val late = recording()
+        presenter.dispatch(ThreadIntent.StageVoice(late))
+        runCurrent()
+        assertFalse(exists(late))
+        val next = ThreadPresenter(fx.chat, CONV, PresenterContext(backgroundScope))
+        runCurrent()
+        assertNull(next.state.value.voiceDraft)
+    }
+
+    @Test
+    fun aDraftIsErasedWhenItsScreenEndsWithASignOut() = runTest {
+        val (fx, _) = open(AudioStore())
+        fx.signIn()
+        val screen = kotlinx.coroutines.CoroutineScope(backgroundScope.coroutineContext + kotlinx.coroutines.Job())
+        val presenter = ThreadPresenter(fx.chat, CONV, PresenterContext(screen))
+        runCurrent()
+        val audio = recording()
+        presenter.dispatch(ThreadIntent.StageVoice(audio))
+        runCurrent()
+        fx.chat.forgetUnsent(ME)
+        fx.viewer = null
+        screen.coroutineContext[kotlinx.coroutines.Job]!!.cancel()
+        runCurrent()
+        assertFalse(exists(audio), "the file outlives the sign-out")
+    }
 }
