@@ -2017,8 +2017,14 @@ internal class DefaultSessionManager(
                 }
             }
         }
+        // Both from inside: a timeout that fires after the answer must not turn a failure into a deletion.
         var answered = false
-        val failure = withTimeoutOrNull(VAULT_PATIENCE) { answer.await().also { answered = true } }
+        var told: Throwable? = null
+        withTimeoutOrNull(VAULT_PATIENCE) {
+            told = answer.await()
+            answered = true
+        }
+        val failure = told
         if (!answered) {
             deps.logger.warn(TAG) { "the vault does not answer; the deletion goes on without the sign-out" }
             deps.scope.launch { if (answer.await() == null) clearedLate(writes) }
