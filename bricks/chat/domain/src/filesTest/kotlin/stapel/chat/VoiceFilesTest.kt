@@ -687,7 +687,7 @@ class VoiceFilesTest {
         first.record()
         device.launch()
         advanceTimeBy(10.minutes)
-        assertTrue(first.tape.running)
+        assertTrue(first.tape.running, "another window ended a running recording")
         assertEquals(2, device.sounds().size, "a recording of another window was deleted")
         first.kill()
         device.launch()
