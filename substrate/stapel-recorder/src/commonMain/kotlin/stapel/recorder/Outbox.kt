@@ -25,6 +25,11 @@ public interface RecorderOutbox {
      * Deletes every recording of [accountId], unfinished ones included, files too. Only for a person who chose
      * "delete" at sign-out, and with the id of the account that person was looking at: whoever is signed in by the
      * time this runs loses nothing. A session that is still running learns it from [RecorderJournal.discarded].
+     *
+     * When it throws, the deletion is not finished: tell the person so. It is not taken back either: this instance
+     * shows and offers none of these recordings any more and finishes the deletion at its next use that can. Their
+     * sound is deleted first where the ledger itself cannot be written. After a restart only a new call goes on; what
+     * was not deleted by then is listed again.
      */
     public suspend fun discardOwn(accountId: String)
 
@@ -42,7 +47,7 @@ public interface RecorderOutbox {
     /** The orphaned recordings, to save their files; empty unless [RecorderAccount.SignedOut]. Removes nothing. */
     public suspend fun orphaned(): List<OrphanedRecording>
 
-    /** Deletes exactly the orphaned recordings; does nothing unless [RecorderAccount.SignedOut]. */
+    /** Deletes exactly the orphaned recordings; does nothing unless [RecorderAccount.SignedOut]. Throws as [discardOwn]. */
     public suspend fun discardOrphaned()
 }
 
@@ -50,7 +55,8 @@ public interface RecorderOutbox {
  * What a recorder writes while it records, so that a crash loses the open segment at most. Calls name the session,
  * not the signed-in account: a recording is finished for its owner whoever is signed in by then.
  *
- * Every call throws, with nothing changed, when the store cannot be read or written now.
+ * Every call throws when the store cannot be read or written now, and then nothing has changed; [drop], and [finish] of
+ * a session that was deleted, are deletions: what they could do is done, and the next use of any kind does the rest.
  */
 public interface RecorderJournal {
     /**
@@ -78,7 +84,11 @@ public interface RecorderJournal {
      */
     public suspend fun finish(id: String, tracks: List<RecordedTrack>, duration: Duration): FinishedRecording?
 
-    /** The session was cancelled: forgets it and deletes its files. A finished recording stays. */
+    /**
+     * The session was cancelled: forgets it and deletes its files, also when the disk is full. A finished recording
+     * stays. When it throws, something of it is still here: this instance shows it nowhere and finishes at its next
+     * use that can; after a restart what is left is [unfinished] again.
+     */
     public suspend fun drop(id: String)
 
     /** The signed-in account's unfinished sessions (after a crash: what to recover). */

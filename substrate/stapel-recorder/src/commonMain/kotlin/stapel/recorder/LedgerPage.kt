@@ -50,8 +50,11 @@ internal class Page(val key: String, private var root: JsonObject?, val damaged:
     var rows: List<Row> = (root?.get("recordings") as? JsonArray).orEmpty().map(::Row)
     var trash: List<Trash> = (root?.get("trash") as? JsonArray).orEmpty().map(::Trash)
 
-    /** The merges [rows] show already. */
-    var merged: List<Merge> = emptyList()
+    /** What [rows] show as done already. */
+    var owed: List<Owed> = emptyList()
+
+    /** Whether a deletion ends with this page: its files go even when it cannot be stored. */
+    var deletes = false
 
     private fun now() = JsonObject(
         root.orEmpty() + mapOf(
@@ -108,8 +111,14 @@ internal class Page(val key: String, private var root: JsonObject?, val damaged:
     }
 }
 
+/** Something a person or the session decided that has to be stored. */
+internal sealed interface Owed
+
 /** Everything of the guest [from] is [into]'s. */
-internal class Merge(val from: String, val into: String)
+internal class Merge(val from: String, val into: String) : Owed
+
+/** The recordings that [names] are deleted. */
+internal class Deletion(val names: (RowDto) -> Boolean) : Owed
 
 internal enum class RowState(val id: String) {
     /** Being recorded, or cut off. */

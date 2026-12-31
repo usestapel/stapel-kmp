@@ -9,6 +9,7 @@ import stapel.audio.AudioStorage
 import stapel.runtime.DeviceOnlyStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -281,6 +282,68 @@ class LedgerMatrixTest {
             }
         }
         assertTrue(kept > 50, "$kept")
+    }
+
+    /** No write works from some point on, or one does not; files can be deleted, or cannot be either. */
+    @Test
+    fun theDiskIsFullAtEveryWrite() = runTest(timeout = 5.minutes) {
+        val deleting = setOf("discardOwn", "drop", "discardOrphaned", "merged")
+        for (act in acts) {
+            val usual = undisturbed(act)
+            for (first in 1..3) for (last in listOf(first, Int.MAX_VALUE)) for (stuck in listOf(false, true)) for (restart in listOf(false, true)) {
+                val label = "${act.name}, no room from write $first to $last, stuck $stuck, restart $restart"
+                val (world, ledger) = world(act)
+                world.fails = { it in first..last }
+                world.stuck = stuck
+                val failed = try {
+                    act.run(world, ledger)
+                    false
+                } catch (_: DiskFull) {
+                    true
+                }
+                if (failed && act.name in deleting) {
+                    assertEquals(usual.after.lists, world.seenBy(ledger).lists, "$label: seen at once")
+                    if (!stuck) assertEquals(usual.after.files, world.seenBy(ledger).files, "$label: the sound at once")
+                }
+                world.fails = { false }
+                world.stuck = false
+                if (!restart) {
+                    // Any later use, by anybody.
+                    world.account.value = bob
+                    ledger.unfinished()
+                }
+                val seen = world.picture()
+                when {
+                    // Looking was a use too: with room again it finished the work.
+                    !failed || (act.name in deleting && (!restart || last == first)) -> assertEquals(usual.after, seen, label)
+                    act.name in deleting -> assertEquals(usual.before.lists, seen.lists, label)
+                    else -> assertEquals(usual.before, seen, label)
+                }
+                world.account.value = act.who
+                act.run(world, world.start())
+                assertEquals(usual.after, world.picture(), "$label, asked again")
+            }
+        }
+    }
+
+    /** The recording that was to be deleted goes on, is finished, and is offered to nobody. */
+    @Test
+    fun aDeletionThatCouldNotBeWrittenIsNeverFollowedByTheRecording() = runTest {
+        for (stuck in listOf(false, true)) {
+            val (world, ledger) = world(acts.first())
+            world.fails = { true }
+            world.stuck = stuck
+            assertFailsWith<DiskFull> { ledger.discardOwn("ann") }
+            assertEquals(setOf("a2"), ledger.discarded.value)
+            assertEquals(emptyList(), ledger.pending.first())
+            world.fails = { false }
+            world.stuck = false
+            assertEquals(null, ledger.finish("a2", listOf(track("a2-0")), 9.seconds))
+            assertEquals(emptyList(), ledger.pending.first())
+            val seen = world.picture()
+            assertEquals(emptyList(), seen.lists["ann"])
+            assertEquals(setOf("rec/b1-0", "rec/b2-0", "rec/g1-0", "rec/g2-0"), seen.files)
+        }
     }
 
     /** A person deletes at every point of a recording that runs, and the process may end at any later one. */

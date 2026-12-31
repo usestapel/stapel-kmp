@@ -47,8 +47,8 @@ public class RecorderLedger(
     private val mutex = Mutex()
     private val revision = MutableStateFlow(0L)
 
-    /** Merges that are not stored yet: the next use of any kind stores them. */
-    private val merges = MutableStateFlow(emptyList<Merge>())
+    /** Merges and deletions that are not stored yet, in their order: every use shows them done and tries to store them. */
+    private val owed = MutableStateFlow(emptyList<Owed>())
 
     /** Sessions this instance opened: something may still be writing their files. */
     private val running = mutableSetOf<String>()
@@ -77,13 +77,15 @@ public class RecorderLedger(
         true
     }
 
-    override suspend fun discardOwn(accountId: String): Unit = discard { page ->
-        page.rows.filter { it.value != null && sameAccount(it.value.owner, accountId) }
+    override suspend fun discardOwn(accountId: String): Unit = mutex.withLock {
+        // Before the store is read: also what cannot be read now is deleted once it can be.
+        owed.update { it + Deletion { row -> sameAccount(row.owner, accountId) } }
+        delete(load())
     }
 
     override suspend fun merged(from: String, into: String) {
         if (from.isEmpty() || into.isEmpty() || sameAccount(from, into)) return
-        merges.update { it + Merge(from, into) }
+        owed.update { it + Merge(from, into) }
         change { }
     }
 
@@ -96,9 +98,15 @@ public class RecorderLedger(
         }
     }
 
-    override suspend fun discardOrphaned(): Unit = discard { page ->
+    override suspend fun discardOrphaned(): Unit = mutex.withLock {
+        val page = load()
         val orphans = page.orphans(account.value).mapTo(HashSet()) { it.id }
-        page.rows.filter { it.value?.id in orphans }
+        // Only as long as they are a guest's: a merge that comes first saves them.
+        val deletion = Deletion { it.guest && it.id in orphans }
+        owed.update { it + deletion }
+        page.apply(deletion)
+        page.owed += deletion
+        delete(page)
     }
 
     override suspend fun open(id: String, spec: RecorderSpec, startedAt: Instant): Boolean {
@@ -135,6 +143,7 @@ public class RecorderLedger(
             page.row(id, RowState.Discarded)?.let { row ->
                 page.trash += (row.files + kept).map(Trash::of)
                 page.rows -= row
+                page.deletes = true
                 return@change null
             }
             val row = page.row(id, RowState.Open) ?: return@change null
@@ -151,13 +160,11 @@ public class RecorderLedger(
         return done
     }
 
-    override suspend fun drop(id: String) {
-        change { page ->
-            val row = page.row(id, RowState.Open) ?: page.row(id, RowState.Discarded) ?: return@change
-            page.rows -= row
-            page.trash += row.files.map(Trash::of)
-        }
-        ended(id)
+    override suspend fun drop(id: String): Unit = mutex.withLock {
+        running -= id
+        mutableDiscarded.update { it - id }
+        owed.update { it + Deletion { row -> row.id == id && row.state == RowState.Open.id } }
+        delete(load())
     }
 
     override suspend fun unfinished(): List<UnfinishedRecording> = look { page ->
@@ -224,32 +231,24 @@ public class RecorderLedger(
     private suspend fun <T> change(block: (Page) -> T): T = mutex.withLock {
         val page = load()
         val result = block(page)
-        save(page)
-        tidy(page)
+        if (page.deletes) {
+            delete(page)
+        } else {
+            save(page)
+            tidy(page)
+        }
         result
     }
 
-    /** Deletes the recordings [which] names; a session that runs is remembered until its recorder ends it. */
-    private suspend fun discard(which: (Page) -> List<Row>): Unit = mutex.withLock {
-        val page = load()
-        val gone = which(page).filter { it.value != null && it.value.state != RowState.Discarded.id }
-        val stopped = mutableSetOf<String>()
-        for (row in gone) {
-            page.trash += row.files.map(Trash::of)
-            if (row.value?.state == RowState.Open.id && row.id in running) {
-                stopped += row.value.id
-                page.replace(row, Row.of(row.value.copy(state = RowState.Discarded.id, title = null)))
-            } else {
-                page.rows -= row
-            }
-        }
-        // Heard at once: the microphone must not wait for the disk.
-        mutableDiscarded.update { it + stopped }
+    /** Stores a [page] with deletions in it, and deletes the files. Throws when the first could not be done. */
+    private suspend fun delete(page: Page) {
         try {
             save(page)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            // Nobody is shown any more what is to be deleted.
+            revision.update { it + 1 }
             // A full disk refuses the note too: the files go first and make room for it.
             deleteTrash(page)
             save(page)
@@ -257,20 +256,41 @@ public class RecorderLedger(
         tidy(page)
     }
 
+    /** Marks what [deletion] names; a session that runs is remembered until its recorder ends it. */
+    private fun Page.apply(deletion: Deletion) {
+        val stopped = mutableSetOf<String>()
+        for (row in rows) {
+            if (row.value == null || row.value.state == RowState.Discarded.id || !deletion.names(row.value)) continue
+            trash += row.files.map(Trash::of)
+            if (row.value.state == RowState.Open.id && row.id in running) {
+                stopped += row.value.id
+                replace(row, Row.of(row.value.copy(state = RowState.Discarded.id, title = null)))
+            } else {
+                rows -= row
+            }
+        }
+        // Heard at once: the microphone must not wait for the disk.
+        mutableDiscarded.update { it + stopped }
+    }
+
+    private fun Page.apply(merge: Merge) = each { row, value ->
+        if (!value.guest || !sameAccount(value.owner, merge.from)) return@each row
+        row.with(
+            "owner" to JsonPrimitive(merge.into),
+            "guest" to JsonPrimitive(false),
+            "from" to JsonArray((value.from + value.owner).map(::JsonPrimitive)),
+        )
+    }
+
     /** The ledger as it should be now; nothing is written here. */
     private suspend fun load(): Page {
         val page = readPage(store)
-        for (merge in merges.value) {
-            page.each { row, value ->
-                if (!value.guest || !sameAccount(value.owner, merge.from)) return@each row
-                row.with(
-                    "owner" to JsonPrimitive(merge.into),
-                    "guest" to JsonPrimitive(false),
-                    "from" to JsonArray((value.from + value.owner).map(::JsonPrimitive)),
-                )
-            }
+        val due = owed.value
+        for (item in due) when (item) {
+            is Merge -> page.apply(item)
+            is Deletion -> page.apply(item)
         }
-        page.merged = merges.value
+        page.owed = due
         // A guest that signed up keeps the id: what it recorded is no longer a guest's.
         val me = signedIn()
         if (me != null && !me.guest) {
@@ -290,7 +310,7 @@ public class RecorderLedger(
             page.saved()
             revision.update { it + 1 }
         }
-        merges.update { it - page.merged.toSet() }
+        owed.update { it - page.owed.toSet() }
     }
 
     /** Deletes what is to be deleted; what stays is tried again at the next use. */
@@ -309,7 +329,13 @@ public class RecorderLedger(
     private suspend fun deleteTrash(page: Page) {
         page.trash = page.trash.filterNot { item ->
             val file = item.file ?: return@filterNot false
-            page.uses(file) || files.storage.delete(files.resolve(file.ref()))
+            page.uses(file) || try {
+                files.storage.delete(files.resolve(file.ref()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
         }
     }
 }

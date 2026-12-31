@@ -502,4 +502,69 @@ class LedgerTest {
         assertEquals(listOf("one"), ledger.ids())
         assertEquals(1, ledger.unreadable.first())
     }
+
+    @Test
+    fun aCancelOnAFullDiskDeletesTheSound() = runTest {
+        val ledger = ledger()
+        ledger.segmentIn("cut")
+        store.failAfter(0)
+        assertFailsWith<InMemoryRecorderStore.WriteFailed> { ledger.drop("cut") }
+        assertEquals(false, exists("cut-0.wav"))
+        assertEquals(emptyList(), ledger.unfinished())
+        store.heal()
+        ledger.unfinished()
+        assertEquals(emptyList(), ledger().unfinished(), "finished by the next use")
+    }
+
+    @Test
+    fun aDeletedSessionThatEndsOnAFullDiskLeavesNoSound() = runTest {
+        val ledger = ledger()
+        ledger.segmentIn("cut")
+        ledger.discardOwn("alice")
+        write("cut.wav")
+        store.failAfter(0)
+        assertFailsWith<InMemoryRecorderStore.WriteFailed> { ledger.finish("cut", listOf(track("cut.wav")), 5.seconds) }
+        assertEquals(false, exists("cut.wav"))
+    }
+
+    @Test
+    fun whatIsAskedForWhileTheStoreIsLockedIsDoneOnceItOpens() = runTest {
+        ledger().record("one")
+        var isLocked = true
+        val locked = object : DeviceOnlyStore by store {
+            override suspend fun read(key: String): String? = if (isLocked) error("locked") else store.read(key)
+        }
+        val ledger = RecorderLedger(locked, files(), account)
+        assertFailsWith<IllegalStateException> { ledger.discardOwn("alice") }
+        isLocked = false
+        assertEquals(emptyList(), ledger.ids())
+        assertEquals(false, exists("one.wav"))
+        ledger.record("two")
+        assertEquals(listOf("two"), ledger.ids(), "it was for what was there then")
+    }
+
+    @Test
+    fun aGuestsRecordingThatWasMergedAfterAFailedDeletionStays() = runTest {
+        account.value = guest
+        val ledger = ledger()
+        ledger.record("one")
+        account.value = RecorderAccount.SignedOut
+        val stuck = object : AudioStorage by storage {
+            override suspend fun delete(handle: AudioHandle): Boolean = error("no")
+        }
+        val failing = RecorderLedger(store, RecorderFiles(stuck) { "$root/$it" }, account)
+        store.failAfter(0)
+        assertFailsWith<InMemoryRecorderStore.WriteFailed> { failing.discardOrphaned() }
+        store.heal()
+        ledger.merged("guest-1", "alice")
+        account.value = alice
+        assertEquals(listOf("one"), failing.ids())
+        assertTrue(exists("one.wav"))
+    }
+
+    private suspend fun RecorderLedger.segmentIn(id: String) {
+        write("$id-0.wav")
+        open(id, RecorderSpec(), Instant.fromEpochMilliseconds(1))
+        segmentClosed(id, segment("$id-0.wav"))
+    }
 }

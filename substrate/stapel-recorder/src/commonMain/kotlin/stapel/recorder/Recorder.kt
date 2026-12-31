@@ -76,7 +76,7 @@ public interface RecorderSession {
     /** Finishes and keeps. */
     public suspend fun stop()
 
-    /** Throws the recording away. */
+    /** Throws the recording away; throws when something of it stayed for now ([RecorderJournal.drop]). */
     public suspend fun cancel()
 
     /** Leaves a finished or failed session, which deletes nothing; does nothing while it runs. */
