@@ -71,7 +71,17 @@
 - **One way out.** Every sign-out a person asks the library's presenters or screens for is `StapelAuth.signOut()`:
   `AuthConfig.confirmSignOut` first (the app's question about unsent data), then `logout()` of the account that was asked about.
 - A sign-in as another account over a live session (`SignInOverSessionTest`): `SignedOut(previous, AccountChanged)`, `SignedIn(next)`;
-  a guest's upgrade stays `Merged` / `Promoted` alone. `AuthState` never pairs one account's id with another's profile. When
+  a guest's upgrade stays `Merged` / `Promoted` alone.
+- **Whose data a guest's becomes** (`GuestMergeTest`). `SessionChange.Merged(fromGuestId, into)` is sent only when the server's
+  answer to this sign-in has the status `MERGED`, the session is a bearer's, and the guest is still the one that asked and was
+  named by its session; an app moves a guest's data on the device by this event and by no other. The server says it for a code
+  by e-mail or phone. It does not say it for a password, or after a TOTP step (`TOTP_REQUIRED` and the answer after it are silent, also when it did merge).
+  **With cookie sessions it is never sent**: the answer does not name the guest, another front end may have replaced the cookies
+  before the request, and a sign-in names no account (`X-Stapel-Expected-Account`), for the server would refuse it whenever the
+  guest's session is over (`ProofOfItsAccountTest`). Otherwise another id is a change of person: `SignedOut(guest, AccountChanged)`, `SignedIn(next)`, and the guest's data stays the guest's. The
+  same id is `Promoted`. When another tab's sign-in owns the cookies there is `Switched` alone. An event lost to the end of the
+  process is not repeated, and a merge whose answer was lost, or whose second step was abandoned, is never told.
+- `AuthState` never pairs one account's id with another's profile. When
   another tab's sign-in turned out to own the cookies, the outcome is that account's session (`SignInKind.LoggedIn`), or the
   error of reading its profile.
 - Proving a contact for the current account. A host's settings screen drives `OtpSignInPresenter` with
