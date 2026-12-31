@@ -121,6 +121,24 @@ class FileStorageTest {
         assertEquals(-1, storage.length(AudioHandle("/elsewhere/recordings/voice-2.m4a")))
     }
 
+    /** The temporary directory of macOS and iOS lies behind a link (`/var` is `/private/var`); elsewhere the two paths are one. */
+    @Test
+    fun anAbsoluteIdIsFoundWhicheverSideOfALinkedDirectoryNamesIt() = runTest {
+        for (folder in listOf(null, "account-a")) {
+            val container = fresh("linked")
+            val linked = library(container)
+            AudioStorage.files(linked).create("made.m4a").also { AudioStorage.files(linked).write(it, byteArrayOf(0)) }
+            val real = SystemFileSystem.resolve(Path(linked)).toString()
+            for ((root, other) in listOf(linked to real, real to linked)) {
+                val storage = AudioStorage.files(root).let { if (folder == null) it else it.folder(folder) }
+                val made = storage.create("voice.m4a").also { assertTrue(storage.write(it, byteArrayOf(1, 2))) }
+                val kept = AudioHandle(Path(other, *listOfNotNull(folder, "voice.m4a").toTypedArray()).toString())
+                assertEquals(2, AudioStorage.files(root).length(kept), "${kept.id} under $root")
+                assertEquals(storage.located(made), AudioStorage.files(root).located(kept), "${kept.id} under $root")
+            }
+        }
+    }
+
     @Test
     fun noIdLeadsOutOfTheDirectory() = runTest {
         val container = fresh("outside")

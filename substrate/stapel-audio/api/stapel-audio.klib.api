@@ -194,9 +194,9 @@ abstract interface stapel.audio/AudioStorage { // stapel.audio/AudioStorage|null
     abstract suspend fun create(kotlin/String): stapel.audio/AudioHandle // stapel.audio/AudioStorage.create|create(kotlin.String){}[0]
     abstract suspend fun delete(stapel.audio/AudioHandle): kotlin/Boolean // stapel.audio/AudioStorage.delete|delete(stapel.audio.AudioHandle){}[0]
     abstract suspend fun length(stapel.audio/AudioHandle): kotlin/Long // stapel.audio/AudioStorage.length|length(stapel.audio.AudioHandle){}[0]
+    abstract suspend fun located(stapel.audio/AudioHandle): stapel.audio/AudioHandle? // stapel.audio/AudioStorage.located|located(stapel.audio.AudioHandle){}[0]
     abstract suspend fun opener(stapel.audio/AudioHandle): kotlin/Function0<kotlinx.io/RawSource>? // stapel.audio/AudioStorage.opener|opener(stapel.audio.AudioHandle){}[0]
     abstract suspend fun write(stapel.audio/AudioHandle, kotlin/ByteArray): kotlin/Boolean // stapel.audio/AudioStorage.write|write(stapel.audio.AudioHandle;kotlin.ByteArray){}[0]
-    open suspend fun located(stapel.audio/AudioHandle): stapel.audio/AudioHandle? // stapel.audio/AudioStorage.located|located(stapel.audio.AudioHandle){}[0]
 
     final object Companion { // stapel.audio/AudioStorage.Companion|null[0]
         final fun files(kotlin/String): stapel.audio/AudioStorage // stapel.audio/AudioStorage.Companion.files|files(kotlin.String){}[0]

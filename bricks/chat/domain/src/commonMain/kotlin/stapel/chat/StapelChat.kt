@@ -558,7 +558,23 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
                 .collect { stored ->
                     val now = (stored as? Resource.Ready)?.data ?: emptyList()
                     if (mutex.withLock { remember(now) }) announce(now)
+                    findAgain(now)
                 }
+        }
+    }
+
+    /**
+     * A stored [OutboxVoice.FILE_MISSING] whose recording is there after all (the directory it was kept under has moved):
+     * the person may send it again. It stays failed, so nothing sends it by itself.
+     */
+    private suspend fun findAgain(entries: List<OutboxEntry>) {
+        val found = entries.filter { entry ->
+            val voice = entry.voice.takeIf { entry.failure == OutboxVoice.FILE_MISSING }
+            voice != null && recordingsOf(voice.handle).length(voice.handle) >= 0
+        }.mapTo(mutableSetOf()) { it.clientMsgId }
+        if (found.isEmpty()) return
+        change { list ->
+            list.map { if (it.clientMsgId in found && it.failure == OutboxVoice.FILE_MISSING) it.copy(failure = NO_CODE) else it }
         }
     }
 
@@ -688,7 +704,7 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
     suspend fun markFailed(clientMsgId: String, code: String?, params: Map<String, String> = emptyMap()) = change { list ->
         list.map {
             if (it.clientMsgId != clientMsgId) return@map it
-            it.copy(failure = code ?: "unknown", failureParams = params, retryAt = null, rateLimited = false)
+            it.copy(failure = code ?: NO_CODE, failureParams = params, retryAt = null, rateLimited = false)
         }
     }
 
@@ -855,6 +871,9 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
     private companion object {
         val FIRST_PAUSE = 5.seconds
         val LONGEST_PAUSE = 60.seconds
+
+        /** [OutboxEntry.failure] of an entry that is not sent and has no code to tell why. */
+        const val NO_CODE = "unknown"
 
         /** The server could not ask the media service whose an attachment is. */
         const val ATTACHMENT_UNAVAILABLE = "error.503.chat_attachment_unavailable"

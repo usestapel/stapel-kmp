@@ -34,9 +34,9 @@ public interface AudioStorage {
     /**
      * [handle] as this platform's engines open it, in this run of the app: with the absolute path as its id for [AudioStorage.files],
      * [handle] itself where the storage has no paths. Null when it leads out of this storage. Ask each time and
-     * store the original: the path does not outlive an update of the app. A storage that wraps another one passes this on.
+     * store the original: the path does not outlive an update of the app. A storage that wraps another one forwards this.
      */
-    public suspend fun located(handle: AudioHandle): AudioHandle? = handle
+    public suspend fun located(handle: AudioHandle): AudioHandle?
 
     /** Replaces [handle]'s content with [bytes]; false when it could not be written. */
     public suspend fun write(handle: AudioHandle, bytes: ByteArray): Boolean
@@ -67,8 +67,8 @@ public interface AudioStorage {
         /**
          * Files under [directory] (created on the first [create]). A handle is the place below [directory], so it stays good
          * when the directory moves with the app's container; one with an absolute path, as stored by earlier versions,
-         * finds the same item in the present [directory]. No handle reaches a file outside it. Android, iOS and the
-         * desktop JVM.
+         * finds the same item in the present [directory]. No handle reaches a file outside it; an absolute path elsewhere
+         * is not read, only the item of this storage it names. Android, iOS and the desktop JVM.
          */
         public fun files(directory: String): AudioStorage = FileAudioStorage(directory)
 
@@ -92,6 +92,8 @@ internal class MemoryAudioStorage(
     }
 
     override suspend fun create(name: String): AudioHandle = AudioHandle("$namespace/$name")
+
+    override suspend fun located(handle: AudioHandle): AudioHandle = handle
 
     override suspend fun write(handle: AudioHandle, bytes: ByteArray): Boolean {
         items[handle.id] = bytes.copyOf()
