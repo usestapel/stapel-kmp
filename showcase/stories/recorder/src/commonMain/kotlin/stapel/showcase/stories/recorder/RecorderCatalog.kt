@@ -2,6 +2,7 @@ package stapel.showcase.stories.recorder
 
 import androidx.compose.ui.unit.dp
 import stapel.permissions.PermissionKind
+import stapel.permissions.PermissionStatus
 import stapel.recorder.FinalizeReason
 import stapel.recorder.FinishedRecording
 import stapel.recorder.PausedBy
@@ -70,6 +71,10 @@ val storyCatalog: StoryCatalog = StoryCatalog(
         story("ready", "Saved", RecorderState.Ready(ready)),
         story("failed", "Failed", RecorderState.Failed(RecorderFailure.Busy), upload = true),
         story("failed-kept", "Failed, the sound is kept", RecorderState.Failed(RecorderFailure.StorageFull, 3_725.seconds)),
+        story(
+            "failed-permission", "Failed, the permission is off",
+            RecorderState.Failed(RecorderFailure.Permission(microphone, PermissionStatus.Denied), 65.seconds),
+        ),
         story("over-an-hour", "Over an hour", RecorderState.Recording(3_725.seconds, mapOf(SourceKind.Microphone to 0.3f))),
         story("permission", "Permission needed", availability = SourceAvailability.NeedsPermission(microphone)),
         story("refused", "Permission refused", availability = SourceAvailability.PermissionRefused(microphone), upload = true),

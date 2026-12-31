@@ -27,6 +27,7 @@ import stapel.permissions.PermissionRequestResult
 import stapel.permissions.PermissionStatus
 import stapel.permissions.Permissions
 import stapel.permissions.SystemAnswer
+import stapel.recorder.FinishedRecording
 import stapel.recorder.RecorderAccount
 import stapel.recorder.RecorderFailure
 import stapel.recorder.RecorderInput
@@ -49,6 +50,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private object AppEvents : EventCatalog("app") {
     val Upload = event("app.upload.pressed", "Upload pressed")
@@ -229,6 +231,48 @@ class RecorderScreenTest {
         onNodeWithTag(RecorderTags.STATUS).assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         onNodeWithTag(RecorderTags.ELAPSED).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
         onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertCountEquals(0)
+    }
+
+    @Test
+    fun theEndIsAnnounced() = runComposeUiTest {
+        val saved = FinishedRecording("one", "alice", emptyList(), 65.seconds, Instant.fromEpochMilliseconds(0), null, emptyList())
+        var state by mutableStateOf<RecorderState>(RecorderState.Ready(saved))
+        setContent { Themed { RecorderScreen(SourceAvailability.Available, state) {} } }
+        val announced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        onNodeWithText("Recording saved").assert(announced)
+        state = RecorderState.Failed(RecorderFailure.StorageFull)
+        waitForIdle()
+        onNodeWithText("There is not enough space on the device.").assert(announced)
+    }
+
+    @Test
+    fun aStartWithoutAPermissionLeadsToTheSettingsAndBack() = runComposeUiTest {
+        val platform = Phone()
+        val recorder = FakeRecorder()
+        recorder.refusal = RecorderFailure.Permission(microphone, PermissionStatus.Denied)
+        setContent { Themed { StapelRecorderScreen(recorder, me, permissions = platform.permissions) } }
+        waitForIdle()
+        click(RecorderTags.RECORD)
+        click(RecorderTags.SETTINGS)
+        assertEquals(1, platform.settings)
+        click(RecorderTags.DONE)
+        onNodeWithTag(RecorderTags.RECORD).assertIsDisplayed()
+    }
+
+    @Test
+    fun aPermissionThatCanStillBeAskedIsNotCalledOff() = runComposeUiTest {
+        val failure = RecorderFailure.Permission(microphone, PermissionStatus.CanAsk)
+        setContent { Themed { RecorderScreen(SourceAvailability.Available, RecorderState.Failed(failure), offerSettings = true) {} } }
+        onNodeWithText("You will be asked for access to the microphone.").assertIsDisplayed()
+        onNodeWithTag(RecorderTags.SETTINGS).assertDoesNotExist()
+        onNodeWithTag(RecorderTags.DONE).assertIsDisplayed()
+    }
+
+    @Test
+    fun twoSentencesStayTwo() = runComposeUiTest {
+        val failure = RecorderFailure.Permission(microphone, PermissionStatus.Denied)
+        setContent { Themed { RecorderScreen(SourceAvailability.Available, RecorderState.Failed(failure, 65.seconds)) {} } }
+        onNodeWithText("Access to the microphone is off. What was recorded before that is kept: 1:05").assertIsDisplayed()
     }
 
     @Test

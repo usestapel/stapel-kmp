@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import stapel.permissions.PermissionKind
 import stapel.permissions.PermissionScenario
+import stapel.permissions.PermissionStatus
 import stapel.permissions.Permissions
 import stapel.permissions.ScenarioPurpose
 import stapel.permissions.granted
@@ -174,7 +175,7 @@ public fun StapelRecorderScreen(
             }
             RecorderIntent.Settings -> {
                 val permission = (availability as? SourceAvailability.PermissionRefused)?.permission
-                    ?: (refused as? RecorderFailure.Permission)?.permission
+                    ?: ((state as? RecorderState.Failed)?.failure as? RecorderFailure.Permission)?.permission
                 if (permission != null) scope.launch {
                     permissions?.system?.openSettings(permission)
                     settingsOpened = true
@@ -288,25 +289,40 @@ public fun RecorderScreen(
                     Waiting(text(if (state.reason == FinalizeReason.DiskFull) "disk_full" else "saving"))
                 is RecorderState.Ready -> EmptyState(
                     title = text("ready.title"),
+                    modifier = Modifier.announced(),
                     description = clock(state.recording.duration),
                     icon = microphone,
                     action = button("done", RecorderIntent.Done, RecorderTags.DONE),
                     size = StatusSize.Full,
                 )
-                is RecorderState.Failed -> EmptyState(
-                    title = text("failed.title"),
-                    description = listOfNotNull(
-                        text(reason(state.failure)),
-                        if (state.kept > Duration.ZERO) "${text("kept")} ${clock(state.kept)}" else null,
-                    ).joinToString(" "),
-                    icon = microphone,
-                    action = button("back", RecorderIntent.Done, RecorderTags.DONE),
-                    secondaryAction = around(ButtonVariant.Secondary),
-                    size = StatusSize.Full,
-                )
+                is RecorderState.Failed -> {
+                    val back = button("back", RecorderIntent.Done, RecorderTags.DONE)
+                    val off = (state.failure as? RecorderFailure.Permission)?.status == PermissionStatus.Denied
+                    EmptyState(
+                        title = text("failed.title"),
+                        modifier = Modifier.announced(),
+                        description = sentences(
+                            text(reason(state.failure)),
+                            if (state.kept > Duration.ZERO) "${text("kept")} ${clock(state.kept)}" else null,
+                        ),
+                        icon = microphone,
+                        action = if (off && offerSettings) settings else back,
+                        secondaryAction = if (off && offerSettings) button("back", RecorderIntent.Done, RecorderTags.DONE, ButtonVariant.Secondary) else around(ButtonVariant.Secondary),
+                        size = StatusSize.Full,
+                    )
+                }
             }
         }
     }
+}
+
+/** Read aloud when it appears, as one text: what a person who does not look at the screen waits for. */
+private fun Modifier.announced(): Modifier = semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+
+/** [parts] one after another, each but the last with a stop at its end. */
+private fun sentences(vararg parts: String?): String {
+    val given = parts.filterNotNull()
+    return given.withIndex().joinToString(" ") { (at, part) -> if (at == given.lastIndex || part.last() in ".!?…") part else "$part." }
 }
 
 /** A step that takes a moment: the spinner and what is going on, in words. */
@@ -347,7 +363,8 @@ private fun Running(status: String, elapsed: Duration, levels: List<Float>, seco
 private fun reason(failure: RecorderFailure): String = when (failure) {
     RecorderFailure.Busy -> "failed.busy"
     RecorderFailure.NoAccount -> "failed.account"
-    is RecorderFailure.Permission -> failure.permission.named("refused.title")
+    // One that can still be asked for is not off: the next press asks.
+    is RecorderFailure.Permission -> failure.permission.named(if (failure.status == PermissionStatus.CanAsk) "idle.permission" else "refused.title")
     RecorderFailure.StorageFull -> "failed.full"
     RecorderFailure.StorageUnavailable -> "failed.storage"
     RecorderFailure.Discarded -> "failed.discarded"
