@@ -119,6 +119,7 @@ public final class stapel/chat/StapelChat {
 	public final fun getViewer ()Ljava/lang/String;
 	public final fun openDirect (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun reconnect ()V
+	public final fun recorder (Lstapel/audio/AudioRecorder;Ljava/lang/String;)Lstapel/audio/AudioRecorder;
 	public final fun thread (Ljava/lang/String;)Lstapel/chat/thread/ChatThread;
 	public final fun unsentNow-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun unsentNow-VtjQ1oo$default (Lstapel/chat/StapelChat;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

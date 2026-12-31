@@ -105,6 +105,31 @@ class RecorderTest {
         assertFalse(rig.storage.exists(audio.handle))
     }
 
+    /** The storage given to startIn makes the item, says where it is, and is the one the recording is deleted through. */
+    @Test
+    fun aRecordingStartedInAPartLiesThereAndIsDeletedThroughIt() = audioTest({ Rig(it) }) { rig ->
+        val deleted = mutableListOf<AudioHandle>()
+        val inner = rig.storage.folder("part")
+        val part = object : AudioStorage by inner {
+            override suspend fun delete(handle: AudioHandle): Boolean {
+                deleted += handle
+                return inner.delete(handle)
+            }
+        }
+        val recording = assertIs<StartOutcome.Started>(rig.recorder.startIn(part)).recording
+        advanceTimeBy(1.seconds)
+        val audio = assertIs<RecordingOutcome.Recorded>(recording.stop()).audio
+        assertEquals(listOf(audio.handle), inner.items(), "recorded outside the part")
+        assertEquals(emptyList(), rig.storage.items())
+        assertEquals(listOf("part"), rig.storage.folders())
+        assertTrue(audio.delete())
+        assertEquals(listOf(audio.handle), deleted)
+        val next = assertIs<StartOutcome.Started>(rig.recorder.start()).recording
+        advanceTimeBy(1.seconds)
+        val plain = assertIs<RecordingOutcome.Recorded>(next.stop()).audio
+        assertEquals(listOf(plain.handle), rig.storage.items(), "start() records into the recorder's own storage")
+    }
+
     @Test
     fun underThreeHundredMillisecondsIsTooShortAndLeavesNoFile() = audioTest({ Rig(it) }) { rig ->
         val recording = rig.started()

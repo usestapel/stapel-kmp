@@ -5,7 +5,7 @@
   `AudioSource`), `MicPermission`, `AudioFailure`, `Interruption`, `RecordedAudio` (an `AudioHandle` in an
   `AudioStorage`; `suspend asFilePart()` is the `stapel.wire.FilePart` an uploader takes, streamed from a
   file where the storage has one, null when the recording is gone), `AudioStorage` (`create`, `write`,
-  `length`, `opener`, `delete`, `clear`, `folder(name)`: a part with its own `create` and `clear`; `AudioStorage.files(directory)` and `AudioStorage.memory()`; the
+  `length`, `opener`, `delete`, `clear`, `folder(name)`: a part with its own `create` and `clear`; `items()` and `folders()`: what is stored in a part, null when that cannot be said; `AudioStorage.files(directory)` and `AudioStorage.memory()`; the
   browser's is stapel-audio-platform's), `AccountAudioStorage(base, account)` (recordings apart by account: `clear()` deletes the
   signed-in account's only and does nothing once nobody is signed in, `clear(accountId)` that account's; recordings made
   outside an account's folder are reached by handle or by `base.clear()`, which deletes everybody's), `AudioHandle(id)` (the id is what a caller persists: a place below
@@ -14,6 +14,10 @@
   `EngineAudioRecorder`, `EngineAudioPlayers` and `AudioCoordinator` over the engine SPI in
   `stapel.audio.engine` (`RecorderEngine`, `MicrophoneAccess`, `PlayerEngineFactory` / `PlayerEngine`,
   `AudioFocus`, `AudioFetcher`), which `stapel-audio-platform` implements per platform.
+- **A caller may choose the part:** `AudioRecorder.startIn(storage)` records into a `folder(…)` of the recorder's storage, or into a
+  storage that wraps one: `create` runs before the microphone opens, `located` null refuses the start, `delete` is told of
+  every recording that is not kept. A recorder of your own that does not implement it records where `start()` does.
+  A storage that wraps another one forwards `items` and `folders` (`by base` does).
 - **Nobody addresses audio by path:** engines record into and play from an `AudioHandle` the storage made
   (`RecorderEngine.start(target)`, `PlayerEngineFactory.open(handle, events)`, `FetchResult.Fetched(handle)`,
   `AudioSource.Stored(handle)`); the SPI suspends, because a browser's storage is asynchronous. An engine gets what

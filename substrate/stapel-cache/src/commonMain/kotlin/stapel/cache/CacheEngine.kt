@@ -437,6 +437,18 @@ internal class CacheEngine(internal val config: StapelCacheConfig) : ManagedStap
         }
     }
 
+    override suspend fun holdsOthers(): Boolean? = adminLock.withLock {
+        if (unstored || openFailure != null) return@withLock null
+        if (heldStores.isNotEmpty()) return@withLock true
+        try {
+            factory.listPartitions().any { it.isHeld }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     override suspend fun expectAccount(): Unit = adminLock.withLock {
         val current = user.value
         user.value = Target.Waiting

@@ -71,6 +71,14 @@ internal class OpfsAudioStorage(private val directory: String) : AudioStorage {
     }
 
     override fun folder(name: String): AudioStorage = OpfsAudioStorage("$directory/$name")
+
+    override suspend fun items(): List<AudioHandle>? = names("file")?.map { AudioHandle("$directory/$it") }
+
+    override suspend fun folders(): List<String>? = names("directory")
+
+    private suspend fun names(kind: String): List<String>? = quietly(null) {
+        opfsList(directory, kind).await<JsString>().toString().split('/').filter { it.isNotEmpty() }
+    }
 }
 
 /** [block], or [fallback] when the browser rejected (a quota, a locked file): a storage never throws. */
@@ -154,6 +162,21 @@ private external fun opfsDelete(path: String): Promise<JsBoolean>
     })()""",
 )
 private external fun opfsClear(path: String): Promise<JsAny?>
+
+/** The names of the entries of [kind] in a directory, joined by `/` (no name has one). */
+@JsFun(
+    """(path, kind) => (async () => {
+        let dir;
+        try {
+            dir = await navigator.storage.getDirectory();
+            for (const p of path.split('/').filter((p) => p)) dir = await dir.getDirectoryHandle(p);
+        } catch (e) { if (($MISSING)(e)) return ''; throw e; }
+        const names = [];
+        for await (const [name, entry] of dir.entries()) if (entry.kind === kind) names.push(name);
+        return names.join('/');
+    })()""",
+)
+private external fun opfsList(path: String, kind: String): Promise<JsString>
 
 // --- focus: a page has no shared audio session -------------------------------------------------------
 

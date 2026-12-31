@@ -196,7 +196,11 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
                     }
                 }
                 val onBack = if (panes.showsBack) ({ navigator.back(); Unit }) else null
-                CompositionLocalProvider(LocalChatViewerShown provides { viewerOpen = it }) {
+                val audio = LocalChatAudio.current
+                val conversationAudio = remember(chat, audio, route.conversationId) {
+                    audio.recordingWith(chat.recorder(audio.recorder, route.conversationId))
+                }
+                CompositionLocalProvider(LocalChatViewerShown provides { viewerOpen = it }, LocalChatAudio provides conversationAudio) {
                     screens.Thread(state, presenter::dispatch, onBack, snackbars)
                 }
             }

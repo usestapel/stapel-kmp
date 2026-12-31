@@ -95,6 +95,29 @@ class HeldEntriesTest {
         assertNull(cache.peek(unsent))
     }
 
+    /** Files that a held entry names are deleted on false alone: whatever is not known counts as held. */
+    @Test
+    fun whetherOthersEntriesAreHeldIsSaidOnlyWhenItIsKnown() = each { factory ->
+        val cache = cache(factory)
+        cache.setAccount("a")
+        cache.write(unsent, "from a")
+        assertEquals(false, cache.holdsOthers(), "its own entries are not another's")
+        cache.taken("a", by = "b")
+        assertEquals(true, cache.holdsOthers())
+        cache.taken("b", by = null)
+        assertEquals(true, cache.holdsOthers(), "nobody is signed in")
+        cache.wipe(WipeTarget.Account("a"))
+        cache.setAccount("a")
+        assertEquals(false, cache.holdsOthers(), "given up")
+        cache.setAccountUnstored("c")
+        assertNull(cache.holdsOthers(), "an account without a stored cache")
+        cache.setAccount("a")
+        if (factory is DurableMemoryFactory) {
+            factory.onList = { error("the disk") }
+            assertNull(cache.holdsOthers(), "the storage does not answer")
+        }
+    }
+
     @Test
     fun aRestartUnderTheOtherAccountKeepsThem() = runTest {
         val factory = DurableMemoryFactory()

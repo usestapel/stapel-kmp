@@ -105,6 +105,25 @@ class BrowserAudioTest {
     }
 
     @Test
+    fun aPartOfTheOriginPrivateFileSystemListsItsItemsAndItsFolders() = runTest {
+        val base = OpfsAudioStorage("stapel-audio-test-lists")
+        base.clear()
+        assertEquals(emptyList(), OpfsAudioStorage("stapel-audio-test-lists/nowhere").items(), "nothing is stored there")
+        val flat = base.create("a.webm").also { assertTrue(base.write(it, byteArrayOf(1))) }
+        val part = base.folder("x").folder("y")
+        val deep = part.create("b.webm").also { assertTrue(part.write(it, byteArrayOf(2, 2))) }
+        assertEquals(listOf(flat), base.items())
+        assertEquals(listOf("x"), base.folders())
+        assertEquals(emptyList(), base.folder("x").items())
+        assertEquals(listOf("y"), base.folder("x").folders())
+        assertEquals(listOf(deep), part.items())
+        assertEquals(2, base.length(deep))
+        base.clear()
+        assertEquals(emptyList(), base.items())
+        assertEquals(emptyList(), base.folders())
+    }
+
+    @Test
     fun recordStoreReopenAndPlayBackWithSeekAndSpeed() = runTest(timeout = 60.seconds) {
         val audio = PlatformAudio(PlatformContext(), FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), real)
         try {

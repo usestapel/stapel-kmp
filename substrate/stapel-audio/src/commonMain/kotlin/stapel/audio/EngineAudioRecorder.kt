@@ -53,10 +53,12 @@ public class EngineAudioRecorder(
 
     override suspend fun requestPermission(): MicPermission = microphone.request()
 
-    override suspend fun start(): StartOutcome {
+    override suspend fun start(): StartOutcome = startIn(storage)
+
+    override suspend fun startIn(storage: AudioStorage): StartOutcome {
         var opening: Recording? = null
         try {
-            return withContext(context) { open { opening = it } }
+            return withContext(context) { open(storage) { opening = it } }
         } catch (e: CancellationException) {
             // The caller is gone and nobody holds the recording: the microphone does not stay open for it.
             opening?.let { left -> withContext(context + NonCancellable) { if (active === left || left.begun) left.cancel() } }
@@ -64,13 +66,13 @@ public class EngineAudioRecorder(
         }
     }
 
-    /** [start] on the recorder's context; [onRecording] gets the recording before the microphone opens for it. */
-    private suspend fun open(onRecording: (Recording) -> Unit): StartOutcome {
+    /** [startIn] on the recorder's context; [onRecording] gets the recording before the microphone opens for it. */
+    private suspend fun open(storage: AudioStorage, onRecording: (Recording) -> Unit): StartOutcome {
         if (active != null) return StartOutcome.Busy
         val permission = microphone.status()
         if (permission != MicPermission.Granted) return StartOutcome.NeedsPermission(permission)
         val target = withContext(ioContext + NonCancellable) { storage.create("voice-${ids.uuid()}.${engine.format.extension}") }
-        val recording = Recording(target)
+        val recording = Recording(target, storage)
         active = recording
         onRecording(recording)
         when (coordinator.claim(recording, AudioPurpose.Recording)) {
@@ -109,7 +111,7 @@ public class EngineAudioRecorder(
         scope.launch { active?.cancel() }.invokeOnCompletion { scope.cancel() }
     }
 
-    private inner class Recording(private val target: AudioHandle) : ActiveRecording, AudioCoordinator.Participant {
+    private inner class Recording(private val target: AudioHandle, private val storage: AudioStorage) : ActiveRecording, AudioCoordinator.Participant {
         private val mutableState = MutableStateFlow<RecordingState>(RecordingState.Running(Duration.ZERO, 0f, 0))
         override val state: StateFlow<RecordingState> = mutableState.asStateFlow()
         private val trace = LevelTrace(config.levelCapacity, config.sampleInterval)

@@ -5,6 +5,8 @@ public final class stapel/audio/AccountAudioStorage : stapel/audio/AudioStorage 
 	public fun create (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun delete (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun folder (Ljava/lang/String;)Lstapel/audio/AudioStorage;
+	public fun folders (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun items (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun length (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun located (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun opener (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -166,10 +168,15 @@ public abstract interface class stapel/audio/AudioRecorder {
 	public abstract fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun requestPermission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun startIn (Lstapel/audio/AudioStorage;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/audio/AudioRecorder$Companion {
 	public final fun getNone ()Lstapel/audio/AudioRecorder;
+}
+
+public final class stapel/audio/AudioRecorder$DefaultImpls {
+	public static fun startIn (Lstapel/audio/AudioRecorder;Lstapel/audio/AudioStorage;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class stapel/audio/AudioSource {
@@ -203,6 +210,8 @@ public abstract interface class stapel/audio/AudioStorage {
 	public abstract fun create (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun delete (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun folder (Ljava/lang/String;)Lstapel/audio/AudioStorage;
+	public fun folders (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun items (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun length (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun located (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun opener (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -213,6 +222,11 @@ public final class stapel/audio/AudioStorage$Companion {
 	public final fun files (Ljava/lang/String;)Lstapel/audio/AudioStorage;
 	public final fun memory (Ljava/lang/String;)Lstapel/audio/AudioStorage;
 	public static synthetic fun memory$default (Lstapel/audio/AudioStorage$Companion;Ljava/lang/String;ILjava/lang/Object;)Lstapel/audio/AudioStorage;
+}
+
+public final class stapel/audio/AudioStorage$DefaultImpls {
+	public static fun folders (Lstapel/audio/AudioStorage;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun items (Lstapel/audio/AudioStorage;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class stapel/audio/EndCause {
@@ -267,6 +281,7 @@ public final class stapel/audio/EngineAudioRecorder : java/lang/AutoCloseable, s
 	public fun permission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun requestPermission (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun startIn (Lstapel/audio/AudioStorage;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class stapel/audio/Interruption : java/lang/Enum {

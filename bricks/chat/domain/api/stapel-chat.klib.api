@@ -5683,6 +5683,7 @@ final class stapel.chat/StapelChat { // stapel.chat/StapelChat|null[0]
         final fun <get-viewer>(): kotlin/String? // stapel.chat/StapelChat.viewer.<get-viewer>|<get-viewer>(){}[0]
 
     final fun reconnect() // stapel.chat/StapelChat.reconnect|reconnect(){}[0]
+    final fun recorder(stapel.audio/AudioRecorder, kotlin/String): stapel.audio/AudioRecorder // stapel.chat/StapelChat.recorder|recorder(stapel.audio.AudioRecorder;kotlin.String){}[0]
     final fun thread(kotlin/String): stapel.chat.thread/ChatThread // stapel.chat/StapelChat.thread|thread(kotlin.String){}[0]
     final suspend fun openDirect(kotlin/String): stapel.result/StapelResult<stapel.chat.api.model/ConversationResponse, stapel.chat.api.error/ChatApiError> // stapel.chat/StapelChat.openDirect|openDirect(kotlin.String){}[0]
     final suspend fun unsentNow(kotlin.time/Duration = ...): stapel.chat/ChatUnsent // stapel.chat/StapelChat.unsentNow|unsentNow(kotlin.time.Duration){}[0]

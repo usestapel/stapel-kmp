@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonElement
 import stapel.chat.Attempt
 import stapel.chat.OutboxSender
 import stapel.chat.StapelChat
+import stapel.chat.VoicePlace
 import stapel.chat.isTransient
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.api.model.ActivityRequest
@@ -639,7 +640,10 @@ internal class ThreadCore(
 
     suspend fun storeVoice(clientMsgId: String, audio: RecordedAudio, replyTo: String?) {
         val voice = chat.outbox.voiceOf(audio)
+        val place = audio.storage as? VoicePlace
+        place?.sending(audio)
         chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice, accountId = writtenBy(), workspaceId = writtenIn()))
+        place?.stored()
     }
 
     /**
@@ -829,6 +833,8 @@ internal class ThreadCore(
         subscriptionRef.getAndUpdate { null }?.close()
         activities = emptyMap()
         if (reason == ChatKickReason.AccessRevoked) {
+            // First, on the app's scope: it is under way also when this thread is closed during what follows.
+            (writer ?: viewer())?.let { chat.voiceFiles?.revoke(it, conversationId) }
             mutex.withLock { snapshot = ThreadSnapshot(conversationId) }
             preview = null
             deps.cache.remove(KeyPattern.exact(spec.key))

@@ -46,6 +46,9 @@ public class ChatAudio(
         require(maxDuration.isPositive()) { "ChatAudio: maxDuration must be positive, got $maxDuration" }
     }
 
+    internal fun recordingWith(recorder: AudioRecorder): ChatAudio =
+        ChatAudio(recorder, players, maxDuration, onOpenSettings, permissions, voiceScenario)
+
     /** Defaults. */
     public companion object {
         /** The chat's voice-message limit: five minutes. */

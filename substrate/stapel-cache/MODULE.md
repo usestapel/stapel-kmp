@@ -44,6 +44,8 @@
     false. What an earlier sign-out still has to delete is neither kept nor given back, nor is a held copy that was given back
     already. Of several versions of an entry (memory, the partition's store, a copy another tab set aside) the newest by
     `fetchedAtMillis` is kept, and the same rule gives it back;
+  - `holdsOthers()`: whether entries of an account that is not signed in are set aside; null when nobody can say (the storage
+    does not answer, or the open account has no stored cache). Files such entries may name are deleted on false alone;
   - `expectAccount()`: another account is about to be named; what is open for the last one closes (nothing is deleted), and
     reads and `local` writes wait as before the first `setAccount`;
   - `setAccountUnstored(id)`: the account's partition does not open; it works in memory, and `BoundEntry.accountId` still names it.

@@ -152,6 +152,13 @@ public interface ManagedStapelCache : StapelCache {
      */
     public suspend fun wipe(target: WipeTarget): WipeReport
 
+    /**
+     * Whether `local` entries of an account that is not signed in are set aside ([WipeTarget.Account.keepLocal]). Null when
+     * that cannot be said: the storage does not answer, or the open account works without a stored cache. Whoever deletes
+     * files such entries may name does it only on false.
+     */
+    public suspend fun holdsOthers(): Boolean? = null
+
     /** Register [hook] to run after every wipe (image caches, typed stores). Close the handle to remove. */
     public fun addWipeHook(hook: WipeHook): AutoCloseable
 

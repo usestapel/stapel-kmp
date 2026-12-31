@@ -172,6 +172,8 @@
   `ChatConversations` keys the whole thread by the conversation and the account.
 - **Voice messages** (`ChatAudio`, `LocalChatAudio`; `ChatBrick` binds the graph's `AudioRecorder` /
   `AudioPlayers` from stapel-audio-platform's `audioModule()`, `maxVoiceDuration`, `onOpenSettings`).
+  `ChatConversations` records through `StapelChat.recorder(recorder, conversationId)`, so that a sign-out or a revocation finds the
+  recording (`VoicePlaceTest`); an app that mounts `ThreadScreen` itself passes the same in `ChatAudio(recorder = …)`.
   The voice button (`ChatTestTags.MIC`, 42.5 dp, outside the pill at the end) shows while the composer
   is empty (no text, no staged picture, no edit), the recorder is `available` and the presenter
   `canRecord`; it fades and expands / shrinks horizontally in 300 ms. One continuous touch gesture

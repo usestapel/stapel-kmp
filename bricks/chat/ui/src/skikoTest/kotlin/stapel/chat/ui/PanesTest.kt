@@ -226,6 +226,8 @@ internal class ChatHost(
     /** Draws the destination as this descriptor binds it, over a graph with every media seam ([recorder] when given). */
     private val brick: stapel.chat.ui.di.ChatBrick? = null,
     private val recorder: stapel.audio.AudioRecorder? = null,
+    /** The storage bound for recordings: the chat is `chatModule()`'s then, over a session of [ME]. */
+    recordings: stapel.audio.AudioStorage? = null,
 ) {
     /**
      * The app's main dispatcher as the runtime provides it. It has to be `immediate`: on iOS the test itself
@@ -251,10 +253,34 @@ internal class ChatHost(
 
     /** The signed-in account; [switchTo] hands the app to another one without a sign-out. */
     private var viewer = ME
-    val chat = StapelChat(
+    val chat = recordings?.let(::graphChat) ?: StapelChat(
         ChatDependencies(ChatApiClient(gated), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }, media = uploader.takeIf { brick != null }),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }),
     )
+
+    private fun graphChat(recordings: stapel.audio.AudioStorage): StapelChat {
+        val claims = kotlin.io.encoding.Base64.UrlSafe.encode("{\"user_id\":\"$ME\",\"exp\":4102444800}".encodeToByteArray()).trimEnd('=')
+        val stored = stapel.session.vault.StoredSession(stapel.session.TokenPair("e30.$claims.s", "refresh"), stapel.session.SessionKind.Authenticated)
+        val session = stapel.session.SessionManager(
+            stapel.session.SessionDependencies(stapel.session.vault.InMemoryTokenVault(stored), scope, Clock.System),
+            stapel.session.TokenRefresher { stapel.session.RefreshOutcome.Transient("tests") },
+            stapel.session.SessionConfig(mode = stapel.network.SessionMode.BearerTokens),
+        )
+        scope.launch { session.restore() }
+        val bound = org.koin.dsl.module {
+            single<ApiTransport> { gated }
+            single<stapel.cache.ManagedStapelCache> { cache }
+            single { realtime }
+            single<CoroutineScope>(stapel.di.StapelQualifiers.AppScope) { scope }
+            single<Clock> { Clock.System }
+            single<IdGenerator> { IdGenerator { "gid-${++ids}" } }
+            single<stapel.wire.MediaUploader> { uploader }
+            single<stapel.audio.AudioStorage> { recordings }
+            single { stapel.testing.testEnvironment() }
+            single { session }
+        }
+        return org.koin.dsl.koinApplication { modules(bound, stapel.chat.di.chatModule()) }.koin.get()
+    }
     var width by mutableStateOf(WidthClass.Phone)
 
     /** Whether the window has the focus (a test's own window never does). */

@@ -36,6 +36,12 @@ public interface AudioRecorder {
      */
     public suspend fun start(): StartOutcome
 
+    /**
+     * [start], the recording being written into [storage], a part of the recorder's own storage ([AudioStorage.folder]) or a
+     * storage that wraps one. A recorder that chooses its place itself ignores it, as the default does.
+     */
+    public suspend fun startIn(storage: AudioStorage): StartOutcome = start()
+
     /** Holder of [None]. */
     public companion object {
         /** No recorder: [available] false, permission [MicPermission.Unsupported], every start fails. */

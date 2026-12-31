@@ -142,7 +142,7 @@ protocol; this file says how the client half keeps it.
    **A sign-out** deletes the account's entries (its cache partition), its drafts and its recordings, files included
    (`LogoutHook` "chat.unsent" of `chatModule()`); no other account's. So does one the person confirmed while the session
    expired by itself (`LogoutHook.onUnsentDiscarded`). Known limits: held entries and their recordings stay on the device
-   until the writer is back, without an age limit; a sign-out cut off by the process ending may leave recordings.
+   until the writer is back, without an age limit.
    **Before a sign-out:** `StapelChat.unsent` is what the signed-in account would lose (`messages`, `refused` of them,
    `hasDraft`), read from this device alone and kept current:
    `AuthConfig(confirmSignOut = { chat.unsentNow().isEmpty || askThePerson() })` (`AccountChangeTest`).
@@ -349,6 +349,31 @@ server's exist; never re-derived). Tests: `VoiceTest` (upload as audio with the 
 sent attachment, the reply target, the file deleted on commit and on discard, no answer waits and the
 stored reference is not uploaded again, a refusal fails the entry, no uploader sends nothing, the draft
 cycle, editing turns recording off).
+
+### Where recordings lie, and when they go (`VoiceFilesTest`)
+
+`StapelChat.recorder(base, conversationId)` records into `voice/<owner>/<conversation>/` of the bound `AudioStorage`, both names
+being hashes: the place says whose a file is, and no path or log line names anybody. A `.state` file beside each recording is
+stored before the microphone opens (without it the start fails) and renewed every 5 s while this run holds the recording.
+Part of `chatModule()` and built with the graph, so it works from the sign-in form too:
+
+- **Sign-out:** the microphone goes off (2 s at most are waited for it), everything of the account is deleted, and a `stop()` that
+  answers later hands out nothing. What cannot be deleted delays no sign-out: it is tried again after 5 s, when the app comes to the
+  foreground, at the next start, and before the same person records again (until then their recording is refused).
+- **Another account takes over:** the recordings of messages in the outbox stay for their writer, the rest goes. After an
+  expiry that keeps messages, finished recordings stay as well, until another account signs in.
+- **`access_revoked`:** the recordings of that conversation go, no other's.
+- **The next start** finishes what was cut off. With nobody signed in, everything goes that is not held for an account; with
+  somebody signed in, recordings no message was made of whose state did not change for 3 minutes: another window's keep
+  changing. Of an account's own, one that is marked as sent, or whose state cannot be read, goes at its sign-out only.
+- Nothing is deleted while the session is `Initializing`, `Undetermined` or `Erasure.Unknown`.
+- **Files of earlier versions** (`account-<id>/`) go when nobody is signed in and `ManagedStapelCache.holdsOthers()` is false. Those
+  outside any folder stay: nobody can say whose they are.
+
+Limits: a process that ends between the state "sent" and the stored message, or between the end of a message and the deletion of
+its file, leaves the file until the sign-out; empty folders with hashed names may stay; without `startIn` in an own recorder the
+files lie where it puts them and only their messages delete them; an own storage without `items` / `folders` is told to `clear()`
+the account's folder, and what a closed app left in it is not found.
 
 ## What not to do
 

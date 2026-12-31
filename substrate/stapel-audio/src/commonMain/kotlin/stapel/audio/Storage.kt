@@ -2,6 +2,7 @@ package stapel.audio
 
 import kotlinx.io.RawSource
 import kotlinx.io.buffered
+import kotlinx.io.files.FileMetadata
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemPathSeparator
@@ -62,6 +63,15 @@ public interface AudioStorage {
      */
     public fun folder(name: String): AudioStorage
 
+    /**
+     * The items of this part as they are stored, those of its folders not included; null when the storage cannot say.
+     * A storage that wraps another one forwards it, and [folders].
+     */
+    public suspend fun items(): List<AudioHandle>? = null
+
+    /** The names [folder] takes to reach the parts that are stored in this one; null when the storage cannot say. */
+    public suspend fun folders(): List<String>? = null
+
     /** Holder of [files]. */
     public companion object {
         /**
@@ -117,6 +127,12 @@ internal class MemoryAudioStorage(
     }
 
     override fun folder(name: String): AudioStorage = MemoryAudioStorage("$namespace/$name", items)
+
+    override suspend fun items(): List<AudioHandle> = below().filter { '/' !in it }.map { AudioHandle("$namespace/$it") }
+
+    override suspend fun folders(): List<String> = below().filter { '/' in it }.map { it.substringBefore('/') }.distinct()
+
+    private fun below(): List<String> = items.keys.filter { it.startsWith("$namespace/") }.map { it.removePrefix("$namespace/") }
 }
 
 /**
@@ -179,6 +195,23 @@ internal class FileAudioStorage(private val root: String, private val folder: Li
     }
 
     override fun folder(name: String): AudioStorage = FileAudioStorage(root, folder + name)
+
+    override suspend fun items(): List<AudioHandle>? =
+        entries { it.isRegularFile }?.map { AudioHandle((folder + it).joinToString("/")) }
+
+    override suspend fun folders(): List<String>? = entries { it.isDirectory }
+
+    /** The names here whose metadata [match]; null when the directory cannot be read, none when there is none. */
+    private fun entries(match: (FileMetadata) -> Boolean): List<String>? = try {
+        val dir = at(folder)
+        if (!SystemFileSystem.exists(dir)) {
+            emptyList()
+        } else {
+            SystemFileSystem.list(dir).filter { entry -> SystemFileSystem.metadataOrNull(entry)?.let(match) == true }.map { it.name }
+        }
+    } catch (_: kotlinx.io.IOException) {
+        null
+    }
 
     /** The file of [handle] below [root]; null for an id that leads out of it. */
     private fun pathOf(handle: AudioHandle): Path? {

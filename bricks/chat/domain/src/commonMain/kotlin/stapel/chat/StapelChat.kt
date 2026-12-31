@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import stapel.audio.AudioHandle
+import stapel.audio.AudioRecorder
 import stapel.audio.AudioStorage
 import stapel.audio.RecordedAudio
 import stapel.cache.StapelCache
@@ -182,6 +183,17 @@ public class StapelChat(
 
     /** Whether voice messages can be sent: the app has them on ([ChatConfig.sendVoice]) and a media uploader is bound ([ChatDependencies.media]). */
     public val canSendVoice: Boolean get() = config.sendVoice && deps.media != null
+
+    /** The recordings on this device by account and conversation; `chatModule()` sets it. Null: they lie where the recorder puts them. */
+    internal var voiceFiles: VoiceFiles? = null
+
+    /**
+     * [base] for the voice messages of [conversationId]: what it records is deleted when the account signs out or loses the
+     * conversation, also when the app is closed in the middle. `ChatBrick` does this; an app that mounts `ThreadScreen`
+     * itself passes it in `ChatAudio`. [base] itself for a chat built without `chatModule()`, or with no storage bound.
+     */
+    public fun recorder(base: AudioRecorder, conversationId: String): AudioRecorder =
+        voiceFiles?.let { ConversationRecorder(base, it, deps.scope, config.viewer, conversationId) } ?: base
 
     /** Try the sockets again now (the action beside a refused or degraded indicator). */
     public fun reconnect(): Unit = deps.realtime.reconnect()

@@ -79,6 +79,36 @@ class FileStorageTest {
         }
     }
 
+    /** On files and in memory alike: a part lists its own items, as handles any part reads, and the names of its folders. */
+    @Test
+    fun aPartListsItsItemsAndItsFolders() = runTest {
+        for (base in listOf(AudioStorage.files(fresh("lists").toString()), AudioStorage.memory())) {
+            assertEquals(emptyList(), base.items(), "nothing is stored yet")
+            assertEquals(emptyList(), base.folders())
+            val flat = base.create("a.m4a").also { base.write(it, byteArrayOf(1)) }
+            val part = base.folder("x").folder("y")
+            val deep = part.create("b.m4a").also { part.write(it, byteArrayOf(2, 2)) }
+            assertEquals(listOf(flat), base.items())
+            assertEquals(listOf("x"), base.folders())
+            assertEquals(emptyList(), base.folder("x").items())
+            assertEquals(listOf("y"), base.folder("x").folders())
+            assertEquals(listOf(deep), part.items())
+            assertEquals(2, base.length(part.items()!!.single()))
+            val accounts = AccountAudioStorage(base) { CallAccount("a") }
+            assertEquals(listOf(flat), accounts.items(), "a storage that wraps another one forwards it")
+            assertEquals(listOf("x"), accounts.folders())
+        }
+    }
+
+    /** What cannot be read is not empty: a file stands where the folder should be. */
+    @Test
+    fun aFolderThatCannotBeListedIsNotAnEmptyOne() = runTest {
+        val base = AudioStorage.files(fresh("unlisted").toString())
+        base.create("x").also { base.write(it, byteArrayOf(1)) }
+        assertNull(base.folder("x").items())
+        assertNull(base.folder("x").folders())
+    }
+
     private fun fresh(name: String) = Path(SystemTemporaryDirectory, "stapel-audio-$name-${Random.nextLong().toULong()}")
 
     /** What an app's container holds: `<container>/Library/stapel-audio`. */
