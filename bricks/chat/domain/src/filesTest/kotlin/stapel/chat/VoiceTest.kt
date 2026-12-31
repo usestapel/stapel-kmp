@@ -293,6 +293,25 @@ class VoiceTest {
         assertEquals(listOf(MediaPurpose.Audio), store.purposes)
     }
 
+    /** An app that records and binds no storage for the chat: the entry finds the file by its path. */
+    @Test
+    fun withNoStorageBoundTheRecordingIsReadFromItsOwn() = runTest {
+        val store = AudioStore()
+        val (fx, presenter) = open(store)
+        fx.api.on(Ops.SEND) { FakeAnswer.Value(rest(2, sender = ME, body = "", clientMsgId = (it.body as SendMessageRequest).clientMsgId)) }
+        fx.signIn()
+        runCurrent()
+        val storage = AudioStorage.files(Path(SystemTemporaryDirectory, "chat-voice-own-$run-${files++}").toString())
+        val handle = storage.create("v.m4a").also { storage.write(it, byteArrayOf(7, 8)) }
+        presenter.dispatch(ThreadIntent.SendVoice(RecordedAudio(handle, AudioFileFormat.M4aAac, 4200.milliseconds, 2, listOf(0.5f), 100.milliseconds, storage)))
+        runCurrent()
+        assertEquals(listOf(7, 8), store.bytes.singleOrNull()?.map { it.toInt() })
+        store.next.complete(StapelResult.Ok(StoredMedia("audio/h1", "cdn")))
+        runCurrent()
+        assertEquals(1, fx.calls(Ops.SEND).size)
+        assertEquals(-1, storage.length(handle), "left on the device")
+    }
+
     @Test
     fun editingTurnsRecordingOff() = runTest {
         val (fx, presenter) = open(AudioStore())

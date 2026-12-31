@@ -147,14 +147,14 @@ class IosAudioTest {
         try {
             // What an earlier build left: an unmarked root with an account's unsent recording.
             val before = AudioStorage.files(root).folder("account-alice").run { create("voice-1.m4a").also { write(it, byteArrayOf(1)) } }
-            assertTrue(inBackup(before.id, root), "the test's own premise")
+            assertTrue(inBackup("$root/${before.id}", root), "the test's own premise")
             val recordings = audioStorages(object : PlatformContext {}).recordings
             assertFalse(inBackup(root, root), "the root is in the backup")
-            assertFalse(inBackup(before.id, root), "a recording made before is in the backup")
+            assertFalse(inBackup("$root/${before.id}", root), "a recording made before is in the backup")
             assertEquals(1, recordings.length(before), "the recording is still there")
             val later = recordings.folder("account-bob").run { create("voice-2.m4a").also { write(it, byteArrayOf(1, 2)) } }
-            assertFalse(inBackup(later.id.substringBeforeLast('/'), root), "an account's folder made later is in the backup")
-            assertFalse(inBackup(later.id, root), "a recording made later is in the backup")
+            assertFalse(inBackup("$root/${later.id}".substringBeforeLast('/'), root), "an account's folder made later is in the backup")
+            assertFalse(inBackup("$root/${later.id}", root), "a recording made later is in the backup")
         } finally {
             manager.removeItemAtPath(root, null)
         }
@@ -171,10 +171,12 @@ class IosAudioTest {
             override val default = main
             override val io = io
         }
-        val audio = PlatformAudio(object : PlatformContext {}, FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), dispatchers, storages = AudioStorages(AudioStorage.files(tempDir()), AudioStorage.files(tempDir())))
+        val toneFile = tempFile("tone.wav", sineWav(500))
+        val recordings = toneFile.substringBeforeLast('/')
+        val audio = PlatformAudio(object : PlatformContext {}, FakeAppLifecycle(), systemClock(), SequentialIdGenerator(), dispatchers, storages = AudioStorages(AudioStorage.files(recordings), AudioStorage.files(tempDir())))
         try {
             val player = audio.players.create()
-            val tone = AudioSource.Stored(AudioHandle(tempFile("tone.wav", sineWav(500))))
+            val tone = AudioSource.Stored(AudioHandle("tone.wav"))
             player.setSpeed(PlaybackSpeed.OneAndHalf)
             player.play(tone)
             assertTrue(spinUntil(5_000) { player.state.value.let { it is PlaybackState.Ended || it is PlaybackState.Failed } }, "state ${player.state.value}")

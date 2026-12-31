@@ -6,6 +6,7 @@ public final class stapel/audio/AccountAudioStorage : stapel/audio/AudioStorage 
 	public fun delete (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun folder (Ljava/lang/String;)Lstapel/audio/AudioStorage;
 	public fun length (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun located (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun opener (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun write (Lstapel/audio/AudioHandle;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -203,6 +204,7 @@ public abstract interface class stapel/audio/AudioStorage {
 	public abstract fun delete (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun folder (Ljava/lang/String;)Lstapel/audio/AudioStorage;
 	public abstract fun length (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun located (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun opener (Lstapel/audio/AudioHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun write (Lstapel/audio/AudioHandle;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

@@ -50,6 +50,8 @@ private const val OPFS_ROOT = "stapel-audio"
 internal class OpfsAudioStorage(private val directory: String) : AudioStorage {
     override suspend fun create(name: String): AudioHandle = AudioHandle("$directory/$name")
 
+    override suspend fun located(handle: AudioHandle): AudioHandle = handle
+
     override suspend fun write(handle: AudioHandle, bytes: ByteArray): Boolean =
         quietly(false) { opfsWrite(handle.id, bytes.toInt8Array()).await<JsBoolean>().toBoolean() }
 

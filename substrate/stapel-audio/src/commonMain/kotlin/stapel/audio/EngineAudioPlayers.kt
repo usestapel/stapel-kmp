@@ -159,8 +159,9 @@ public class EngineAudioPlayers(
 
         private suspend fun resolve(source: AudioSource): FetchResult = when (source) {
             is AudioSource.Stored ->
-                if (withContext(ioContext) { storage.length(source.handle) } > 0) FetchResult.Fetched(source.handle)
-                else FetchResult.Failed(AudioFailure.Io("nothing stored at ${source.handle.id}"))
+                withContext(ioContext) { if (storage.length(source.handle) > 0) storage.located(source.handle) else null }
+                    ?.let { FetchResult.Fetched(it) }
+                    ?: FetchResult.Failed(AudioFailure.Io("nothing stored at ${source.handle.id}"))
             is AudioSource.Url -> try {
                 fetcher.fetch(source.url)
             } catch (e: CancellationException) {

@@ -8,14 +8,25 @@
   `length`, `opener`, `delete`, `clear`, `folder(name)`: a part with its own `create` and `clear`; `AudioStorage.files(directory)` and `AudioStorage.memory()`; the
   browser's is stapel-audio-platform's), `AccountAudioStorage(base, account)` (recordings apart by account: `clear()` deletes the
   signed-in account's only and does nothing once nobody is signed in, `clear(accountId)` that account's; recordings made
-  outside an account's folder are reached by handle or by `base.clear()`, which deletes everybody's), `AudioHandle(id)` (the id is what a caller persists),
+  outside an account's folder are reached by handle or by `base.clear()`, which deletes everybody's), `AudioHandle(id)` (the id is what a caller persists: a place below
+  the storage's directory, never a path to open),
   `waveformOf` / `waveformOfPcm16`; the `None` defaults; the reference implementations
   `EngineAudioRecorder`, `EngineAudioPlayers` and `AudioCoordinator` over the engine SPI in
   `stapel.audio.engine` (`RecorderEngine`, `MicrophoneAccess`, `PlayerEngineFactory` / `PlayerEngine`,
   `AudioFocus`, `AudioFetcher`), which `stapel-audio-platform` implements per platform.
 - **Nobody addresses audio by path:** engines record into and play from an `AudioHandle` the storage made
   (`RecorderEngine.start(target)`, `PlayerEngineFactory.open(handle, events)`, `FetchResult.Fetched(handle)`,
-  `AudioSource.Stored(handle)`); the SPI suspends, because a browser's storage is asynchronous.
+  `AudioSource.Stored(handle)`); the SPI suspends, because a browser's storage is asynchronous. An engine gets what
+  `AudioStorage.located(handle)` answers: for files the absolute path of this run, else the handle itself. A storage of
+  your own that wraps another one forwards `located` (a required member); one with paths of its own answers it.
+- **A stored id outlives a move of the directory** (iOS moves the app's container on an update): `AudioStorage.files`
+  resolves every id against its present directory. An absolute id finds the item after the last directory of the
+  storage's own name, folders included, else the item of its file name directly in the storage. No id reaches outside
+  the directory of the storage that reads it: `..` leads nowhere (`FileStorageTest`). An absolute path outside that
+  directory is no longer played or uploaded, only the storage's own item it names by the rule above:
+  `AudioSource.Stored(elsewhere)` fails, and a `RecordedAudio` of a storage other than the chat's bound one becomes
+  "file missing" there, its file not deleted. A chat with no storage bound takes the directory from the stored id
+  itself, so there the id decides which directory is read. An earlier version cannot read the relative ids (a downgrade).
 - **Recording rules (each a test in `src/commonTest`, run on jvm, Android host, the iOS simulator and
   in Chrome with fakes, a memory storage and virtual time; `src/filesTest` covers the file storage):** `start()` never prompts — without `Granted` it answers
   `NeedsPermission(permission)` and opens nothing; one recording at a time (`Busy`); the level is

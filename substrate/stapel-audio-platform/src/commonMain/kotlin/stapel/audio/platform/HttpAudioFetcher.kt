@@ -139,7 +139,7 @@ public class HttpAudioFetcher(
     private suspend fun cached(key: String): AudioHandle? = withContext(ioContext) {
         for (extension in CACHE_EXTENSIONS) {
             val handle = storage.create("$key.$extension")
-            if (storage.length(handle) > 0) return@withContext handle
+            if (storage.length(handle) > 0) return@withContext storage.located(handle)
         }
         null
     }
@@ -147,7 +147,8 @@ public class HttpAudioFetcher(
     private suspend fun store(key: String, extension: String, bytes: ByteArray): FetchResult = withContext(ioContext) {
         try {
             val handle = storage.create("$key.$extension")
-            if (storage.write(handle, bytes)) FetchResult.Fetched(handle) else FetchResult.Failed(AudioFailure.Io("cannot store ${handle.id}"))
+            val place = if (storage.write(handle, bytes)) storage.located(handle) else null
+            if (place != null) FetchResult.Fetched(place) else FetchResult.Failed(AudioFailure.Io("cannot store ${handle.id}"))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

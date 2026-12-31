@@ -329,7 +329,8 @@ A finished recording (`stapel.audio.RecordedAudio`) is sent with `ThreadIntent.S
 entry carries it as `OutboxEntry.voice` (`OutboxVoice`: the recording's handle id, name, media type, size,
 the recorder's duration and its level trace in 64 bars), so the pending bubble plays it and draws the
 waveform at once. The bytes are read and deleted through `ChatDependencies.recordings` (the recorder's
-`AudioStorage`, which `audioModule()` binds; null = files, the handle being an absolute path). In its
+`AudioStorage`, which `audioModule()` binds; null = files, the entry keeping an absolute path, which
+an update that moves the app's container breaks). In its
 turn the outbox uploads the recording through `ChatDependencies.media` (`MediaPurpose.Audio`;
 stapel-cdn: `POST /cdn/api/v1/upload/audio/`, reference `audio/<sha256>`), writes the reference back
 into the entry (a retry never uploads twice) and posts the message with the attachment
@@ -337,7 +338,9 @@ into the entry (a retry never uploads twice) and posts the message with the atta
 schema admits extra properties, and the backend keeps what the client supplied when it cannot describe
 the file yet). An upload with no answer, a 5xx, a 408 or a 429 waits like a transient send; another
 refusal marks the entry failed with the media service's code; no uploader or a vanished file mark it
-failed with `voice_upload_unavailable` / `voice_file_missing`. The file is deleted when the entry leaves
+failed with `voice_upload_unavailable` / `voice_file_missing`. A stored `voice_file_missing` whose file is found (kept by
+an absolute path of a directory that has moved) turns into `unknown`: the person may send it, nothing sends it by itself
+(`MovedRecordingsTest`). The file is deleted when the entry leaves
 the outbox (committed or discarded). `ThreadViewState.canRecord` (an uploader is bound, no edit in
 progress), `voiceDraft` (a recording that ended by itself, held until `SendVoiceDraft` or
 `DiscardVoiceDraft`, deleted when the presenter ends with it unsent) and `localVoices` (what this device
