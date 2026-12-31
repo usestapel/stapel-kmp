@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -196,7 +198,7 @@ public fun ScreenScope.ChatConversations(chat: StapelChat, route: ChatRoute, upl
                     }
                 }
                 val onBack = if (panes.showsBack) ({ navigator.back(); Unit }) else null
-                CompositionLocalProvider(LocalChatViewerShown provides { viewerOpen = it }) {
+                CompositionLocalProvider(LocalChatViewerShown provides { viewerOpen = it }, LocalChatThreadCovered provides panes.covers(entry)) {
                     screens.Thread(state, presenter::dispatch, onBack, snackbars)
                 }
             }
@@ -283,6 +285,16 @@ private fun ScreenScope.AnnounceOnScreen(presenter: ThreadPresenter, panes: Pane
 internal fun PaneLayout.shows(entry: StackEntry): Boolean {
     val top = above.lastOrNull() ?: detail.lastOrNull() ?: list.lastOrNull() ?: return true
     return top.uid == entry.uid
+}
+
+/** Whether a screen of the host (a dialog, a sheet) lies over the thread. Internal: the binding tells the screen. */
+internal val LocalChatThreadCovered: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
+/** Whether a dialog, a sheet or a cover lies over [entry]. Another pane beside it does not cover it, nor is an entry that left covered. */
+internal fun PaneLayout.covers(entry: StackEntry): Boolean {
+    val at = above.indexOfFirst { it.uid == entry.uid }
+    if (at >= 0) return at < above.lastIndex
+    return above.isNotEmpty() && (list + detail).any { it.uid == entry.uid }
 }
 
 /** The conversation open in the detail pane beside the list, or null (a phone, or nothing open). */

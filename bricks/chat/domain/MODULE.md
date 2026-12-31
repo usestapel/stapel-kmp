@@ -345,7 +345,7 @@ recorded, by `client_msg_id`, so the committed bubble keeps the recorder's durat
 server's exist; never re-derived). Tests: `VoiceTest` (upload as audio with the file's own bytes, the
 sent attachment, the reply target, the file deleted on commit and on discard, no answer waits and the
 stored reference is not uploaded again, a refusal fails the entry, no uploader sends nothing, the draft
-cycle, editing turns recording off).
+cycle, editing turns recording off and keeps a draft or a recording that ends meanwhile).
 
 ## What not to do
 

@@ -225,7 +225,8 @@ public sealed interface ThreadIntent {
 
     /**
      * Send a finished recording as a voice message (as a reply when [ThreadViewState.replyTo] is set); the
-     * outbox takes over its file. Ignored (the file deleted) when [ThreadViewState.canRecord] is false.
+     * outbox takes over its file. An edit in progress goes on. Held as the voice draft while the thread is not writable
+     * or the server is not known to take attachments; ignored (the file deleted) when the chat sends no voice.
      */
     public class SendVoice(
         /** The recording. */
@@ -237,7 +238,7 @@ public sealed interface ThreadIntent {
 
     /**
      * Hold a recording that ended by itself as the composer's voice draft (replacing, and deleting, an
-     * earlier one). Ignored (the file deleted) when [ThreadViewState.canRecord] is false.
+     * earlier one); under an edit it is held too. Ignored (the file deleted) when the chat sends no voice.
      */
     public class StageVoice(
         /** The recording. */
@@ -527,21 +528,13 @@ public class ThreadPresenter(
             ThreadIntent.Send -> send()
             is ThreadIntent.SendVoice -> {
                 val current = state.value
-                if (!current.canRecord || !current.thread.access.canWrite) {
-                    intent.audio.delete()
-                    return
+                when {
+                    !chat.canSendVoice -> intent.audio.delete()
+                    !attachments || !current.thread.access.canWrite -> stage(intent.audio)
+                    else -> sendVoice(intent.audio, current.replyTo)
                 }
-                sendVoice(intent.audio, current.replyTo)
             }
-            is ThreadIntent.StageVoice -> {
-                if (!state.value.canRecord) {
-                    intent.audio.delete()
-                    return
-                }
-                val previous = state.value.voiceDraft
-                reduce { copy(voiceDraft = intent.audio) }
-                if (previous != null && previous.handle != intent.audio.handle) previous.delete()
-            }
+            is ThreadIntent.StageVoice -> if (chat.canSendVoice) stage(intent.audio) else intent.audio.delete()
             ThreadIntent.SendVoiceDraft -> {
                 val current = state.value
                 val draft = current.voiceDraft ?: return
@@ -840,6 +833,13 @@ public class ThreadPresenter(
                 keepDraft()
             }
         }
+    }
+
+    /** Holds [audio] as the voice draft, under an edit too. */
+    private suspend fun stage(audio: RecordedAudio) {
+        val previous = state.value.voiceDraft
+        reduce { copy(voiceDraft = audio) }
+        if (previous != null && previous.handle != audio.handle) previous.delete()
     }
 
     private fun sendVoice(audio: RecordedAudio, replyTo: String?) {

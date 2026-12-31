@@ -114,6 +114,9 @@ public class ChatVoiceState internal constructor(
     public var hint: VoiceHint? by mutableStateOf(hint)
         private set
 
+    /** From the press until the recording is over: the microphone is on, or about to be. */
+    internal val active: Boolean get() = phase != VoicePhase.Idle
+
     /** The words of [hint] when they are not its usual ones. */
     internal var hintWords: StringKey? by mutableStateOf(null)
         private set
@@ -330,6 +333,14 @@ public class ChatVoiceState internal constructor(
         if (phase == VoicePhase.Locked) scope?.launch { finish(toDraft = false) }
     }
 
+    /** Something takes the recording's panel away: the microphone goes off and what was said becomes the draft. */
+    internal fun keep() {
+        if (recording == null || finishing) return
+        // Hands-free: the held button leaving the screen discards nothing.
+        phase = VoicePhase.Locked
+        scope?.launch { finish(toDraft = true) }
+    }
+
     /** "Cancel" of a locked recording: discard it. */
     internal fun cancelLocked() {
         if (phase == VoicePhase.Locked) scope?.launch { discard(via = "button") }
@@ -347,16 +358,25 @@ public class ChatVoiceState internal constructor(
         if (finishing) return
         finishing = true
         val via = if (phase == VoicePhase.Locked) "locked" else "hold"
+        // The panel stays until the recorder answers: only then is the microphone known to be off.
         val outcome = rec.stop()
-        reset()
+        if (recording === rec) {
+            reset()
+        } else if (toDraft) {
+            // The composer left meanwhile, and its end deletes the file.
+            return
+        }
         deliver(outcome, toDraft, via)
     }
 
     private suspend fun discard(via: String) {
         val rec = recording ?: return
+        // Already being sent or kept: its file is taken.
+        if (finishing) return
         finishing = true
-        reset()
+        // As in [finish]; a new recording can start only once this one has ended.
         rec.cancel()
+        if (recording === rec) reset()
         track(ChatUiEvents.VoiceRecordCancelled, mapOf("via" to via))
     }
 

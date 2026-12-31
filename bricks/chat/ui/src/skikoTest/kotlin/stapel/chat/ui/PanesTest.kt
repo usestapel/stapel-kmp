@@ -226,6 +226,8 @@ internal class ChatHost(
     /** Draws the destination as this descriptor binds it, over a graph with every media seam ([recorder] when given). */
     private val brick: stapel.chat.ui.di.ChatBrick? = null,
     private val recorder: stapel.audio.AudioRecorder? = null,
+    /** Touch or pointer; null = the platform's own (a pointer on desktop). */
+    private val input: stapel.ui.StapelInput? = null,
 ) {
     /**
      * The app's main dispatcher as the runtime provides it. It has to be `immediate`: on iOS the test itself
@@ -252,7 +254,7 @@ internal class ChatHost(
     /** The signed-in account; [switchTo] hands the app to another one without a sign-out. */
     private var viewer = ME
     val chat = StapelChat(
-        ChatDependencies(ChatApiClient(gated), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }, media = uploader.takeIf { brick != null }),
+        ChatDependencies(ChatApiClient(gated), cache, realtime, scope, Clock.System, IdGenerator { "cid-${++ids}" }, media = uploader.takeIf { brick != null }, recordings = fakeStorage),
         ChatConfig(socketBaseUrl = { "https://api.test/" }, viewer = { viewer }),
     )
     var width by mutableStateOf(WidthClass.Phone)
@@ -322,7 +324,11 @@ internal class ChatHost(
 
     suspend fun start(deepLinks: DeepLinkConfig? = null, awaitTag: String = ChatTestTags.row("c1")) {
         test.setContent {
-            val layout = stapelLayout(StapelDefaultTokens, 1000.dp, platformTouchFloor = 48.dp)
+            val layout = if (input == null) {
+                stapelLayout(StapelDefaultTokens, 1000.dp, platformTouchFloor = 48.dp)
+            } else {
+                stapelLayout(StapelDefaultTokens, 1000.dp, input = input, platformTouchFloor = 48.dp)
+            }
             CompositionLocalProvider(
                 LocalViewModelStoreOwner provides store,
                 LocalStapelErrorText provides ErrorTextResolver(chatErrorCatalogs()),

@@ -28,7 +28,7 @@ import kotlin.coroutines.CoroutineContext
  */
 public class AudioCoordinator(
     private val focus: AudioFocus,
-    lifecycle: AppLifecycle,
+    private val lifecycle: AppLifecycle,
     internal val context: CoroutineContext,
 ) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + context)
@@ -38,10 +38,20 @@ public class AudioCoordinator(
     private var leaseGeneration = 0
     private var lastPlayer: Participant? = null
 
+    /** The app has been in front: before that, [AppPhase.Background] may only mean that nothing was reported yet. */
+    private var wasInFront = lifecycle.phase.value == AppPhase.Foreground
+
     init {
         scope.launch {
-            lifecycle.phase.collect { phase -> if (phase == AppPhase.Background) owner?.interrupted(Interruption.Background) }
+            lifecycle.phase.collect { if (inBackground()) owner?.interrupted(Interruption.Background) }
         }
+    }
+
+    /** Whether the app left the foreground; false while it has not been there. On the coordinator's context. */
+    internal fun inBackground(): Boolean {
+        val phase = lifecycle.phase.value
+        if (phase == AppPhase.Foreground) wasInFront = true
+        return wasInFront && phase == AppPhase.Background
     }
 
     /** Whether someone holds the session now. */

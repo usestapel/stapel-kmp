@@ -21,7 +21,7 @@ Rank 1 substrate: `stapel-result`, `stapel-di`, coroutines.
 
 | Seam | Android | iOS | Desktop |
 |---|---|---|---|
-| lifecycle | started-activity counter, starts `Background` | `UIApplication` notifications (create on main thread) | always `Foreground` |
+| lifecycle | the started activities, starts `Background`; one started earlier counts from its next pause or resume | `UIApplication` notifications (create on main thread) | always `Foreground` |
 | connectivity | default-network callback, online only when validated | `NWPathMonitor`, expensive = metered | no observer: reports drive it; an `Offline` mark decays to `Unknown` after 5 s so a sender that refuses to send while offline can recover |
 | locale | `Configuration.locales[0]`, `ACTION_LOCALE_CHANGED` | `NSLocale.preferredLanguages`, change notification | `Locale.getDefault()` at start |
 | device-only directory | `noBackupFilesDir/<name>` | `Application Support/<name>`, `NSURLIsExcludedFromBackupKey` set on every call | none |

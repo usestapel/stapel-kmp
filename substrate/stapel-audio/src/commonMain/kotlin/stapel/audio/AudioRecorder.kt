@@ -33,6 +33,8 @@ public interface AudioRecorder {
     /**
      * Starts recording into a new file: checks the permission (never prompts), takes the audio session
      * (pausing any sounding player), opens the microphone. A caller cancelled meanwhile leaves no recording behind.
+     * While the app is in the background the microphone stays closed: the recording handed out has already ended,
+     * [RecordingOutcome.Discarded] by [Interruption.Background]; so does one the app leaves while the microphone opens.
      */
     public suspend fun start(): StartOutcome
 
@@ -123,7 +125,7 @@ public sealed interface RecordingOutcome {
         val duration: Duration,
     ) : RecordingOutcome
 
-    /** Cancelled; no file is left. */
+    /** Cancelled, or interrupted by the background before it began; no file is left. */
     public data object Discarded : RecordingOutcome
 
     /** The platform could not finish the file; no file is left. */

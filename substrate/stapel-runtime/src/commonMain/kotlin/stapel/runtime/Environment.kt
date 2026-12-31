@@ -93,7 +93,7 @@ public expect fun platformLocaleProvider(platform: PlatformContext): LocaleProvi
 public expect fun platformTimeZoneProvider(platform: PlatformContext): TimeZoneProvider
 
 /**
- * The app's phase from OS callbacks. Android: a started-activity counter; iOS: `UIApplication`
+ * The app's phase from OS callbacks. Android: whether an activity is started; iOS: `UIApplication`
  * notifications; desktop: always [AppPhase.Foreground] (window focus is the app's business).
  */
 public expect fun platformAppLifecycle(platform: PlatformContext, scope: CoroutineScope): AppLifecycle

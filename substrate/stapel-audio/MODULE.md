@@ -30,7 +30,11 @@
   the audio, Siri) and the app going to the background (`stapel.runtime.AppLifecycle`) **finish the
   recording and keep it**, exactly as `stop()` would (too short stays too short), with
   `EndCause.Interrupted(cause)`; a later `stop()` returns that outcome, `cancel()` still deletes it. The UI
-  chooses to send it or show it as a draft. A sounding player is **paused** by the same causes and by
+  chooses to send it or show it as a draft. A `start()` answered while the app is in the background (a permission
+  prompt outlived the visit) does not open the microphone: the recording it hands out has ended, `Discarded` by
+  `Interrupted(Background)`; so ends one the app left while the microphone was opening. A phase that has been
+  `Background` since the coordinator was built (nothing reported yet) refuses nothing.
+  A sounding player is **paused** by the same causes and by
   the output device going away (`Interruption.OutputRemoved`); it does not resume by itself.
 - **One sound at a time:** every recorder and player built on one `AudioCoordinator` share the session.
   A player that starts pauses the one that sounded and that player releases its platform player (at

@@ -151,7 +151,9 @@ private const val QUOTE_JUMP_MAX_PAGES = 30
  * Voice messages ([LocalChatAudio]): with a recorder that is [stapel.audio.AudioRecorder.available] and
  * [ThreadViewState.canRecord], the voice button takes the send button's place while the composer is
  * empty ([ChatVoiceState] says how it behaves); a finished recording is sent as
- * [ThreadIntent.SendVoice], one that ended by itself is held as [ThreadIntent.StageVoice]. Voice bubbles
+ * [ThreadIntent.SendVoice], one that ended by itself is held as [ThreadIntent.StageVoice]. An edit, an opened
+ * picture, a dialog or a sheet of the navigation host over the thread and a thread that turns read-only take the
+ * recording's panel away: they end it the same way. Voice bubbles
  * play through the app's players, one at a time, and keep their position while scrolled away.
  *
  * The screen is of one conversation at a time: [onIntent] is the one of [state]'s. Given the state of another one it
@@ -225,14 +227,18 @@ private fun ConversationScreen(
         }
     }
     val pictures = remember(state.items, state.localPictures, leftOut) { threadPictures(state.items, state.localPictures).filter { it.id !in leftOut } }
+    val start = viewing?.let { id -> pictures.indexOfFirst { it.id == id } } ?: -1
+    // The open picture left the thread (deleted, or its message got another id): the viewer is closed with it.
+    SideEffect { if (start < 0) viewing = null }
     val title = conversationTitle(conversation, state.viewer)
     val navigation = onBack?.let { IconButtonSpec(StapelIconIds.ArrowBack, stapelString(ChatUiStrings.Back), it, event = ChatUiEvents.ThreadClosed) }
-    val avatar = LocalChatThreadSlots.current.headerAvatar?.invoke(conversation) ?: conversation?.let {
-        conversationAvatar(it, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR, roomGlyph = it.kind != ConversationResponseKind.Direct && it.counterpart(state.viewer) == null)
-    }
+    val ownAvatar = LocalChatThreadSlots.current.headerAvatar?.invoke(conversation)
+    val roomGlyph = conversation != null && conversation.kind != ConversationResponseKind.Direct && conversation.counterpart(state.viewer) == null
+    val usualAvatar = conversationAvatar(conversation, state.viewer, AvatarSize.Medium, ChatTestTags.HEADER_AVATAR, roomGlyph)
+    val avatar = ownAvatar ?: usualAvatar.takeIf { conversation != null }
     val renderer = LocalChatImageEditRenderer.current
     val confirmOpen = renderer != null && pictureConfirm.isOpen && isCurrent()
-    val viewerOpen = viewing != null || confirmOpen
+    val viewerOpen = start >= 0 || confirmOpen
     val reportViewer = LocalChatViewerShown.current
     val screenScope = rememberCoroutineScope()
     DisposableEffect(viewerOpen, reportViewer) {
@@ -278,13 +284,12 @@ private fun ConversationScreen(
                         StapelProgress(label = stapelString(ChatStrings.ThreadLoading))
                     }
                     else -> CompositionLocalProvider(LocalOpenPicture provides { id -> viewing = id }) {
-                        ThreadBody(state, onIntent, listState, voice, pictureConfirm.takeIf { renderer != null }, isCurrent)
+                        ThreadBody(state, onIntent, listState, voice, pictureConfirm.takeIf { renderer != null }, isCurrent, covered = viewerOpen)
                     }
                 }
                 if (topRoom > 0.dp) Box(Modifier.fillMaxWidth().padding(top = topRoom)) { degradation() }
             }
         }
-        val start = viewing?.let { id -> pictures.indexOfFirst { it.id == id } } ?: -1
         if (start >= 0) CompositionLocalProvider(LocalStapelImages provides viewerReach) {
             StapelMediaViewer(
                 images = pictures.map { it.image },
@@ -323,15 +328,25 @@ private fun ThreadBody(
     voice: ChatVoiceState,
     confirm: ChatPictureConfirmState?,
     isCurrent: () -> Boolean,
+    covered: Boolean,
 ) {
     val audio = LocalChatAudio.current
     val playback = rememberVoicePlayback(audio.players)
     val latestIntent by rememberUpdatedState(onIntent)
     val track = rememberTrack()
     BindVoice(voice, audio, { latestIntent(ThreadIntent.SendVoice(it)) }, { latestIntent(ThreadIntent.StageVoice(it)) })
-    val composerVoice = if ((audio.recorder.available && state.canRecord) || state.voiceDraft != null) {
+    // The microphone is on only while its panel is in sight: what takes the panel's place ends the recording as the draft.
+    val recording = voice.active
+    val phase = voice.phase
+    val overlaid = LocalChatThreadCovered.current
+    val hidden = covered || overlaid || state.editing != null || !state.thread.access.canWrite
+    SideEffect { if (hidden && phase != VoicePhase.Idle) voice.keep() }
+    // An edit takes the composer: the draft waits under it.
+    val draft = state.voiceDraft.takeIf { state.editing == null }
+    val explains = state.editing != null && voice.hint != null
+    val composerVoice = if (recording || explains || draft != null || (audio.recorder.available && state.canRecord)) {
         ComposerVoice(
-            voice, state.voiceDraft,
+            voice, draft,
             onSendDraft = {
                 track(ChatUiEvents.VoiceSent, mapOf("via" to "draft"))
                 onIntent(ThreadIntent.SendVoiceDraft)
@@ -516,7 +531,10 @@ private fun ThreadContent(
         val held = entry.attachments.isNotEmpty() && entry.attachments.all { attachmentKey(it) in state.sentPictures }
         // An edit offers no pictures; it ends with this choice.
         val afterEdit = state.editing != null && picker.available && room > 0 && (state.maxAttachments ?: 0) > 0
-        if ((canPick || afterEdit) && !held) attach()
+        if ((canPick || afterEdit) && !held) {
+            composerVoice?.state?.keep()
+            attach()
+        }
     }
     val latestRoom by rememberUpdatedState(room)
     LaunchedEffect(picker, canPick) {
