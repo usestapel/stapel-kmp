@@ -8,7 +8,6 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertSame
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
@@ -197,7 +196,9 @@ class DeviceOnlyPushStoreTest {
                 override suspend fun read(key: String): String? = throw failure
             }
             val store = DeviceOnlyPushStore(failing, earlier, EmptyCoroutineContext)
-            assertSame(failure, assertFailsWith<IllegalStateException> { store.load() })
+            // By class and message: a coroutine may hand on a copy of what was thrown.
+            val thrown = assertFailsWith<IllegalStateException> { store.load() }
+            assertEquals(failure::class to failure.message, thrown::class to thrown.message)
             assertFailsWith<IllegalStateException> { store.update { it.copy(enabled = true) } }
             assertEquals("kept", files.texts["record"])
         }

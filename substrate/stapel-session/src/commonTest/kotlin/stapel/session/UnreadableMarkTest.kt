@@ -31,7 +31,8 @@ class UnreadableMarkTest {
             assertEquals(emptyList(), written)
             assertTrue(marks.add(listOf("a token")), "a sign-out writes its mark all the same")
             assertEquals(1, written.size)
-            assertEquals(listOf<Throwable>(failure, failure, failure), told)
+            // By class and message: a coroutine may hand on a copy of what was thrown.
+            assertEquals(List(3) { failure::class to failure.message }, told.map { it::class to it.message })
         }
     }
 }
