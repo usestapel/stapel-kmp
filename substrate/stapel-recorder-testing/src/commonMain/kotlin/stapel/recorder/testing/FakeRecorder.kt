@@ -53,6 +53,7 @@ public class FakeRecorder(
     public var refusal: RecorderFailure? = null
 
     private val mutableEvents = MutableSharedFlow<RecorderEvent>(extraBufferCapacity = 16)
+    /** What [emit] publishes. */
     override val events: Flow<RecorderEvent> = mutableEvents
 
     /** Every session started, in order. */
@@ -61,8 +62,10 @@ public class FakeRecorder(
     /** The last session. */
     public val session: FakeRecorderSession get() = sessions.last()
 
+    /** [answer]. */
     override suspend fun capabilities(): RecorderCapabilities = answer
 
+    /** Starts a [FakeRecorderSession]; refused with [refusal], while another session runs, or without an account. */
     override suspend fun start(spec: RecorderSpec): RecorderStart {
         refusal?.let { return RecorderStart.Refused(it) }
         val live = sessions.lastOrNull()?.state?.value
@@ -87,12 +90,15 @@ public class FakeRecorder(
 
 /** A session of [FakeRecorder]. */
 public class FakeRecorderSession internal constructor(
+    /** `fake-1`, `fake-2` and so on. */
     override val id: String,
+    /** What the session was started with. */
     override val spec: RecorderSpec,
     private val journal: RecorderJournal?,
     private val presence: RecordingPresence,
 ) : RecorderSession {
     private val mutable = MutableStateFlow<RecorderState>(RecorderState.Idle)
+    /** Changes through [send]. */
     override val state: StateFlow<RecorderState> = mutable.asStateFlow()
 
     /** Applies [input] as a platform recorder would. */
@@ -106,18 +112,22 @@ public class FakeRecorderSession internal constructor(
         return transition
     }
 
+    /** Pauses, as the person would. */
     override suspend fun pause() {
         send(RecorderInput.Pause(PausedBy.Person))
     }
 
+    /** Goes on. */
     override suspend fun resume() {
         send(RecorderInput.Resume)
     }
 
+    /** Stops; [finalized] completes the recording. */
     override suspend fun stop() {
         send(RecorderInput.Stop)
     }
 
+    /** Cancels and drops the session from the journal. */
     override suspend fun cancel() {
         if (send(RecorderInput.Cancel) is RecorderTransition.Moved) journal?.drop(id)
     }

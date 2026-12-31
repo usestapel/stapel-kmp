@@ -22,8 +22,10 @@ public class InMemoryRecorderStore : DeviceOnlyStore {
         left = null
     }
 
+    /** The value under [key], or null. */
     override suspend fun read(key: String): String? = values[key]
 
+    /** Stores [value] under [key]; null removes it. Throws [WriteFailed] once [failAfter] is used up. */
     override suspend fun write(key: String, value: String?) {
         left?.let {
             if (it == 0) throw WriteFailed()

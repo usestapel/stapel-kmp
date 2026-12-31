@@ -66,7 +66,7 @@ public object RecorderTags {
     /** Leave a finished or failed recording. */
     public const val DONE: String = "stapel.recorder.done"
 
-    /** The status line of a running session. */
+    /** The status line of a session, also while it prepares or saves. */
     public const val STATUS: String = "stapel.recorder.status"
 
     /** The recorded time. */
@@ -155,18 +155,18 @@ public fun RecorderScreen(
     val text = recorderTexts()
     val microphone = StapelIcon("microphone")
     val around = fallback?.let {
-        ButtonSpec(it.label, it.onClick, it.variant, it.size, it.enabled, it.loading, it.gatedReason, it.leadingIcon, it.fillWidth, it.testTag ?: RecorderTags.FALLBACK, it.event)
+        ButtonSpec(it.label, it.onClick, it.variant, it.size, it.enabled, it.loading, it.gatedReason, it.leadingIcon, true, it.testTag ?: RecorderTags.FALLBACK, it.event)
     }
     fun button(part: String, intent: RecorderIntent, tag: String, variant: ButtonVariant = ButtonVariant.Primary, enabled: Boolean = true) =
         ButtonSpec(
-            text(part), { onIntent(intent) }, variant = variant, enabled = enabled, testTag = tag,
+            text(part), { onIntent(intent) }, variant = variant, enabled = enabled, fillWidth = true, testTag = tag,
             event = RecorderUiEvents.Pressed.with("button" to intent.name.lowercase()),
         )
 
     StapelPage(modifier.testTag(RecorderTags.SCREEN)) {
         val missing = availability == SourceAvailability.NotBuiltYet || availability is SourceAvailability.Impossible
         when {
-            availability == null -> StapelProgress(label = text("preparing"))
+            availability == null -> Waiting(text("preparing"))
             missing -> EmptyState(
                 title = text(if (availability == SourceAvailability.NotBuiltYet) "unavailable.title" else "impossible.title"),
                 description = if (availability == SourceAvailability.NotBuiltYet) text("unavailable.body") else null,
@@ -183,7 +183,7 @@ public fun RecorderScreen(
                     action = button("record", RecorderIntent.Record, RecorderTags.RECORD),
                     size = StatusSize.Full,
                 )
-                RecorderState.Preparing -> StapelProgress(label = text("preparing"))
+                RecorderState.Preparing -> Waiting(text("preparing"))
                 is RecorderState.Recording -> Running(
                     text("recording"), state.elapsed, state.levels.values.toList(),
                     button("pause", RecorderIntent.Pause, RecorderTags.PAUSE, ButtonVariant.Secondary),
@@ -200,7 +200,7 @@ public fun RecorderScreen(
                     button("stop", RecorderIntent.Stop, RecorderTags.STOP),
                 )
                 is RecorderState.Finalizing ->
-                    StapelProgress(label = text(if (state.reason == FinalizeReason.DiskFull) "disk_full" else "saving"))
+                    Waiting(text(if (state.reason == FinalizeReason.DiskFull) "disk_full" else "saving"))
                 is RecorderState.Ready -> EmptyState(
                     title = text("ready.title"),
                     description = clock(state.recording.duration),
@@ -218,6 +218,19 @@ public fun RecorderScreen(
                 )
             }
         }
+    }
+}
+
+/** A step that takes a moment: the spinner and what is going on, in words. */
+@Composable
+private fun Waiting(status: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        StapelProgress()
+        StapelText(status, Modifier.testTag(RecorderTags.STATUS), color = StapelTheme.colors.textMuted, textAlign = TextAlign.Center)
     }
 }
 
