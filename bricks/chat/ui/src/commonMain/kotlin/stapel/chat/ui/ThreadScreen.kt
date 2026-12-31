@@ -206,10 +206,13 @@ private fun ConversationScreen(
     val clock = LocalChatClock.current
     val thread = state.thread
     val conversation = thread.conversation
+    // Each line is composed always and chosen among afterwards. A composable call in the branch of an `if` behind `?:`
+    // makes everything below it leave the composition when the branch changes: a recording is cancelled, the field loses focus.
+    val transport = transportWord(thread.stream, state.realtime)
     val typing = typingLine(state)
-    val subtitle = transportWord(thread.stream, state.realtime) ?: typing
-        // Before the first load the row is the list's: it names the conversation, its presence may be old.
-        ?: if (thread.shown) presenceLine(conversation, state.viewer, clock) else null
+    val presence = presenceLine(conversation, state.viewer, clock)
+    // Before the first load the row is the list's: it names the conversation, its presence may be old.
+    val subtitle = transport ?: typing ?: presence.takeIf { thread.shown }
     var viewing by remember { mutableStateOf<String?>(null) }
     val images = LocalStapelImages.current
     val reach = remember(images) { FileReach(images) }
