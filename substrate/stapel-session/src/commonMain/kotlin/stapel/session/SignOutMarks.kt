@@ -49,6 +49,9 @@ internal class SignOutMarks(
     @Volatile
     private var mayExist = store != null
 
+    /** Whether there is a store for them at all. */
+    val exist: Boolean get() = store != null
+
     /** The mark; empty when there is none, null when that cannot be said. */
     suspend fun read(): SignOutMark? {
         val from = store ?: return SignOutMark(emptyList())

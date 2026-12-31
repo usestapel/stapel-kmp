@@ -141,9 +141,10 @@ public final class stapel/push/PushControllerKt {
 }
 
 public final class stapel/push/PushDependencies {
-	public fun <init> (Lstapel/push/PushProvider;Lstapel/push/PushDeviceRegistry;Lstapel/session/SessionManager;Lstapel/session/InstallationIdentity;Lstapel/push/PushStore;Lkotlinx/coroutines/CoroutineScope;Lstapel/runtime/AppLifecycle;Lstapel/push/PushRationale;Ljava/util/List;Lstapel/runtime/StapelLogger;Lstapel/runtime/TimeZoneProvider;Lstapel/runtime/LocaleProvider;Lkotlin/time/Clock;)V
-	public synthetic fun <init> (Lstapel/push/PushProvider;Lstapel/push/PushDeviceRegistry;Lstapel/session/SessionManager;Lstapel/session/InstallationIdentity;Lstapel/push/PushStore;Lkotlinx/coroutines/CoroutineScope;Lstapel/runtime/AppLifecycle;Lstapel/push/PushRationale;Ljava/util/List;Lstapel/runtime/StapelLogger;Lstapel/runtime/TimeZoneProvider;Lstapel/runtime/LocaleProvider;Lkotlin/time/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstapel/push/PushProvider;Lstapel/push/PushDeviceRegistry;Lstapel/session/SessionManager;Lstapel/session/InstallationIdentity;Lstapel/push/PushStore;Lkotlinx/coroutines/CoroutineScope;Lstapel/runtime/AppLifecycle;Lstapel/push/PushRationale;Ljava/util/List;Lstapel/runtime/StapelLogger;Lstapel/runtime/TimeZoneProvider;Lstapel/runtime/LocaleProvider;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;)V
+	public synthetic fun <init> (Lstapel/push/PushProvider;Lstapel/push/PushDeviceRegistry;Lstapel/session/SessionManager;Lstapel/session/InstallationIdentity;Lstapel/push/PushStore;Lkotlinx/coroutines/CoroutineScope;Lstapel/runtime/AppLifecycle;Lstapel/push/PushRationale;Ljava/util/List;Lstapel/runtime/StapelLogger;Lstapel/runtime/TimeZoneProvider;Lstapel/runtime/LocaleProvider;Lkotlin/time/Clock;Lstapel/runtime/Connectivity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getClock ()Lkotlin/time/Clock;
+	public final fun getConnectivity ()Lstapel/runtime/Connectivity;
 	public final fun getIdentity ()Lstapel/session/InstallationIdentity;
 	public final fun getLifecycle ()Lstapel/runtime/AppLifecycle;
 	public final fun getLocale ()Lstapel/runtime/LocaleProvider;
@@ -382,9 +383,10 @@ public abstract interface class stapel/push/PushRationale {
 
 public final class stapel/push/PushRecord {
 	public fun <init> ()V
-	public fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;)V
-	public synthetic fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;Z)V
+	public synthetic fun <init> (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
+	public final fun component10 ()Z
 	public final fun component2 ()Ljava/util/Set;
 	public final fun component3 ()Ljava/util/Set;
 	public final fun component4 ()Ljava/lang/String;
@@ -393,8 +395,8 @@ public final class stapel/push/PushRecord {
 	public final fun component7 ()Lstapel/push/RefusedValue;
 	public final fun component8 ()Lstapel/push/RefusedValue;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;)Lstapel/push/PushRecord;
-	public static synthetic fun copy$default (Lstapel/push/PushRecord;ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;ILjava/lang/Object;)Lstapel/push/PushRecord;
+	public final fun copy (ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;Z)Lstapel/push/PushRecord;
+	public static synthetic fun copy$default (Lstapel/push/PushRecord;ZLjava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ZLstapel/push/RefusedValue;Lstapel/push/RefusedValue;Ljava/lang/String;ZILjava/lang/Object;)Lstapel/push/PushRecord;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEnabled ()Z
 	public final fun getInstallationOptedOut ()Z
@@ -405,6 +407,7 @@ public final class stapel/push/PushRecord {
 	public final fun getRegisteredAccount ()Ljava/lang/String;
 	public final fun getRegisteredFingerprint ()Ljava/lang/String;
 	public final fun getSessionAccount ()Ljava/lang/String;
+	public final fun getTokenDeletionOwed ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

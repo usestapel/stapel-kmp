@@ -87,7 +87,7 @@ internal class EncryptedFileTokenVault(
     private val file: File,
     private val envelope: GcmEnvelope,
     private val dispatchers: StapelDispatchers,
-) : TokenVault {
+) : PlatformVault {
     override suspend fun read(): VaultRead = withContext(dispatchers.io) {
         if (!file.exists()) return@withContext VaultRead.Empty
         val plain = try {

@@ -12,16 +12,17 @@ device. The rule for everything the SDK stores:
 |---|---|---|---|
 | Session tokens (`stapel-session`) | an encrypted file in `noBackupFilesDir`, its key in the Keystore | a Keychain item, `AfterFirstUnlockThisDeviceOnly`, not synchronizable | no |
 | "This sign-in was signed out of" (`stapel-session`): a salted fingerprint, no token and no account id; there only while a sign-out runs or could not be finished | `noBackupFilesDir/stapel-session` | `Application Support/stapel-session` | no |
+| Sign-outs the server has not heard of (`stapel-session`): up to 4 records, each the refresh token of a session that has ended and its account id; until the server has answered, or 30 days after the sign-out when it was asked and did not answer. A device that is never online cannot ask: it keeps the record for 60 days at most, then the app deletes it unasked, the next time it runs | encrypted files `<namespace>.owed-<n>.vault` in `noBackupFilesDir`, a Keystore key each | Keychain items `<bundle id>.<namespace>.owed-<n>`, `AfterFirstUnlockThisDeviceOnly`, not synchronizable | no |
 | Installation id (`stapel-session`) | `noBackupFilesDir/<namespace>.installation-id` | `Application Support/stapel-session` | no |
 | Cached data, unsent messages (`stapel-cache-room`) | `noBackupFilesDir/stapel-cache` | `Application Support/stapel-cache` | no |
 | Voice recordings not sent yet (`stapel-audio-platform`) | `noBackupFilesDir/stapel-audio` | `Application Support/stapel-audio` | no |
 | Undelivered analytics events, consent, anonymous id (`stapel-analytics`) | `noBackupFilesDir/stapel-analytics` | `Application Support/stapel-analytics` | no |
-| Push: accounts, choices, what is registered, answers to offers (`stapel-push`) | `noBackupFilesDir/stapel-push` | `Application Support/stapel-push` | no |
+| Push: accounts, choices, what is registered, whether the token of a session that ended is still to be deleted, answers to offers (`stapel-push`) | `noBackupFilesDir/stapel-push` | `Application Support/stapel-push` | no |
 | "Push was turned off or refused on a device of this app" (`stapel-push`) | `SharedPreferences` `stapel.push` | `NSUserDefaults` `stapel.push.turned_off` | **yes** |
 | Downloaded audio, pictures | the cache directory | `Library/Caches` | no |
 | Chosen language (`stapel-runtime`) | `SharedPreferences` `stapel.locale` | `NSUserDefaults` `stapel.locale.app` | **yes** |
 | Which permission prompts were shown and answered (`stapel-permissions-platform`) | `SharedPreferences` `stapel.permissions` | `NSUserDefaults` `stapel.permissions.state` | **yes** |
-| "This installation has run" (`stapel-session`) | — | `NSUserDefaults` `<bundle id>.<namespace>.installed` | **yes** |
+| "This installation has run" (`stapel-session`) | — | `NSUserDefaults` `<bundle id>.<namespace>.installed`, and one for each `<namespace>.owed-<n>` | **yes** |
 
 Not in the table: what a vendor SDK behind a provider artifact (Firebase, AppMetrica) keeps for itself; the desktop,
 where a backup program copies the whole user directory and an app has no say; the browser, which has no device

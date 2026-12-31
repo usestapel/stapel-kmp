@@ -58,6 +58,7 @@ class DeviceOnlyPushStoreTest {
         refusedTimeZone = RefusedValue("Mars/Olympus", Instant.fromEpochMilliseconds(1_700_000_000_000), "2.4|1 (100%)"),
         refusedLocale = RefusedValue("xx-YY", Instant.fromEpochMilliseconds(1_700_000_000_001), null),
         sessionAccount = "alice",
+        tokenDeletionOwed = true,
     )
     private val files = FakeDeviceOnlyStore()
     private val earlier = FakePushPreferences()
@@ -72,6 +73,12 @@ class DeviceOnlyPushStoreTest {
         assertEquals(0, files.writes)
         store().save(everything)
         assertEquals(everything, store().load(), "the store's own registration is its own")
+    }
+
+    @Test
+    fun aRecordOfAnEarlierBuildOwesNoDeletion() {
+        val text = encodeRecordText(everything).lines().filterNot { it.startsWith("tokenDeletionOwed") }.joinToString("\n")
+        assertEquals(everything.copy(tokenDeletionOwed = false), decodeRecordText(text))
     }
 
     @Test

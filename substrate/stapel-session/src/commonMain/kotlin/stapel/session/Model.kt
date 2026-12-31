@@ -196,7 +196,8 @@ public fun interface TokenRefresher {
 
     /**
      * Repeats the server's sign-out of a session that has ended here ([SessionManager.logout] with `revokeLater`, rule 19).
-     * [ended] is its pair, to be sent as data and not as the caller's credential; null for the session of the browser's cookies,
+     * [ended] holds its refresh token, to be sent as data and not as the caller's credential. Its access token is a stand-in without a
+     * signature, which only names the account ([jwtAccountId]): do not send it. [ended] is null for the session of the browser's cookies,
      * which the answer clears. Must end that session only. A thrown exception counts as [RevokeOutcome.NoAnswer].
      *
      * [accountId], only for the browser's cookies and only when it is known: whose session is meant. Somebody else may have signed

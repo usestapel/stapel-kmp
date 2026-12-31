@@ -128,7 +128,8 @@ public enum class LogoutResult {
 
     /**
      * Only local state was cleared; the server may still hold the session (offline, or it refused). The call is repeated when
-     * the network is back, while the app runs.
+     * the network is back, also by a later start; only while the app runs where the host keeps owed sign-outs nowhere
+     * (`SessionQualifiers.OwedSignOuts`), and with cookies at the next start or `recheck`.
      */
     LocalOnly,
 

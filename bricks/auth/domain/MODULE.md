@@ -63,8 +63,9 @@
   `GET /me/`, else null) and nothing is adopted until `ContinueSignedIn`; `SignOut` asks `AuthConfig.confirmSignOut`, logs out
   and returns to the form, or stays when the app said no.
   A server that does not answer it behaves as above.
-- **What a sign-out answers** (`SignOutOutcomeTest`). `RevokedOnServer` and `LocalOnly`: nothing is left on the device. After `LocalOnly`
-  the server's call is repeated when the network is back, with the ended pair in the body over the bare transport
+- **What a sign-out answers** (`SignOutOutcomeTest`). `RevokedOnServer` and `LocalOnly`: nothing is left on the device that signs anybody in.
+  After `LocalOnly` the ended session's refresh token stays in the platform's secure storage, for revoking only (`docs/device-storage.md`), and
+  the server's call is repeated when the network is back, also by a later start, with the ended pair in the body over the bare transport
   (`AuthTokenRefresher.revoke`); the server ends the session of that token and no other. `NotErased` and `MayReturn`: the device
   still holds the sign-in, and `AuthState.SignedOut.erasure` says so, also at the next start. Tell the person;
   `stapel-auth-ui` does.

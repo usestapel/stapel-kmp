@@ -60,7 +60,7 @@ class VaultTimeoutTest {
         assertNull(manager.accessToken())
     }
 
-    /** The other way round: a caller that went away is still a cancellation. */
+    /** The other way round: a caller that went away is a cancellation. The sign-out its start found is finished all the same. */
     @Test
     fun aCancelledCallerIsNotAFailureOfTheVault() = runTest {
         // Signed out of, and still there: the start clears it again.
@@ -80,10 +80,18 @@ class VaultTimeoutTest {
         starting.cancel()
         starting.join()
         assertTrue(starting.isCancelled)
-        assertEquals<SessionState>(SessionState.Initializing, manager.state.value, "nothing goes on after the cancellation")
+        val pending: SessionState = SessionState.Unauthenticated(null, Erasure.Pending)
+        assertEquals(pending, manager.state.value, "neither a failure nor a lost storage")
         vault.slowClear = false
         manager.restore()
-        assertEquals<SessionState>(SessionState.Unauthenticated(null, Erasure.Done), manager.state.value, "the next start is one")
+        assertEquals(pending, manager.state.value, "this process has started already")
+        assertNull(manager.accessToken())
+        assertTrue(marks.isNotEmpty(), "the pair that is left stays marked")
+        val next = manager(vault, store)
+        next.restore()
+        assertEquals<SessionState>(SessionState.Unauthenticated(null, Erasure.Done), next.state.value, "the next process deletes it")
+        assertEquals(VaultRead.Empty, vault.read())
+        assertTrue(marks.isEmpty())
     }
 
     /** Whatever follows a cancelled start, another one or a sign-in, listens for the person's return once. */

@@ -19,6 +19,7 @@ import stapel.push.platformPushOfferStore
 import stapel.push.platformPushStore
 import stapel.push.withPermissions
 import stapel.runtime.AppLifecycle
+import stapel.runtime.Connectivity
 import stapel.runtime.IdGenerator
 import stapel.runtime.LocaleProvider
 import stapel.runtime.PlatformContext
@@ -73,6 +74,7 @@ public fun pushModule(options: PushOptions = PushOptions()): Module = module {
                 timeZone = getOrNull<TimeZoneProvider>(),
                 locale = getOrNull<LocaleProvider>(),
                 clock = get<Clock>(),
+                connectivity = getOrNull<Connectivity>(),
             ),
             options.withAppVersion(getOrNull<StapelEnvironment>()?.client?.let { "${it.appVersion} (${it.build})" }),
         )

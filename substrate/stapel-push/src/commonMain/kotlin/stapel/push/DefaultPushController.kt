@@ -1,11 +1,15 @@
 package stapel.push
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -24,17 +29,31 @@ import kotlinx.coroutines.withTimeoutOrNull
 import stapel.result.StapelError
 import stapel.result.StapelResult
 import stapel.runtime.AppPhase
+import stapel.runtime.NetworkStatus
 import stapel.runtime.info
 import stapel.runtime.warn
+import stapel.session.Erasure
 import stapel.session.SessionState
 import stapel.wire.CallAccount
+import kotlin.concurrent.Volatile
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** Bound of the provider-token deletion in the logout hook: a hung SDK call never holds a sign-out. */
+/** How long anything waits for a token deletion while it holds the lock: a hung SDK call holds up neither a sign-out nor the next person. */
 private val DELETE_BUDGET = 2.seconds
+
+/** The same for a deletion that is owed while nobody is signed in: no person waits for it. */
+private val OWED_BUDGET = 5.seconds
+
+/** A deletion without an answer for so long is asked for anew. */
+private val DELETION_LOST = 1.minutes
+
+/** How long the registration of the next person waits for the server to hear of the sign-outs before it. */
+private val SETTLE_BUDGET = 3.seconds
 
 /** How long the session end waits for a cancelled report to give the lock back. */
 private val LOCK_WAIT = 500.milliseconds
@@ -115,6 +134,22 @@ internal class DefaultPushController(
     private var retryJob: Job? = null
     private var retryAttempt = 0
 
+    /** Reports in a row the registry answered with a 409, each of which had the token deleted. From the second on only the backoff goes on. */
+    private var conflicts = 0
+
+    /** The next try of a token deletion that is owed ([PushRecord.tokenDeletionOwed]). */
+    private var owedJob: Job? = null
+    private var owedAttempt = 0
+
+    /** The debt was noted by the farewell of the session that is live: called off, that sign-out owes nothing ([resume]). */
+    private var owedByFarewell = false
+
+    /** The deletions the provider has not answered: they go on when nobody waits for them any longer. */
+    private val deletions = MutableStateFlow<List<Deletion>>(emptyList())
+
+    /** The generation before whose first report the owed sign-outs were told. */
+    private var settledFor: Long? = null
+
     /**
      * The two handles a session end touches without [ops] (both thread-safe): the generation whose session ended
      * (no report runs for it, even one already holding the lock) and the report running now, which the session
@@ -173,6 +208,7 @@ internal class DefaultPushController(
             deps.lifecycle?.let { lifecycle ->
                 launch { lifecycle.phase.drop(1).collect { if (it == AppPhase.Foreground) onForeground() } }
             }
+            deps.connectivity?.let { net -> launch { net.status.drop(1).filterIsInstance<NetworkStatus.Online>().collect { onOccasion() } } }
             deps.timeZone?.let { zone -> launch { zone.timeZoneId.drop(1).collect { trigger(Trigger.Context) } } }
             deps.locale?.let { locale -> launch { locale.locale.drop(1).collect { trigger(Trigger.Context) } } }
         }
@@ -289,6 +325,11 @@ internal class DefaultPushController(
             if (!drained) return@withLock
             drain = null
             log("resumed")
+            if (owedByFarewell && record.tokenDeletionOwed) {
+                record = record.copy(tokenDeletionOwed = false)
+                save()
+            }
+            owedByFarewell = false
             reportLocked(Trigger.Resume)
         }
         return state.value
@@ -353,6 +394,8 @@ internal class DefaultPushController(
                     endedGeneration.value = null
                     publishEnabled()
                     if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+                    // A process that ended before the deletion was confirmed. An end in this one has set its own next try.
+                    if (trigger == Trigger.Start) payOwedLocked()
                 }
         }
     }
@@ -424,8 +467,8 @@ internal class DefaultPushController(
     }
 
     /**
-     * Explicit sign-out, bearer still valid: wait for a report in flight, unregister by installation id,
-     * delete the token, and stay drained until the session ends (or [resume]): a trigger queued behind the
+     * Explicit sign-out, bearer still valid: wait for a report in flight, note that the token's deletion is owed (the app may be
+     * closed while the server is asked), unregister by installation id, delete the token, and stay drained until the session ends (or [resume]): a trigger queued behind the
      * farewell never registers the row again.
      */
     private suspend fun farewell() {
@@ -437,8 +480,12 @@ internal class DefaultPushController(
                 drainLocked(generation, DrainCause.Farewell)
                 // Stale (the session ended or changed in another process): the row and the token are not ours.
                 if (!stale) {
+                    val before = record.tokenDeletionOwed
+                    oweLocked(joined)
+                    owedByFarewell = !before && record.tokenDeletionOwed
                     currentAccount()?.let { account -> withContext(CallAccount(account)) { unregisterLocked() } }
                     deletedForEnd = deleteTokenLocked()
+                    if (deletedForEnd) save()
                 } else {
                     deletedForEnd = true
                 }
@@ -510,7 +557,19 @@ internal class DefaultPushController(
         // The lock holder cannot yield: a report whose own request ended the session runs this hook inside that
         // request (stapel-session tears down inline). Delete the token now; the bookkeeping follows the report.
         log("session end behind a report")
-        withTimeoutOrNull(DELETE_BUDGET) { provider?.deleteToken() }
+        withTimeoutOrNull(DELETE_BUDGET) {
+            val account = currentAccount()
+            newDebt()
+            try {
+                // [record] is the lock holder's; it takes this in when it reads or writes the store.
+                deps.store.update { if (it.usesPush && !it.isOfAnother(account)) it.copy(tokenDeletionOwed = true) else it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                deps.logger.warn(PUSH_LOG_TAG, e) { "push store write failed" }
+            }
+            provider?.let { askDeletion(it).answer.await() }
+        }
         deps.scope.launch {
             ops.withLock {
                 val now = currentGeneration()
@@ -524,9 +583,14 @@ internal class DefaultPushController(
         val account = joined
         drainLocked(generation, DrainCause.SessionEnd)
         joined = null
+        owedByFarewell = false
         // A stale process's token is the next session's: it stays.
-        if (!deletedForEnd && !stale) withTimeoutOrNull(DELETE_BUDGET) { deleteTokenLocked() }
+        if (!deletedForEnd && !stale) {
+            oweLocked(account)
+            deleteTokenLocked(debt = true)
+        }
         deletedForEnd = false
+        val owed = record.tokenDeletionOwed
         record = record.copy(registeredFingerprint = null, registeredAccount = null, sessionAccount = null)
         // What another process wrote for another account (its sign-in, its registration) stays.
         save { merged, theirs ->
@@ -535,9 +599,149 @@ internal class DefaultPushController(
             if (theirs.registeredAccount != null && theirs.registeredAccount != account) {
                 out = out.copy(registeredFingerprint = theirs.registeredFingerprint, registeredAccount = theirs.registeredAccount)
             }
-            out
+            // Said outright: a tab that was still registered may have taken it back since [oweLocked].
+            if (stale || theirs.isOfAnother(account)) out.copy(tokenDeletionOwed = theirs.tokenDeletionOwed) else out.copy(tokenDeletionOwed = owed)
+        }
+        if (record.tokenDeletionOwed && !stale) {
+            owedAttempt = 0
+            scheduleOwedLocked()
         }
         if (state.value.registration != Registration.Blocked) setRegistration(Registration.Off)
+    }
+
+    // --- a token deletion that is owed ---------------------------------------------------------------
+
+    private val PushRecord.usesPush: Boolean
+        get() = enabled || registeredAccount != null || registeredFingerprint != null || tokenDeletionOwed
+
+    /** Whether another process's sign-in or registration is in it: the token is that account's now. */
+    private fun PushRecord.isOfAnother(account: String?): Boolean =
+        sessionAccount != null && sessionAccount != account || registeredAccount != null && registeredAccount != account
+
+    /**
+     * Stored before the provider is asked at a session end: without a network, or when the process ends, the next start knows that the
+     * token is still live. [deleteTokenLocked] takes it back.
+     */
+    private suspend fun oweLocked(account: String?) {
+        if (!record.usesPush) return
+        newDebt()
+        record = record.copy(tokenDeletionOwed = true)
+        save { merged, theirs ->
+            merged.copy(tokenDeletionOwed = theirs.tokenDeletionOwed || !(account != null && theirs.sessionAccount != null && theirs.sessionAccount != account))
+        }
+    }
+
+    /**
+     * With nobody signed in, a registration that is still in the record is a former person's: the app was closed before its sign-out
+     * noted anything. Not in a tab while the record names a session: that may be another tab's. Not while a stored sign-in cannot be
+     * read either: nobody is known to have signed out.
+     */
+    private suspend fun oweLeftoverLocked() {
+        if (record.tokenDeletionOwed || record.registeredAccount == null) return
+        when (val session = deps.sessions.state.value) {
+            is SessionState.Anonymous -> Unit
+            is SessionState.Unauthenticated -> if (session.erasure == Erasure.Unknown) return
+            else -> return
+        }
+        if (provider?.platform == DevicePlatform.Web && record.sessionAccount != null) return
+        log("a registration was left by a sign-out")
+        record = record.copy(tokenDeletionOwed = true)
+        save()
+    }
+
+    /** The network or the app is back. */
+    private suspend fun onOccasion() = ops.withLock {
+        owedAttempt = 0
+        payOwedLocked()
+    }
+
+    /** Asks for the owed deletion again. With somebody signed in their report does it first ([payBeforeReportLocked]). */
+    private suspend fun payOwedLocked() {
+        if (read && !record.tokenDeletionOwed && record.registeredAccount == null) return
+        syncLocked()
+        if (!read || endedElsewhere) return
+        oweLeftoverLocked()
+        if (!record.tokenDeletionOwed) return
+        when (deps.sessions.state.value) {
+            is SessionState.Authenticated -> reportLocked(Trigger.Context)
+            is SessionState.Anonymous, is SessionState.Unauthenticated -> payWithNobodyLocked()
+            SessionState.Initializing, SessionState.Undetermined -> Unit
+        }
+    }
+
+    private suspend fun payWithNobodyLocked() {
+        // Another tab has somebody signed in: its report pays, and may be minting that person's token right now.
+        if (provider?.platform == DevicePlatform.Web && record.sessionAccount != null && record.sessionAccount != record.registeredAccount) return
+        if (deleteTokenLocked(OWED_BUDGET, debt = true)) owedPaidLocked() else scheduleOwedLocked()
+    }
+
+    /**
+     * Before anything is reported for [session]'s account, also when it turned push off: a former person's token is deleted, or this
+     * one would be shown that person's pushes. A registration of another account is a former person's whose sign-out noted nothing (the
+     * app was closed first). A token registered for this account is this account's: the sign-out did not go on.
+     */
+    private suspend fun payBeforeReportLocked(session: SessionState.Authenticated) {
+        if (!record.tokenDeletionOwed) {
+            if (record.registeredAccount == null || record.registeredAccount == session.accountId) return
+            record = record.copy(tokenDeletionOwed = true)
+            save()
+        }
+        if (record.registeredAccount != null && record.registeredAccount == session.accountId) {
+            record = record.copy(tokenDeletionOwed = false)
+            save()
+            return
+        }
+        settleSignOutsLocked(session)
+        if (stopped(session)) return
+        when {
+            deleteTokenLocked(debt = true) -> owedPaidLocked()
+            // Otherwise the report goes on with the token there is, and its own retries come here again; one that has no token to
+            // report sees to that itself ([payLaterLocked]).
+            !wanted(session.accountId) -> scheduleOwedLocked()
+        }
+    }
+
+    private suspend fun owedPaidLocked() {
+        log("owed token deletion done")
+        owedAttempt = 0
+        owedJob?.cancel()
+        owedJob = null
+        record = record.copy(registeredFingerprint = null, registeredAccount = null)
+        save()
+    }
+
+    /** The present person has push on and the OS does not allow it: no registration takes the former person's token over. */
+    private fun payLaterLocked() {
+        if (record.tokenDeletionOwed && owedJob == null) scheduleOwedLocked()
+    }
+
+    private fun scheduleOwedLocked() {
+        val wait = options.retryBackoff.getOrNull(owedAttempt) ?: return
+        owedAttempt++
+        owedJob?.cancel()
+        owedJob = deps.scope.launch {
+            delay(wait)
+            ops.withLock {
+                owedJob = null
+                payOwedLocked()
+            }
+        }
+    }
+
+    /**
+     * The server hears of the sign-outs it missed before the next person's device is registered, or it would refuse the token as the
+     * former account's (409). Once for a session, and the registration goes on whatever was answered. No sign-in waits for it.
+     */
+    private suspend fun settleSignOutsLocked(session: SessionState.Authenticated) {
+        if (settledFor == session.generation) return
+        settledFor = session.generation
+        try {
+            deps.sessions.settleOwedSignOuts(SETTLE_BUDGET)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            deps.logger.warn(PUSH_LOG_TAG, e) { "owed sign-outs not told" }
+        }
     }
 
     /** True when [session] is over for this controller: drained by a farewell, or ended. */
@@ -550,13 +754,26 @@ internal class DefaultPushController(
         ops.withLock {
             syncLocked()
             if (token.fingerprint == record.registeredFingerprint) return@withLock
-            cancelRetryLocked()
-            reportLocked(Trigger.Rotation)
+            reportRotationLocked()
         }
+    }
+
+    /**
+     * There is, or may be, another token. At once, unless it only follows from the deletions that conflicts led to: a registry that
+     * refuses every token would otherwise have each one deleted for ever.
+     */
+    private suspend fun reportRotationLocked() {
+        if (conflicts > 1) {
+            if (retryJob == null) scheduleRetryLocked()
+            return
+        }
+        cancelRetryLocked()
+        reportLocked(Trigger.Rotation)
     }
 
     private suspend fun onForeground() {
         val p = provider ?: return
+        if (currentAccount() == null) onOccasion()
         // Read outside the lock: a silent OS does not hold up the person's own act.
         val reading = read(p)
         val answered = ops.withLock {
@@ -636,6 +853,7 @@ internal class DefaultPushController(
      * [answered] is the OS's answer the caller has just read; without it the report asks.
      */
     private suspend fun reportLocked(trigger: Trigger, answered: PushPermission? = null) {
+        if (trigger != Trigger.Retry && trigger != Trigger.Rotation) conflicts = 0
         coroutineScope {
             val job = launch { reportNowLocked(trigger, answered) }
             inFlight.value = job
@@ -668,15 +886,25 @@ internal class DefaultPushController(
         if (stopped(session)) return
         val account = session.accountId
         publishEnabled()
+        payBeforeReportLocked(session)
+        if (stopped(session)) return
         val registry = deps.registry ?: return
         val platform = p.platform ?: return
         if (record.installationOptedOut || (account != null && account in record.optedOut)) return
         val permission = answered ?: settle(read(p))
         if (permission == null) return permissionUnknownLocked(account, trigger)
+        settleSignOutsLocked(session)
+        if (stopped(session)) return
         when {
             permission.allowsDelivery && wanted(account) -> reportTokenLocked(p, registry, platform, session, permission, trigger)
-            permission == PushPermission.Denied -> reportDeniedLocked(registry, platform, session, trigger)
-            else -> setRegistration(if (wanted(account)) Registration.Blocked else Registration.Off)
+            permission == PushPermission.Denied -> {
+                payLaterLocked()
+                reportDeniedLocked(registry, platform, session, trigger)
+            }
+            else -> {
+                payLaterLocked()
+                setRegistration(if (wanted(account)) Registration.Blocked else Registration.Off)
+            }
         }
     }
 
@@ -702,7 +930,7 @@ internal class DefaultPushController(
         // A previous account's registration that was never cleared (process died mid-sign-out):
         // its token is not this account's to reuse.
         if (record.registeredAccount != null && record.registeredAccount != account) {
-            deleteTokenLocked()
+            // Its deletion was asked for a moment ago ([payBeforeReportLocked]), in vain, and stays owed.
             record = record.copy(registeredFingerprint = null, registeredAccount = null)
         }
         var token = when (val t = tokenLocked(p)) {
@@ -727,6 +955,7 @@ internal class DefaultPushController(
         if (stopped(session)) return
         if (result is StapelResult.Err && result.error is RegistryError.HeldByAnotherAccount) {
             // One new token and one retry; a second 409 is a refusal, never a loop.
+            conflicts++
             token = freshTokenLocked(p) ?: return notAcknowledged(trigger, "token after conflict")
             val second = sendLocked(registry, sent.copy(token = token))
             sent = second.first
@@ -737,14 +966,18 @@ internal class DefaultPushController(
         when (result) {
             is StapelResult.Ok -> {
                 acknowledgedNow(key)
-                record = record.copy(registeredFingerprint = token.fingerprint, registeredAccount = account)
+                // The registry takes the token from whoever had it on this installation: nothing is owed any more.
+                record = record.copy(registeredFingerprint = token.fingerprint, registeredAccount = account, tokenDeletionOwed = false)
                 var owner: String? = account
                 save { merged, theirs ->
                     owner = theirs.sessionAccount
                     // The session ended or changed in another process while the request ran: the registration
                     // is not written over that.
                     if (joined != null && theirs.sessionAccount != joined) {
-                        merged.copy(registeredFingerprint = theirs.registeredFingerprint, registeredAccount = theirs.registeredAccount)
+                        merged.copy(
+                            registeredFingerprint = theirs.registeredFingerprint, registeredAccount = theirs.registeredAccount,
+                            tokenDeletionOwed = theirs.tokenDeletionOwed,
+                        )
                     } else {
                         merged
                     }
@@ -908,6 +1141,7 @@ internal class DefaultPushController(
         acknowledged = key to deps.clock.now()
         settled = null
         retryAttempt = 0
+        conflicts = 0
     }
 
     /** Refused for good: not retried, and not sent again in this process while the report stays [key]. */
@@ -963,11 +1197,14 @@ internal class DefaultPushController(
         acknowledged = null
         settled = null
         retryAttempt = 0
+        conflicts = 0
     }
 
     /** The provider token; anything held from now on is deleted at the session end. */
     private suspend fun tokenLocked(p: PushProvider): StapelResult<PushToken, PushError> {
         deletedForEnd = false
+        // A deletion that is still out may take this one with it, also after it was registered.
+        for (deletion in deletions.value) if (!deletion.answer.isCompleted) deletion.tokenSince = true
         return p.token()
     }
 
@@ -995,16 +1232,65 @@ internal class DefaultPushController(
         }
     }
 
-    /** True when the provider confirmed the deletion. */
-    private suspend fun deleteTokenLocked(): Boolean {
+    /**
+     * True when the provider confirmed the deletion within [atMost]: none is owed then. The caller stores that. Otherwise the deletion
+     * goes on without this wait ([landedLocked]). One that is out already is waited for instead of asking twice, unless a token was
+     * handed out since; for a [debt] older than that token it still counts.
+     */
+    private suspend fun deleteTokenLocked(atMost: Duration = DELETE_BUDGET, debt: Boolean = false): Boolean {
         val p = provider ?: return false
-        return when (val r = p.deleteToken()) {
-            is StapelResult.Ok -> true
-            is StapelResult.Err -> {
-                log("token delete failed ${r.error.code.value}")
+        val now = deps.clock.now()
+        val deletion = deletions.value.lastOrNull {
+            !it.answer.isCompleted && now - it.askedAt < DELETION_LOST && (!it.tokenSince || debt && it.coversDebt)
+        } ?: askDeletion(p)
+        val done = withTimeoutOrNull(atMost) { deletion.answer.await() } ?: return false
+        taken(deletion)
+        if (done) record = record.copy(tokenDeletionOwed = false)
+        return done
+    }
+
+    /** Asks the provider, in the scope of the controller: whoever waits may stop waiting, the platform does not stop deleting. */
+    private fun askDeletion(p: PushProvider): Deletion {
+        val deletion = Deletion(deps.clock.now())
+        deletions.update { it + deletion }
+        deps.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val done = try {
+                when (val r = p.deleteToken()) {
+                    is StapelResult.Ok -> true
+                    is StapelResult.Err -> false.also { log("token delete failed ${r.error.code.value}") }
+                }
+            } catch (e: Exception) {
+                // A time limit of the provider's own is a failure too; the end of the scope is the end.
+                if (e is CancellationException) currentCoroutineContext().ensureActive()
+                deps.logger.warn(PUSH_LOG_TAG, e) { "push token delete failed" }
                 false
             }
+            deletion.answer.complete(done)
+            ops.withLock { if (taken(deletion) && done) landedLocked(deletion) }
+        }.invokeOnCompletion { deletion.answer.complete(false) }
+        return deletion
+    }
+
+    /** Whether [deletion] was still out for the controller; it is not any more. */
+    private fun taken(deletion: Deletion): Boolean {
+        val out = deletion in deletions.value
+        deletions.update { it - deletion }
+        return out
+    }
+
+    /** [deletion] is done after everybody stopped waiting: a token handed out meanwhile may be dead, and is replaced once. */
+    private suspend fun landedLocked(deletion: Deletion) {
+        syncLocked()
+        if (deletion.coversDebt && record.tokenDeletionOwed && !endedElsewhere) owedPaidLocked()
+        if (deletion.tokenSince) {
+            log("a late token deletion landed")
+            reportRotationLocked()
         }
+    }
+
+    /** What is owed from now on is also the deletion of a token handed out after a deletion that is still out. */
+    private fun newDebt() {
+        for (deletion in deletions.value) if (deletion.tokenSince) deletion.coversDebt = false
     }
 
     // --- events and taps -------------------------------------------------------------------------
@@ -1199,6 +1485,20 @@ private enum class DrainCause {
 
 private class Drain(val generation: Long?, val cause: DrainCause)
 
+/** A token deletion the provider was asked for. */
+private class Deletion(val askedAt: Instant) {
+    /** Whether it was done. */
+    val answer = CompletableDeferred<Boolean>()
+
+    /** A token was handed out while it was out: which of the two came first is not known. */
+    @Volatile
+    var tokenSince = false
+
+    /** When it is done, nothing is owed any more. */
+    @Volatile
+    var coversDebt = true
+}
+
 private const val APP_VERSION_MAX = 64
 private const val TIME_ZONE_MAX = 64
 private const val LOCALE_MAX = 35
@@ -1260,5 +1560,6 @@ internal fun mergeRecord(base: PushRecord, mine: PushRecord, theirs: PushRecord)
         refusedTimeZone = one { it.refusedTimeZone },
         refusedLocale = one { it.refusedLocale },
         sessionAccount = one { it.sessionAccount },
+        tokenDeletionOwed = one { it.tokenDeletionOwed },
     )
 }

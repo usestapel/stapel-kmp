@@ -9,7 +9,7 @@
   `SignInIdentifiers` (what an account signs in with, for a library that must know it again without a session; bound by the
   authenticating brick).
 - Vault: `TokenVault`, `StoredSession`, `VaultRead`, `TokenVaultConfig`, `InMemoryTokenVault`,
-  `platformTokenVault(platform, dispatchers, config)`.
+  `platformTokenVault(platform, dispatchers, config)`; `OwedSignOutVaults`, `platformOwedSignOutVaults(platform, dispatchers, config)`.
 - `di.sessionModule(config, vault)`: `SessionManager`, `RequestAuthenticator`, `TokenVault`,
   `SessionScopeHandle`, `SessionSupport.Sessions` (needs a `TokenRefresher` binding: without one
   `stapelKoin` fails at start naming the sign-in brick or `noSessionsModule()`).
@@ -123,6 +123,14 @@ sign-out is noted first, in a store of its own: `SessionDependencies.signOutMark
   cleared → mark removed → logout hooks. Killed before the mark: nothing had begun, the person is still signed in. Killed after
   it: the pair is there and named, the next start signs nobody in and deletes it. Killed before the mark is removed: it names
   nothing that is stored, the next start removes it.
+- **When the mark cannot be written** (the store throws, or does not answer in time; `OwedSignOutTest`): the refresh token goes to the slots of rule 19 and the vault is
+  cleared at once, before the first request. Farewell hooks and the server's sign-out go on with the credential in memory. Called off, the pair is stored again.
+- **A vault that does not answer the deletion** is waited for 3 s; the deletion goes on by itself, and the sign-out, the start and the next sign-in go on
+  without it (`erasure` is `Pending`, or `Failed` without a mark). When it lands late, the pair of whoever is signed in by then is stored again. An app that
+  ends between the two (normally milliseconds; longer while a sign-in is being made) starts signed out.
+- **Cancelled is not called off.** When the caller of `signingOut` is cancelled in the middle, the mark stays. Where the app goes on, the manager carries the
+  sign-out through itself (`revokeLater`), so `state` never says "signed in" about somebody the next start signs out. A block that returned or failed by itself
+  leaves the session as it was.
 - **A mark names a pair, not "the session"**: a salted 64-bit fingerprint of its refresh token. The pair of a later sign-in
   replaces the old one in one write and is not named, so it stays signed in even when the mark could not be removed.
   While the mark stands, a refresh of that session is not stored. `signingOut` that ends nothing takes the mark away.
@@ -157,16 +165,14 @@ sign-out is noted first, in a store of its own: `SessionDependencies.signOutMark
 - **A refresher without `revoke`, or a server that always refuses it** (cookies) cannot end anything. The mark also names the session (the `sid` claim): that one stays out at every
   load, another session of the account, begun by a redirect or a link in a mail, is let in. Where the claim is missing the mark holds
   until the next load or `recheck()`, also of the same page, and `erasure` is `Failed`.
-- **The server's sign-out is repeated** after `logout(generation, revokeLater = true)`: `TokenRefresher.revoke`, up to 5 times,
-  not while offline, one at a time, until the account signs in again. The pair is in memory for it, or was found under its mark;
-  it is never kept on the device for this, and no reader gets it.
+- **The server's sign-out is repeated** after `logout(generation, revokeLater = true)`: `TokenRefresher.revoke`,
+  not while offline, one at a time, until the account signs in again; also by a later process, see "The owed sign-out".
 
 Limits:
 - Vault and mark store both fail: the next start signs the person in (`Erasure.Failed`).
 - The mark exists and cannot be read: nobody is signed in (`StorageLost`, `Erasure.Unknown`), and nothing is deleted: not the pair,
   not the cache, not what was not sent. `recheck()`, the app's return to the front and the next start read again. A mark that is damaged for good
   stays so until somebody signs in, which replaces the pair and removes the mark; `logout()` in that state deletes both.
-- The app is killed while offline after a clean sign-out: the server's session lives until it expires. Its token is nowhere.
 - Cookies, the same account signed in again meanwhile by another front end that knows no marks: signed out once more. The same
   when the page dies between the answer of a sign-in and its adoption.
 - Cookies, a sign-out of a session that names no account, or before anybody was found: nothing to mark, `Failed`.
@@ -178,6 +184,30 @@ Limits:
 - Killed while the vault holds an older pair than the server knows (a refresh on the wire, or refreshed pairs the vault refused):
   the next start is signed out, but has only that older pair to revoke with, and the server's session may live until it expires.
 
+## The owed sign-out (rule 19, `OwedSignOutTest`, `OwedSignOutStoreTest`)
+A bearer sign-out the server did not hear of is kept until it has: `SessionDependencies.owedSignOuts`, 4 slots, each a vault like the
+session's own under `<namespace>.owed-<n>` (`platformOwedSignOutVaults`).
+- **What.** The refresh token, whose it was, when, and until when. The access token is not kept. It is no session: its type offers one
+  call, `TokenRefresher.revoke`, so nothing can refresh it or sign in with it, and no log or `toString` shows it.
+- **Order.** Into the slot, then the vault is cleared: a process that ends in between leaves the sign-in (or its mark) or the debt.
+- **For.** A member's and a guest's sign-out, a pair found under its mark, a sign-out another account's sign-in overtook, a pair
+  refreshed on the way out. Not for a switch by `adopt` alone (the app may keep that pair), nor for an end the server made.
+- **Told.** After the start knows who is signed in, up to 5 tries in a row (2, 5, 15, 30, 60 s; `Retry-After` is obeyed, 5 minutes at
+  most), then again at the next start, sign-in, return to the app or of the network. `settleOwedSignOuts(atMost)` asks now;
+  it cannot interrupt a Keystore or Keychain call that blocks.
+- **Over.** Any answer but `NoAnswer`; the token's `exp`, 30 days at most, once this run of the app has asked; 60 days after the sign-out in
+  any case, also on a device that was never online; the account's own next sign-in. Another account's does not. A debt dated in the future is
+  dated anew when it is read, so a wrong clock keeps none for longer. One that was 60 days behind at the sign-out, or is that far ahead now, drops the debt unasked.
+- **An unknown account** in the debt or in the sign-in counts as the same one: the debt is cancelled, never told, and the old session
+  lives until it expires. The other way round a live session could be ended.
+- **Two processes over the same slots** (a desktop app started twice): each looks before it writes or deletes, and leaves the other's
+  records for the next start. Without a lock between them a write in just that moment can cost a record. The server may hear of one sign-out twice.
+- **A fifth one** takes the slot of the oldest, which is then repeated in this process only.
+- **No slot, or it refuses the write**: 5 tries from memory, a warning in the log, and the sign-out goes on. An app with a `TokenVault` of its own has no slots until it
+  binds `SessionQualifiers.OwedSignOuts`: on the desktop the platform's is a file, which that app may have chosen to avoid.
+- **What it costs.** Until the server has heard, a rooted device, or on the desktop another program of the same user, could read a live
+  refresh token, as it could while the person was signed in.
+
 ## The tabs of one browser (rule 20, `OtherTabsTest`, `BrowserTabsTest`)
 `SessionDependencies.otherTabs` (`platformOtherTabs`, null outside a browser) is one `localStorage` entry with the last 16 things
 the tabs did: a sign-out and a sign-in, each with a salted fingerprint of the account id. The `storage` event wakes the other
@@ -188,6 +218,7 @@ tabs; a return to the tab reads the entry too, so a tab that slept needs neither
 - **A sign-in** makes the others look: `recheck()` with cookies; with bearer tokens the pair in a vault the tabs share is taken.
 - **A session without an account id follows no other tab**: a sign-out names an account, and nothing says it is this one's. The next
   refused request or look at the cookies ends it.
+- **Off:** bind `OtherTabs.None` as `SessionQualifiers.OtherTabs`.
 - Not told: sign-outs of a front end that does not write the entry (the server's 401 or 4401 ends those), and tabs with a bearer
   vault each, which are sessions of their own.
 
@@ -280,7 +311,7 @@ refresh. `Unauthenticated(AccountChanged)` is what an app shows a notice from; t
 | iOS | Keychain item `AfterFirstUnlockThisDeviceOnly`; `NSUserDefaults` marker wipes it after a reinstall | simulator test of the vault logic over the Keychain seam and the reinstall wipe with real `NSUserDefaults`; **the real Keychain in a host app on the simulator**: the reference app's XCUITest (`samples/shop-mobile`, `ios-smoke.sh --uitest`) signs in, relaunches into the stored session, signs out and relaunches signed out | the Keychain on a device (accessibility class, Secure Enclave-backed storage, restore from backup); a bare simulator test process has no keychain (`errSecNotAvailable`) |
 
 ## The installation id and backups
-Neither the vault nor the installation id is in a device backup ([docs/device-storage.md](../../docs/device-storage.md)). The id: Android a file in
+Neither the vault, nor an owed sign-out, nor the installation id is in a device backup ([docs/device-storage.md](../../docs/device-storage.md)). The id: Android a file in
 `noBackupFilesDir`, iOS the device-only store `stapel-session`; one an earlier build kept in `NSUserDefaults` moves over
 unchanged, once, when `sessionModule()` starts (one under an app's own namespace: at its first `deviceId()`; `IosInstallationIdentityTest`), because a restore cannot be told from an update. The Keychain's installed
 marker stays in `NSUserDefaults`: restored to a new device it finds no item, and it must go when the app is deleted.

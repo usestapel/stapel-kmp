@@ -98,7 +98,8 @@ import kotlin.time.Duration.Companion.seconds
  *    memory until the process ends, and so does a browser session whose refreshed pair the host's vault refuses.
  * 18. Who signed out does not come back by a restart. The first step of a sign-out ([signingOut], [farewell]) is a mark in
  *    [SessionDependencies.signOutMarks] that names the pair the vault holds; the last one, when the pair is deleted, takes the
- *    mark away. A start that finds a named pair signs nobody in and deletes it. When any other end fails to clear the vault, the
+ *    mark away. A start that finds a named pair signs nobody in and deletes it. When the store does not take the mark, the pair
+ *    leaves the vault at that first step, owed as rule 19 says, and the sign-out goes on with the one in memory; called off, it is stored again. When any other end fails to clear the vault, the
  *    mark is written then. A pair stored by a later sign-in is not named, so no mark signs it out. What is left is in
  *    [SessionState.Unauthenticated.erasure]. Without a mark store, or when it fails together with the vault, that is
  *    [Erasure.Failed]: the next start may sign the person in again. With cookies the mark names the account, and
@@ -108,10 +109,15 @@ import kotlin.time.Duration.Companion.seconds
  *    [recheck], the app's return to the front and the next start read it again.
  *    With cookies a refresh answered beside the sign-out would leave them live: [signingOut] and [farewell] wait up to 5 s for one on the wire, and
  *    when one is answered later the sign-out is marked and made once more.
- * 19. A sign-out the server did not hear of ([logout] with `revokeLater`) is repeated by [TokenRefresher.revoke] when the
- *    network is back: a few times, from the memory of this run, or once a start finds the pair under its mark, and not
- *    before the time the server asked for, 5 minutes at most ([RevokeOutcome.NoAnswer]). The pair is no
- *    session meanwhile. The account's next sign-in cancels it. With cookies only a start or [recheck] repeats it: a page
+ * 19. A sign-out the server did not hear of ([logout] with `revokeLater`; one that another account's sign-in overtook; the pair a
+ *    start finds under its mark) is owed: before the vault is cleared its refresh token goes to [SessionDependencies.owedSignOuts],
+ *    and [TokenRefresher.revoke] is told of it, one at a time, when the network is back, also by a later process. Up to five tries in a
+ *    row, then again at the next start, sign-in, return to the app or of the network, and not before the time the server
+ *    asked for, 5 minutes at most ([RevokeOutcome.NoAnswer]). Any other answer ends it, and so does the token's expiry, 30 days
+ *    at most, once the server was asked; 60 days after the sign-out it is dropped in any case, asked or not. What is kept is no
+ *    session and no pair: nothing can refresh it or sign in with it, and no log names it. No start and no sign-in waits for the
+ *    server's answer. The account's next sign-in cancels it, another account's does not; where the debt or the sign-in names no account, they count as the same, so that no live session is ended. Where the
+ *    storage refuses it, or there is none, it is repeated from the memory of this run, five times. With cookies only a start or [recheck] repeats it: a page
  *    that offers a sign-in must not have the new cookies cleared by the late answer of the old sign-out. It names the account it is
  *    of where that is known, so that a server that checks it ends nobody else's session.
  * 20. In a browser a sign-out reaches every tab ([SessionDependencies.otherTabs]) without the server: a tab whose session is of
@@ -189,6 +195,15 @@ public interface SessionManager {
     public suspend fun logout(generation: Long?, revokeLater: Boolean): Unit = if (generation == null) logout() else logout(generation)
 
     /**
+     * Tells the server now of the sign-outs it has not heard of (rule 19), each once and [atMost] so long in all; not before the
+     * time it asked to wait. [atMost] ends every wait for the network and the server, but cannot interrupt a call to the Keystore or the
+     * Keychain that blocks its thread: this returns when that does. True when nothing is owed any more. It ends no session here, and need not be called: they are
+     * repeated anyway. For what must not come before them, such as the next person's push registration. No sign-in and no start
+     * waits for this. An implementation of your own that wraps another delegates it; by default nothing is owed.
+     */
+    public suspend fun settleOwedSignOuts(atMost: Duration = 3.seconds): Boolean = true
+
+    /**
      * Runs [block], a request whose answer signs somebody in, up to and including its [adopt]. With cookies no refresh is on the
      * wire at the same time (rule 21), so the cookies of the sign-in are the last ones; otherwise it is just [block]. Calls may
      * be nested. When [block] fails or is cancelled, the session is what it was. An implementation of your own that wraps
@@ -201,8 +216,9 @@ public interface SessionManager {
      * as one: a refresh rejected meanwhile ends it as [SessionEnd.Logout], and whatever ends it, [keepsUnsent] is false. When
      * it has ended already, or ends as another account's sign-in, and its unsent work was kept, that is given up too
      * ([LogoutHook.onUnsentDiscarded]), unless its account is signed in again. Call it before the first request of the
-     * sign-out, not from a hook. When [block] ends without ending the session, the session goes on as before. A process that
-     * dies inside [block] starts signed out (rule 18).
+     * sign-out, not from a hook. When [block] returns or fails without ending the session, the session goes on as before. When
+     * its caller is cancelled inside [block], the sign-out is not called off: the manager carries it through as [logout] with
+     * `revokeLater`. A process that dies inside [block], or whose scope ends there, starts signed out (rule 18).
      *
      * An implementation of your own that wraps another manager delegates it; by default only [block] runs.
      */
@@ -290,6 +306,12 @@ public class SessionDependencies(
     public val otherTabs: OtherTabs? = null,
     /** The salts of rules 18 and 20. */
     public val ids: IdGenerator = randomIdGenerator(),
+    /**
+     * Where a sign-out the server has not heard of waits for the next start (rule 19): as safe as [vault] and apart from it.
+     * [platformOwedSignOutVaults] is the platform's. Null, the default: it is repeated only while the process runs, and the log says so
+     * once. Not used with cookies.
+     */
+    public val owedSignOuts: OwedSignOutVaults? = null,
 )
 
 /** Tunables. */
