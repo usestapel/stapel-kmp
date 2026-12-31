@@ -16,6 +16,7 @@ import stapel.audio.platform.HttpAudioFetcher
 import stapel.audio.platform.PlatformAudio
 import stapel.audio.platform.audioStorages
 import stapel.config.StapelEnvironment
+import stapel.di.contribute
 import stapel.network.CredentialOrigins
 import stapel.network.HttpTransport
 import stapel.permissions.SystemPermissions
@@ -23,6 +24,7 @@ import stapel.network.di.apiOrigins
 import stapel.network.di.sessionAuthenticator
 import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
+import stapel.session.LogoutHook
 import stapel.wire.ActiveAccount
 
 /**
@@ -30,7 +32,7 @@ import stapel.wire.ActiveAccount
  * [AudioRecorder], [AudioPlayers] and recordings [AudioStorage] (the chat's outbox reads voice through it), and an [HttpAudioFetcher] as the [AudioFetcher] when an
  * `HttpTransport` is bound (`networkModule()`); without one, players take local files only. With sessions
  * (`sessionModule()`) the recordings are kept apart by account ([AccountAudioStorage]), and `clear()` of the bound
- * [AudioStorage] deletes the signed-in account's only. A bound [AudioStorages] of the app's own (`overrides`) replaces both.
+ * [AudioStorage] deletes the signed-in account's only; the downloads go whenever a session ends ([HttpAudioFetcher.clear]). A bound [AudioStorages] of the app's own (`overrides`) replaces both.
  *
  * Needs `runtimeModule()`. The microphone permission is the bound `SystemPermissions` (`permissionsModule()`)
  * when there is one, else the platform's own over the same store. The session's bearer goes to [authOrigins] only (`apiOrigins(environment)`: the app's
@@ -93,4 +95,8 @@ private fun buildAudioModule(config: RecorderConfig, authOrigins: Scope.() -> Cr
     single<AudioRecorder> { get<PlatformAudio>().recorder }
     single<AudioPlayers> { get<PlatformAudio>().players }
     single<AudioStorage> { get<AudioStorages>().recordings }
+    // What was played is as private as the conversation it came from. An app's own fetcher sees to its own.
+    contribute<LogoutHook>("audio.downloads") {
+        LogoutHook { (getOrNull<AudioFetcher>() as? HttpAudioFetcher)?.clear() }
+    }
 }

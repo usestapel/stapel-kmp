@@ -658,24 +658,32 @@ internal class Outbox(private val deps: ChatDependencies, private val attachment
     /** Whose outbox is open, once the session named the account; null for a session that names none. */
     suspend fun owner(): String? = deps.cache.bind(ChatSpecs.outbox).accountId
 
-    private suspend fun change(transform: (List<OutboxEntry>) -> List<OutboxEntry>) = changeOf { _, list -> transform(list) }
+    private suspend fun change(transform: (List<OutboxEntry>) -> List<OutboxEntry>) {
+        changeOf { _, list -> transform(list) }
+    }
 
-    /** [transform] gets the account the outbox belongs to and what it holds. */
-    private suspend fun changeOf(transform: (String?, List<OutboxEntry>) -> List<OutboxEntry>) {
+    /** [transform] gets the account the outbox belongs to and what it holds. False when nothing was written. */
+    private suspend fun changeOf(transform: (String?, List<OutboxEntry>) -> List<OutboxEntry>): Boolean {
         // Waits for the account; a change that began under one account is never stored under the next.
         val stored = deps.cache.bind(ChatSpecs.outbox)
         val next = mutex.withLock {
             val updated = transform(stored.accountId, stored.peek()?.data ?: emptyList())
-            if (!stored.write(updated)) return
+            if (!stored.write(updated)) return false
             remember(updated)
             updated
         }
         announce(next)
+        return true
     }
 
-    /** Keeps [entry]; nothing when the outbox open now is not its writer's. */
-    suspend fun add(entry: OutboxEntry) = changeOf { owner, list ->
-        if (owner != entry.accountId) list else list.filterNot { it.clientMsgId == entry.clientMsgId } + entry
+    /** Keeps [entry] and says so; nothing when the outbox open now is not its writer's, or is closed. */
+    suspend fun add(entry: OutboxEntry): Boolean {
+        var kept = false
+        val written = changeOf { owner, list ->
+            kept = owner == entry.accountId
+            if (kept) list.filterNot { it.clientMsgId == entry.clientMsgId } + entry else list
+        }
+        return written && kept
     }
 
     /** An entry stored before it named its writer is the account's whose storage it is in. */

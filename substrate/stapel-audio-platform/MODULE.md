@@ -41,7 +41,8 @@
   duration is seeked past its end once so the browser computes it. Focus is `AudioFocus.Always` (a page has
   no shared session; leaving the page is the coordinator's lifecycle rule). The microphone is the
   permissions layer's `microphone` kind: a grant the page received holds until the browser reports
-  `denied` (Chrome's "allow this time" and Safari never report `granted`).
+  `denied` (Chrome's "allow this time" and Safari never report `granted`). A recorder that fails after the microphone was
+  given stops its tracks.
   Tests (`BrowserAudioTest`, ChromeHeadless with `--use-fake-device-for-media-stream
   --use-fake-ui-for-media-stream`, set by `STAPEL_FAKE_MEDIA=1` on this module's test task): the format
   matrix printed, OPFS kept for a fresh instance and cleared, a 2.5 s recording through `PlatformAudio`
@@ -118,7 +119,9 @@
   another origin must answer CORS (`*` when the API is not on the page's origin: the request then says `Origin: null`), and it
   receives no cookie and, in current browsers, no bearer (`BrowserAudioTest`; older browsers: `stapel-network`'s MODULE.md); bodies over 25 MiB refused (`TooLarge`); stored atomically as
   `<fnv1a64(url)>.<ext>` (extension from the media type, else the URL) and served from the cache after.
-  `clear()` deletes the cache — call it when the session ends (downloads may be private).
+  `clear()` deletes the cache; `audioModule()` calls it whenever a session ends (`LogoutHook` "audio.downloads"; not for an
+  `AudioFetcher` of the app's own). A download under way then is not kept, and what could not be deleted goes before the next `fetch`.
+  Without the module, call it yourself. An app that is closed before the hook ran keeps its downloads until the next session ends.
 - **Files:** recordings — Android `noBackupFilesDir/stapel-audio`, iOS `Library/Application Support/stapel-audio`,
   desktop `<tmp>/stapel-audio/recordings`; the caller deletes a recording after upload
   (`RecordedAudio.delete()`). Downloads — Android `cacheDir/stapel-audio`, iOS `Library/Caches/stapel-audio`,

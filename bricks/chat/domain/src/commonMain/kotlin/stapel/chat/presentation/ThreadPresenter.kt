@@ -431,7 +431,7 @@ public class ThreadPresenter(
                 awaitCancellation()
             } finally {
                 thread.close()
-                state.value.voiceDraft?.delete()
+                state.value.voiceDraft?.let(::drop)
             }
         }
         val follows = launch {
@@ -450,7 +450,7 @@ public class ThreadPresenter(
             follows.cancel()
             search?.cancel()
             queue?.clear()
-            state.value.voiceDraft?.delete()
+            state.value.voiceDraft?.let(::drop)
             // Kept in the outbox of its account, as not sent.
             queuedSend?.also { queuedSend = null }?.let { chat.outbox.uploadOver(it.id) }
             reduce { ThreadViewState(ThreadState(thread.conversationId)) }
@@ -492,11 +492,16 @@ public class ThreadPresenter(
         keepDraft()
     }
 
+    /** Deletes [audio] on the app's scope: the screen may be closing. */
+    private fun drop(audio: RecordedAudio) {
+        chat.deps.scope.launch { audio.delete() }
+    }
+
     /** An intent that comes after another account signed in: nothing is done but letting go of what it holds. */
     private suspend fun refuse(intent: ThreadIntent) {
         when (intent) {
-            is ThreadIntent.SendVoice -> intent.audio.delete()
-            is ThreadIntent.StageVoice -> intent.audio.delete()
+            is ThreadIntent.SendVoice -> drop(intent.audio)
+            is ThreadIntent.StageVoice -> drop(intent.audio)
             is ThreadIntent.OnScreen -> if (!intent.shown) thread.setViewing(false)
             else -> Unit
         }
@@ -528,19 +533,19 @@ public class ThreadPresenter(
             is ThreadIntent.SendVoice -> {
                 val current = state.value
                 if (!current.canRecord || !current.thread.access.canWrite) {
-                    intent.audio.delete()
+                    drop(intent.audio)
                     return
                 }
                 sendVoice(intent.audio, current.replyTo)
             }
             is ThreadIntent.StageVoice -> {
                 if (!state.value.canRecord) {
-                    intent.audio.delete()
+                    drop(intent.audio)
                     return
                 }
                 val previous = state.value.voiceDraft
                 reduce { copy(voiceDraft = intent.audio) }
-                if (previous != null && previous.handle != intent.audio.handle) previous.delete()
+                if (previous != null && previous.handle != intent.audio.handle) drop(previous)
             }
             ThreadIntent.SendVoiceDraft -> {
                 val current = state.value
@@ -551,7 +556,7 @@ public class ThreadPresenter(
             ThreadIntent.DiscardVoiceDraft -> {
                 val draft = state.value.voiceDraft ?: return
                 reduce { copy(voiceDraft = null) }
-                draft.delete()
+                drop(draft)
             }
             is ThreadIntent.Attach -> {
                 if (!state.value.canAttach || !state.value.thread.access.canWrite) return

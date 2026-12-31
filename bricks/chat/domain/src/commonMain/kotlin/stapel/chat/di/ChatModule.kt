@@ -137,6 +137,11 @@ public fun chatModule(
                 val files = get<BoundVoiceFiles>().files
                 if (session.keepsUnsent(cause)) {
                     files?.hold(account, drafts = cause != SessionEnd.AccountChanged)?.join()
+                } else if (cause == SessionEnd.OtherTab) {
+                    // That tab erases what was there; the account may be signed in there again and have recorded since.
+                    val leaving = files?.letGo(account)
+                    get<BuiltChat>().chat?.drafts?.forget(account)
+                    leaving?.join()
                 } else {
                     // Under way before anything else is waited for: it goes on when this hook is cut off.
                     val erasing = files?.erase(account)

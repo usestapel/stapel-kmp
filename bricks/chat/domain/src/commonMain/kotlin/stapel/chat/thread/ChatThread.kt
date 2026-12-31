@@ -29,7 +29,6 @@ import kotlinx.serialization.json.JsonElement
 import stapel.chat.Attempt
 import stapel.chat.OutboxSender
 import stapel.chat.StapelChat
-import stapel.chat.VoicePlace
 import stapel.chat.isTransient
 import stapel.chat.api.error.ChatApiError
 import stapel.chat.api.model.ActivityRequest
@@ -640,10 +639,15 @@ internal class ThreadCore(
 
     suspend fun storeVoice(clientMsgId: String, audio: RecordedAudio, replyTo: String?) {
         val voice = chat.outbox.voiceOf(audio)
-        val place = audio.storage as? VoicePlace
+        val place = chat.voiceFiles?.placeOf(audio.handle)
         place?.sending(audio)
-        chat.outbox.add(OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice, accountId = writtenBy(), workspaceId = writtenIn()))
-        place?.stored()
+        val entry = OutboxEntry(clientMsgId, conversationId, "", replyTo, emptyList(), deps.clock.now(), voice = voice, accountId = writtenBy(), workspaceId = writtenIn())
+        when {
+            chat.outbox.add(entry) -> place?.stored()
+            // No message names it: nobody would ever delete it.
+            place != null -> place.drop()
+            else -> audio.delete()
+        }
     }
 
     /**

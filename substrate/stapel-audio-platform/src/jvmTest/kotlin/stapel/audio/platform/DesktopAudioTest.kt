@@ -7,6 +7,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.Assume.assumeTrue
@@ -37,6 +38,8 @@ import stapel.runtime.PlatformContext
 import stapel.runtime.StapelDispatchers
 import stapel.runtime.di.runtimeModule
 import stapel.runtime.systemClock
+import stapel.session.LogoutHook
+import stapel.session.SessionEnd
 import stapel.testing.FakeAppLifecycle
 import stapel.testing.FakeTransport
 import stapel.testing.SequentialIdGenerator
@@ -204,6 +207,33 @@ class DesktopAudioTest {
         } finally {
             app.close()
         }
+    }
+
+    private suspend fun TestScope.left(downloads: AudioStorage, own: AudioFetcher?): Int? {
+        val app = stapelKoin(
+            modules = listOf(runtimeModule(object : PlatformContext {}), noSessionsModule(), audioModule()),
+            overrides = listOf(
+                testOverridesModule(appScope = backgroundScope, dispatchers = TestDispatchers(StandardTestDispatcher(testScheduler)), transport = FakeTransport()),
+                module {
+                    single { AudioStorages(AudioStorage.memory("recordings"), downloads) }
+                    if (own != null) single<AudioFetcher> { own }
+                },
+            ),
+            global = false,
+        )
+        try {
+            assertTrue(downloads.write(downloads.create("a.m4a"), byteArrayOf(1)))
+            app.koin.getAll<LogoutHook>().forEach { it.onSessionEnd(SessionEnd.AccountChanged) }
+            return downloads.items()?.size
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun downloadedVoiceGoesWhenASessionEndsAndAnAppsOwnFetcherIsLeftAlone() = runTest {
+        assertEquals(0, left(AudioStorage.memory("one"), own = null), "downloads stay for the next person")
+        assertEquals(1, left(AudioStorage.memory("two"), own = AudioFetcher.None))
     }
 
     @Test

@@ -40,7 +40,8 @@
   covered in at most `levelCapacity` values; shorter than `minDuration` (300 ms) is `TooShort` and the
   file is deleted; `cancel()` deletes the file (also one an interruption already kept); a failed start,
   a `start()` cancelled while the microphone opens, or an unusable file leaves nothing behind; `maxDuration` (default 15 min, null = none) ends the
-  recording as `EndCause.MaxDuration`.
+  recording as `EndCause.MaxDuration`. A step of the clock backwards or of more than 90 s (the clock was set, or the device
+  slept) counts as one sample, so it neither ends a recording nor makes it too short.
 - **Interruptions are defined:** audio focus / session lost (a phone or VoIP call, another app taking
   the audio, Siri) and the app going to the background (`stapel.runtime.AppLifecycle`) **finish the
   recording and keep it**, exactly as `stop()` would (too short stays too short), with

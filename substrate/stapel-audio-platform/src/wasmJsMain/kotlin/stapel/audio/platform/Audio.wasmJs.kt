@@ -278,18 +278,26 @@ private external fun recordingType(candidates: String): String
             return Promise.resolve({ error: 'NotSupportedError', message: 'no getUserMedia in this page' });
         }
         return devices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then((stream) => {
-            const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
-            const ctx = new Ctx();
-            if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
-            const analyser = ctx.createAnalyser();
-            analyser.fftSize = 2048;
-            ctx.createMediaStreamSource(stream).connect(analyser);
-            const rec = new MediaRecorder(stream, { mimeType: mime });
-            const chunks = [];
-            rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-            rec.start(250);
-            return { stream: stream, ctx: ctx, analyser: analyser, rec: rec, chunks: chunks,
-                buf: new Float32Array(analyser.fftSize), type: rec.mimeType || mime };
+            let ctx;
+            try {
+                const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
+                ctx = new Ctx();
+                if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+                const analyser = ctx.createAnalyser();
+                analyser.fftSize = 2048;
+                ctx.createMediaStreamSource(stream).connect(analyser);
+                const rec = new MediaRecorder(stream, { mimeType: mime });
+                const chunks = [];
+                rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+                rec.start(250);
+                return { stream: stream, ctx: ctx, analyser: analyser, rec: rec, chunks: chunks,
+                    buf: new Float32Array(analyser.fftSize), type: rec.mimeType || mime };
+            } catch (e) {
+                // Nobody gets the stream: the microphone does not stay on.
+                stream.getTracks().forEach((t) => t.stop());
+                if (ctx && ctx.state !== 'closed') ctx.close();
+                throw e;
+            }
         }, (e) => ({ error: (e && e.name) || 'Error', message: String((e && e.message) || e) }));
     }""",
 )

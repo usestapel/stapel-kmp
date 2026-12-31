@@ -3,6 +3,8 @@ package stapel.audio.platform
 import kotlin.test.assertFailsWith
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
@@ -65,6 +67,39 @@ class HttpAudioFetcherTest {
         assertEquals(1, transport.requests.size, "the second fetch is served from the cache")
         fetcher.clear()
         assertEquals(-1, storage.length(first.handle))
+    }
+
+    @Test
+    fun aDownloadStillUnderWayWhenTheSessionEndsIsNotKept() = runTest {
+        val transport = FakeTransport()
+        val fetcher = HttpAudioFetcher(transport, null, storage, StandardTestDispatcher(testScheduler))
+        transport.enqueue {
+            // The answer comes after the end of the session.
+            launch(start = CoroutineStart.UNDISPATCHED) { fetcher.clear() }
+            ok()(it)
+        }
+        assertIs<FetchResult.Failed>(fetcher.fetch("https://cdn.example.test/v/1"), "a download of the former session is handed out")
+        assertEquals(emptyList(), storage.items())
+    }
+
+    @Test
+    fun downloadsThatCouldNotBeDeletedGoBeforeTheNextFetch() = runTest {
+        var deletes = false
+        val stuck = object : AudioStorage by storage {
+            override suspend fun clear() {
+                if (deletes) storage.clear()
+            }
+        }
+        val transport = FakeTransport()
+        val fetcher = HttpAudioFetcher(transport, null, stuck, StandardTestDispatcher(testScheduler))
+        transport.enqueue(ok())
+        assertIs<FetchResult.Fetched>(fetcher.fetch("https://cdn.example.test/v/1"))
+        fetcher.clear()
+        assertEquals(1, storage.items()?.size)
+        deletes = true
+        transport.enqueue(ok())
+        assertIs<FetchResult.Fetched>(fetcher.fetch("https://cdn.example.test/v/1"))
+        assertEquals(2, transport.requests.size, "served from what the former session left")
     }
 
     @Test

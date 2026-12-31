@@ -19,6 +19,7 @@ import stapel.network.SessionCredential
 import stapel.network.WireOutcome
 import stapel.network.WireRequest
 import stapel.network.resolveUrl
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -52,6 +53,8 @@ public class AudioAuth(
  * `href` a backend renders for an attachment) is resolved against [baseUrl], the same rule as the image
  * loader's; without a [baseUrl] it fails as a network error.
  *
+ * [clear] deletes the downloads; `audioModule()` calls it whenever a session ends. One still under way then is not kept.
+ *
  * @param storage the download cache (Android `cacheDir/stapel-audio`, iOS `Library/Caches/stapel-audio`,
  *   the desktop's temporary directory, a browser's origin-private file system).
  * @param ioContext where the storage is written: `StapelDispatchers.io`.
@@ -70,9 +73,17 @@ public class HttpAudioFetcher(
         require(baseUrl == null || resolveUrl(baseUrl, "/") != null) { "HttpAudioFetcher: baseUrl must be absolute, got ${urlForMessage(baseUrl.orEmpty())}" }
     }
 
+    @Volatile
+    private var clears = 0
+
+    /** The last [clear] left something, or the storage did not say. */
+    @Volatile
+    private var uncleared = false
+
     /** The cached item for [url], or downloads it (see the class description). */
     override suspend fun fetch(url: String): FetchResult {
         val key = cacheKey(url)
+        val before = clears
         cached(key)?.let { return FetchResult.Fetched(it) }
         var current = if (baseUrl != null && url.startsWith("/") && !url.startsWith("//")) resolveUrl(baseUrl, url) ?: url else url
         var target = auth?.target(current)
@@ -92,13 +103,18 @@ public class HttpAudioFetcher(
             if (response.status !in 200..299) return FetchResult.Failed(AudioFailure.Http(response.status))
             if (response.body.size > maxBytes) return FetchResult.Failed(AudioFailure.TooLarge(maxBytes))
             val extension = extensionFor(response.header("Content-Type"), url)
-            return store(key, extension, response.body)
+            return store(key, extension, response.body, before)
         }
     }
 
-    /** Deletes every download (call it when the session ends: downloads may be private). */
+    /** Deletes every download (call it when the session ends: downloads may be private); what is left is deleted before the next [fetch]. */
     public suspend fun clear() {
-        withContext(ioContext) { storage.clear() }
+        clears++
+        uncleared = true
+        withContext(ioContext) {
+            storage.clear()
+            uncleared = storage.items()?.isEmpty() != true
+        }
     }
 
     /** One GET: with the session's token to [target], or without credentials to [url] when there is none. */
@@ -137,6 +153,12 @@ public class HttpAudioFetcher(
     )
 
     private suspend fun cached(key: String): AudioHandle? = withContext(ioContext) {
+        if (uncleared) {
+            storage.clear()
+            // A storage that cannot list is told once more, not at every download.
+            uncleared = storage.items()?.isNotEmpty() == true
+            if (uncleared) return@withContext null
+        }
         for (extension in CACHE_EXTENSIONS) {
             val handle = storage.create("$key.$extension")
             if (storage.length(handle) > 0) return@withContext storage.located(handle)
@@ -144,10 +166,14 @@ public class HttpAudioFetcher(
         null
     }
 
-    private suspend fun store(key: String, extension: String, bytes: ByteArray): FetchResult = withContext(ioContext) {
+    private suspend fun store(key: String, extension: String, bytes: ByteArray, before: Int): FetchResult = withContext(ioContext) {
         try {
             val handle = storage.create("$key.$extension")
             val place = if (storage.write(handle, bytes)) storage.located(handle) else null
+            if (clears != before) {
+                storage.delete(handle)
+                return@withContext FetchResult.Failed(AudioFailure.Http(401))
+            }
             if (place != null) FetchResult.Fetched(place) else FetchResult.Failed(AudioFailure.Io("cannot store ${handle.id}"))
         } catch (e: CancellationException) {
             throw e
