@@ -411,6 +411,7 @@ internal class ApiEmitter(
             op.verificationScope?.let { init.add("verificationScope = %S,\n", it) }
             op.captcha?.let { init.add("captcha = %T(%S, %S, %S),\n", R.CaptchaRequirement, it.action, it.header, it.field) }
             op.capability?.let { init.add("capability = %S,\n", it) }
+            if (op.checksProof) init.add("checksProof = true,\n")
             init.unindent().add(")")
             b.addProperty(PropertySpec.builder(op.name, type).initializer(init.build()).build())
         }

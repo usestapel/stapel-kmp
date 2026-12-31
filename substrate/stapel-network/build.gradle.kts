@@ -70,3 +70,8 @@ dokka {
         classpath.from(configurations.named("jvmCompileClasspath"))
     }
 }
+
+// Known401CodesTest reads the error codes of the pinned contracts: a re-pin reruns it.
+tasks.named<Test>("jvmTest") {
+    inputs.files(rootProject.fileTree("contracts") { include("*/errors.json") }).withPathSensitivity(PathSensitivity.RELATIVE)
+}

@@ -112,6 +112,13 @@
   fails it with that answer (`Unavailable`/`ServerFault`/`RateLimited` with its `retryAfter`), never as a
   connection problem; any other answer to the refresh (a 404 of a wrong address) is not the call's own and fails it as
   `Unexpected`, naming the status; none of them signs out or replays the call. Recoveries do not consume transport attempts.
+- **What a person typed is never sent twice** (`Refused401Test`, `Cases401Test`). The code of a 401 decides: a refused credential
+  (`error.401.unauthorized`, `sign_in_required`, `qr_auth_required`; the server says so before it reads the body) renews the session and
+  repeats the call once, a refused proof (`invalid_credentials` and the like) never does. With no code or an unknown one an operation marked
+  `OperationSpec.checksProof` is not repeated and any other is; the caller gets the server's own code and the session stays.
+  Nor is a marked operation repeated after a lost answer (a timeout, a drop, a 5xx, a 429), a `GET` with a one-time token included:
+  the caller gets that transport failure, not "invalid link", and does not know whether the token was used. Only what surely never
+  left goes again. The known codes are held to `contracts/*/errors.json` (`Known401CodesTest`): a renamed or new 401 code fails there.
 - **A call is bound to the session it started under.** `SessionCredential.session` names the session (the
   session's generation) that issued a credential; the pipeline remembers it from the first attempt and sends
   no later attempt (a 401 recovery, a transport retry, a step-up or plug-in retry) under another one: a call
@@ -175,7 +182,7 @@
   chat message, a push token's report) is held for ever by a session that does not say whose it is.
 - **One retry layer.** Transport faults: a request that provably never left is retried; a query is
   retried after a timeout/drop, 502/503/504, or a 429 whose wait ≤ `maxHonouredRetryAfter`; a
-  mutation is never re-sent once it may have arrived (no idempotency key on the backend yet).
+  mutation, and a query marked `checksProof`, is never re-sent once it may have arrived (no idempotency key on the backend yet).
   TLS rejections are never retried. Full-jitter exponential backoff.
 - **Session wiring is declared, never inferred.** The authenticated `ApiTransport` takes the bound
   `RequestAuthenticator` or fails naming the fix; there is no silent `RequestAuthenticator.None`.

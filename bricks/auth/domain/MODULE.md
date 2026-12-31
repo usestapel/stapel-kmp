@@ -9,7 +9,7 @@
 - **Seam:** the wire is reached only through `AuthApi`; transports implement `stapel.wire.ApiTransport`.
 - **Hand-written code** (repositories, presenters, mapping to domain types) goes to `src/commonMain/kotlin`
   and never edits generated files; a contract gap is fixed at the source or, interim, in
-  `contracts/auth/overlay.json` (budgeted to zero).
+  `contracts/auth/overlay.json` (budgeted: one entry, `checks_proof`, the operations that take a proof).
 
 ## Hand-written (`src/commonMain/kotlin`)
 

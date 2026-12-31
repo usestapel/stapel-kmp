@@ -38,6 +38,8 @@ class Generator(
     private val acceptRenames: Boolean = false,
     /** Root package of the output; a brick's is `stapel.<brick>.api`, an app's own module names its own. */
     apiPackage: String? = null,
+    /** An operation that looks like it takes a proof and is not decided in the overlay stops the run (`E-PROOF-UNDECIDED`). */
+    private val requireProofDecisions: Boolean = false,
 ) {
     private val apiPkg = apiPackage ?: ("stapel." + brick.replace('-', '.') + ".api")
 
@@ -45,7 +47,7 @@ class Generator(
     fun run(previousLock: JsonObject? = null): Generation {
         contractDir.resolve(ContractSet.PIN).takeIf { it.exists() }?.let { verifyPin(Pin.parse(parseJsonObject(Files.readString(it)))) }
         val set = ContractSet.load(brick, contractDir)
-        val model = ContractParser(set).parse()
+        val model = ContractParser(set, requireProofDecisions).parse()
         val d = model.diagnostics
         val plan = CachePlan.parse(set.cachePlan, brick, model.operations, d)
         failOnErrors(d)

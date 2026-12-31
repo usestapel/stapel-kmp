@@ -218,6 +218,7 @@ abstract class <#A: stapel.wire/WireEnum> stapel.wire/WireEnumSerializer : kotli
 
 final class <#A: kotlin/Any?, #B: kotlin/Any?, #C: out stapel.result/StapelError> stapel.wire/OperationSpec { // stapel.wire/OperationSpec|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, stapel.wire/OperationKind, stapel.wire/AuthRequirement, stapel.wire/BodyEncoding, kotlinx.serialization/KSerializer<#A>?, stapel.wire/ResponseKind, kotlin.collections/Map<kotlin/Int, kotlinx.serialization/KSerializer<out #B>?>, stapel.wire/ErrorDecoder<#C>, kotlin/String? = ..., stapel.wire/CaptchaRequirement? = ..., kotlin/String? = ...) // stapel.wire/OperationSpec.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;stapel.wire.OperationKind;stapel.wire.AuthRequirement;stapel.wire.BodyEncoding;kotlinx.serialization.KSerializer<1:0>?;stapel.wire.ResponseKind;kotlin.collections.Map<kotlin.Int,kotlinx.serialization.KSerializer<out|1:1>?>;stapel.wire.ErrorDecoder<1:2>;kotlin.String?;stapel.wire.CaptchaRequirement?;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, stapel.wire/OperationKind, stapel.wire/AuthRequirement, stapel.wire/BodyEncoding, kotlinx.serialization/KSerializer<#A>?, stapel.wire/ResponseKind, kotlin.collections/Map<kotlin/Int, kotlinx.serialization/KSerializer<out #B>?>, stapel.wire/ErrorDecoder<#C>, kotlin/String? = ..., stapel.wire/CaptchaRequirement? = ..., kotlin/String? = ..., kotlin/Boolean) // stapel.wire/OperationSpec.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;stapel.wire.OperationKind;stapel.wire.AuthRequirement;stapel.wire.BodyEncoding;kotlinx.serialization.KSerializer<1:0>?;stapel.wire.ResponseKind;kotlin.collections.Map<kotlin.Int,kotlinx.serialization.KSerializer<out|1:1>?>;stapel.wire.ErrorDecoder<1:2>;kotlin.String?;stapel.wire.CaptchaRequirement?;kotlin.String?;kotlin.Boolean){}[0]
 
     final val auth // stapel.wire/OperationSpec.auth|{}auth[0]
         final fun <get-auth>(): stapel.wire/AuthRequirement // stapel.wire/OperationSpec.auth.<get-auth>|<get-auth>(){}[0]
@@ -229,6 +230,8 @@ final class <#A: kotlin/Any?, #B: kotlin/Any?, #C: out stapel.result/StapelError
         final fun <get-capability>(): kotlin/String? // stapel.wire/OperationSpec.capability.<get-capability>|<get-capability>(){}[0]
     final val captcha // stapel.wire/OperationSpec.captcha|{}captcha[0]
         final fun <get-captcha>(): stapel.wire/CaptchaRequirement? // stapel.wire/OperationSpec.captcha.<get-captcha>|<get-captcha>(){}[0]
+    final val checksProof // stapel.wire/OperationSpec.checksProof|{}checksProof[0]
+        final fun <get-checksProof>(): kotlin/Boolean // stapel.wire/OperationSpec.checksProof.<get-checksProof>|<get-checksProof>(){}[0]
     final val errors // stapel.wire/OperationSpec.errors|{}errors[0]
         final fun <get-errors>(): stapel.wire/ErrorDecoder<#C> // stapel.wire/OperationSpec.errors.<get-errors>|<get-errors>(){}[0]
     final val id // stapel.wire/OperationSpec.id|{}id[0]

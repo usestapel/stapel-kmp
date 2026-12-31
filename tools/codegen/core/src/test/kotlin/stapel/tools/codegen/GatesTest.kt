@@ -154,6 +154,15 @@ class GatesTest {
     }
 
     @Test
+    fun theProofListMarksItsOperationsAndNoOther() {
+        val ref = """{"${'$'}ref":"#/components/schemas/Thing"}"""
+        val paths = "{" + Fixtures.post("demo_api_v1_a_create", "a", ref, ref) + "," + Fixtures.post("demo_api_v1_b_create", "b", ref, ref) + "}"
+        fun dir(id: String) = Fixtures.contract(components = """{"Thing":$obj}""", paths = paths, overlay = """{"checks_proof":{"operations":["$id"]}}""")
+        assertEquals(listOf("demo_api_v1_a_create"), Fixtures.model("demo", dir("demo_api_v1_a_create")).operations.filter { it.checksProof }.map { it.id })
+        failsWith("E-OVERLAY-STALE", dir("demo_api_v1_gone_create"))
+    }
+
+    @Test
     fun overlayRepeatingWhatTheContractSaysIsRedundant() {
         val ref = """{"${'$'}ref":"#/components/schemas/Thing"}"""
         val errors = """[{"code":"error.400.real","status":400,"params":[],"remediation":"fix_input","en":"Real."}]"""

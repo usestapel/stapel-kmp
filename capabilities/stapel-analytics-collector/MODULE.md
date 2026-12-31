@@ -8,7 +8,7 @@
   (`--package stapel.analytics.collector.api --out src/commonMain/generated`) over
   `contracts/analytics`. `contracts/analytics/overlay.json` excludes one staff operation
   (`analytics_api_v1_funnels_report_retrieve`: its conversion rates trip the money heuristic,
-  `E-MONEY-AS-DOUBLE`; admin screens are out of v0). Undocumented contract elements are under the
+  `E-MONEY-AS-DOUBLE`; admin screens are out of v0) and decides `checks_proof` (none takes a person's proof). Undocumented contract elements are under the
   ratchet (`contracts/analytics/ratchet.json`).
 - **Wire mapping:** event → `{id, kind, name, props, userHash, ts (epoch ms), anon_id, session_id,
   source}`; batch → `{events, write_key?, anon_id, session_id, context{platform, app_version,

@@ -11,7 +11,8 @@
         "W-DISC-MAPPING": 1,
         "W-DOC-PROPERTY": 6,
         "W-DOC-TYPE": 6,
-        "W-ERR-STATUS-UNBOUND": 1
+        "W-ERR-STATUS-UNBOUND": 1,
+        "W-PROOF-UNDECIDED": 1
     },
     "diagnostics": [
         {
@@ -83,6 +84,11 @@
             "code": "W-ERR-STATUS-UNBOUND",
             "message": "status 409 has a StapelError body and no bound code",
             "pointer": "#/paths/~1constructs~1api~1v1~1items~1/post/responses/409"
+        },
+        {
+            "code": "W-PROOF-UNDECIDED",
+            "message": "operation constructs_api_v1_items_partial_update looks like it takes a proof (header:X-Closure-Token): list it in overlay.json, checks_proof.operations if the server counts a refused one or uses it up, else checks_proof.not_proofs with the reason",
+            "pointer": "#/paths/~1constructs~1api~1v1~1items~1{item_id}~1/patch"
         }
     ],
     "operations": 9,

@@ -47,8 +47,11 @@ public class NetworkDependencies(
  * plug-in decoration, one send; then on failure, in order and each at most once: refresh on a 401
  * for a request that carried a token, step-up through [verification] on a 403 challenge, each of
  * [plugins]; last, the transport [NetworkConfig.retry] policy. A 401 after the refresh-and-retry is
- * returned as `Unauthenticated`; a refresh without verdict fails the call as a transient
- * `ConnectionFailed` and never as "signed out".
+ * returned as `Unauthenticated`, and so is, at once and with the server's code, a 401 that refuses what a person typed
+ * (`error.401.invalid_credentials`; on an operation with `checksProof` also one without a known code); a refresh without verdict fails the call as a transient
+ * `ConnectionFailed` and never as "signed out". The retry policy repeats what surely never left, and a read whose answer was
+ * lost; a write and an operation with `checksProof` (a `GET` too) are not repeated once they may have arrived, and fail with
+ * the transport failure, which is not the server's refusal of the proof.
  *
  * [expectedAccount] decides which services are told [NetworkConfig.expectedAccount]; share one instance with the realtime
  * client. Without it no service is asked, and only the configuration turns the header on.

@@ -3,7 +3,7 @@
 - **Generated (do not edit):** `src/commonMain/generated/` — packages `stapel.cdn.api` (`CdnApi`,
   `CdnApiClient`, `CdnKeys`, `CdnInvalidation`, `CdnContract`), `stapel.cdn.api.model`,
   `stapel.cdn.api.error`; `api-names.lock.json` and `codegen-report.json`. Inputs: `contracts/cdn/`
-  (pin to stapel-cdn 0.31.3, contract profile 2, ratchet; no overlay, no cache plan: uploads are
+  (pin to stapel-cdn 0.31.3, contract profile 2, ratchet; overlay: only `checks_proof`, no cache plan: uploads are
   mutations, nothing is cached). Regenerate with `./gradlew :stapel-cdn:stapelGenerate`;
   `stapelGenerateCheck` fails on any drift.
 - **Seams:** provides `stapel.wire.MediaUploader` (declared in the substrate so that no brick depends

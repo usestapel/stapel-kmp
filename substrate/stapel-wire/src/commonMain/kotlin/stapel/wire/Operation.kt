@@ -104,7 +104,41 @@ public class OperationSpec<B, T, out E : StapelError>(
     public val captcha: CaptchaRequirement? = null,
     /** Capability key (`x-stapel-capability`). */
     public val capability: String? = null,
-)
+    /**
+     * Whether the operation checks something a person typed or presented (a password, a one-time code, a passkey, a
+     * link's token). The server counts the refused ones or uses a one-time one up, so a transport sends such a call again
+     * after a 401 only when the answer's code says that the session's credential was refused, before what the person gave
+     * was looked at.
+     *
+     * A lost answer (a timeout, a connection that broke after the request may have left, a 5xx) is not followed by a second
+     * request either, a `GET` included. The caller then gets the transport failure itself
+     * ([TransportFailure.Timeout], `ConnectionFailed`, `Unavailable`, `ServerFault`), never a refusal: whether the
+     * proof was accepted is unknown. That differs from an invalid code or link, which is the server's own error code. Say
+     * "no answer", see whether the action took effect, and ask for a new code or link before calling the old one invalid.
+     */
+    public val checksProof: Boolean,
+) {
+    /** An operation that checks nothing a person gave: [checksProof] is false. */
+    public constructor(
+        id: String,
+        module: String,
+        method: String,
+        path: String,
+        kind: OperationKind,
+        auth: AuthRequirement,
+        bodyEncoding: BodyEncoding,
+        body: KSerializer<B>?,
+        responseKind: ResponseKind,
+        success: Map<Int, KSerializer<out T>?>,
+        errors: ErrorDecoder<E>,
+        verificationScope: String? = null,
+        captcha: CaptchaRequirement? = null,
+        capability: String? = null,
+    ) : this(
+        id, module, method, path, kind, auth, bodyEncoding, body, responseKind, success, errors,
+        verificationScope, captcha, capability, checksProof = false,
+    )
+}
 
 /** One part of a multipart or form body. */
 public sealed interface FormPart {

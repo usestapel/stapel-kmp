@@ -278,9 +278,10 @@ internal class Pipeline(
                 break
             }
 
-            // Recovery 1: refresh on a 401 for a request that carried a credential (a bearer or the session cookies).
+            // Recovery 1: refresh on a 401 for a request that carried a credential (a bearer or the session cookies), unless
+            // it is what the person gave that was refused: that is never sent twice, and says nothing about the session.
             if (failed.envelope?.status == 401 && spec.auth != AuthRequirement.None) {
-                if (sent == null || AUTH_RECOVERY in used) {
+                if (sent == null || AUTH_RECOVERY in used || !mayRenewAfter401(failed.envelope.code, spec.checksProof)) {
                     final = Final.Failed(TransportFailure.Unauthenticated(failed.envelope), failed.envelope)
                     break
                 }
@@ -361,7 +362,7 @@ internal class Pipeline(
             }
 
             // Last: the transport retry policy.
-            val wait = retryDelay(spec.kind, failed, transportAttempts)
+            val wait = retryDelay(spec, failed, transportAttempts)
             if (outcome is WireOutcome.Failure) log(spec, outcome, transportAttempts, again = wait != null)
             if (wait != null) {
                 delay(wait)
@@ -425,19 +426,23 @@ internal class Pipeline(
         }
     }
 
-    private fun retryDelay(kind: OperationKind, failed: AttemptFailure, sent: Int): Duration? {
+    /**
+     * How long to wait before the call goes again, or null when it does not. What may have arrived goes again only when a
+     * second one changes nothing: a read, unless it checks a proof (the server may have counted it or used a one-time token up).
+     */
+    private fun retryDelay(spec: OperationSpec<*, *, *>, failed: AttemptFailure, sent: Int): Duration? {
         val policy = config.retry
         if (sent >= policy.maxAttempts) return null
-        val query = kind == OperationKind.Query
+        val repeatable = spec.kind == OperationKind.Query && !spec.checksProof
         val failure = failed.failure
         // A closed kept connection is no sign of trouble at the server: the first repetition, on a new one, does not wait.
         val backoff = { if (failed.lostKeptConnection && sent == 1) Duration.ZERO else backoff(sent) }
         return when {
             failure is TransportFailure.TlsRejected || failure is TransportFailure.Offline -> null
             failure is TransportFailure.NoResponse && !failed.requestSent -> backoff()
-            failure is TransportFailure.NoResponse && query -> backoff()
-            failure is TransportFailure.Unavailable && query -> backoff()
-            failure is TransportFailure.RateLimited && query -> failure.retryAfter?.takeIf { it <= policy.maxHonouredRetryAfter }
+            failure is TransportFailure.NoResponse && repeatable -> backoff()
+            failure is TransportFailure.Unavailable && repeatable -> backoff()
+            failure is TransportFailure.RateLimited && repeatable -> failure.retryAfter?.takeIf { it <= policy.maxHonouredRetryAfter }
             else -> null
         }
     }

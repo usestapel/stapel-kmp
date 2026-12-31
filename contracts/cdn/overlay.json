@@ -1,0 +1,12 @@
+{
+    "module": "stapel-cdn",
+    "for_ref": "f5fd8d92f468c57957df4b154b50f81ff3bcbff2",
+    "checks_proof": {
+        "fixes": "The contract has no mark for an operation that checks a typed or presented proof (a password, a one-time code, a passkey, a link's token); drop this entry when it has one.",
+        "source": "stapel-cdn views.py: cdn_signed_media",
+        "operations": [],
+        "not_proofs": {
+            "cdn_signed_media": "A signed address of a file, valid until it expires; a read."
+        }
+    }
+}

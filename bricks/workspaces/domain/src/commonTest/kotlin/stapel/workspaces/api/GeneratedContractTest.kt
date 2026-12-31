@@ -64,4 +64,14 @@ class GeneratedContractTest {
         )
         assertEquals(setOf(AuthRequirement.Required), used.map { it.auth }.toSet())
     }
+
+    @Test
+    fun whatUsesUpAnInvitationOrTriesAJoinCodeIsMarkedAndAPreviewIsNot() {
+        val marked = listOf(
+            WorkspacesOperations.invitationsAccept, WorkspacesOperations.invitationsClaim, WorkspacesOperations.invitationsDecline,
+            WorkspacesOperations.getJoinCodes, WorkspacesOperations.createJoinRequests,
+        )
+        assertEquals(emptyList(), marked.filterNot { it.checksProof }.map { it.id })
+        assertEquals(false, WorkspacesOperations.getInvitations.checksProof)
+    }
 }

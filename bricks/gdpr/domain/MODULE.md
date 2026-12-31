@@ -1,7 +1,7 @@
 # stapel-gdpr — module map
 
 - **Generated (do not edit):** `src/commonMain/generated/` — packages `stapel.gdpr.api`, `stapel.gdpr.api.model`,
-  `stapel.gdpr.api.error`. Inputs: `contracts/gdpr/` (pin to stapel-gdpr 0.10.3, cache plan, ratchet; no overlay).
+  `stapel.gdpr.api.error`. Inputs: `contracts/gdpr/` (pin to stapel-gdpr 0.10.3, cache plan, ratchet; overlay: only `checks_proof`).
   Regenerate with `./gradlew :stapel-gdpr:stapelGenerate`; `stapelGenerateCheck` fails on any drift.
 - **Seams:** the session only through `SessionManager`; what an account signs in with only through `SignInIdentifiers`;
   the token only through `TokenVault`.

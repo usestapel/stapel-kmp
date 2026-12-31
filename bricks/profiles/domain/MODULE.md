@@ -4,7 +4,7 @@
   (`ProfilesApi`, `ProfilesApiClient`, `ProfilesKeys`, `ProfilesInvalidation`, `ProfilesContract`),
   `stapel.profiles.api.model`, `stapel.profiles.api.error`; `api-names.lock.json` and
   `codegen-report.json`. Inputs: `contracts/profiles/` (pin to stapel-profiles 0.23.3, contract
-  profile 2, cache plan seeded from the web pair's hooks, ratchet; no overlay). Regenerate with
+  profile 2, cache plan seeded from the web pair's hooks, ratchet; overlay: only `checks_proof`). Regenerate with
   `./gradlew :stapel-profiles:stapelGenerate`; `stapelGenerateCheck` fails on any drift.
 - **Seams:** the wire only through `ProfilesApi`; the avatar file through `AvatarUploader` (the
   profiles backend stores a reference, a media service produces it: by default the app's
