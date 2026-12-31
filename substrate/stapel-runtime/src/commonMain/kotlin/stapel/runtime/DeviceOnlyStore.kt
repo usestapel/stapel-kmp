@@ -20,8 +20,9 @@ public interface DeviceOnlyStore {
     /**
      * The text under [key], or null when there is none.
      *
-     * @throws Exception when there is one and it cannot be read now (iOS, before the first unlock after a
-     *   restart): an unreadable value is never reported as an absent one.
+     * @throws Exception when there is one and it cannot be read: now (iOS, before the first unlock after a
+     *   restart), or at all (iOS, bytes that are no UTF-8; Android replaces them without a word). An unreadable
+     *   value is never reported as an absent one.
      */
     public suspend fun read(key: String): String?
 

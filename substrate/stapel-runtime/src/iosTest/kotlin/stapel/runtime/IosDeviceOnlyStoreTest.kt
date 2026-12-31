@@ -6,7 +6,13 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
+import platform.posix.SEEK_END
 import platform.posix.chmod
+import platform.posix.fclose
+import platform.posix.fopen
+import platform.posix.fputc
+import platform.posix.fseek
+import stapel.result.InternalStapelApi
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -14,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -93,5 +100,22 @@ class IosDeviceOnlyStoreTest {
         assertFails { store.read("k") }
         chmod("$root/k.txt", 384u)
         assertEquals("kept", store.read("k"))
+    }
+
+    @OptIn(InternalStapelApi::class)
+    @Test
+    fun bytesThatAreNoTextAreToldFromAStoreThatCannotBeRead() = runTest {
+        val store = deviceOnlyStore(PlatformContext(), defaultDispatchers(), name)
+        store.write("k", CheckedText.wrap("kept"))
+        chmod("$root/k.txt", 0u)
+        assertFalse(assertFails { CheckedText.read { store.read("k") } } is NotTextException)
+        chmod("$root/k.txt", 384u)
+        val file = checkNotNull(fopen("$root/k.txt", "r+"))
+        fseek(file, -1, SEEK_END)
+        fputc(0xff, file)
+        fclose(file)
+        assertFailsWith<IllegalStateException> { store.read("k") }
+        val damaged = assertIs<CheckedText.Damaged>(CheckedText.read { store.read("k") })
+        assertTrue(damaged.raw.endsWith("kep\uFFFD"), damaged.raw)
     }
 }

@@ -1,7 +1,10 @@
 package stapel.runtime
 
 import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.reinterpret
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSData
 import platform.Foundation.NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication
@@ -63,13 +66,16 @@ public fun sdkDeviceOnlyStore(platform: PlatformContext, dispatchers: StapelDisp
     return FileDeviceOnlyStore({ sdkDeviceOnlyDirectory(name) }, FoundationTextFiles, dispatchers.io)
 }
 
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class, InternalStapelApi::class)
 internal object FoundationTextFiles : TextFiles {
     override fun read(path: String): String? {
         val data = NSData.dataWithContentsOfFile(path)
             ?: return if (NSFileManager.defaultManager.fileExistsAtPath(path)) error("cannot read $path") else null
-        return NSString.create(data, NSUTF8StringEncoding)?.toString() ?: error("not UTF-8 text: $path")
+        return NSString.create(data, NSUTF8StringEncoding)?.toString()
+            ?: throw NotTextException("not UTF-8 text: $path", data.toBytes().decodeToString())
     }
+
+    private fun NSData.toBytes(): ByteArray = bytes?.reinterpret<ByteVar>()?.readBytes(length.toInt()) ?: ByteArray(0)
 
     override fun replace(path: String, temporary: String, text: String) {
         val data = NSString.create(string = text).dataUsingEncoding(NSUTF8StringEncoding) ?: error("not encodable as UTF-8")

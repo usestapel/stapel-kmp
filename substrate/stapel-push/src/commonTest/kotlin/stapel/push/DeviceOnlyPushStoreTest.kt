@@ -1,11 +1,14 @@
 package stapel.push
 
 import kotlinx.coroutines.test.runTest
+import stapel.result.InternalStapelApi
 import stapel.runtime.DeviceOnlyStore
+import stapel.runtime.NotTextException
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
@@ -183,5 +186,20 @@ class DeviceOnlyPushStoreTest {
         files.texts.clear()
         store().rememberTurnedOff(false)
         assertEquals(PushRecord(), store().load())
+    }
+
+    @OptIn(InternalStapelApi::class)
+    @Test
+    fun aRecordThatIsNoTextIsLikeOneThatCannotBeRead() = runTest {
+        for (failure in listOf(IllegalStateException("locked"), NotTextException("not UTF-8 text", "stapel.push 1"))) {
+            files.texts["record"] = "kept"
+            val failing = object : DeviceOnlyStore by files {
+                override suspend fun read(key: String): String? = throw failure
+            }
+            val store = DeviceOnlyPushStore(failing, earlier, EmptyCoroutineContext)
+            assertSame(failure, assertFailsWith<IllegalStateException> { store.load() })
+            assertFailsWith<IllegalStateException> { store.update { it.copy(enabled = true) } }
+            assertEquals("kept", files.texts["record"])
+        }
     }
 }

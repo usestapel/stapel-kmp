@@ -22,6 +22,9 @@ private val everybody = listOf(ann, bob, guest, RecorderAccount.SignedOut, Recor
 /** The process ended here: no code of the ledger catches it. */
 private class Died : Error("the process ended")
 
+/** No room for the ledger's text. */
+private class DiskFull : Exception("disk full")
+
 /** What everybody would see, and what lies on the disk. */
 private data class Picture(val lists: Map<String, List<String>>, val files: Set<String>)
 
@@ -30,7 +33,14 @@ private class World {
     val account = MutableStateFlow<RecorderAccount>(ann)
     var at: (Int) -> Unit = {}
     var points = 0
-    private val texts = mutableMapOf<String, String>()
+    val texts = mutableMapOf<String, String>()
+
+    /** Whether the write with this number, counted from the last reset, fails. */
+    var fails: (Int) -> Boolean = { false }
+    var writes = 0
+
+    /** Whether files cannot be deleted either. */
+    var stuck = false
     private val files = mutableSetOf<String>()
     private var dead = false
 
@@ -38,6 +48,14 @@ private class World {
         if (dead) throw Died()
         at(++points)
         if (dead) throw Died()
+    }
+
+    /** One byte of the ledger goes bad; what it is then, as a lenient platform reads it. */
+    fun spoil(at: Double): Pair<String, String>? {
+        val (key, text) = texts.entries.lastOrNull() ?: return null
+        val bytes = text.encodeToByteArray()
+        bytes[(bytes.size * at).toInt()] = 0xff.toByte()
+        return key to bytes.decodeToString().also { texts[key] = it }
     }
 
     fun die() {
@@ -52,6 +70,7 @@ private class World {
 
         override suspend fun write(key: String, value: String?) {
             point()
+            if (fails(++writes)) throw DiskFull()
             if (value == null) texts.remove(key) else texts[key] = value
             point()
         }
@@ -60,9 +79,9 @@ private class World {
     private val storage = object : AudioStorage by AudioStorage.memory() {
         override suspend fun delete(handle: AudioHandle): Boolean {
             point()
-            files -= handle.id
+            if (!stuck) files -= handle.id
             point()
-            return true
+            return !stuck
         }
     }
 
@@ -92,7 +111,12 @@ private class World {
 
     suspend fun picture(): Picture {
         at = {}
-        val ledger = start()
+        fails = { false }
+        stuck = false
+        return seenBy(start())
+    }
+
+    suspend fun seenBy(ledger: RecorderLedger): Picture {
         val lists = listOf(ann, bob, guest).associate { who ->
             account.value = who
             who.id to ledger.pending.first().map { it.id } + ledger.unfinished().map { "${it.id}…" }
@@ -132,6 +156,7 @@ class LedgerMatrixTest {
         }
         world.account.value = act.who
         world.points = 0
+        world.writes = 0
         return world to ledger
     }
 
@@ -220,6 +245,42 @@ class LedgerMatrixTest {
             assertEquals(if (opened) listOf("x…") else emptyList(), lists["ann"], "$next at $at")
             assertEquals(emptyList(), lists.getValue("bob") + lists.getValue("guest"), "$next at $at")
         }
+    }
+
+    /** The text goes bad at every point: it is kept or written whole again, and nobody's sound is gone or shown wrongly. */
+    @Test
+    fun aByteGoesBadAtEveryPoint() = runTest(timeout = 5.minutes) {
+        var kept = 0
+        for (act in acts) {
+            val usual = undisturbed(act)
+            for (at in 0..usual.points) for (where in listOf(0.0, 0.03, 0.5, 0.99)) {
+                val label = "${act.name}, damaged at $at, $where"
+                val (world, ledger) = world(act)
+                var bad: Pair<String, String>? = null
+                if (at == 0) bad = world.spoil(where)
+                world.at = { if (it == at) bad = world.spoil(where) }
+                act.run(world, ledger)
+                val seen = world.picture()
+                val (key, raw) = checkNotNull(bad)
+                if (world.texts[key] != raw) {
+                    assertEquals(usual.after, seen, label)
+                    continue
+                }
+                kept++
+                assertTrue(seen.files.containsAll(usual.after.files), label)
+                assertTrue(seen.lists.values.all { it.isEmpty() }, label)
+                val next = world.start()
+                assertEquals(1, next.unreadable.first(), label)
+                world.account.value = ann
+                world.recording(next, "new")
+                next.discardOwn("ann")
+                world.recording(next, "new2")
+                assertEquals(listOf("new2"), world.start().pending.first().map { it.id }, label)
+                assertEquals(raw, world.texts[key], label)
+                assertTrue(world.seenBy(world.start()).files.containsAll(usual.after.files), label)
+            }
+        }
+        assertTrue(kept > 50, "$kept")
     }
 
     /** A person deletes at every point of a recording that runs, and the process may end at any later one. */

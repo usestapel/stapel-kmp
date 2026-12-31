@@ -9,11 +9,15 @@ import stapel.audio.AudioFileFormat
 import stapel.audio.AudioHandle
 import stapel.audio.AudioStorage
 import stapel.recorder.testing.InMemoryRecorderStore
+import stapel.result.InternalStapelApi
+import stapel.runtime.CheckedText
 import stapel.runtime.DeviceOnlyStore
+import stapel.runtime.NotTextException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -22,6 +26,7 @@ private val alice = RecorderAccount.SignedIn("alice")
 private val bob = RecorderAccount.SignedIn("bob")
 private val guest = RecorderAccount.SignedIn("guest-1", guest = true)
 
+@OptIn(InternalStapelApi::class)
 class LedgerTest {
     private val store = InMemoryRecorderStore()
     private val storage = AudioStorage.memory()
@@ -47,6 +52,13 @@ class LedgerTest {
         write("$id.wav")
         check(open(id, RecorderSpec(title = title), Instant.fromEpochMilliseconds(1000)))
         return checkNotNull(finish(id, listOf(track("$id.wav")), 5.seconds))
+    }
+
+    /** The ledger's own text, inside the checked one. */
+    private suspend fun text(key: String) = assertIs<CheckedText.Text>(CheckedText.read { store.values[key] }).text
+
+    private suspend fun rewrite(key: String, change: (String) -> String) {
+        store.values[key] = CheckedText.wrap(change(text(key)))
     }
 
     private suspend fun RecorderLedger.ids() = pending.first().map { it.id }
@@ -277,20 +289,20 @@ class LedgerTest {
         ledger.record("one")
         val damaged = """{"id":5,"owner":"alice","later":{"a":[1]}}"""
         val key = store.values.keys.single()
-        store.values[key] = store.values.getValue(key).replace("\"recordings\":[", "\"recordings\":[$damaged,7,")
+        rewrite(key) { it.replace("\"recordings\":[", "\"recordings\":[$damaged,7,") }
         assertEquals(listOf("one"), ledger().ids())
         assertEquals(2, ledger().unreadable.first())
         ledger().record("two")
         ledger().discardOwn("alice")
         ledger().merged("alice", "bob")
-        assertTrue("$damaged,7" in store.values.getValue(key))
+        assertTrue("$damaged,7" in text(key))
     }
 
     @Test
     fun aTextThatIsNoLedgerIsLeftAndTheWorkGoesOn() = runTest {
         ledger().record("lost")
         val key = store.values.keys.single()
-        for (broken in listOf("", "{\"version\":1,\"recor", "[]", "{}", "{\"version\":1,\"recordings\":3,\"trash\":[]}")) {
+        for (broken in listOf("", "{\"version\":1,\"recor", "[]", "{}", "{\"version\":1,\"recordings\":3,\"trash\":[]}").flatMap { listOf(it, CheckedText.wrap(it)) }) {
             store.values.clear()
             store.values[key] = broken
             ledger().record("one")
@@ -304,19 +316,19 @@ class LedgerTest {
     fun whatANewerVersionAddedIsKept() = runTest {
         ledger().open("one", RecorderSpec(), Instant.fromEpochMilliseconds(1))
         val key = store.values.keys.single()
-        store.values[key] = store.values.getValue(key).replace("{\"id\"", "{\"colour\":\"red\",\"id\"").replaceFirst("{", "{\"extra\":1,")
+        rewrite(key) { it.replace("{\"id\"", "{\"colour\":\"red\",\"id\"").replaceFirst("{", "{\"extra\":1,") }
         write("one.wav")
         ledger().segmentClosed("one", segment("one.wav"))
         ledger().finish("one", listOf(track("one.wav")), 5.seconds)
-        assertTrue("\"colour\":\"red\"" in store.values.getValue(key) && "\"extra\":1" in store.values.getValue(key))
+        assertTrue("\"colour\":\"red\"" in text(key) && "\"extra\":1" in text(key))
     }
 
     @Test
     fun aNewerLedgerIsNeitherReadNorWritten() = runTest {
         ledger().record("one")
         val key = store.values.keys.single()
-        val newer = store.values.getValue(key).replace("\"version\":1", "\"version\":2")
-        store.values[key] = newer
+        rewrite(key) { it.replace("\"version\":1", "\"version\":2") }
+        val newer = store.values.getValue(key)
         assertFailsWith<IllegalStateException> { ledger().open("two", RecorderSpec(), Instant.fromEpochMilliseconds(1)) }
         assertFailsWith<IllegalStateException> { ledger().discardOwn("alice") }
         assertEquals(mapOf(key to newer), store.values.toMap())
@@ -327,7 +339,7 @@ class LedgerTest {
         ledger().record("one")
         ledger().record("two")
         val key = store.values.keys.single()
-        store.values[key] = store.values.getValue(key).replaceFirst("\"Wav\"", "\"Flac\"")
+        rewrite(key) { it.replaceFirst("\"Wav\"", "\"Flac\"") }
         assertEquals(listOf("two"), ledger().ids())
         assertEquals(1, ledger().unreadable.first())
         assertTrue(exists("one.wav"))
@@ -439,5 +451,55 @@ class LedgerTest {
         stuck = false
         assertEquals(listOf("one"), ledger.ids())
         assertTrue(exists("one.wav"))
+    }
+
+    /** One byte of the stored text goes bad; Android, a desktop and a browser read it as another character. */
+    private fun spoil(key: String, name: String): String {
+        val bytes = store.values.getValue(key).encodeToByteArray()
+        bytes[store.values.getValue(key).indexOf(name)] = 0xff.toByte()
+        return bytes.decodeToString().also { store.values[key] = it }
+    }
+
+    @Test
+    fun aBadByteIsNoticedAndItsTextIsNeverWrittenOver() = runTest {
+        ledger().record("lost")
+        val first = spoil("ledger", "lost.wav")
+        assertEquals(emptyList(), ledger().ids())
+        assertEquals(1, ledger().unreadable.first())
+        ledger().record("one")
+        ledger().discardOwn("alice")
+        ledger().record("two")
+        val second = spoil("ledger.1", "two.wav")
+        ledger().record("three")
+        assertEquals(listOf("three"), ledger().ids())
+        assertEquals(2, ledger().unreadable.first())
+        assertEquals(listOf(first, second), listOf("ledger", "ledger.1").map { store.values[it] })
+        assertTrue(exists("lost.wav") && exists("two.wav"))
+    }
+
+    @Test
+    fun aFileThatADamagedTextNamesIsNotDeleted() = runTest {
+        ledger().record("one")
+        spoil("ledger", "secret")
+        ledger().record("one")
+        ledger().discardOwn("alice")
+        assertEquals(emptyList(), ledger().ids())
+        assertTrue(exists("one.wav"))
+    }
+
+    /** What an iPhone's store does with the same byte. */
+    @Test
+    fun aTextThatIsNoTextStopsNobody() = runTest {
+        ledger().record("lost")
+        val strict = object : DeviceOnlyStore by store {
+            override suspend fun read(key: String): String? =
+                store.read(key)?.also { if ('\uFFFD' in it) throw NotTextException("not UTF-8 text", it) }
+        }
+        spoil("ledger", "lost.wav")
+        account.value = bob
+        val ledger = RecorderLedger(strict, files(), account)
+        ledger.record("one")
+        assertEquals(listOf("one"), ledger.ids())
+        assertEquals(1, ledger.unreadable.first())
     }
 }

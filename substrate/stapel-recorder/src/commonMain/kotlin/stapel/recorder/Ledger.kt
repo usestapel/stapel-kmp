@@ -29,8 +29,8 @@ import kotlin.time.Instant
  * write over each other.
  *
  * Everything is one text, replaced whole, so every change is made or not made. What cannot be read is never written
- * over: a damaged recording stays in the text as it is, and a text that is no ledger at all stays under its key
- * while the ledger goes on under the next one ([unreadable] counts both). A store that cannot be read now (an iPhone
+ * over: a damaged recording stays in the text as it is, and a text whose checksum is wrong stays under its key while
+ * the ledger goes on under the next one ([unreadable] counts both). A store that cannot be read now (an iPhone
  * before its first unlock) and a text of a newer version of this library are neither: suspending calls throw,
  * [pending] and the counts stay silent and try again.
  *
@@ -64,10 +64,11 @@ public class RecorderLedger(
     override val orphanedCount: Flow<Int> = watch(0) { page, who -> page.orphans(who).size }
 
     /**
-     * How many recordings, whoever's, this version cannot read; a text that is no ledger counts as one. They are kept
-     * as they are and shown nowhere else.
+     * How many recordings, whoever's, this version cannot read; a damaged ledger counts as one, however many
+     * it holds. They are kept as they are and shown nowhere else: an app tells the person that something was not lost
+     * and cannot be shown.
      */
-    public val unreadable: Flow<Int> = watch(0) { page, _ -> page.skipped + page.rows.count { !it.showable } }
+    public val unreadable: Flow<Int> = watch(0) { page, _ -> page.damaged.size + page.rows.count { !it.showable } }
 
     override suspend fun accepted(id: String, ownerAccountId: String): Boolean = change { page ->
         val row = page.recordings(RowState.Finished) { it.id == id && it.belongedTo(ownerAccountId) }.firstOrNull() ?: return@change false

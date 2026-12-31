@@ -11,6 +11,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import stapel.audio.AudioFileFormat
+import stapel.result.InternalStapelApi
+import stapel.runtime.CheckedText
 import stapel.runtime.DeviceOnlyStore
 import stapel.wire.sameAccount
 import kotlin.time.Duration
@@ -24,16 +26,12 @@ private const val VERSION = 1
 
 private val json = Json { ignoreUnknownKeys = true }
 
-/** The first text that is a ledger, or an empty page where the next one goes. Throws what the store throws. */
+/** The ledger in use; damaged ones stay where they are and the next place is used. Throws what the store throws. */
+@OptIn(InternalStapelApi::class)
 internal suspend fun readPage(store: DeviceOnlyStore): Page {
-    var skipped = 0
-    while (true) {
-        val key = if (skipped == 0) KEY else "$KEY.$skipped"
-        val text = store.read(key) ?: return Page(key, null, skipped)
-        val root = ledgerOf(text)
-        if (root != null) return Page(key, root, skipped)
-        skipped++
-    }
+    var root: JsonObject? = null
+    val place = CheckedText.find(KEY, { text -> ledgerOf(text).also { root = it } != null }) { store.read(it) }
+    return Page(place.key, root, place.damaged)
 }
 
 private fun ledgerOf(text: String): JsonObject? {
@@ -48,7 +46,7 @@ private fun ledgerOf(text: String): JsonObject? {
 }
 
 /** The ledger's text, taken apart. What this version does not know in it is carried along. */
-internal class Page(val key: String, private var root: JsonObject?, val skipped: Int) {
+internal class Page(val key: String, private var root: JsonObject?, val damaged: List<String>) {
     var rows: List<Row> = (root?.get("recordings") as? JsonArray).orEmpty().map(::Row)
     var trash: List<Trash> = (root?.get("trash") as? JsonArray).orEmpty().map(::Trash)
 
@@ -64,10 +62,11 @@ internal class Page(val key: String, private var root: JsonObject?, val skipped:
     )
 
     /** The text to store, null when the stored one says the same. */
+    @OptIn(InternalStapelApi::class)
     fun changed(): String? {
         val now = now()
         if (now == root || (root == null && rows.isEmpty() && trash.isEmpty())) return null
-        return json.encodeToString(JsonObject.serializer(), now)
+        return CheckedText.wrap(json.encodeToString(JsonObject.serializer(), now))
     }
 
     fun saved() {
@@ -99,8 +98,8 @@ internal class Page(val key: String, private var root: JsonObject?, val skipped:
         return true
     }
 
-    /** Whether a recording still needs [file]; one that cannot be read does when it mentions the file. */
-    fun uses(file: FileDto): Boolean = rows.any { row ->
+    /** Whether a recording still needs [file]; one that cannot be read, and a damaged ledger, do when they mention it. */
+    fun uses(file: FileDto): Boolean = damaged.any { JsonPrimitive(file.path).toString().trim('"') in it } || rows.any { row ->
         when (row.value?.state) {
             null -> JsonPrimitive(file.path).toString() in row.raw.toString()
             RowState.Discarded.id -> false
